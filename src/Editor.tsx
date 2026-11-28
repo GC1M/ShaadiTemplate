@@ -154,7 +154,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
         We'll personalise it for you
       </a>
-      , for {invite.pages.length > 3 ? price('₹1,499', '$49') : price('₹499', '$19')}.
+      , for {invite.pages.length > 3 ? price('₹999', '$49') : price('₹499', '$19')}.
     </p>
   )
   // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
