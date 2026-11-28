@@ -113,7 +113,9 @@ def website_images():
         path, width, _alt, by, licence, *pos = [a.strip().strip("'") for a in re.findall(r"\s*('[^']*'|[^,]+)", shots[hero])]
         looks.append((look, name, kind, path, int(width), by, licence, (pos or ['center'])[0]))
     out = dict(themed_looks)
-    for slug, headline, sub, path, width, by, licence, pos in [('websites', 'Free wedding website designs', 'RSVP and every function on one link', *looks[0][3:])] + \
+    # 'invite' is the link preview of a couple's own site (public/404.html serves /w/<slug>): for guests, so no sales line.
+    for slug, headline, sub, path, width, by, licence, pos in [('websites', 'Free wedding website designs', 'RSVP and every function on one link', *looks[0][3:]),
+                                                               ('invite', "You're invited", 'Our functions, the venue and RSVP', *looks[0][3:])] + \
             [(f'websites-{look}', name, f'A free {kind} website', *rest) for look, name, kind, *rest in looks]:
         file = path.rsplit('/', 1)[1]
         url = f'https://upload.wikimedia.org/wikipedia/commons/thumb/{path}/1280px-{file}' if width > 1280 else f'https://upload.wikimedia.org/wikipedia/commons/{path}'
@@ -148,7 +150,7 @@ def website_images():
         pick = lambda ch: ext if ord(ch) > 0xff else small
         x = 1136 - sum(d.textlength(ch, font=pick(ch)) for ch in credit)
         tagline = 'Free wedding website · RSVP · One link for every guest'
-        if 64 + d.textlength(tagline, font=small) + 32 <= x:  # a long credit needs the whole strip
+        if slug != 'invite' and 64 + d.textlength(tagline, font=small) + 32 <= x:  # a long credit needs the whole strip
             d.text((64, 600), tagline, font=small, fill=ZARI)
         for ch in credit:
             d.text((x, 600), ch, font=pick(ch), fill=ROSE)
