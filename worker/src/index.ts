@@ -15,6 +15,7 @@
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
 //   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, sent}; an email gets the card's draft link
+//   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
 //   GET    /api/stats                                           -> {sites} live (not hidden) sites, for the home page
 //
@@ -29,6 +30,10 @@ interface Env {
   RESEND_API_KEY?: string
   MAIL_FROM: string
   SITE_URL: string
+  // This Worker's own address, for the one-click unsubscribe header of news emails.
+  API_URL: string
+  // Seals the email inside unsubscribe links (unsubscribeUrl). Without it the links can't be made or opened.
+  UNSUB_SECRET?: string
 }
 
 const MAX_PHOTOS = 16
@@ -138,7 +143,9 @@ async function digest(env: Env) {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 // Sends an email: plain text, plus an HTML version when given. Returns false (and logs why) if it was not sent.
-async function mail(env: Env, to: string, subject: string, text: string, html?: string) {
+// news: a news email (new designs, offers), sent only to marketing = 1 contacts. It gets the one-click unsubscribe
+// headers mail apps show as "Unsubscribe"; its text must also carry the link: `await unsubscribeUrl(env, to)`.
+async function mail(env: Env, to: string, subject: string, text: string, html?: string, news = false) {
   if (!env.RESEND_API_KEY) {
     console.log(`mail not sent (no RESEND_API_KEY): ${subject}`)
     return false
@@ -147,7 +154,14 @@ async function mail(env: Env, to: string, subject: string, text: string, html?: 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(html && { html }) }),
+      body: JSON.stringify({
+        from: env.MAIL_FROM,
+        to: [to],
+        subject,
+        text,
+        ...(html && { html }),
+        ...(news && { headers: { 'List-Unsubscribe': `<${env.API_URL}/api/unsubscribe?t=${await unsubToken(env, to)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
+      }),
     })
     if (!res.ok) console.error(`mail failed ${res.status}: ${await res.text()}`)
     return res.ok
@@ -178,6 +192,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'photo' && m === 'GET' && slug && sub) return photo(env, slug, sub)
   if (kind === 'stats' && m === 'GET' && !slug) return json({ sites: await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE hidden = 0') })
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
+  if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
   if (!slug && m === 'POST') return create(req, env, url.origin)
   if (!slug) fail(404, 'Not found.')
@@ -223,6 +238,46 @@ async function route(req: Request, env: Env): Promise<Response> {
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
 const ipOf = (req: Request, env: Env) => sha256(`${env.IP_SALT ?? ''}:${req.headers.get('CF-Connecting-IP') ?? 'local'}`)
+
+// Unsubscribe links carry the email sealed with AES-GCM under UNSUB_SECRET: the address can't be read from the link,
+// and a link can't be made or altered for anyone else's (the tag check fails).
+async function unsubKey(env: Env) {
+  if (!env.UNSUB_SECRET) fail(503, 'Unsubscribing is not working right now. Email hello@shaaditemplate.com and we will remove you.')
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.UNSUB_SECRET))
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt'])
+}
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+async function unsubToken(env: Env, email: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await unsubKey(env), new TextEncoder().encode(email.trim().toLowerCase()))
+  return b64url(new Uint8Array([...iv, ...new Uint8Array(sealed)]))
+}
+// The link to put in every news email (public/unsubscribe.html). The token rides in the fragment, so it never reaches
+// GitHub Pages or analytics.
+const unsubscribeUrl = async (env: Env, email: string) => `${env.SITE_URL}/unsubscribe.html#t=${await unsubToken(env, email)}`
+
+// Stops news emails to the address in the token: marketing = 0 in both tables, and a contact kept only for news (its
+// site is gone, slug#<time>, see remove()) is deleted. The token comes as ?t= from mail apps' one-click unsubscribe
+// (RFC 8058, a form POST) or as {t} from the page. A GET does nothing, so link scanners can't unsubscribe anyone.
+async function unsubscribe(req: Request, env: Env, url: URL) {
+  const t = url.searchParams.get('t') ?? (await body(req))?.t
+  const bad = () => fail(400, 'This unsubscribe link is not complete. Open it again from the email, or email hello@shaaditemplate.com.')
+  if (typeof t !== 'string' || t.length > 1000 || !/^[A-Za-z0-9_-]{40,}$/.test(t)) bad()
+  const key = await unsubKey(env)
+  let email = ''
+  try {
+    const bytes = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+    email = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, key, bytes.slice(12)))
+  } catch {
+    bad()
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM contacts WHERE email = ? AND instr(slug, '#') > 0").bind(email),
+    env.DB.prepare('UPDATE contacts SET marketing = 0 WHERE email = ?').bind(email),
+    env.DB.prepare('UPDATE card_contacts SET marketing = 0 WHERE email = ?').bind(email),
+  ])
+  return json({ ok: true })
+}
 
 async function body(req: Request): Promise<any> {
   if (Number(req.headers.get('Content-Length') ?? 0) > MAX_BODY) fail(413, 'That is too much to send at once. Use smaller photos.')

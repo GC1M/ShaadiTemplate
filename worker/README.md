@@ -8,6 +8,7 @@ Why D1 and not KV: KV's free tier allows 1,000 writes a day across the whole acc
 
 ```bash
 npm --prefix worker install
+echo "UNSUB_SECRET=$(openssl rand -hex 24)" > worker/.dev.vars   # once; unsubscribe links (the smoke test reads it too)
 npm --prefix worker run dev      # applies migrations to a local D1, serves http://localhost:8787
 npm run dev                      # in another terminal; the app talks to :8787 in dev
 node worker/smoke.mjs            # end-to-end check of every endpoint
@@ -53,6 +54,16 @@ Until the key is set nothing is sent: contacts are still saved and the editor sa
 ```sql
 SELECT email, phone, datetime(at / 1000, 'unixepoch') FROM contacts WHERE marketing = 1;
 ```
+
+### Unsubscribing from news
+
+Every news email must let people stop them (`public/privacy.html` promises it). Before sending any:
+
+1. Set the secret that seals unsubscribe links: `npx wrangler secret put UNSUB_SECRET` (any long random string). Changing it later breaks every link already sent.
+2. Send news only to `marketing = 1` rows, with `mail(env, to, subject, text, html, true)`: that adds the one-click `List-Unsubscribe` headers (Gmail and Yahoo require them from bulk senders), pointing at `API_URL` in `wrangler.toml`.
+3. Put `await unsubscribeUrl(env, to)` in the email's text. It opens `public/unsubscribe.html`, whose button posts to `POST /api/unsubscribe`.
+
+Either way the address gets `marketing = 0` in `contacts` and `card_contacts`, and a contact kept only for news (its site is gone) is deleted. The link carries the email sealed with AES-GCM, so it can't be read or made for someone else.
 
 ## Sites are deleted 30 days after their last event
 
