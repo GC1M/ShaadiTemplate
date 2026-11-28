@@ -259,7 +259,7 @@ async function unsubToken(env: Env, email: string) {
 // GitHub Pages or analytics.
 const unsubscribeUrl = async (env: Env, email: string) => `${env.SITE_URL}/unsubscribe.html#t=${await unsubToken(env, email)}`
 
-// Stops news emails to the address in the token: marketing = 0 in both tables, and a contact kept only for news (its
+// Stops news emails to the address in the token: marketing = 0 in both tables, a row in unsubscribes, and a contact kept only for news (its
 // site is gone, slug#<time>, see remove()) is deleted. The token comes as ?t= from mail apps' one-click unsubscribe
 // (RFC 8058, a form POST) or as {t} from the page. A GET does nothing, so link scanners can't unsubscribe anyone.
 async function unsubscribe(req: Request, env: Env, url: URL) {
@@ -278,6 +278,7 @@ async function unsubscribe(req: Request, env: Env, url: URL) {
     env.DB.prepare("DELETE FROM contacts WHERE email = ? AND instr(slug, '#') > 0").bind(email),
     env.DB.prepare('UPDATE contacts SET marketing = 0 WHERE email = ?').bind(email),
     env.DB.prepare('UPDATE card_contacts SET marketing = 0 WHERE email = ?').bind(email),
+    env.DB.prepare('INSERT OR REPLACE INTO unsubscribes (email, at) VALUES (?, ?)').bind(email, Date.now()),
   ])
   return json({ ok: true })
 }
