@@ -259,7 +259,7 @@ async function unsubToken(env: Env, email: string) {
 // GitHub Pages or analytics.
 const unsubscribeUrl = async (env: Env, email: string) => `${env.SITE_URL}/unsubscribe.html#t=${await unsubToken(env, email)}`
 
-// Stops news emails to the address in the token: marketing = 0 in both tables, and a contact kept only for news (its
+// Stops news emails to the address in the token: marketing = 0 in both tables, a row in unsubscribes, and a contact kept only for news (its
 // site is gone, slug#<time>, see remove()) is deleted. The token comes as ?t= from mail apps' one-click unsubscribe
 // (RFC 8058, a form POST) or as {t} from the page. A GET does nothing, so link scanners can't unsubscribe anyone.
 async function unsubscribe(req: Request, env: Env, url: URL) {
@@ -278,6 +278,7 @@ async function unsubscribe(req: Request, env: Env, url: URL) {
     env.DB.prepare("DELETE FROM contacts WHERE email = ? AND instr(slug, '#') > 0").bind(email),
     env.DB.prepare('UPDATE contacts SET marketing = 0 WHERE email = ?').bind(email),
     env.DB.prepare('UPDATE card_contacts SET marketing = 0 WHERE email = ?').bind(email),
+    env.DB.prepare('INSERT OR REPLACE INTO unsubscribes (email, at) VALUES (?, ?)').bind(email, Date.now()),
   ])
   return json({ ok: true })
 }
@@ -598,9 +599,13 @@ async function contact(req: Request, env: Env, slug: string) {
   return json({ ok: true, ...(await saveContact(env, slug, req.headers.get('Authorization')!.replace(/^Bearer /, ''), reach, countryOf(req))) })
 }
 
-// Card contacts go a year after they were given, unless the family ticked "send me new designs and offers".
+// Card contacts go a year after they were given, unless the family ticked "send me new designs and offers". Unsubscribes
+// go a year after the unsubscribe (privacy.html#cards).
 async function expireCards(env: Env) {
-  await env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY).run()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY),
+    env.DB.prepare('DELETE FROM unsubscribes WHERE at < ?').bind(Date.now() - 365 * DAY),
+  ])
 }
 
 // Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Resend's free
