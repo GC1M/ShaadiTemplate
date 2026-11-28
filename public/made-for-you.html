@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="We personalise any ShaadiTemplate kankotri or wedding card for your family: wording written or translated into Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<meta name="description" content="We personalise any ShaadiTemplate kankotri or wedding card for your family: wording in Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
 <title>We Personalise Your Card: Kankotri and Wedding Cards Made for Your Family · ShaadiTemplate</title>
 <link rel="canonical" href="https://shaaditemplate.com/made-for-you.html" />
 <link rel="stylesheet" href="legal.css" />
@@ -86,7 +86,7 @@
 <meta property="og:site_name" content="ShaadiTemplate" />
 <meta property="og:locale" content="en_IN" />
 <meta property="og:title" content="We Personalise Your Card: Kankotri and Wedding Cards Made for Your Family" />
-<meta property="og:description" content="We personalise any ShaadiTemplate kankotri or wedding card for your family: wording written or translated into Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<meta property="og:description" content="We personalise any ShaadiTemplate kankotri or wedding card for your family: wording in Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
 <meta property="og:url" content="https://shaaditemplate.com/made-for-you.html" />
 <meta property="og:image" content="https://shaaditemplate.com/og/made-for-you.jpg" />
 <meta property="og:image:width" content="1200" />
@@ -122,13 +122,14 @@
 </div>
 
 <section>
-  <h2>Three ways we can help</h2>
+  <h2>Two ways we make your card</h2>
+  <p>The price depends on how many pages your design has. Every design page and the card editor say which plan it is.</p>
   <div class="plans">
     <div>
       <h3>One card</h3>
-      <p class="cost">₹499 in India, $19 abroad</p>
+      <p class="cost" data-inr="₹499" data-usd="$19">₹499 in India, $19 abroad</p>
       <ul>
-        <li>Any design of up to 3 pages: save the date, engagement, chandla, simant, mehndi or a short wedding card.</li>
+        <li>Any design of up to 3 pages, such as most save the date, engagement, chandla, simant and mehndi cards, or a short wedding card.</li>
         <li>Your names, dates and venue set in, wording adjusted for your family, and your photos added.</li>
         <li>The WhatsApp image and the 5 x 7 inch print PDF.</li>
         <li>Two rounds of changes.</li>
@@ -136,9 +137,9 @@
     </div>
     <div>
       <h3>Full kankotri or wedding set</h3>
-      <p class="cost">₹999 in India, $49 abroad</p>
+      <p class="cost" data-inr="₹999" data-usd="$49">₹999 in India, $49 abroad</p>
       <ul>
-        <li>Any design of any length, with every function and every family name.</li>
+        <li>Any design of 4 pages or more, such as a kankotri, with every function and every family name.</li>
         <li>Wording written for you, or translated into Gujarati, Hindi, Marathi or English.</li>
         <li>The WhatsApp images and the print PDF.</li>
         <li>Three rounds of changes, and your wedding website set up from the card if you want one.</li>
@@ -146,9 +147,9 @@
     </div>
   </div>
   <div class="check" id="check">
-    <h3>Check before you print</h3>
-    <p class="cost">₹199 in India, $9 abroad</p>
-    <p>Already made your card here? Send us the PDF before it goes to the press. We read every page for spelling, names in the right order, dates matching their weekdays and the right venue for each function, and send you a list of fixes within 24 hours. Pay after you get the list. If you then have us make the card, the ₹199 or $9 counts towards it.</p>
+    <h3>Already made your card? Check before you print</h3>
+    <p class="cost" data-inr="₹199" data-usd="$9">₹199 in India, $9 abroad</p>
+    <p>Send us the PDF you made here before it goes to the press. We read every page for spelling, names in the right order, dates matching their weekdays and the right venue for each function, and send you a list of fixes within 24 hours. Pay after you get the list. This is not a third way to make a card: we don't change your file. If you then have us make the card, we take the <span data-inr="₹199" data-usd="$9">₹199 or $9</span> off its price.</p>
   </div>
 </section>
 
@@ -187,13 +188,25 @@
     var name = id.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase() })
     // ?plan=check comes from the note after a print PDF: the family already made the card and wants it checked.
     var check = new URLSearchParams(location.search).get('plan') === 'check'
+    // One currency, by the visitor's time zone: rupees in India and its neighbours (Pakistan, Nepal, Bangladesh,
+    // Sri Lanka, Bhutan, Maldives), dollars everywhere else. The editor uses the same list (RUPEES in src/Editor.tsx).
+    // The page itself carries both, for search engines and browsers without JavaScript.
+    var tz = ''
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {}
+    var rupees = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(tz)
+    var cur = function (inr, usd) { return rupees ? inr : usd }
+    document.querySelectorAll('[data-inr]').forEach(function (el) { el.textContent = cur(el.dataset.inr, el.dataset.usd) })
+    var lead = function (amount, note) {
+      document.getElementById('lead-price').firstChild.textContent = amount + ' '
+      document.getElementById('lead-note').textContent = note
+    }
+    lead('From ' + cur('₹499', '$19'), 'You pay only after you approve the proof.')
     var ask = check ? 'check my card before I print it' : 'personalise my card'
     var text = 'Hi, please ' + ask + '.' + (id ? ' Design: ' + name + ' (' + id + ').' : '')
     if (check) {
       document.getElementById('lead-h').textContent = 'Before you print, we check every word.'
       document.getElementById('lead-p').textContent = 'Send us the PDF you made on ShaadiTemplate on WhatsApp. We read every page for spelling, the order of family names, dates against their weekdays and each function\u2019s venue, and send you a list of fixes within 24 hours.'
-      document.getElementById('lead-price').firstChild.textContent = '₹199 '
-      document.getElementById('lead-note').textContent = 'in India, or $9 from abroad. Pay after you get the list. If you then have us make the card, it counts towards the price.'
+      lead(cur('₹199', '$9'), 'Pay after you get the list. If you then have us make the card, we take it off the card\u2019s price.')
       // The figure and the steps show a card being made from a message: in check mode, the check's own steps instead.
       document.querySelector('.turn').hidden = true
       document.querySelector('.lead').style.gridTemplateColumns = '1fr'
@@ -210,6 +223,11 @@
     var wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text)
     document.getElementById('wa').href = document.getElementById('wa-end').href = wa
     document.getElementById('mail').href = 'mailto:hello@shaaditemplate.com?subject=' + encodeURIComponent('Please ' + ask) + '&body=' + encodeURIComponent(text)
+    // ?size= (card or set) comes from the design page or the editor: show that design's own price, not "From".
+    var size = new URLSearchParams(location.search).get('size')
+    if (!check && id && (size === 'card' || size === 'set')) {
+      lead(size === 'set' ? cur('₹999', '$49') : cur('₹499', '$19'), (size === 'set' ? 'for this design (Full set, 4 pages or more).' : 'for this design (One card, up to 3 pages).') + ' You pay only after you approve the proof.')
+    }
     if (id) {
       var img = document.getElementById('pick-img')
       img.onerror = function () { img.remove() }

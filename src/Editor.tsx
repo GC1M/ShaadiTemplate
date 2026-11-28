@@ -13,7 +13,7 @@ import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, typ
 import { ScaledCard, Segmented, useSplit } from './ui'
 import { IN_APP as inApp, track } from './analytics'
 import { draftLink } from './draftLink'
-import { liveLink } from './site/api'
+import { API, api, liveLink } from './site/api'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -34,10 +34,13 @@ function ownSite() {
   }
 }
 
-// Families on Indian time see made-for-you prices in rupees; everyone else (US, UK, UAE, Australia...) in dollars.
+// The visitor's time zone decides the currency of made-for-you prices and which Amazon store is linked.
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
 const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(TZ)
-const price = (inr: string, usd: string) => (INDIA ? inr : usd)
+// Prices in rupees in India and its neighbours (Pakistan, Nepal, Bangladesh, Sri Lanka, Bhutan, Maldives), dollars
+// elsewhere. public/made-for-you.html uses the same list. Amazon links stay India-only (INDIA).
+const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
+const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 // What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20). Only
 // India and the US: elsewhere (Canada and Latin America included) neither store ships well, so no link.
 const US = /^(America\/(New_York|Chicago|Denver|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Adak|Yakutat|Metlakatla|Boise|Detroit|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/.test(TZ)
@@ -46,6 +49,8 @@ const SHOP = INDIA
   : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
+// The download ask was answered or skipped in this visit, for browsers where storage can't remember it.
+let askedHere = false
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
@@ -148,15 +153,17 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
   const credit = invite.credit !== false
   // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
-  // foot of the form on every card. The price is the plan the card needs: One card up to 3 pages, Full set beyond.
+  // foot of the form on every card. It quotes the lowest plan; the link says which plan the design needs (One card up
+  // to 3 pages, Full set beyond, counted on the design's own pages, as on its design page) so the offer page shows it.
   // ?from= says which spot it was; the page itself sends made_for_you_open, so every way in is counted once.
+  const fullSet = samplePages(t, invite.lang).length > 3
   const madeForYou = (from: string, dark = false) => (
     <p className={dark ? 'text-sm text-rose/80' : 'text-[15px] text-ink/70'}>
       Want this card made just for your family?{' '}
-      <a href={`/made-for-you.html?design=${t.id}&from=${from}`} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
+      <a href={`/made-for-you.html?design=${t.id}&size=${fullSet ? 'set' : 'card'}&from=${from}`} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
         We'll personalise it for you
       </a>
-      , for {invite.pages.length > 3 ? price('₹999', '$49') : price('₹499', '$19')}.
+      , starting from {price('₹499', '$19')}. You pay only after you approve the proof.
     </p>
   )
   // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
@@ -278,6 +285,58 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setDraftUrl({ url, copied: !!copied })
   }
 
+  // Before the first download in this browser, one skippable ask for an email or WhatsApp number: the family gets a
+  // link to keep editing the card, and we can reach them. Never blocks the download, never asked twice.
+  const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share'>('')
+  const [reach, setReach] = useState<{ email: string; phone: string; link: string; mail: '' | 'sent' | 'failed' } | null>(null)
+  const download = (kind: 'png' | 'pdf' | 'share') => {
+    let asked = askedHere
+    try {
+      asked ||= !!localStorage.getItem('cardreach')
+    } catch {
+      /* storage off: don't ask, it would come back every time */
+    }
+    if (API && !asked) setAsk(kind)
+    else run(kind)
+  }
+  const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
+    const kind = ask
+    setAsk('')
+    askedHere = true
+    try {
+      localStorage.setItem('cardreach', '1')
+    } catch {
+      /* storage off */
+    }
+    // The download starts from this tap. If the card takes too long for Safari's share menu, run() falls back to the
+    // panel's own share button ('ready').
+    run(kind || 'png')
+    track('card_reach', { email: !!form?.email, phone: !!form?.phone, marketing: !!form?.marketing, template: invite.templateId })
+    if (!form) return
+    setReach({ email: form.email, phone: form.phone, link: '', mail: '' })
+    // The card's words go to the server only to be emailed: a number alone sends just the number.
+    draftLink(invite).then((link) => {
+      setReach((v) => v && { ...v, link })
+      api<{ sent: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, ...(form.email && { draft: link.split('#draft=')[1] }) } }).then(
+        (r) => form.email && setReach((v) => v && { ...v, mail: r.sent ? 'sent' : 'failed' }),
+        (e) => {
+          track('card_reach_failed', { error: String(e).slice(0, 100) })
+          if (form.email) setReach((v) => v && { ...v, mail: 'failed' })
+        },
+      )
+    })
+  }
+  // A number they gave opens their own WhatsApp chat with the link typed in. whatsapp:// goes straight to the app (no
+  // web address that would carry the card's words to a server). On computers, or when the country code is unclear (no
+  // + and not on Indian or US time), the copy-the-link panel instead.
+  const linkToWhatsApp = () => {
+    const digits = reach?.phone.replace(/\D/g, '') ?? ''
+    const n = reach?.phone.startsWith('+') ? digits : digits.length === 10 && (INDIA || US) ? (INDIA ? '91' : '1') + digits : ''
+    if (!n || !reach?.link || !matchMedia('(pointer: coarse)').matches) return sendDraft()
+    track('draft_link', { template: invite.templateId, via: 'whatsapp_self' })
+    location.href = `whatsapp://send?phone=${n}&text=${encodeURIComponent(`My ${t.name} card on ShaadiTemplate. Open this link to keep editing it: ${reach.link}`)}`
+  }
+
   const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
   const canShare = typeof navigator !== 'undefined' && !!navigator.share
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
@@ -297,19 +356,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <Wordmark />
           </a>
           <div className="ml-auto flex gap-2">
-            <button onClick={() => run('png')} disabled={!!busy} className={`${btn} ${sendFirst ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
+            <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
               {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
               <span className="sm:hidden">Save</span>
               <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}</span>
             </button>
-            <button onClick={() => run('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
+            <button onClick={() => download('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
               {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
               <span>
                 <span className="hidden sm:inline">Print</span> PDF
               </span>
             </button>
             {canShare && (
-              <button onClick={() => run('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
+              <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
                 <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}</span>
               </button>
@@ -601,6 +660,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </button>
       )}
 
+      {ask && <ReachAsk onAnswer={answer} />}
+
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
           <button type="button" onClick={() => setSaved('')} aria-label="Close" className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full text-ink/60 hover:bg-wine/5 hover:text-wine">
@@ -637,7 +698,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   <SpellCheck className="size-5 shrink-0 text-wine" aria-hidden />
                   <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
                     <span className="block font-medium text-ink">Printing the whole set?</span>
-                    We'll check every name and spelling before you print, for {price('₹199', '$9')}.
+                    We'll read every page and send you a list of fixes within 24 hours, for {price('₹199', '$9')}. Pay after you get the list.
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-wine" aria-hidden />
                 </a>
@@ -666,6 +727,13 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <p className="mt-2 text-ink/70">
               To send it on WhatsApp, open a chat, tap attach, choose <strong className="font-medium text-ink">Document</strong> and pick your card: it stays sharp. Sent as a photo, WhatsApp makes it blurry.
             </p>
+          )}
+          {reach?.mail === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
+          {reach?.mail === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
+          {reach?.phone && (
+            <button type="button" onClick={linkToWhatsApp} className="mt-2 inline-flex items-center gap-2 py-1 text-sm font-medium text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+              <Link2 className="size-4" aria-hidden /> Get the link to keep editing on WhatsApp
+            </button>
           )}
           <a
             href="/websites/"
@@ -901,6 +969,55 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
         />
       </div>
       <input type="range" min={1} max={3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />
+    </div>
+  )
+}
+
+// Asked once, before the first download: where to send a link to keep editing the card. Both boxes optional;
+// "Just download" skips it. The download starts either way.
+function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: string; marketing: boolean }) => void }) {
+  const [form, setForm] = useState({ email: '', phone: '', marketing: false })
+  const [error, setError] = useState('')
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const email = form.email.trim()
+    const phone = form.phone.replace(/[\s()-]/g, '')
+    if (!email && !phone) return setError('Add your email or WhatsApp number, or choose Just download.')
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setError('Check your email address.')
+    if (phone && !/^\+?\d{8,15}$/.test(phone)) return setError('Check your WhatsApp number.')
+    onAnswer({ email, phone, marketing: form.marketing })
+  }
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="reach-title" className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={(e) => e.target === e.currentTarget && onAnswer()}>
+      <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onAnswer()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
+        <h2 id="reach-title" className="font-display text-xl text-ink">Keep editing later?</h2>
+        <p className="mt-1 text-ink/70">We'll send you a link to this card, so you can change it on any phone or computer. Your download starts either way.</p>
+        <label className="mt-4 block text-[13px] text-ink/65">
+          Email
+          <input autoFocus type="email" autoComplete="email" maxLength={120} value={form.email} onChange={(e) => (setForm({ ...form, email: e.target.value }), setError(''))} className={inputCls} />
+        </label>
+        <p className="mt-2 text-center text-[13px] text-ink/55">or</p>
+        <label className="block text-[13px] text-ink/65">
+          WhatsApp number
+          <input type="tel" autoComplete="tel" maxLength={30} placeholder="+91" value={form.phone} onChange={(e) => (setForm({ ...form, phone: e.target.value }), setError(''))} className={inputCls} />
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/75 pointer-coarse:min-h-11">
+          <input type="checkbox" checked={form.marketing} onChange={(e) => setForm({ ...form, marketing: e.target.checked })} className="mt-1 size-4 accent-wine" />
+          Also send me new designs and offers now and then.
+        </label>
+        {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2.5 text-sm text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
+            Send my link and download
+          </button>
+          <button type="button" onClick={() => onAnswer()} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+            Just download
+          </button>
+        </div>
+        <p className="mt-3 text-[12px] text-ink/55">
+          Used only to send your link and, if ticked, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
+        </p>
+      </form>
     </div>
   )
 }

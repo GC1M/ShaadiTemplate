@@ -14,6 +14,7 @@
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
+//   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, sent}; an email gets the card's draft link
 //   GET    /api/photo/:slug/:file
 //   GET    /api/stats                                           -> {sites} live (not hidden) sites, for the home page
 //
@@ -85,7 +86,7 @@ export default {
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
 async function daily(env: Env) {
-  for (const job of [remind, digest, expire]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
+  for (const job of [remind, digest, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
@@ -176,6 +177,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (api !== 'api') fail(404, 'Not found.')
   if (kind === 'photo' && m === 'GET' && slug && sub) return photo(env, slug, sub)
   if (kind === 'stats' && m === 'GET' && !slug) return json({ sites: await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE hidden = 0') })
+  if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind !== 'sites') fail(404, 'Not found.')
   if (!slug && m === 'POST') return create(req, env, url.origin)
   if (!slug) fail(404, 'Not found.')
@@ -536,6 +538,56 @@ async function contact(req: Request, env: Env, slug: string) {
   await owner(req, env, slug)
   const reach = contactOf(await body(req))
   return json({ ok: true, ...(await saveContact(env, slug, req.headers.get('Authorization')!.replace(/^Bearer /, ''), reach)) })
+}
+
+// Card contacts go a year after they were given, unless the family ticked "send me new designs and offers".
+async function expireCards(env: Env) {
+  await env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY).run()
+}
+
+// Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Resend's free
+// plan allows 100 a day across every email we send.
+const MAX_CARD_MAILS = 40
+
+// A draft code as the editor makes it (src/draftLink.ts): deflated or plain JSON of a version 2 invite. Anything else is
+// not mailed, so the endpoint can't carry arbitrary text in our link.
+async function isDraft(code: string) {
+  try {
+    const bytes = Uint8Array.from(atob(code.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+    const raw = code[0] === 'z' ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : bytes
+    const inv = JSON.parse(new TextDecoder().decode(raw))
+    return inv?.version === 2 && typeof inv.templateId === 'string' && /^[a-z0-9-]{1,60}$/.test(inv.templateId) && Array.isArray(inv.pages) && inv.pages.length > 0 && inv.pages.length <= 20
+  } catch {
+    return false
+  }
+}
+
+// A family making a card leaves an email or WhatsApp number before downloading. An email gets the draft link
+// (src/draftLink.ts) so they can keep editing on any device; the link is built here from the draft code alone, so this
+// can only ever mail a link to our own site. The draft (the card's words) is mailed and not stored.
+async function cardContact(req: Request, env: Env) {
+  const b = await body(req)
+  const { email, phone, marketing } = contactOf(b)
+  if (!email && !phone) fail(400, 'Add your email or WhatsApp number.')
+  const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,40}$/.test(b.template) ? b.template : ''
+  const draft = typeof b?.draft === 'string' && b.draft.length <= 40_000 && /^[zj][A-Za-z0-9_-]+$/.test(b.draft) ? b.draft : ''
+  const ip = await ipOf(req, env)
+  // ponytail: 10 an hour per network, 3 links a day per address and MAX_CARD_MAILS a day in all. Someone rotating
+  // networks can still send a few links to strangers (each only a real card draft on our site); add Turnstile if
+  // that shows up in the sent counts.
+  if ((await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE ip = ? AND at > ?', ip, Date.now() - HOUR)) >= 10)
+    fail(429, 'Too many tries. Please try again later.')
+  const mailed = email ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, Date.now() - DAY) : 0
+  const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
+  let sent = false
+  if (email && draft && mailed < 3 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
+    const text = `Here is your card on ShaadiTemplate. Open this link on any phone or computer to keep editing it (photos are not included, add them again there):\n\n${env.SITE_URL}/#draft=${draft}\n\nKeep it private: anyone with the link can see your card's words.\n\nShaadiTemplate`
+    sent = await mail(env, email, 'Your card link, to keep editing', text)
+  }
+  await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(email, phone, marketing ? 1 : 0, template, ip, Date.now(), sent ? 1 : 0)
+    .run()
+  return json({ ok: true, sent }, 201)
 }
 
 type Reach = { email: string; phone: string; marketing: boolean }
