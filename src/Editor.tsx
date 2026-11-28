@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
@@ -34,6 +34,17 @@ function ownSite() {
   }
 }
 
+// Families on Indian time see made-for-you prices in rupees; everyone else (US, UK, UAE, Australia...) in dollars.
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(TZ)
+const price = (inr: string, usd: string) => (INDIA ? inr : usd)
+// What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20). Only
+// India and the Americas: elsewhere neither store ships well, so no link.
+const SHOP = INDIA
+  ? { store: 'amazon.in', envelopes: 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21', paper: 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21' }
+  : /^America\//.test(TZ)
+    ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
+    : null
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
@@ -135,6 +146,17 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
   const credit = invite.credit !== false
+  // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
+  // foot of the form on every card. The price is the plan the card needs: One card up to 3 pages, Full set beyond.
+  const madeForYou = (from: string, dark = false) => (
+    <p className={dark ? 'text-sm text-rose/80' : 'text-[15px] text-ink/70'}>
+      Want this card made just for your family?{' '}
+      <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
+        We'll personalise it for you
+      </a>
+      , for {invite.pages.length > 3 ? price('₹999', '$49') : price('₹499', '$19')}.
+    </p>
+  )
   // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
   // "share", content the design). A PNG can't carry a link; the PDF's credit is clickable and Send adds it as text.
   const creditLink = (medium: 'pdf' | 'share') => `https://shaaditemplate.com/?utm_source=card&utm_medium=${medium}&utm_campaign=credit&utm_content=${invite.templateId}`
@@ -316,12 +338,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_min(var(--pane,min(46vw,640px)),calc(100vw-420px))]" style={split.style}>
         <div className="min-w-0 px-4 pb-16 pt-8 sm:px-8 lg:px-12">
           <div className="mx-auto max-w-2xl space-y-12">
-            <div className="space-y-6">
+            <div className="flex flex-col gap-6">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">{t.name}</h1>
               {/* Phones stack the card under the form, and families tap the card expecting to type on it. Say where the words go. */}
               <p className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40 lg:hidden">
                 Type your names and details in the boxes below. Your card updates as you type: tap <span className="font-medium text-wine">Preview</span> to see it.
               </p>
+              {/* The paid offer (public/made-for-you.html) comes after the free path's own instructions, never before them.
+                  Up here only on long cards (4+ pages), where families give up; on short ones it would distract from the
+                  free path, so it waits at the foot of the form. Phones see it over the card pages instead. */}
+              {invite.pages.length >= 4 && <div className="max-lg:hidden">{madeForYou('editor_top')}</div>}
             </div>
 
             <section ref={formRef} className="scroll-mt-24 space-y-5">
@@ -482,6 +508,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </label>
               )}
             </section>
+            {madeForYou('editor_end')}
           </div>
         </div>
 
@@ -505,6 +532,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 ]}
               />
             </div>
+            {/* Phones show the card pages first, so on a long card the form's offer would sit screens down. */}
+            {invite.pages.length >= 4 && <div className="px-5 sm:px-8 lg:hidden">{madeForYou('editor_phone', true)}</div>}
             {/* Every page in one column, like a PDF viewer. Click a page to edit it. On phones the pages run in the page's
                 own scroll (a second scroll box inside it confused people); only desktop's sticky panel scrolls by itself. */}
             <div ref={previewRef} className="relative min-h-0 flex-1 space-y-8 overflow-x-auto px-5 pb-10 pt-4 sm:px-8 lg:overflow-auto">
@@ -576,7 +605,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <X className="size-4" />
           </button>
           <p className="flex items-center gap-2 font-medium text-ink">
-            <Check className="size-4 text-wine" aria-hidden /> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-wine text-rose"><Check className="size-3.5" aria-hidden /></span> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
           </p>
           {saved === 'ready' ? (
             <>
@@ -595,7 +624,37 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <p className="mt-1 text-ink/70">Look in your Downloads folder. On iPhone, open the Files app.</p>
           )}
           {saved === 'pdf' ? (
-            <p className="mt-2 text-ink/70">To print, ask for 5x7 in card stock and print at actual size.</p>
+            <>
+              <p className="mt-1 text-ink/70">To print, ask for 5x7 in card stock at actual size.</p>
+              {/* Families about to print a long set worry most about mistakes: the one paid ask after a download. */}
+              {invite.pages.length >= 3 && (
+                <a
+                  href={`/made-for-you.html?plan=check&design=${t.id}`}
+                  onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf', plan: 'check' })}
+                  className="-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20"
+                >
+                  <SpellCheck className="size-5 shrink-0 text-wine" aria-hidden />
+                  <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
+                    <span className="block font-medium text-ink">Printing the whole set?</span>
+                    We'll check every name and spelling before you print, for {price('₹199', '$9')}.
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-wine" aria-hidden />
+                </a>
+              )}
+              {/* One quiet line, never in the card files (Amazon forbids links in PDFs) and no prices (forbidden in pages). */}
+              {SHOP && (
+                <p className="mt-2 text-[13px] text-ink/60">
+                  <a href={SHOP.envelopes} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'envelopes', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
+                    Envelopes
+                  </a>{' '}
+                  and{' '}
+                  <a href={SHOP.paper} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'paper', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
+                    card paper
+                  </a>{' '}
+                  on Amazon. We may earn a small commission.
+                </p>
+              )}
+            </>
           ) : saved !== 'png' ? null : canShare ? (
             <button type="button" onClick={() => (made.current ? shareFiles(made.current, true).catch(() => setToast('Could not open the share menu. Please try again.')) : run('share'))} disabled={!!busy} className="mt-3 inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2 text-sm text-rose pointer-coarse:min-h-11 hover:bg-wine-deep disabled:opacity-60">
               {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" aria-hidden />} Send on WhatsApp

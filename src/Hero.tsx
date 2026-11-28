@@ -23,7 +23,7 @@ export function SiteHeader() {
       <Wordmark />
     </a>
     <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
-      {[['Invitation cards', '/#templates'], ['Wedding websites', '/websites/'], ['Guides', '/guides/']].map(([label, href]) => (
+      {[['Invitation cards', '/#templates'], ['Wedding websites', '/websites/'], ['Guides', '/guides/'], ['We make it for you', '/made-for-you.html']].map(([label, href]) => (
         <a key={href} href={href} className="text-rose/80 underline-offset-[6px] hover:text-rose hover:underline">
           {label}
         </a>
