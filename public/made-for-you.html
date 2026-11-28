@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Send your family's names, dates and venue on WhatsApp and we fill in a ShaadiTemplate kankotri or wedding card for you, in Gujarati, Hindi, Marathi or English. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<title>We Make Your Card for You: Kankotri and Wedding Card Filling Service · ShaadiTemplate</title>
+<link rel="canonical" href="https://shaaditemplate.com/made-for-you.html" />
+<link rel="stylesheet" href="legal.css" />
+<!-- No ads on this page: it is where families ask us for work. -->
+<style>
+  /* The offer page keeps the site's wine, blush and zari, and adds one thing of its own: the family's message
+     turning into the finished card. Everything else stays as quiet as the legal pages. */
+  :root { --wine: #4a0e1c; --blush: #f7edea; --ink: #2b1418; --zari: #c9a24a; --leaf: #e3efd3; --rule: #d9c9c5; }
+  main.offer { max-width: 1040px; }
+  .lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 40px; align-items: center; margin-bottom: 56px; }
+  .lead h1 { font-size: clamp(36px, 5.4vw, 56px); line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 18px; }
+  .lead > div > p { font-size: 19px; max-width: 34em; margin: 0 0 22px; }
+  .price { font: 22px/1.3 Didot, "Bodoni MT", Georgia, serif; margin: 0 0 22px; }
+  .price span { color: #6b5b5e; font: 15px Georgia, serif; }
+  .ask { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .wa { display: inline-flex; align-items: center; gap: 10px; background: var(--wine); color: var(--blush); padding: 13px 24px; border-radius: 999px; text-decoration: none; font-size: 17px; }
+  .wa:hover { background: #350914; }
+  .wa svg { width: 20px; height: 20px; }
+  .ask .alt { font-size: 15px; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--zari); outline-offset: 3px; }
+
+  /* The message and the card it becomes. */
+  .turn { position: relative; height: 520px; margin: 0; }
+  .msg { position: absolute; z-index: 1; left: 0; top: 0; width: 62%; background: var(--leaf); border-radius: 14px 14px 14px 3px; padding: 14px 16px 22px;
+         font: 14.5px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2a17; box-shadow: 0 10px 24px -14px rgba(43, 20, 24, .5); transform: rotate(-2deg); }
+  .msg p { margin: 0 0 6px; }
+  .msg time { position: absolute; right: 12px; bottom: 6px; font-size: 11px; color: #5d6b52; }
+  .card { position: absolute; right: 0; top: 70px; width: 56%; height: auto; border-radius: 3px; transform: rotate(3deg);
+          box-shadow: 0 22px 40px -18px rgba(43, 20, 24, .65); }
+  .turn figcaption { position: absolute; left: 0; bottom: 0; width: 40%; font-size: 14px; color: #6b5b5e; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card { animation: land .9s cubic-bezier(.2, .8, .2, 1) .25s both; }
+    @keyframes land { from { opacity: 0; transform: translate(-40px, 24px) rotate(-4deg); } }
+  }
+
+  .pick { display: none; align-items: center; gap: 14px; margin: 0 0 22px; padding: 10px 14px 10px 10px; background: #fbf4f1; border: 1px solid var(--rule); border-radius: 6px; }
+  .pick.on { display: flex; }
+  .pick img { width: 44px; height: auto; border-radius: 2px; }
+  .pick p { margin: 0; font-size: 15px; }
+
+  section { border-top: 1px solid var(--rule); padding: 8px 0 24px; }
+  section > h2 { font: 30px/1.2 Didot, "Bodoni MT", Georgia, serif; margin: 24px 0 18px; }
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+  .plans h3 { font: 24px Didot, "Bodoni MT", Georgia, serif; margin: 0 0 2px; }
+  .plans .cost { margin: 0 0 10px; color: var(--wine); font-size: 18px; }
+  .plans ul { padding-left: 20px; margin: 0; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: step; }
+  .steps li { counter-increment: step; margin: 0; }
+  .steps li::before { content: counter(step); display: block; font: 44px/1 Didot, "Bodoni MT", Georgia, serif; color: var(--zari); margin-bottom: 8px; }
+  .steps h3 { font-size: 19px; margin: 0 0 4px; }
+  .steps p { margin: 0; font-size: 16px; }
+  details { border-bottom: 1px solid var(--rule); padding: 12px 0; max-width: 46em; }
+  summary { cursor: pointer; font-size: 18px; }
+  details p { margin: 8px 0 0; }
+  .again { text-align: center; padding: 32px 0 8px; }
+
+  @media (max-width: 820px) {
+    .lead { grid-template-columns: 1fr; gap: 28px; }
+    .turn { height: 460px; max-width: 420px; }
+    .plans, .steps { grid-template-columns: 1fr; gap: 24px; }
+  }
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="ShaadiTemplate" />
+<meta property="og:locale" content="en_IN" />
+<meta property="og:title" content="We Make Your Card for You: Kankotri and Wedding Card Filling Service" />
+<meta property="og:description" content="Send your family&#x27;s names, dates and venue on WhatsApp and we fill in a ShaadiTemplate kankotri or wedding card for you, in Gujarati, Hindi, Marathi or English. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<meta property="og:url" content="https://shaaditemplate.com/made-for-you.html" />
+<meta property="og:image" content="https://shaaditemplate.com/og/made-for-you.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="We Make Your Card for You: Kankotri and Wedding Card Filling Service: ShaadiTemplate invitation designs" />
+<meta name="twitter:card" content="summary_large_image" />
+<!-- /seo -->
+</head>
+<body>
+<header><a class="brand" href="./"><img src="logo-on-dark.svg" alt="" width="24" height="26" />ShaadiTemplate</a><nav><a href="templates/">Designs</a><a href="guides/">Guides</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav></header>
+<main class="offer">
+<div class="lead">
+  <div>
+    <h1>Send us your family's details. We'll make the card.</h1>
+    <p>Pick any design on ShaadiTemplate and message us the names, dates and venue. A photo of an old family card, a handwritten list or a voice note is fine. We type it all in, check every spelling, and send you the finished card.</p>
+    <div class="pick" id="pick" aria-live="polite"><img id="pick-img" alt="" width="44" height="78" /><p>Your design: <strong id="pick-name"></strong></p></div>
+    <p class="price">From ₹499 <span>in India, or $19 from abroad. You pay only after you approve the proof.</span></p>
+    <div class="ask">
+      <a class="wa" id="wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Message us on WhatsApp</a>
+      <a class="alt" id="mail" href="mailto:hello@shaaditemplate.com?subject=Please%20make%20my%20card">or email us</a>
+    </div>
+  </div>
+  <figure class="turn">
+    <div class="msg" lang="gu">
+      <p>નમસ્તે 🙏 અમારી દીકરી ના લગ્ન ની કંકોત્રી બનાવવી છે</p>
+      <p>ચિ. કૃપા ના લગ્ન ચિ. મિહિર સાથે<br />તા. ૨૦/૧૧ શનિવાર, ગણેશ સ્થાપન ૧૮/૧૧<br />સ્થળ: પટેલ વાડી, સુરત</p>
+      <p>દર્શનાભિલાષી નું લિસ્ટ ફોટો માં મોકલું છું</p>
+      <time>9:41</time>
+    </div>
+    <img class="card" src="templates/previews/pages/van-utsav-kankotri-1-720.webp" width="720" height="1280" alt="The finished Van Utsav kankotri cover, filled in with the family's names and date" />
+    <figcaption>A message like this becomes a finished kankotri.</figcaption>
+  </figure>
+</div>
+
+<section>
+  <h2>Two ways we can help</h2>
+  <div class="plans">
+    <div>
+      <h3>One card</h3>
+      <p class="cost">₹499 in India, $19 abroad</p>
+      <ul>
+        <li>Any design of up to 3 pages: save the date, engagement, chandla, simant, mehndi or a short wedding card.</li>
+        <li>Your names, dates, times and venue typed in and checked.</li>
+        <li>The WhatsApp image and the 5 x 7 inch print PDF.</li>
+        <li>Two rounds of changes.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Full kankotri or wedding set</h3>
+      <p class="cost">₹999 in India, $39 abroad</p>
+      <ul>
+        <li>Any design of any length, with every function and every family name.</li>
+        <li>Wording written for you, or translated into Gujarati, Hindi, Marathi or English.</li>
+        <li>The WhatsApp images and the print PDF.</li>
+        <li>Three rounds of changes, and your wedding website set up from the card if you want one.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><h3>Send your details</h3><p>Tell us the design and send the names, dates and venue on WhatsApp, in any language you like.</p></li>
+    <li><h3>Check the proof</h3><p>Within 2 days we send a proof with "proof" marked across it. Tell us what to change.</p></li>
+    <li><h3>Pay and receive</h3><p>Once you are happy, pay by UPI in India or PayPal from abroad. We send the final card the same day.</p></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Questions families ask</h2>
+  <details><summary>Do I pay before you start?</summary><p>No. You pay only after you have seen the proof and are happy with it. If you decide not to go ahead, you owe nothing.</p></details>
+  <details><summary>What do you need from me?</summary><p>The design you want, the couple's names, the dates, times and venues of each function, and the family names to list. A photo of an earlier card from your family is the easiest way to show us the wording and order you like.</p></details>
+  <details><summary>Can you make a design that is not on the site?</summary><p>We work only with the designs on ShaadiTemplate. If you want a community, ceremony or god we don't have yet, tell us; many designs started as requests.</p></details>
+  <details><summary>Do you print or post the cards?</summary><p>No. We send a print-ready PDF you can take to any printer near you, and images ready to send on WhatsApp. See <a href="guides/print-and-share-wedding-cards.html">printing and sharing your card</a>.</p></details>
+  <details><summary>What happens to my family's details?</summary><p>We use them only to make your card. We delete your files and our copy of the chat 30 days after we send the final card. See the <a href="privacy.html#made-for-you">privacy policy</a>.</p></details>
+  <details><summary>What if something is wrong after I pay?</summary><p>If the final card does not match the proof you approved, we fix it the same day or refund you in full. See the <a href="refund.html#made-for-you">refund policy</a>.</p></details>
+</section>
+
+<p class="again"><a class="cta" href="templates/">Choose a design first</a></p>
+</main>
+<footer><a href="./">Home</a><a href="templates/">Designs</a><a href="guides/">Guides</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="https://www.instagram.com/shaaditemplate/" rel="me noopener" target="_blank">Instagram</a><a href="https://in.pinterest.com/shaaditemplate/" rel="me noopener" target="_blank">Pinterest</a><p class="copy">© 2026 ShaadiTemplate. Designs, artwork and code are copyrighted; copying them, recreating them or using them to train AI is not allowed (<a href="/terms.html#copying">terms</a>).</p></footer>
+<script>
+  // The design comes from the editor or a design page (?design=<template id>); the message names it so we know which
+  // card to open. Only template-id characters are accepted.
+  ;(function () {
+    var WHATSAPP = '13145272428' // the business WhatsApp number, country code first, digits only
+    var id = (new URLSearchParams(location.search).get('design') || '').toLowerCase()
+    if (!/^[a-z0-9-]{2,60}$/.test(id)) id = ''
+    var name = id.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase() })
+    var text = 'Hi, please make my card' + (id ? ' with the ' + name + ' design (' + id + ')' : '') + '.'
+    document.getElementById('wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text)
+    document.getElementById('mail').href = 'mailto:hello@shaaditemplate.com?subject=' + encodeURIComponent('Please make my card') + '&body=' + encodeURIComponent(text)
+    if (id) {
+      var img = document.getElementById('pick-img')
+      img.onerror = function () { img.remove() }
+      img.src = 'templates/previews/' + id + '.webp'
+      document.getElementById('pick-name').textContent = name
+      document.getElementById('pick').classList.add('on')
+      // The finished card in the picture becomes the family's own design, where it has a page preview.
+      var card = document.querySelector('.card')
+      var cover = new Image()
+      cover.onload = function () { card.src = cover.src; card.alt = 'The ' + name + ' cover, finished from a message like this' }
+      cover.src = 'templates/previews/pages/' + id + '-1-720.webp'
+    }
+    document.getElementById('wa').addEventListener('click', function () {
+      window.gtag && window.gtag('event', 'made_for_you_contact', { via: 'whatsapp', template: id || 'none' })
+    })
+  })()
+</script>
+</body>
+</html>

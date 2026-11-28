@@ -318,6 +318,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           <div className="mx-auto max-w-2xl space-y-12">
             <div className="space-y-6">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">{t.name}</h1>
+              {/* Families who would rather not type it all can send us their details (public/made-for-you.html). */}
+              <p className="-mt-3 text-[15px] text-ink/70">
+                No time to type it all?{' '}
+                <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'editor' })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
+                  We'll fill in this card for you
+                </a>
+                , from ₹499.
+              </p>
               {/* Phones stack the card under the form, and families tap the card expecting to type on it. Say where the words go. */}
               <p className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40 lg:hidden">
                 Type your names and details in the boxes below. Your card updates as you type: tap <span className="font-medium text-wine">Preview</span> to see it.
