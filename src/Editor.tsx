@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, Layers, Mail, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
-import { Fragment, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
 import { CardPage, PHOTO_FIT, SIZES, photoStyle } from './card/Card'
 import { DESIGNS } from './card/designs'
@@ -34,13 +34,18 @@ function ownSite() {
   }
 }
 
-// Families in the Americas (about half the visitors) see the made-for-you price in dollars, everyone else in rupees.
-const ABROAD = /^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')
-// What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20).
-const SHOP = ABROAD
-  ? { store: 'amazon.com', items: [['5x7 envelopes', 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20'], ['Card paper', 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20']] }
-  : { store: 'amazon.in', items: [['5x7 envelopes', 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21'], ['Card paper', 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21']] }
-const inputCls ='mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
+// Families on Indian time see made-for-you prices in rupees; everyone else (US, UK, UAE, Australia...) in dollars.
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(TZ)
+const price = (inr: string, usd: string) => (INDIA ? inr : usd)
+// What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20). Only
+// India and the Americas: elsewhere neither store ships well, so no link.
+const SHOP = INDIA
+  ? { store: 'amazon.in', envelopes: 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21', paper: 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21' }
+  : /^America\//.test(TZ)
+    ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
+    : null
+const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
   const t = templateById(invite.templateId)
@@ -143,6 +148,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const credit = invite.credit !== false
   // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
   // "share", content the design). A PNG can't carry a link; the PDF's credit is clickable and Send adds it as text.
+  // The made-for-you offer in the form: at the top on long cards, at the foot on every card.
+  const madeForYou = (from: string) => (
+    <p className="text-[15px] text-ink/70">
+      Want this card made just for your family?{' '}
+      <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
+        We'll personalise it for you
+      </a>
+      , from {price('₹499', '$19')}.
+    </p>
+  )
   const creditLink = (medium: 'pdf' | 'share') => `https://shaaditemplate.com/?utm_source=card&utm_medium=${medium}&utm_campaign=credit&utm_content=${invite.templateId}`
   // The first change to a page's words, once per visit to the editor: tells an opened-and-left card from a started one.
   const edited = useRef(false)
@@ -328,14 +343,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               <p className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40 lg:hidden">
                 Type your names and details in the boxes below. Your card updates as you type: tap <span className="font-medium text-wine">Preview</span> to see it.
               </p>
-              {/* The paid offer (public/made-for-you.html) comes after the free path's own instructions, never before them. */}
-              <p className="text-[15px] text-ink/70">
-                Want this card made just for your family?{' '}
-                <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'editor' })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
-                  We'll personalise it for you
-                </a>
-                , from {ABROAD ? '$19' : '₹499'}.
-              </p>
+              {/* The paid offer (public/made-for-you.html) comes after the free path's own instructions, never before them.
+                  Up here only on long cards (4+ pages), where families give up; on short ones it would distract from the
+                  free path, so it waits at the foot of the form. */}
+              {invite.pages.length >= 4 && madeForYou('editor_top')}
             </div>
 
             <section ref={formRef} className="scroll-mt-24 space-y-5">
@@ -496,6 +507,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </label>
               )}
             </section>
+            {madeForYou('editor_end')}
           </div>
         </div>
 
@@ -611,40 +623,33 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {saved === 'pdf' ? (
             <>
               <p className="mt-1 text-ink/70">To print, ask for 5x7 in card stock at actual size.</p>
-              {/* Where families are about to print: what they need next, from their own country's Amazon. Never in the
-                  card files themselves (Amazon forbids links in PDFs), and no prices (Amazon forbids them in pages). */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {SHOP.items.map(([label, url], i) => {
-                  const Icon = i ? Layers : Mail
-                  return (
-                    <a
-                      key={label}
-                      href={url}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      onClick={() => track('affiliate_click', { from: 'after_pdf', item: label, store: SHOP.store, template: t.id })}
-                      className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm text-wine ring-1 ring-wine/20 hover:ring-wine/50 pointer-coarse:min-h-11"
-                    >
-                      <Icon className="size-4" aria-hidden /> {label}
-                    </a>
-                  )
-                })}
-              </div>
-              <p className="mt-1.5 text-[12px] text-ink/50">On Amazon. We may earn a small commission, at no cost to you.</p>
-              {/* Families about to print a long set worry most about mistakes: the one paid offer after a download. */}
+              {/* Families about to print a long set worry most about mistakes: the one paid ask after a download. */}
               {invite.pages.length >= 3 && (
                 <a
-                  href={`/made-for-you.html?design=${t.id}`}
-                  onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf' })}
+                  href={`/made-for-you.html?plan=check&design=${t.id}`}
+                  onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf', plan: 'check' })}
                   className="-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20"
                 >
                   <SpellCheck className="size-5 shrink-0 text-wine" aria-hidden />
                   <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
                     <span className="block font-medium text-ink">Printing the whole set?</span>
-                    We'll check every name and spelling first, from {ABROAD ? '$39' : '₹999'}.
+                    We'll check every name and spelling before you print, for {price('₹199', '$9')}.
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-wine" aria-hidden />
                 </a>
+              )}
+              {/* One quiet line, never in the card files (Amazon forbids links in PDFs) and no prices (forbidden in pages). */}
+              {SHOP && (
+                <p className="mt-3 text-[13px] text-ink/60">
+                  <a href={SHOP.envelopes} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'envelopes', store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-2">
+                    Envelopes
+                  </a>{' '}
+                  and{' '}
+                  <a href={SHOP.paper} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'paper', store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-2">
+                    card paper
+                  </a>{' '}
+                  on Amazon. We may earn a small commission.
+                </p>
               )}
             </>
           ) : saved !== 'png' ? null : canShare ? (
