@@ -30,6 +30,10 @@ jobs:
       - run: node scripts/languages-check.mjs
       # Fails when an editor text box would show a formatting mark, or typing in it would break the card's format.
       - run: node scripts/plain-check.mjs
+      # Fails when a card editor box does nothing on the card, or stands for artwork with no words to edit.
+      - run: node scripts/boxes-check.mjs
+      # Fails when a website editor box does nothing on the design it is shown for.
+      - run: node scripts/site-boxes-check.mjs
       # Fails when a name field would pick a dictionary word over the name (Priya -> प्रिय instead of प्रिया).
       - run: node scripts/names-check.mjs
       # Type-checks (tsc -b) and builds exactly as the Pages deploy does.

@@ -2,7 +2,8 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, SpellCheck, Pe
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
-import { CardPage, PHOTO_FIT, SIZES, photoStyle } from './card/Card'
+import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle } from './card/Card'
+import { boxes } from './boxes'
 import { DESIGNS } from './card/designs'
 import { DATE_FORMATS, formatDate, type DateFormat } from './dates'
 import { LANGS, SAMPLES } from './i18n'
@@ -92,6 +93,22 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const exportRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLElement>(null)
+  // A click on the card's words: the box they come from gets the cursor, at the end of the clicked line. Runs after
+  // the click's page is in the form.
+  // line: the clicked line's words, found in the box where they can be; caret: where that line starts otherwise.
+  const [jump, setJump] = useState<{ field: string; caret: number; line: string } | null>(null)
+  useEffect(() => {
+    if (!jump) return
+    setJump(null)
+    const box = formRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-field="${jump.field}"] :is(input, textarea)`)
+    // Artwork with no box of its own: to the page's words, as a tap on the page does.
+    if (!box) return void (stacked() && formRef.current?.scrollIntoView({ behavior: 'smooth' }))
+    const found = jump.line ? box.value.indexOf(jump.line) : -1
+    const end = box.value.indexOf('\n', found >= 0 ? found : Math.min(jump.caret, box.value.length))
+    box.focus({ preventScroll: true })
+    box.setSelectionRange(end < 0 ? box.value.length : end, end < 0 ? box.value.length : end)
+    box.closest('[data-field]')!.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [jump])
   const asideRef = useRef<HTMLElement>(null)
   const split = useSplit('card')
   // Phones stack the preview under the form; a floating button jumps to it while it's out of view.
@@ -111,6 +128,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   const page = invite.pages.find((p) => p.id === current) ?? invite.pages[0]
   const index = invite.pages.indexOf(page)
+  const head = paintedHead(invite, page)
+  // Only boxes whose words the card shows (boxes.ts).
+  const shown = new Set(boxes(invite, page))
   const { w, h } = SIZES[invite.format]
   const L = invite.lang
   // Painted designs with a photo window on this page: index of the design page the photo belongs to.
@@ -175,6 +195,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }
   const editCover = (patch: Partial<CoverPage>) => editPage((p) => ({ ...(p as CoverPage), ...patch }))
   const editSections = (fn: (p: SectionsPage) => SectionsPage) => editPage((p) => fn(p as SectionsPage))
+  // Puts back the words the page's painting shows, so the card shows the painting again (paintedHead).
+  const keepPainted = () => {
+    const was = head?.sample as Record<string, string> | undefined
+    if (was) editPage((p) => ({ ...p, ...Object.fromEntries(head!.fields.map((f) => [f, was[f]])) }) as Page)
+  }
 
   // Swap the sample wording into the new language and keep everything the family typed (names, venue, phone).
   const changeLang = (lang: Lang) => {
@@ -420,10 +445,24 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   </div>
                 </div>
               )}
+              {head && (
+                <div className="rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
+                  {head.typed ? (
+                    <>
+                      <p>Your words are on this page in place of the painted lettering.</p>
+                      <button onClick={keepPainted} className="mt-2 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
+                        Use the painted lettering
+                      </button>
+                    </>
+                  ) : (
+                    <p>{page.kind === 'cover' ? 'The shlok and title' : 'The page title'} on this page are painted lettering. Type your own words in {page.kind === 'cover' ? 'those boxes, or the invocation box,' : 'the Page title box'} and the card shows your words instead.</p>
+                  )}
+                </div>
+              )}
               {page.kind === 'cover' ? (
-                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} />
+                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} shown={shown} />
               ) : (
-                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} onRemove={(i) => remember(`Section ${i + 1} removed.`)} />
+                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} shown={shown} onRemove={(n) => remember(`Section ${n} removed.`)} />
               )}
               <button onClick={reset} className="inline-flex items-center gap-1.5 pt-2 text-sm pointer-coarse:min-h-11 text-ink/60 hover:text-wine">
                 <RotateCcw className="size-4" aria-hidden /> Reset every page to the sample text
@@ -558,7 +597,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
-                <span className="block text-rose/90 lg:hidden">Tap a page to edit its words</span>
+                <span className="block text-rose/90">Tap any words on the card to edit them</span>
               </p>
               <Segmented<'fit' | '100'>
                 label="Zoom"
@@ -580,16 +619,26 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 <button
                   key={p.id}
                   data-page={p.id}
-                  onClick={() => {
+                  onClick={(e) => {
                     setCurrent(p.id)
-                    if (stacked()) formRef.current?.scrollIntoView({ behavior: 'smooth' })
+                    const at = (e.target as Element).closest('[data-field]')
+                    const field = at?.getAttribute('data-field')
+                    const text = field && (field.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], p) as string | undefined)
+                    if (typeof text === 'string') {
+                      // Where the clicked line starts in the box's plain words.
+                      const line = (e.target as Element).closest('[data-line]')
+                      const n = Number(line?.getAttribute('data-line') ?? 0)
+                      const before = toPlain(text.split('\n').slice(0, n).join('\n'))
+                      setJump({ field: field!, caret: before ? before.length + 1 : 0, line: line?.textContent?.trim() ?? '' })
+                    } else if (stacked()) formRef.current?.scrollIntoView({ behavior: 'smooth' })
                   }}
                   aria-label={`Edit page ${i + 1}`}
                   aria-current={p.id === page.id}
                   className={`mx-auto block scroll-mt-24 transition-[outline-color] ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
                   style={zoom === 'fit' ? { width: '100%', maxWidth: invite.format === 'story' ? 400 : 480 } : { width: w }}
                 >
-                  <div className="pointer-events-none">
+                  {/* The words a tap would edit show a dashed outline under the pointer. */}
+                  <div className="[&_*]:cursor-text [&_img]:pointer-events-none [&_[data-field]:hover]:outline-1 [&_[data-field]:hover]:outline-offset-2 [&_[data-field]:hover]:outline-zari/80 [&_[data-field]:hover]:outline-dashed">
                     {zoom === 'fit' ? (
                       <ScaledCard w={w} h={h} className="shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
                         <CardPage invite={invite} page={p} animate credit={credit} />
@@ -783,12 +832,14 @@ const Control = ({ label, children }: { label: string; children: ReactNode }) =>
   </div>
 )
 
-type FieldProps = { label: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean }
+// field: where the words live in the page ("bride.name", "sections.2.body"), matching the card's data-field, so a
+// click on the card's words moves the cursor here.
+type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean }
 
 // The box shows plain words; the card's formatting marks stay in the saved text around them (plain.ts).
-function Field({ label, value, onChange, lang, phonetic, multiline, rows = 3, person }: FieldProps) {
+function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person }: FieldProps) {
   return (
-    <label className="block">
+    <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
       <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} className={inputCls} />
     </label>
@@ -824,23 +875,25 @@ function DatePicker({ lang, onPick }: { lang: Lang; onPick: (date: string) => vo
   )
 }
 
-function CoverForm({ p, on, lang, phonetic }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean }) {
-  const f = (label: string, key: keyof CoverPage, multiline = false) => (
-    <Field label={label} value={p[key] as string} onChange={(v) => on({ [key]: v })} lang={lang} phonetic={phonetic} multiline={multiline} rows={2} />
+function CoverForm({ p, on, lang, phonetic, shown }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean; shown: Set<string> }) {
+  const f = (label: string, key: keyof CoverPage, multiline = false) => shown.has(key) && (
+    <Field label={label} field={key} value={p[key] as string} onChange={(v) => on({ [key]: v })} lang={lang} phonetic={phonetic} multiline={multiline} rows={2} />
   )
   const person = (who: 'bride' | 'groom', title: string) => (
     <fieldset className="space-y-3">
       <legend className="mb-1 font-display text-xl italic">{title}</legend>
-      <Field label="Name" value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person />
-      <Field label="Parents (optional)" value={p[who].parents} onChange={(parents) => on({ [who]: { ...p[who], parents } })} lang={lang} phonetic={phonetic} />
+      <Field label="Name" field={`${who}.name`} value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person />
+      <Field label="Parents (optional)" field={`${who}.parents`} value={p[who].parents} onChange={(parents) => on({ [who]: { ...p[who], parents } })} lang={lang} phonetic={phonetic} />
     </fieldset>
   )
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        {f('Sacred invocation / header', 'invocation')}
-        {f('Event title', 'title')}
-      </div>
+      {shown.has('title') && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {f('Sacred invocation / header', 'invocation')}
+          {f('Event title', 'title')}
+        </div>
+      )}
       {f('Shlok (optional)', 'shlok', true)}
       {f('Host / parents line', 'hostLine', true)}
       <div className="grid gap-6 sm:grid-cols-2">
@@ -863,29 +916,40 @@ function CoverForm({ p, on, lang, phonetic }: { p: CoverPage; on: (patch: Partia
   )
 }
 
-function SectionsForm({ p, on, lang, phonetic, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; onRemove: (i: number) => void }) {
+// Sections that are only artwork get no boxes (boxes.ts), and the rest are numbered as the family sees them.
+function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; shown: Set<string>; onRemove: (n: number) => void }) {
   const setSection = (i: number, patch: Partial<SectionsPage['sections'][number]>) =>
     on((q) => ({ ...q, sections: q.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) }))
+  const visible = p.sections.map((_, i) => i).filter((i) => shown.has(`sections.${i}.heading`) || shown.has(`sections.${i}.body`))
   return (
     <div className="space-y-5">
-      <Field label="Page title" value={p.title} onChange={(title) => on((q) => ({ ...q, title }))} lang={lang} phonetic={phonetic} />
-      {p.sections.map((s, i) => (
-        <fieldset key={i} className="space-y-3 rounded-md bg-paper/70 p-4 ring-1 ring-wine/10">
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <Field label={`Section ${i + 1} heading (optional)`} value={s.heading} onChange={(heading) => setSection(i, { heading })} lang={lang} phonetic={phonetic} />
+      {shown.has('title') && <Field label="Page title" field="title" value={p.title} onChange={(title) => on((q) => ({ ...q, title }))} lang={lang} phonetic={phonetic} />}
+      {visible.map((i, k) => {
+        const s = p.sections[i]
+        return (
+          <fieldset key={i} className="space-y-3 rounded-md bg-paper/70 p-4 ring-1 ring-wine/10">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                {shown.has(`sections.${i}.heading`) ? (
+                  <Field label={`Section ${k + 1} heading (optional)`} field={`sections.${i}.heading`} value={s.heading} onChange={(heading) => setSection(i, { heading })} lang={lang} phonetic={phonetic} />
+                ) : (
+                  <span className="text-[13px] text-ink/65">Section {k + 1}</span>
+                )}
+              </div>
+              <button
+                onClick={() => (onRemove(k + 1), on((q) => ({ ...q, sections: q.sections.filter((_, j) => j !== i) })))}
+                className="mb-0.5 inline-flex size-11 items-center justify-center rounded-full text-ink/60 ring-1 ring-wine/15 hover:text-wine hover:ring-wine/40"
+                aria-label={`Remove section ${k + 1}`}
+              >
+                <Trash2 className="size-4" />
+              </button>
             </div>
-            <button
-              onClick={() => (onRemove(i), on((q) => ({ ...q, sections: q.sections.filter((_, j) => j !== i) })))}
-              className="mb-0.5 inline-flex size-11 items-center justify-center rounded-full text-ink/60 ring-1 ring-wine/15 hover:text-wine hover:ring-wine/40"
-              aria-label={`Remove section ${i + 1}`}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
-          <Field label="Text" value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} />
-        </fieldset>
-      ))}
+            {shown.has(`sections.${i}.body`) && (
+              <Field label="Text" field={`sections.${i}.body`} value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} />
+            )}
+          </fieldset>
+        )
+      })}
       <button
         onClick={() => on((q) => ({ ...q, sections: [...q.sections, { heading: '', body: '' }] }))}
         className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm text-wine pointer-coarse:min-h-11 ring-1 ring-wine/25 hover:bg-wine/5 hover:ring-wine/50"
@@ -947,13 +1011,15 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 }
 
 // Asked before each download: the email to send a link to keep editing the card (a WhatsApp number is optional), filled
-// in with this browser's last answer. "Just download" skips it. The download starts either way.
+// in with this browser's last answer. "Just download" skips it. The download starts either way. The news tick starts
+// ticked in the US (the same time-zone check as the Amazon store) and unticked elsewhere, and stays as the family left
+// it last time (public/privacy.html#cards says the same).
 function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: string; marketing: boolean }) => void }) {
   const [form, setForm] = useState(() => {
-    const empty = { email: '', phone: '', marketing: false }
+    const empty = { email: '', phone: '', marketing: US }
     try {
       const v = JSON.parse(localStorage.getItem('cardreach') ?? 'null')
-      return v && typeof v === 'object' ? { email: String(v.email ?? ''), phone: String(v.phone ?? ''), marketing: v.marketing === true } : empty
+      return v && typeof v === 'object' ? { email: String(v.email ?? ''), phone: String(v.phone ?? ''), marketing: typeof v.marketing === 'boolean' ? v.marketing : US } : empty
     } catch {
       return empty
     }
@@ -995,7 +1061,7 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
           </button>
         </div>
         <p className="mt-3 text-[12px] text-ink/55">
-          Used only to send your link and, if ticked, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
+          Used only to send your link and, {US ? 'unless you untick it' : 'if ticked'}, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
         </p>
       </form>
     </div>
