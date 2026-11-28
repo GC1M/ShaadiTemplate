@@ -599,9 +599,13 @@ async function contact(req: Request, env: Env, slug: string) {
   return json({ ok: true, ...(await saveContact(env, slug, req.headers.get('Authorization')!.replace(/^Bearer /, ''), reach, countryOf(req))) })
 }
 
-// Card contacts go a year after they were given, unless the family ticked "send me new designs and offers".
+// Card contacts go a year after they were given, unless the family ticked "send me new designs and offers". Unsubscribes
+// go a year after the unsubscribe (privacy.html#cards).
 async function expireCards(env: Env) {
-  await env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY).run()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY),
+    env.DB.prepare('DELETE FROM unsubscribes WHERE at < ?').bind(Date.now() - 365 * DAY),
+  ])
 }
 
 // Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Resend's free
