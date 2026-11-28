@@ -1,5 +1,7 @@
 // End-to-end check of the sites API against `npm run dev` (wrangler dev on :8787). Usage: node smoke.mjs [base]
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 const API = process.argv[2] ?? 'http://localhost:8787'
 const call = async (method, path, body, key) => {
@@ -155,8 +157,39 @@ assert.equal((await call('GET', `/api/sites/${slug}`)).status, 404)
 assert.equal((await call('POST', '/api/cards/contact', { template: 'sandhya-kankotri' })).status, 400)
 assert.equal((await call('POST', '/api/cards/contact', { phone: '+919876543210' })).status, 400) // a number alone: email is required
 assert.equal((await call('POST', '/api/cards/contact', { email: 'a@example.com', phone: '12' })).status, 400)
-const card = await call('POST', '/api/cards/contact', { email: 'Card@Example.com', template: 'sandhya-kankotri', draft: 'x<a href=evil>' })
+const card = await call('POST', '/api/cards/contact', { email: `News-${slug}@Example.com`, marketing: true, template: 'sandhya-kankotri', draft: 'x<a href=evil>' })
 assert.equal(card.status, 201, JSON.stringify(card.data))
 assert.equal(card.data.sent, false) // bad draft code: nothing mailed
+
+// Unsubscribing: a link sealed with UNSUB_SECRET (worker/.dev.vars locally, see README.md) turns news off for that
+// address in both tables (the card contact above has the same address); a made-up or altered link, or a GET, changes nothing.
+const secret = readFileSync(new URL('.dev.vars', import.meta.url), 'utf8').match(/^UNSUB_SECRET=(.+)$/m)[1].trim()
+const token = async (email) => {
+  const key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)), 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(email)))
+  return Buffer.from([...iv, ...sealed]).toString('base64url')
+}
+const news = `news-${slug}@example.com`
+const kept = await call('POST', '/api/sites', { slug: `news-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] } }, contact: { email: news, marketing: true } })
+assert.equal(kept.status, 201, JSON.stringify(kept.data))
+const newsOn = () => call('GET', `/api/sites/news-${slug.slice(-6)}/contact`, undefined, kept.data.key).then((r) => r.data.marketing)
+const real = await token(news)
+const forged = real.slice(0, -4) + (real.endsWith('AAAA') ? 'BBBB' : 'AAAA')
+assert.equal((await call('POST', '/api/unsubscribe', { t: forged })).status, 400)
+assert.equal((await call('POST', '/api/unsubscribe', { t: Buffer.from(`${news}`.padEnd(40, '.')).toString('base64url') })).status, 400) // an email alone is not a link
+assert.equal((await call('POST', '/api/unsubscribe', { t: 'x' })).status, 400)
+assert.equal((await call('GET', `/api/unsubscribe?t=${real}`)).status, 404)
+assert.equal(await newsOn(), true)
+assert.equal((await call('POST', '/api/unsubscribe', { t: real })).status, 200)
+assert.equal(await newsOn(), false)
+// Mail apps' one-click unsubscribe: a form POST with the token in the address.
+const oneClick = await fetch(`${API}/api/unsubscribe?t=${await token(news)}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click' })
+assert.equal(oneClick.status, 200)
+if (/localhost|127\.0\.0\.1/.test(API)) {
+  const rows = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT marketing FROM card_contacts WHERE email = '${news}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  assert.deepEqual(rows, [{ marketing: 0 }])
+}
+assert.equal((await call('DELETE', `/api/sites/news-${slug.slice(-6)}`, undefined, kept.data.key)).status, 200)
 
 console.log(`ok: ${slug}`)
