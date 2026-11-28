@@ -39,10 +39,11 @@ const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
 const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(TZ)
 const price = (inr: string, usd: string) => (INDIA ? inr : usd)
 // What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20). Only
-// India and the Americas: elsewhere neither store ships well, so no link.
+// India and the US: elsewhere (Canada and Latin America included) neither store ships well, so no link.
+const US = /^(America\/(New_York|Chicago|Denver|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Adak|Yakutat|Metlakatla|Boise|Detroit|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/.test(TZ)
 const SHOP = INDIA
   ? { store: 'amazon.in', envelopes: 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21', paper: 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21' }
-  : /^America\//.test(TZ)
+  : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
@@ -148,10 +149,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const credit = invite.credit !== false
   // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
   // foot of the form on every card. The price is the plan the card needs: One card up to 3 pages, Full set beyond.
+  // ?from= says which spot it was; the page itself sends made_for_you_open, so every way in is counted once.
   const madeForYou = (from: string, dark = false) => (
     <p className={dark ? 'text-sm text-rose/80' : 'text-[15px] text-ink/70'}>
       Want this card made just for your family?{' '}
-      <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
+      <a href={`/made-for-you.html?design=${t.id}&from=${from}`} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
         We'll personalise it for you
       </a>
       , for {invite.pages.length > 3 ? price('₹999', '$49') : price('₹499', '$19')}.
@@ -629,8 +631,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               {/* Families about to print a long set worry most about mistakes: the one paid ask after a download. */}
               {invite.pages.length >= 3 && (
                 <a
-                  href={`/made-for-you.html?plan=check&design=${t.id}`}
-                  onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf', plan: 'check' })}
+                  href={`/made-for-you.html?plan=check&design=${t.id}&from=after_pdf`}
                   className="-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20"
                 >
                   <SpellCheck className="size-5 shrink-0 text-wine" aria-hidden />
