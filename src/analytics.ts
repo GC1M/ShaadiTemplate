@@ -70,7 +70,8 @@ export function rememberSource() {
 
 export function initAnalytics() {
   rememberSource()
-  if (optedOut()) return
+  // Only the live domain counts (a local `vite preview` build has the IDs too), like public/analytics.js.
+  if (optedOut() || !/(^|\.)shaaditemplate\.com$/.test(location.hostname)) return
   if (GA) {
     window.dataLayer = window.dataLayer || []
     // gtag must push the arguments object itself, not an array.
