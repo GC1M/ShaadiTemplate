@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
 import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle } from './card/Card'
@@ -51,7 +51,8 @@ const SHOP = INDIA
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
 // A chai tip after a download, India only: UPI works only with Indian bank apps. The link opens GPay, PhonePe or Paytm
-// on a phone; on a computer the UPI ID is shown to type into one. worker/src/index.ts mails the same ID.
+// on a phone; on a computer it opens a QR code to scan with one (public/upi-chai.gif encodes UPI_TIP; remake it with
+// qrcode-generator if the ID or amount changes). worker/src/index.ts mails the same ID.
 const UPI_ID = 'shivamlalakiya151299@okhdfcbank'
 const UPI_TIP = `upi://pay?pa=${UPI_ID}&pn=ShaadiTemplate&am=51&cu=INR&tn=${encodeURIComponent('Chai for ShaadiTemplate')}`
 
@@ -77,6 +78,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // After a download, a small panel says where the file went and what to do next.
   // photos: the images went through the share menu (iPhone). ready: made, waiting for a tap to open the share menu.
   const [saved, setSaved] = useState<'' | 'png' | 'pdf' | 'photos' | 'ready'>('')
+  const [chai, setChai] = useState(false)
   // The images last made, kept until the card changes, so "Send" in the panel shares them at once (a tap's permission
   // to share runs out while a long card is being made).
   const made = useRef<File[] | null>(null)
@@ -774,12 +776,38 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {INDIA && (
             <p className="mt-2 text-[13px] text-ink/60">
               Liked your free card?{' '}
-              <a href={UPI_TIP} onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
+              <a
+                href={UPI_TIP}
+                onClick={(e) => {
+                  track('tip_click', { from: `after_${saved}`, template: t.id })
+                  if (!matchMedia('(pointer: coarse)').matches) (e.preventDefault(), setChai(true))
+                }}
+                className="inline-block py-1 text-wine underline underline-offset-2"
+              >
                 Buy us a chai, ₹51
               </a>{' '}
-              by UPI: <span className="select-all">{UPI_ID}</span>
+              by UPI
             </p>
           )}
+          {/* On the page body: inside the download notice it would sit under the notice's own layer. */}
+          {chai &&
+            createPortal(
+              <div role="dialog" aria-modal="true" aria-labelledby="chai-title" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={(e) => e.target === e.currentTarget && setChai(false)} onKeyDown={(e) => e.key === 'Escape' && setChai(false)}>
+                <div className="relative w-full max-w-xs rounded-lg bg-paper p-5 text-center text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
+                  <button type="button" autoFocus onClick={() => setChai(false)} aria-label="Close" className="absolute right-2 top-2 rounded-full p-2 text-ink/50 hover:text-ink">
+                    <X className="size-4" aria-hidden />
+                  </button>
+                  <h2 id="chai-title" className="font-display text-xl text-ink">Buy us a chai</h2>
+                  <p className="mt-1 text-[14px] text-ink/70">Scan with GPay, PhonePe, Paytm or any UPI app. ₹51 is filled in; change it if you like.</p>
+                  <img src="/upi-chai.gif" width={220} height={220} alt="UPI QR code to pay ShaadiTemplate ₹51" className="mx-auto mt-4 rounded" />
+                  <p className="mt-3 text-[13px] text-ink/60">
+                    UPI ID: <span className="select-all">{UPI_ID}</span>
+                  </p>
+                  <p className="mt-2 text-[13px] text-ink/60">Thank you. It keeps the designs free.</p>
+                </div>
+              </div>,
+              document.body,
+            )}
           {mailed === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
           {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
           <a
