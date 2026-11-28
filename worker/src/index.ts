@@ -737,12 +737,15 @@ function richMail(site: string, m: Mail) {
       ? [['Envelopes and paper we recommend', `The A7 envelopes and heavy card paper we suggest for printing at home, on ${india ? 'Amazon India' : 'Amazon US'}.`, 'See the list', tag('guides/print-and-share-wedding-cards.html', 'shop') + '#printing-at-home'] as [string, string, string, string]]
       : []),
   ]
+  // A chai tip for India (UPI works only with Indian bank apps), as text: mail apps drop upi:// links. src/Editor.tsx has the same ID.
+  const tip = india ? 'Liked it? Buy us a chai by UPI: shivamlalakiya151299@okhdfcbank' : ''
   const plainIntro = m.intro.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, '$1')
   const text = [
     `${m.title}. ${plainIntro}`,
     m.link,
     m.note,
     ...offers.map(([h, p, , url]) => `${h}: ${p}\n${url}`),
+    ...(tip ? [tip] : []),
     `ShaadiTemplate, free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on ${site.replace(/^https?:\/\//, '')}.`,
   ].join('\n\n')
   const serif = "Georgia, 'Times New Roman', serif"
@@ -774,6 +777,7 @@ ${offers
 </td></tr></table></td></tr>`,
   )
   .join('\n')}
+${tip ? `<tr><td align="center" style="padding:20px 28px 0;font-family:${sans};font-size:14px;line-height:1.5;color:#5a4448;">${tip}</td></tr>` : ''}
 <tr><td style="padding:24px 28px 28px;font-family:${sans};font-size:12px;line-height:1.6;color:#8a7478;">
 <a href="https://www.instagram.com/shaaditemplate/" style="color:#4a0e1c;">Instagram</a> &middot; <a href="https://in.pinterest.com/shaaditemplate/" style="color:#4a0e1c;">Pinterest</a> &middot; <a href="${tag('templates/', 'all_designs')}" style="color:#4a0e1c;">All designs</a><br>
 Free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on shaaditemplate.com. &copy; 2026 ShaadiTemplate.

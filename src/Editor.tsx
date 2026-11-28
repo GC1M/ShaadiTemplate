@@ -50,6 +50,11 @@ const SHOP = INDIA
   : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
+// A chai tip after a download, India only: UPI works only with Indian bank apps. The link opens GPay, PhonePe or Paytm
+// on a phone; on a computer the UPI ID is shown to type into one. worker/src/index.ts mails the same ID.
+const UPI_ID = 'shivamlalakiya151299@okhdfcbank'
+const UPI_TIP = `upi://pay?pa=${UPI_ID}&pn=ShaadiTemplate&am=51&cu=INR&tn=${encodeURIComponent('Chai for ShaadiTemplate')}`
+
 // The shopping line after a PDF download, in the card's language: [before, envelopes, and, card paper, after]. The
 // commission note stays in every language (Amazon requires the disclosure).
 const SHOP_LINE: Record<Lang, [string, string, string, string, string]> = {
@@ -764,6 +769,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {saved !== 'pdf' && (
             <p className="mt-2 text-ink/70">
               To send it on WhatsApp, open a chat, tap attach, choose <strong className="font-medium text-ink">Document</strong> and pick your card: it stays sharp. Sent as a photo, WhatsApp makes it blurry.
+            </p>
+          )}
+          {INDIA && (
+            <p className="mt-2 text-[13px] text-ink/60">
+              Liked your free card?{' '}
+              <a href={UPI_TIP} onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
+                Buy us a chai, ₹51
+              </a>{' '}
+              by UPI: <span className="select-all">{UPI_ID}</span>
             </p>
           )}
           {mailed === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
