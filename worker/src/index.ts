@@ -137,8 +137,8 @@ async function digest(env: Env) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-// Sends a plain-text email. Returns false (and logs why) if it was not sent.
-async function mail(env: Env, to: string, subject: string, text: string) {
+// Sends an email: plain text, plus an HTML version when given. Returns false (and logs why) if it was not sent.
+async function mail(env: Env, to: string, subject: string, text: string, html?: string) {
   if (!env.RESEND_API_KEY) {
     console.log(`mail not sent (no RESEND_API_KEY): ${subject}`)
     return false
@@ -147,7 +147,7 @@ async function mail(env: Env, to: string, subject: string, text: string) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text }),
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(html && { html }) }),
     })
     if (!res.ok) console.error(`mail failed ${res.status}: ${await res.text()}`)
     return res.ok
@@ -581,8 +581,8 @@ async function cardContact(req: Request, env: Env) {
   const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
   let sent = false
   if (email && draft && mailed < 3 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
-    const text = `Here is your card on ShaadiTemplate. Open this link on any phone or computer to keep editing it (photos are not included, add them again there):\n\n${env.SITE_URL}/#draft=${draft}\n\nKeep it private: anyone with the link can see your card's words.\n\nShaadiTemplate`
-    sent = await mail(env, email, 'Your card link, to keep editing', text)
+    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/#draft=${draft}`, template)
+    sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
   }
   await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(email, phone, marketing ? 1 : 0, template, ip, Date.now(), sent ? 1 : 0)
@@ -620,4 +620,64 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
     if (sent) await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ?').bind(slug).run()
   }
   return { tried, sent }
+}
+
+/* ---------- the card-link email ---------- */
+
+// The email a family gets with their card link: the link behind one button, the design's picture, then the free website
+// and the paid offers. No Amazon links: Amazon's affiliate terms forbid them in emails. Every link is our own site,
+// tagged for analytics (utm_source=email). template is checked ([a-z0-9-]) before it gets here; the draft link is
+// built from a checked code, so nothing here needs escaping.
+function cardMail(site: string, link: string, template: string) {
+  const tag = (path: string, content: string) => `${site}/${path}${path.includes('?') ? '&' : '?'}utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=${content}`
+  const name = template.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  const design = template ? `&design=${template}` : ''
+  const offers: [string, string, string, string][] = [
+    ['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')],
+    ['We make it for you', 'Send the names and dates on WhatsApp and we set every page in your language. From ₹499 in India or $19 abroad, and you pay only after you approve the proof.', 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
+    ['Check before you print', 'Send us your PDF and we read every name, date and venue, and send you a list of fixes within 24 hours. ₹199 in India or $9 abroad, paid after you get the list.', 'Get it checked', tag(`made-for-you.html?plan=check&from=email${design}`, 'check')],
+    ['Printing and sharing', 'Paper, size and how to send your card on WhatsApp so it stays sharp.', 'Read the guide', tag('guides/print-and-share-wedding-cards.html', 'print_guide')],
+  ]
+  const text = [
+    `Your card is saved on ShaadiTemplate. Open this link on any phone or computer to keep editing it (photos are not included, add them again there):`,
+    link,
+    'Keep it private: anyone with the link can see your card’s words.',
+    ...offers.map(([h, p, , url]) => `${h}: ${p}\n${url}`),
+    `ShaadiTemplate, free Indian wedding invitations in your family’s language. You got this email because you asked for your card link on ${site.replace(/^https?:\/\//, '')}.`,
+  ].join('\n\n')
+  const serif = "Georgia, 'Times New Roman', serif"
+  const sans = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Your card is saved</title></head>
+<body style="margin:0;padding:0;background:#f7edea;">
+<div style="display:none;max-height:0;overflow:hidden;">Open your card on any phone or computer to keep editing it.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7edea;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fffaf6;border:1px solid #e6d3b0;border-radius:12px;overflow:hidden;">
+<tr><td style="background:#4a0e1c;padding:18px 28px;font-family:${serif};font-size:22px;font-style:italic;color:#d8b56c;">ShaadiTemplate</td></tr>
+<tr><td style="padding:32px 28px 8px;font-family:${serif};color:#2b1418;">
+<h1 style="margin:0 0 12px;font-size:28px;font-weight:normal;line-height:1.25;">Your card is saved</h1>
+<p style="margin:0;font-family:${sans};font-size:16px;line-height:1.6;color:#5a4448;">Open it on any phone or computer to pick up where you left off. Photos stay on the device you added them on, so add them again there.</p>
+</td></tr>
+${template ? `<tr><td style="padding:20px 28px 0;"><a href="${link}"><img src="${site}/og/templates-${template}.jpg" width="504" alt="${name}" style="display:block;width:100%;max-width:504px;height:auto;border-radius:8px;border:1px solid #e6d3b0;"></a></td></tr>` : ''}
+<tr><td align="center" style="padding:24px 28px 8px;">
+<a href="${link}" style="display:inline-block;background:#4a0e1c;color:#f7edea;font-family:${sans};font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:999px;">Keep editing my card</a>
+</td></tr>
+<tr><td align="center" style="padding:4px 28px 28px;font-family:${sans};font-size:13px;line-height:1.5;color:#8a7478;">Keep this email private: anyone with the link can see your card’s words.</td></tr>
+<tr><td style="padding:0 28px;"><div style="border-top:1px solid #e6d3b0;"></div></td></tr>
+<tr><td style="padding:24px 28px 4px;font-family:${serif};font-size:20px;color:#2b1418;">While you plan the wedding</td></tr>
+${offers
+  .map(
+    ([h, p, cta, url]) => `<tr><td style="padding:12px 28px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7edea;border-radius:8px;"><tr><td style="padding:16px 18px;">
+<p style="margin:0 0 4px;font-family:${serif};font-size:17px;color:#4a0e1c;">${h}</p>
+<p style="margin:0 0 10px;font-family:${sans};font-size:14px;line-height:1.55;color:#5a4448;">${p}</p>
+<a href="${url}" style="font-family:${sans};font-size:14px;font-weight:600;color:#4a0e1c;text-decoration:underline;">${cta} →</a>
+</td></tr></table></td></tr>`,
+  )
+  .join('\n')}
+<tr><td style="padding:24px 28px 28px;font-family:${sans};font-size:12px;line-height:1.6;color:#8a7478;">
+<a href="https://www.instagram.com/shaaditemplate/" style="color:#4a0e1c;">Instagram</a> &middot; <a href="https://in.pinterest.com/shaaditemplate/" style="color:#4a0e1c;">Pinterest</a> &middot; <a href="${tag('templates/', 'all_designs')}" style="color:#4a0e1c;">All designs</a><br>
+Free Indian wedding invitations in your family’s language. You got this email because you asked for your card link on shaaditemplate.com. &copy; 2026 ShaadiTemplate.
+</td></tr>
+</table></td></tr></table></body></html>`
+  return { text, html }
 }
