@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import qrcode from 'qrcode-generator'
 import { LANGS } from '../i18n'
-import { samplePages, templateById } from '../templates'
+import { samplePages, templateById, type Template } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
 import { DESIGNS, type Design, type Ornaments } from './designs'
 import { Emblem, Flourish } from './motifs'
@@ -360,12 +360,19 @@ function Sections({ x, p, head, cols, from = 0 }: { x: Look; p: SectionsPage; he
 // typed: the family changed the words the painting shows (title, shlok, invocation), so the card shows their words
 // on the plain art instead; sample: the template's own page, to put the painted words back. null on any other page.
 const HEAD = { cover: ['invocation', 'shlok', 'title'], sections: ['title'] } as const
+// The template's own sample pages, made once per template and language (they are only read).
+const samples = new Map<string, Page[]>()
+export function sampleOf(t: Template, lang: Lang) {
+  const key = `${t.id}:${lang}`
+  if (!samples.has(key)) samples.set(key, samplePages(t, lang))
+  return samples.get(key)!
+}
 export function paintedHead(invite: Invite, page: Page) {
   const t = templateById(invite.templateId)
   const pages = DESIGNS[t.design].pages
   if (!pages || invite.lang !== t.lang) return null
   const i = Math.max(0, invite.pages.indexOf(page)) % pages.length
-  const sample = samplePages(t, t.lang)[i]
+  const sample = sampleOf(t, t.lang)[i]
   if (pages[i].head !== true || !pages[i].plain || sample?.kind !== page.kind) return null
   const word = (p: Page, f: string) => (p as unknown as Record<string, string>)[f].trim()
   const typed = HEAD[page.kind].some((f) => word(page, f) !== word(sample, f))

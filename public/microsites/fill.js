@@ -132,9 +132,12 @@
   // In the editor's preview, a click on the page's words goes up to the editor, which puts the cursor in the box they
   // come from (src/site/boxes.ts boxAt).
   document.addEventListener('click', function (e) {
-    if (!latest || !latest.preview || !e.target.closest) return
-    var el = e.target.closest('p, h1, h2, h3, h4, li, span, a, div')
-    var text = el ? el.textContent.trim() : ''
+    // Not on the page's own buttons, links and forms; only words the clicked element shows itself.
+    var el = e.target
+    if (!latest || !latest.preview || !el.closest || el.closest('button, a, input, textarea, select, label, form, [role="button"], [data-act]')) return
+    if (![].some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim() })) return
+    for (var up = 0; up < 3 && el.parentElement && el.textContent.trim().length < 3; up++) el = el.parentElement
+    var text = el.textContent.trim()
     if (text && text.length <= 300) top.postMessage({ type: 'site-text', text: text }, location.origin)
   }, true)
   document.addEventListener('click', function (e) {

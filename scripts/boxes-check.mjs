@@ -1,7 +1,7 @@
 // Fails when a text box in the card editor does nothing on the card, or holds nothing a family can edit. For every
 // template, in every language, every box the editor shows (Editor.tsx: CoverForm, SectionsForm) gets a word typed into
 // it, and the card page must then show that word. A box whose plain words are empty (a section that is only artwork)
-// must not be shown either.
+// must not be shown either, and no box may disappear when the family deletes its words.
 //
 //   node scripts/boxes-check.mjs        (CI runs this)
 import { runnerImport } from 'vite'
@@ -34,6 +34,9 @@ for (const t of tpl.TEMPLATES) {
         const next = { ...invite, pages: invite.pages.map((p) => (p === page ? editor.write(p, field, fromPlain(typed, value)) : p)) }
         const html = renderToStaticMarkup(createElement(card.CardPage, { invite: next, page: next.pages[i] }))
         if (!html.includes(WORD)) errors.push(`${where}: typing here does not change the card`)
+        // Emptied, the box stays (its artwork marks remain in the text), so the family can type new words in it.
+        const cleared = { ...invite, pages: invite.pages.map((p) => (p === page ? editor.write(p, field, fromPlain('', value)) : p)) }
+        if (!editor.boxes(cleared, cleared.pages[i]).includes(field)) errors.push(`${where}: the box disappears when emptied`)
       }
     })
   }

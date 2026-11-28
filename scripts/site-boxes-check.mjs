@@ -29,7 +29,9 @@ const errors = []
 let n = 0
 for (const look of designs.LOOKS) {
   const page = look.bespoke && !RENDER[look.bespoke] ? readFileSync(`public/microsites/${look.bespoke}/index.html`, 'utf8') : ''
-  for (const field of boxes.siteBoxes(look, look.demo)) {
+  // Every function with its own directions, so those boxes are checked too (the demos use the main venue's).
+  const demo = { ...look.demo, events: look.demo.events.map((e) => ({ ...e, map: e.map ?? '' })) }
+  for (const field of boxes.siteBoxes(look, demo)) {
     n++
     if (afterTap(look, field)) continue
     if (page) {
@@ -38,7 +40,7 @@ for (const look of designs.LOOKS) {
       continue
     }
     // Links must look like links to be used.
-    const c = boxes.writeSite(look.demo, field, /\.(map|live)$/.test(field) ? `https://example.com/${WORD}` : WORD)
+    const c = boxes.writeSite(demo, field, /\.(map|live)$/.test(field) ? `https://example.com/${WORD}` : WORD)
     const Comp = RENDER[look.bespoke] ?? site.Shared
     // The opening screen (an invocation) and the site past it.
     const html = [false, true].map((opened) => renderToStaticMarkup(createElement(Comp, { d: designs.toDesign(look, c), mode: 'preview', opened }))).join('')

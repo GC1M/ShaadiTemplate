@@ -10,7 +10,9 @@ const LISTS = ['notes', 'compliments']
 // What each themed website (public/microsites/<id>/) has no place for, by its fill.js markup: no names in another
 // script, no "meet" letters, no time-and-place line per function.
 const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
-const THEMED_NONE: Record<string, RegExp> = { vicenights: /^compliments$/ }
+// Vice Nights has no compliments and no directions per function (only the main venue's).
+const THEMED_NONE: Record<string, RegExp> = { vicenights: /^(compliments|events\.\d+\.map)$/ }
+export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Web Line two.
 const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0 }
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
@@ -64,7 +66,7 @@ export function readSite(c: Content, field: string): string {
 
 // The box behind words a guest's view of the site shows, from the text of what was clicked in the preview: the box
 // holding exactly those words (or that line of a list), else the longest one inside the clicked text (a name in a
-// heading), else the shortest one the clicked text is part of. line: which line of the box they are on.
+// heading, at least a third of it), else the shortest one the clicked text is part of. line: which line of the box they are on.
 export function boxAt(c: Content, fields: string[], clicked: string): { field: string; line: number } | null {
   const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase()
   const text = norm(clicked)
@@ -76,7 +78,9 @@ export function boxAt(c: Content, fields: string[], clicked: string): { field: s
       .forEach((raw, line) => {
         const v = norm(raw)
         if (v.length < 2) return
-        const score = v === text ? 1e6 : text.includes(v) ? 1e3 + v.length : text.length >= 3 && v.includes(text) ? 1e3 - v.length : 0
+        // A box's words inside the clicked text count only when they are a good part of it (a name in "Aditi & Vihaan",
+        // not a city named in a long sentence).
+        const score = v === text ? 1e6 : text.includes(v) && v.length >= 3 && v.length * 3 >= text.length ? 1e3 + v.length : text.length >= 3 && v.includes(text) ? 1e3 - v.length : 0
         if (score && (!best || score > best.score)) best = { field, line, score }
       })
   }

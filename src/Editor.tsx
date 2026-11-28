@@ -95,13 +95,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const formRef = useRef<HTMLElement>(null)
   // A click on the card's words: the box they come from gets the cursor, at the end of the clicked line. Runs after
   // the click's page is in the form.
-  const [jump, setJump] = useState<{ field: string; caret: number } | null>(null)
+  // line: the clicked line's words, found in the box where they can be; caret: where that line starts otherwise.
+  const [jump, setJump] = useState<{ field: string; caret: number; line: string } | null>(null)
   useEffect(() => {
     if (!jump) return
     setJump(null)
     const box = formRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-field="${jump.field}"] :is(input, textarea)`)
-    if (!box) return
-    const end = box.value.indexOf('\n', Math.min(jump.caret, box.value.length))
+    // Artwork with no box of its own: to the page's words, as a tap on the page does.
+    if (!box) return void (stacked() && formRef.current?.scrollIntoView({ behavior: 'smooth' }))
+    const found = jump.line ? box.value.indexOf(jump.line) : -1
+    const end = box.value.indexOf('\n', found >= 0 ? found : Math.min(jump.caret, box.value.length))
     box.focus({ preventScroll: true })
     box.setSelectionRange(end < 0 ? box.value.length : end, end < 0 ? box.value.length : end)
     box.closest('[data-field]')!.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -594,7 +597,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
-                <span className="block text-rose/90 lg:hidden">Tap a page to edit its words</span>
+                <span className="block text-rose/90">Tap any words on the card to edit them</span>
               </p>
               <Segmented<'fit' | '100'>
                 label="Zoom"
@@ -623,9 +626,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     const text = field && (field.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], p) as string | undefined)
                     if (typeof text === 'string') {
                       // Where the clicked line starts in the box's plain words.
-                      const n = Number((e.target as Element).closest('[data-line]')?.getAttribute('data-line') ?? 0)
+                      const line = (e.target as Element).closest('[data-line]')
+                      const n = Number(line?.getAttribute('data-line') ?? 0)
                       const before = toPlain(text.split('\n').slice(0, n).join('\n'))
-                      setJump({ field: field!, caret: before ? before.length + 1 : 0 })
+                      setJump({ field: field!, caret: before ? before.length + 1 : 0, line: line?.textContent?.trim() ?? '' })
                     } else if (stacked()) formRef.current?.scrollIntoView({ behavior: 'smooth' })
                   }}
                   aria-label={`Edit page ${i + 1}`}
@@ -633,7 +637,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   className={`mx-auto block scroll-mt-24 transition-[outline-color] ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
                   style={zoom === 'fit' ? { width: '100%', maxWidth: invite.format === 'story' ? 400 : 480 } : { width: w }}
                 >
-                  <div className="[&_*]:cursor-text [&_img]:pointer-events-none">
+                  {/* The words a tap would edit show a dashed outline under the pointer. */}
+                  <div className="[&_*]:cursor-text [&_img]:pointer-events-none [&_[data-field]:hover]:outline-1 [&_[data-field]:hover]:outline-offset-2 [&_[data-field]:hover]:outline-zari/80 [&_[data-field]:hover]:outline-dashed">
                     {zoom === 'fit' ? (
                       <ScaledCard w={w} h={h} className="shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)]">
                         <CardPage invite={invite} page={p} animate credit={credit} />
@@ -1006,13 +1011,15 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 }
 
 // Asked before each download: the email to send a link to keep editing the card (a WhatsApp number is optional), filled
-// in with this browser's last answer. "Just download" skips it. The download starts either way.
+// in with this browser's last answer. "Just download" skips it. The download starts either way. The news tick starts
+// ticked in the US (the same time-zone check as the Amazon store) and unticked elsewhere, and stays as the family left
+// it last time (public/privacy.html#cards says the same).
 function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: string; marketing: boolean }) => void }) {
   const [form, setForm] = useState(() => {
-    const empty = { email: '', phone: '', marketing: false }
+    const empty = { email: '', phone: '', marketing: US }
     try {
       const v = JSON.parse(localStorage.getItem('cardreach') ?? 'null')
-      return v && typeof v === 'object' ? { email: String(v.email ?? ''), phone: String(v.phone ?? ''), marketing: v.marketing === true } : empty
+      return v && typeof v === 'object' ? { email: String(v.email ?? ''), phone: String(v.phone ?? ''), marketing: typeof v.marketing === 'boolean' ? v.marketing : US } : empty
     } catch {
       return empty
     }
@@ -1054,7 +1061,7 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
           </button>
         </div>
         <p className="mt-3 text-[12px] text-ink/55">
-          Used only to send your link and, if ticked, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
+          Used only to send your link and, {US ? 'unless you untick it' : 'if ticked'}, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
         </p>
       </form>
     </div>

@@ -11,7 +11,7 @@ import { TRACKS, SONGS, PAUSE, onPreviewPlaying, youTubeClip, clipLink, clock, u
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { boxAt, siteBoxes, storyMax } from './boxes'
+import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 
@@ -687,10 +687,12 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     {tooFar(e.date) && <p className="text-[13px] text-maroon">Choose a date up to a year from today, by {new Date(`${lastDay}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>}
                     <Text field={`events.${i}.where`} label="Place within the venue (optional)" value={e.where} onChange={(where) => item('events', i, { where })} placeholder="in the palace lawns" maxLength={120} />
                     <Text field={`events.${i}.note`} label="Note for guests (optional)" value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
+                    {eventMaps(lookById(draft.look)) && (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                       <input type="checkbox" checked={e.map === undefined} onChange={(x) => item('events', i, { map: x.target.checked ? undefined : '' })} className="size-4 accent-wine" />
                       At the main venue (Directions take guests there)
                     </label>
+                    )}
                     {e.map !== undefined && <Text field={`events.${i}.map`} label="Directions (optional): a Google Maps link or the address" value={e.map} onChange={(map) => item('events', i, { map })} placeholder="https://maps.app.goo.gl/…" maxLength={500} />}
                     <Text field={`events.${i}.live`} label="Livestream link (optional): for guests who can't come" value={e.live ?? ''} onChange={(live) => item('events', i, { live: live.trim() || undefined })} placeholder="https://youtube.com/live/…" maxLength={500} />
                     {e.live && !/^https:\/\/\S+$/i.test(e.live) && <p className="text-[13px] text-maroon">Paste the full link, starting with https://</p>}

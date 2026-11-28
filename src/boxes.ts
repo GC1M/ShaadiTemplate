@@ -1,4 +1,4 @@
-import { paintedHead, titleHidden } from './card/Card'
+import { paintedHead, sampleOf, titleHidden } from './card/Card'
 import { DESIGNS } from './card/designs'
 import { templateById } from './templates'
 import type { Invite, Page } from './types'
@@ -8,9 +8,8 @@ import type { Invite, Page } from './types'
 // when the card does not change.
 const COVER = ['invocation', 'title', 'shlok', 'hostLine', 'bride.name', 'bride.parents', 'groom.name', 'groom.parents', 'joiner', 'date', 'time', 'venue', 'address', 'rsvpTitle', 'rsvp']
 const HEAD = ['invocation', 'title', 'shlok']
-// Only artwork (a ganesh, a divider, a line to write on): no words to edit. Judged by the marks, which typing never
-// adds or removes, so a box never vanishes while the family empties it.
-const artOnly = (s: string) => !!s.trim() && /^(\s|\[\[[^\]|]+\]\]|_{3,})*$/.test(s)
+// Only artwork (a ganesh, a divider, a line to write on): no words to edit.
+const ART = /^(\s|\[\[[^\]|]+\]\]|_{3,})*$/
 
 export function boxes(invite: Invite, page: Page): string[] {
   // Words the artwork, or the page's own text, already carries get no box, unless typing them brings in the plain
@@ -18,6 +17,11 @@ export function boxes(invite: Invite, page: Page): string[] {
   const noTitle = !paintedHead(invite, page) && titleHidden(invite, page)
   // A design with a couple icon sets it between the names in place of the joining word (Card.tsx Cover).
   const couple = !!DESIGNS[templateById(invite.templateId).design].ornaments?.couple
+  // A heading or text that is only artwork in the template's own sample, exactly. Judged against the sample, not by
+  // the look of the text: a box the family empties keeps its artwork marks ("[[1-dash]]\n\n[[1-dash]]") and must
+  // not vanish while they type.
+  const art = new Set(sampleOf(templateById(invite.templateId), invite.lang).flatMap((p) => (p.kind === 'sections' ? p.sections.flatMap((s) => [s.heading, s.body]) : [])).filter((s) => s.trim() && ART.test(s)))
+  const artOnly = (s: string) => art.has(s)
   if (page.kind === 'cover') return COVER.filter((f) => !(noTitle && HEAD.includes(f)) && !(couple && f === 'joiner'))
   // A section that is only artwork gets no boxes; a heading over artwork keeps its own box.
   return [
