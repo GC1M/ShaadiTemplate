@@ -683,7 +683,7 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
 /* ---------- the card-link and edit-link emails ---------- */
 
 // The emails a family gets with their card link or website edit link: the link behind one button, then the paid offers
-// and the print guide. Prices are in rupees for India and dollars elsewhere (as on the site). No Amazon links: Amazon's
+// and the print guide. Prices are in rupees for India and its neighbours and dollars elsewhere (as on the site). No Amazon links: Amazon's
 // affiliate terms forbid them in emails, so India and the US get a block pointing at the print guide's shopping list,
 // where their own store's links are (src/Editor.tsx picks the same two countries). Every link is our own site, tagged
 // for analytics (utm_source=email). Slugs and templates are checked ([a-z0-9-]), keys are hex and draft links are built
@@ -726,7 +726,8 @@ function richMail(site: string, m: Mail) {
   const name = template.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   const design = template ? `&design=${template}` : ''
   const india = m.country === 'IN'
-  const price = (inr: string, usd: string) => (india ? inr : usd)
+  // Rupees in India and its neighbours, dollars elsewhere: the same countries as RUPEES in src/Editor.tsx.
+  const price = (inr: string, usd: string) => (['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(m.country) ? inr : usd)
   const offers: [string, string, string, string][] = [
     ...(m.website ? [['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')] as [string, string, string, string]] : []),
     ['We make it for you', `Send the names and dates on WhatsApp and we set every page in your language. From ${price('₹499', '$19')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
@@ -736,12 +737,15 @@ function richMail(site: string, m: Mail) {
       ? [['Envelopes and paper we recommend', `The A7 envelopes and heavy card paper we suggest for printing at home, on ${india ? 'Amazon India' : 'Amazon US'}.`, 'See the list', tag('guides/print-and-share-wedding-cards.html', 'shop') + '#printing-at-home'] as [string, string, string, string]]
       : []),
   ]
+  // A chai tip for India (UPI works only with Indian bank apps), as text: mail apps drop upi:// links. src/Editor.tsx has the same ID.
+  const tip = india ? 'Liked it? Buy us a chai by UPI: shivamlalakiya151299@okhdfcbank' : ''
   const plainIntro = m.intro.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, '$1')
   const text = [
     `${m.title}. ${plainIntro}`,
     m.link,
     m.note,
     ...offers.map(([h, p, , url]) => `${h}: ${p}\n${url}`),
+    ...(tip ? [tip] : []),
     `ShaadiTemplate, free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on ${site.replace(/^https?:\/\//, '')}.`,
   ].join('\n\n')
   const serif = "Georgia, 'Times New Roman', serif"
@@ -773,6 +777,7 @@ ${offers
 </td></tr></table></td></tr>`,
   )
   .join('\n')}
+${tip ? `<tr><td align="center" style="padding:20px 28px 0;font-family:${sans};font-size:14px;line-height:1.5;color:#5a4448;">${tip}</td></tr>` : ''}
 <tr><td style="padding:24px 28px 28px;font-family:${sans};font-size:12px;line-height:1.6;color:#8a7478;">
 <a href="https://www.instagram.com/shaaditemplate/" style="color:#4a0e1c;">Instagram</a> &middot; <a href="https://in.pinterest.com/shaaditemplate/" style="color:#4a0e1c;">Pinterest</a> &middot; <a href="${tag('templates/', 'all_designs')}" style="color:#4a0e1c;">All designs</a><br>
 Free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on shaaditemplate.com. &copy; 2026 ShaadiTemplate.
