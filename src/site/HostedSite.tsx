@@ -40,9 +40,22 @@ function Preview() {
       if (e.data === 'preview-replay') (scrollTo(0, 0), setRun((n) => n + 1))
       else if (e.data?.content) setData(e.data)
     }
+    // A click on the site's words tells the editor, which puts the cursor in the box they come from (boxes.ts boxAt).
+    // Not on the site's own buttons, links and forms (the gate, RSVP, a polaroid): those do their own thing. Only words
+    // the clicked element shows itself, not a whole section around them.
+    const click = (e: MouseEvent) => {
+      let el = e.target as Element
+      if (!el.closest || el.closest('button, a, input, textarea, select, label, form, [role="button"], [data-act]')) return
+      if (![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) return
+      // A name drawn a letter at a time: the word the letter belongs to.
+      for (let up = 0; up < 3 && el.parentElement && (el.textContent?.trim().length ?? 0) < 3; up++) el = el.parentElement
+      const text = el.textContent?.trim() ?? ''
+      if (text && text.length <= 300) parent.postMessage({ type: 'site-text', text }, location.origin)
+    }
     addEventListener('message', on)
+    addEventListener('click', click, true)
     parent.postMessage('preview-ready', location.origin)
-    return () => removeEventListener('message', on)
+    return () => (removeEventListener('message', on), removeEventListener('click', click, true))
   }, [])
   return data ? <Site key={run} d={draw(data)} mode="preview" /> : <div className="min-h-svh bg-[#0e0a0c]" />
 }
