@@ -156,7 +156,7 @@
   <h2>How it works</h2>
   <ol class="steps">
     <li><h3>Send your details</h3><p>Tell us the design and send the names, dates and venue on WhatsApp, in any language you like.</p></li>
-    <li><h3>Check the proof</h3><p>Within 2 days we send a proof with "proof" marked across it. Tell us what to change.</p></li>
+    <li><h3>Check the proof</h3><p>Within 2 working days we send a proof with "proof" marked across it. Tell us what to change.</p></li>
     <li><h3>Pay and receive</h3><p>Once you are happy, pay by UPI in India or PayPal from abroad. We send the final card within 2 working days.</p></li>
   </ol>
 </section>
@@ -218,9 +218,20 @@
       document.getElementById('pick').classList.add('on')
       document.getElementById('choose').remove()
     }
-    ;['wa', 'wa-end'].forEach(function (el) {
+    // Where the visit came from: the editor says which spot (?from=editor_end); otherwise the page that linked here
+    // (templates/van-utsav-kankotri, guides/..., home), another site's name, or direct.
+    var from = new URLSearchParams(location.search).get('from') || ''
+    if (!/^[a-z_]{2,30}$/.test(from)) {
+      var ref = document.referrer ? new URL(document.referrer) : null
+      from = !ref ? 'direct' : ref.hostname !== location.hostname ? ref.hostname.replace(/^www\./, '') : ref.pathname.replace(/^\/|\.html$/g, '') || 'home'
+    }
+    // analytics.js is deferred, so gtag exists only once the document has loaded.
+    document.addEventListener('DOMContentLoaded', function () {
+      window.gtag && window.gtag('event', 'made_for_you_open', { from: from.slice(0, 60), plan: check ? 'check' : 'make', template: id || 'none' })
+    })
+    ;['wa', 'wa-end', 'mail'].forEach(function (el) {
       document.getElementById(el).addEventListener('click', function () {
-        window.gtag && window.gtag('event', 'made_for_you_contact', { via: 'whatsapp', plan: check ? 'check' : 'make', template: id || 'none', at: el === 'wa' ? 'top' : 'end' })
+        window.gtag && window.gtag('event', 'made_for_you_contact', { via: el === 'mail' ? 'email' : 'whatsapp', plan: check ? 'check' : 'make', template: id || 'none', at: el === 'wa-end' ? 'end' : 'top' })
       })
     })
   })()
