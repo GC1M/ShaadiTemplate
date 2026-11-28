@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, Layers, Mail, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { Fragment, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
@@ -38,8 +38,8 @@ function ownSite() {
 const ABROAD = /^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')
 // What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20).
 const SHOP = ABROAD
-  ? { store: 'amazon.com', items: [['envelopes for 5x7 cards', 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20'], ['card paper', 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20']] }
-  : { store: 'amazon.in', items: [['envelopes for 5x7 cards', 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21'], ['card paper', 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21']] }
+  ? { store: 'amazon.com', items: [['5x7 envelopes', 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20'], ['Card paper', 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20']] }
+  : { store: 'amazon.in', items: [['5x7 envelopes', 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21'], ['Card paper', 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21']] }
 const inputCls ='mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
@@ -590,7 +590,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <X className="size-4" />
           </button>
           <p className="flex items-center gap-2 font-medium text-ink">
-            <Check className="size-4 text-wine" aria-hidden /> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-wine text-rose"><Check className="size-3.5" aria-hidden /></span> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
           </p>
           {saved === 'ready' ? (
             <>
@@ -610,32 +610,41 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           )}
           {saved === 'pdf' ? (
             <>
-              <p className="mt-2 text-ink/70">
-                To print, ask for 5x7 in card stock and print at actual size.
-              </p>
+              <p className="mt-1 text-ink/70">To print, ask for 5x7 in card stock at actual size.</p>
               {/* Where families are about to print: what they need next, from their own country's Amazon. Never in the
                   card files themselves (Amazon forbids links in PDFs), and no prices (Amazon forbids them in pages). */}
-              <p className="mt-2 text-ink/70">
-                Need{' '}
-                {SHOP.items.map(([label, url], i) => (
-                  <Fragment key={label}>
-                    {i > 0 && ' or '}
-                    <a href={url} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: label, store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-4">
-                      {label}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {SHOP.items.map(([label, url], i) => {
+                  const Icon = i ? Layers : Mail
+                  return (
+                    <a
+                      key={label}
+                      href={url}
+                      target="_blank"
+                      rel="sponsored nofollow noopener"
+                      onClick={() => track('affiliate_click', { from: 'after_pdf', item: label, store: SHOP.store, template: t.id })}
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm text-wine ring-1 ring-wine/20 hover:ring-wine/50 pointer-coarse:min-h-11"
+                    >
+                      <Icon className="size-4" aria-hidden /> {label}
                     </a>
-                  </Fragment>
-                ))}
-                ? <span className="text-[13px] text-ink/55">(Amazon links: we earn a small commission at no cost to you.)</span>
-              </p>
+                  )
+                })}
+              </div>
+              <p className="mt-1.5 text-[12px] text-ink/50">On Amazon. We may earn a small commission, at no cost to you.</p>
               {/* Families about to print a long set worry most about mistakes: the one paid offer after a download. */}
               {invite.pages.length >= 3 && (
-                <p className="mt-2 text-ink/70">
-                  Printing the full set?{' '}
-                  <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf' })} className="text-wine underline underline-offset-4">
-                    We can check every name and spelling first
-                  </a>
-                  , from {ABROAD ? '$39' : '₹999'} for the set.
-                </p>
+                <a
+                  href={`/made-for-you.html?design=${t.id}`}
+                  onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf' })}
+                  className="-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20"
+                >
+                  <SpellCheck className="size-5 shrink-0 text-wine" aria-hidden />
+                  <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
+                    <span className="block font-medium text-ink">Printing the whole set?</span>
+                    We'll check every name and spelling first, from {ABROAD ? '$39' : '₹999'}.
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-wine" aria-hidden />
+                </a>
               )}
             </>
           ) : saved !== 'png' ? null : canShare ? (
