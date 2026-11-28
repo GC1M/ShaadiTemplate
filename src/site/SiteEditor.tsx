@@ -1313,6 +1313,27 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
   // while there are unsaved changes: a renamed function's link would not match the published site yet.
   const links = linkIds(draft.content.events)
   const fns = draft.content.events.flatMap((e, i) => (e.name ? [{ name: e.name, url: `${live}?events=${links[i]}` }] : []))
+  // On a phone, "Send on WhatsApp" opens the share sheet with the cover photo and the link as its caption, so guests see
+  // the couple's photo (the link's own preview is the same for every site, public/404.html). The photo is fetched
+  // ahead: the share must start inside the tap. Anywhere files can't be shared, the wa.me link sends the words only.
+  const hero = draft.content.photos.hero?.src
+  const [shot, setShot] = useState<File | null>(null)
+  useEffect(() => {
+    setShot(null)
+    if (!hero || !navigator.canShare || !matchMedia('(pointer: coarse)').matches) return
+    let on = true
+    fetch(hero)
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then((b) => {
+        const f = new File([b], 'wedding.jpg', { type: b.type || 'image/jpeg' })
+        if (on && navigator.canShare({ files: [f] })) setShot(f)
+      })
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [hero])
+  const invite = `${names}: our wedding website ${live}`
   const mail = `mailto:?subject=${encodeURIComponent('Our wedding website: edit link')}&body=${encodeURIComponent(`Our wedding website: ${live}\n\nSecret edit link (keep it private, anyone with it can change the site):\n${edit}`)}`
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
@@ -1327,7 +1348,17 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
           <a href={live} target="_blank" rel="noreferrer" className={small}>
             <ExternalLink className="size-4" aria-hidden /> Open
           </a>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`${names}: our wedding website ${live}`)}`} target="_blank" rel="noreferrer" className={small}>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(invite)}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              if (!shot) return
+              e.preventDefault()
+              navigator.share({ files: [shot], text: invite }).catch(() => {}) // closing the sheet is not an error
+            }}
+            className={small}
+          >
             Send on WhatsApp
           </a>
         </div>
