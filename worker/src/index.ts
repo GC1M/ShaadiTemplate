@@ -237,6 +237,9 @@ async function route(req: Request, env: Env): Promise<Response> {
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
+// The visitor's country as Cloudflare sees it (two letters, '' when unknown), for prices and shop links in emails.
+const countryOf = (req: Request) => (req.headers.get('CF-IPCountry') ?? '').toUpperCase()
+
 const ipOf = (req: Request, env: Env) => sha256(`${env.IP_SALT ?? ''}:${req.headers.get('CF-Connecting-IP') ?? 'local'}`)
 
 // Unsubscribe links carry the email sealed with AES-GCM under UNSUB_SECRET: the address can't be read from the link,
@@ -504,7 +507,7 @@ async function create(req: Request, env: Env, origin: string) {
   }
   // The site is already stored: a failed contact save or email must not turn the publish into an error (a retry would
   // find the address taken). The couple can add it again from the "Your website is live" panel.
-  const { sent } = reach.email || reach.phone ? await saveContact(env, b.slug, key, reach).catch((e) => (console.error(`contact on publish: ${e}`), { sent: false })) : { sent: false }
+  const { sent } = reach.email || reach.phone ? await saveContact(env, b.slug, key, reach, countryOf(req)).catch((e) => (console.error(`contact on publish: ${e}`), { sent: false })) : { sent: false }
   // The stored content comes back with the key, so the editor never needs a second request to keep it.
   return json({ slug: b.slug, key, look: b.look, content, sent }, 201)
 }
@@ -592,7 +595,7 @@ async function report(req: Request, env: Env, slug: string) {
 async function contact(req: Request, env: Env, slug: string) {
   await owner(req, env, slug)
   const reach = contactOf(await body(req))
-  return json({ ok: true, ...(await saveContact(env, slug, req.headers.get('Authorization')!.replace(/^Bearer /, ''), reach)) })
+  return json({ ok: true, ...(await saveContact(env, slug, req.headers.get('Authorization')!.replace(/^Bearer /, ''), reach, countryOf(req))) })
 }
 
 // Card contacts go a year after they were given, unless the family ticked "send me new designs and offers".
@@ -636,7 +639,7 @@ async function cardContact(req: Request, env: Env) {
   const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
   let sent = false
   if (email && draft && mailed < 5 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
-    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/#draft=${draft}`, template)
+    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/#draft=${draft}`, template, countryOf(req))
     sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
   }
   await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -657,7 +660,7 @@ function contactOf(b: any): Reach {
 }
 
 // Stores how to reach the couple; a new email gets the edit link.
-async function saveContact(env: Env, slug: string, key: string, { email, phone, marketing }: Reach) {
+async function saveContact(env: Env, slug: string, key: string, { email, phone, marketing }: Reach, country: string) {
   const old = await env.DB.prepare('SELECT email, sent FROM contacts WHERE slug = ?').bind(slug).first<{ email: string; sent: number }>()
   // Clearing both blanks the row rather than deleting it, so the count of edit-link emails sent stays.
   const now = Date.now()
@@ -670,53 +673,94 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
   const tried = !!email && email !== old?.email && (old?.sent ?? 0) < MAX_SENT
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
-    const text = `Your wedding website is live: ${live}\n\nYour secret edit link (keep it private, anyone with it can change your site):\n${live}/edit#${key}\n\nOpen it to change your site and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.\n\nShaadiTemplate`
-    sent = await mail(env, email, 'Your wedding website edit link', text)
+    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country)
+    sent = await mail(env, email, 'Your wedding website edit link', m.text, m.html)
     if (sent) await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ?').bind(slug).run()
   }
   return { tried, sent }
 }
 
-/* ---------- the card-link email ---------- */
+/* ---------- the card-link and edit-link emails ---------- */
 
-// The email a family gets with their card link: the link behind one button, the design's picture, then the free website
-// and the paid offers. No Amazon links: Amazon's affiliate terms forbid them in emails. Every link is our own site,
-// tagged for analytics (utm_source=email). template is checked ([a-z0-9-]) before it gets here; the draft link is
-// built from a checked code, so nothing here needs escaping.
-function cardMail(site: string, link: string, template: string) {
-  const tag = (path: string, content: string) => `${site}/${path}${path.includes('?') ? '&' : '?'}utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=${content}`
+// The emails a family gets with their card link or website edit link: the link behind one button, then the paid offers
+// and the print guide. Prices are in rupees for India and dollars elsewhere (as on the site). No Amazon links: Amazon's
+// affiliate terms forbid them in emails, so India and the US get a block pointing at the print guide's shopping list,
+// where their own store's links are (src/Editor.tsx picks the same two countries). Every link is our own site, tagged
+// for analytics (utm_source=email). Slugs and templates are checked ([a-z0-9-]), keys are hex and draft links are built
+// from a checked code, so nothing here needs escaping.
+type Mail = { campaign: string; title: string; preheader: string; intro: string; link: string; button: string; note: string; reason: string; country: string; template?: string; website?: boolean }
+
+function cardMail(site: string, link: string, template: string, country: string) {
+  return richMail(site, {
+    campaign: 'card_link',
+    title: 'Your card is saved',
+    preheader: 'Open your card on any phone or computer to keep editing it.',
+    intro: 'Open it on any phone or computer to pick up where you left off. Photos stay on the device you added them on, so add them again there.',
+    link,
+    button: 'Keep editing my card',
+    note: 'Keep this email private: anyone with the link can see your card’s words.',
+    reason: 'you asked for your card link',
+    template,
+    website: true,
+    country,
+  })
+}
+
+function siteMail(site: string, live: string, link: string, country: string) {
+  return richMail(site, {
+    campaign: 'edit_link',
+    title: 'Your wedding website is live',
+    preheader: 'Your secret edit link: open it to change your site and see who has replied.',
+    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>. Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
+    link,
+    button: 'Edit my website',
+    note: 'Keep this email private: anyone with the link can change your site.',
+    reason: 'you made a wedding website',
+    country,
+  })
+}
+
+function richMail(site: string, m: Mail) {
+  const tag = (path: string, content: string) => `${site}/${path}${path.includes('?') ? '&' : '?'}utm_source=email&utm_medium=email&utm_campaign=${m.campaign}&utm_content=${content}`
+  const template = m.template ?? ''
   const name = template.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   const design = template ? `&design=${template}` : ''
+  const india = m.country === 'IN'
+  const price = (inr: string, usd: string) => (india ? inr : usd)
   const offers: [string, string, string, string][] = [
-    ['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')],
-    ['We make it for you', 'Send the names and dates on WhatsApp and we set every page in your language. From ₹499 in India or $19 abroad, and you pay only after you approve the proof.', 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
-    ['Check before you print', 'Send us your PDF and we read every name, date and venue, and send you a list of fixes within 24 hours. ₹199 in India or $9 abroad, paid after you get the list.', 'Get it checked', tag(`made-for-you.html?plan=check&from=email${design}`, 'check')],
+    ...(m.website ? [['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')] as [string, string, string, string]] : []),
+    ['We make it for you', `Send the names and dates on WhatsApp and we set every page in your language. From ${price('₹499', '$19')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
+    ['Check before you print', `Send us your PDF and we read every name, date and venue, and send you a list of fixes within 24 hours. ${price('₹199', '$9')}, paid after you get the list.`, 'Get it checked', tag(`made-for-you.html?plan=check&from=email${design}`, 'check')],
     ['Printing and sharing', 'Paper, size and how to send your card on WhatsApp so it stays sharp.', 'Read the guide', tag('guides/print-and-share-wedding-cards.html', 'print_guide')],
+    ...(india || m.country === 'US'
+      ? [['Envelopes and paper we recommend', `The A7 envelopes and heavy card paper we suggest for printing at home, on ${india ? 'Amazon India' : 'Amazon US'}.`, 'See the list', tag('guides/print-and-share-wedding-cards.html', 'shop') + '#printing-at-home'] as [string, string, string, string]]
+      : []),
   ]
+  const plainIntro = m.intro.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, '$1')
   const text = [
-    `Your card is saved on ShaadiTemplate. Open this link on any phone or computer to keep editing it (photos are not included, add them again there):`,
-    link,
-    'Keep it private: anyone with the link can see your card’s words.',
+    `${m.title}. ${plainIntro}`,
+    m.link,
+    m.note,
     ...offers.map(([h, p, , url]) => `${h}: ${p}\n${url}`),
-    `ShaadiTemplate, free Indian wedding invitations in your family’s language. You got this email because you asked for your card link on ${site.replace(/^https?:\/\//, '')}.`,
+    `ShaadiTemplate, free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on ${site.replace(/^https?:\/\//, '')}.`,
   ].join('\n\n')
   const serif = "Georgia, 'Times New Roman', serif"
   const sans = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Your card is saved</title></head>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${m.title}</title></head>
 <body style="margin:0;padding:0;background:#f7edea;">
-<div style="display:none;max-height:0;overflow:hidden;">Open your card on any phone or computer to keep editing it.</div>
+<div style="display:none;max-height:0;overflow:hidden;">${m.preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7edea;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fffaf6;border:1px solid #e6d3b0;border-radius:12px;overflow:hidden;">
 <tr><td style="background:#4a0e1c;padding:18px 28px;font-family:${serif};font-size:22px;font-style:italic;color:#d8b56c;">ShaadiTemplate</td></tr>
 <tr><td style="padding:32px 28px 8px;font-family:${serif};color:#2b1418;">
-<h1 style="margin:0 0 12px;font-size:28px;font-weight:normal;line-height:1.25;">Your card is saved</h1>
-<p style="margin:0;font-family:${sans};font-size:16px;line-height:1.6;color:#5a4448;">Open it on any phone or computer to pick up where you left off. Photos stay on the device you added them on, so add them again there.</p>
+<h1 style="margin:0 0 12px;font-size:28px;font-weight:normal;line-height:1.25;">${m.title}</h1>
+<p style="margin:0;font-family:${sans};font-size:16px;line-height:1.6;color:#5a4448;">${m.intro}</p>
 </td></tr>
-${template ? `<tr><td style="padding:20px 28px 0;"><a href="${link}"><img src="${site}/og/templates-${template}.jpg" width="504" alt="${name}" style="display:block;width:100%;max-width:504px;height:auto;border-radius:8px;border:1px solid #e6d3b0;"></a></td></tr>` : ''}
+${template ? `<tr><td style="padding:20px 28px 0;"><a href="${m.link}"><img src="${site}/og/templates-${template}.jpg" width="504" alt="${name}" style="display:block;width:100%;max-width:504px;height:auto;border-radius:8px;border:1px solid #e6d3b0;"></a></td></tr>` : ''}
 <tr><td align="center" style="padding:24px 28px 8px;">
-<a href="${link}" style="display:inline-block;background:#4a0e1c;color:#f7edea;font-family:${sans};font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:999px;">Keep editing my card</a>
+<a href="${m.link}" style="display:inline-block;background:#4a0e1c;color:#f7edea;font-family:${sans};font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:999px;">${m.button}</a>
 </td></tr>
-<tr><td align="center" style="padding:4px 28px 28px;font-family:${sans};font-size:13px;line-height:1.5;color:#8a7478;">Keep this email private: anyone with the link can see your card’s words.</td></tr>
+<tr><td align="center" style="padding:4px 28px 28px;font-family:${sans};font-size:13px;line-height:1.5;color:#8a7478;">${m.note}</td></tr>
 <tr><td style="padding:0 28px;"><div style="border-top:1px solid #e6d3b0;"></div></td></tr>
 <tr><td style="padding:24px 28px 4px;font-family:${serif};font-size:20px;color:#2b1418;">While you plan the wedding</td></tr>
 ${offers
@@ -731,7 +775,7 @@ ${offers
   .join('\n')}
 <tr><td style="padding:24px 28px 28px;font-family:${sans};font-size:12px;line-height:1.6;color:#8a7478;">
 <a href="https://www.instagram.com/shaaditemplate/" style="color:#4a0e1c;">Instagram</a> &middot; <a href="https://in.pinterest.com/shaaditemplate/" style="color:#4a0e1c;">Pinterest</a> &middot; <a href="${tag('templates/', 'all_designs')}" style="color:#4a0e1c;">All designs</a><br>
-Free Indian wedding invitations in your family’s language. You got this email because you asked for your card link on shaaditemplate.com. &copy; 2026 ShaadiTemplate.
+Free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on shaaditemplate.com. &copy; 2026 ShaadiTemplate.
 </td></tr>
 </table></td></tr></table></body></html>`
   return { text, html }
