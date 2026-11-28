@@ -32,6 +32,8 @@ Run step 5 again after changing anything in `worker/`.
 
 ## Couples' contact details and emails
 
+The card editor also asks before each download (filled in with the last answer), for an email and, optionally, a WhatsApp number (`POST /api/cards/contact`, table `card_contacts`). The email gets a link to keep editing the card (at most 5 a day per address, 20 tries an hour per connection); the card's words are mailed, never stored.
+
 After publishing, the editor asks (optionally) for an email and a WhatsApp number, with a separate unticked box for news of new designs. They land in the `contacts` table. An email gets:
 
 - the edit link, as soon as it is saved (at most 5 such emails per site, so an edit key can't be used to mail strangers);

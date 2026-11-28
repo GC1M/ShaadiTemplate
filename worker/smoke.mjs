@@ -150,4 +150,13 @@ assert.equal((await call('DELETE', `/api/sites/${slug}`, undefined, 'wrong')).st
 assert.equal((await call('DELETE', `/api/sites/${slug}`, undefined, key)).status, 200)
 assert.equal((await call('GET', `/api/sites/${slug}`)).status, 404)
 
+// A family's contact before a card download: one of the two is needed, both are checked, an email is only mailed a
+// link to our own site (a draft code that isn't one is dropped). One stored row per run (20 an hour per connection).
+assert.equal((await call('POST', '/api/cards/contact', { template: 'sandhya-kankotri' })).status, 400)
+assert.equal((await call('POST', '/api/cards/contact', { phone: '+919876543210' })).status, 400) // a number alone: email is required
+assert.equal((await call('POST', '/api/cards/contact', { email: 'a@example.com', phone: '12' })).status, 400)
+const card = await call('POST', '/api/cards/contact', { email: 'Card@Example.com', template: 'sandhya-kankotri', draft: 'x<a href=evil>' })
+assert.equal(card.status, 201, JSON.stringify(card.data))
+assert.equal(card.data.sent, false) // bad draft code: nothing mailed
+
 console.log(`ok: ${slug}`)
