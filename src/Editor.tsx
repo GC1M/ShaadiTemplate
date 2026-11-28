@@ -50,6 +50,16 @@ const SHOP = INDIA
   : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
+// The shopping line after a PDF download, in the card's language: [before, envelopes, and, card paper, after]. The
+// commission note stays in every language (Amazon requires the disclosure).
+const SHOP_LINE: Record<Lang, [string, string, string, string, string]> = {
+  en: ['', 'Envelopes', ' and ', 'card paper', ' on Amazon. We may earn a small commission.'],
+  hi: ['', 'लिफ़ाफ़े', ' और ', 'कार्ड पेपर', ' Amazon पर। इससे हमें थोड़ा कमीशन मिल सकता है।'],
+  mr: ['', 'लिफाफे', ' आणि ', 'कार्ड पेपर', ' Amazon वर. यातून आम्हाला थोडे कमिशन मिळू शकते.'],
+  gu: ['', 'કવર', ' અને ', 'કાર્ડ પેપર', ' Amazon પર. આમાંથી અમને થોડું કમિશન મળી શકે છે.'],
+  pa: ['', 'ਲਿਫ਼ਾਫ਼ੇ', ' ਅਤੇ ', 'ਕਾਰਡ ਪੇਪਰ', ' Amazon ਉੱਤੇ। ਇਸ ਤੋਂ ਸਾਨੂੰ ਥੋੜ੍ਹਾ ਕਮਿਸ਼ਨ ਮਿਲ ਸਕਦਾ ਹੈ।'],
+  ta: ['Amazon-இல் ', 'உறைகள்', ' மற்றும் ', 'அட்டைத் தாள்', '. இதன் மூலம் எங்களுக்குச் சிறிய கமிஷன் கிடைக்கலாம்.'],
+}
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
@@ -732,15 +742,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {/* One quiet line, never in the card files (Amazon forbids links in PDFs) and no prices (forbidden in pages). */}
               {SHOP && (
-                <p className="mt-2 text-[13px] text-ink/60">
+                <p lang={invite.lang} className="mt-2 text-[13px] text-ink/60">
+                  {SHOP_LINE[invite.lang][0]}
                   <a href={SHOP.envelopes} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'envelopes', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
-                    Envelopes
-                  </a>{' '}
-                  and{' '}
+                    {SHOP_LINE[invite.lang][1]}
+                  </a>
+                  {SHOP_LINE[invite.lang][2]}
                   <a href={SHOP.paper} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'paper', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
-                    card paper
-                  </a>{' '}
-                  on Amazon. We may earn a small commission.
+                    {SHOP_LINE[invite.lang][3]}
+                  </a>
+                  {SHOP_LINE[invite.lang][4]}
                 </p>
               )}
             </>

@@ -683,7 +683,7 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
 /* ---------- the card-link and edit-link emails ---------- */
 
 // The emails a family gets with their card link or website edit link: the link behind one button, then the paid offers
-// and the print guide. Prices are in rupees for India and dollars elsewhere (as on the site). No Amazon links: Amazon's
+// and the print guide. Prices are in rupees for India and its neighbours and dollars elsewhere (as on the site). No Amazon links: Amazon's
 // affiliate terms forbid them in emails, so India and the US get a block pointing at the print guide's shopping list,
 // where their own store's links are (src/Editor.tsx picks the same two countries). Every link is our own site, tagged
 // for analytics (utm_source=email). Slugs and templates are checked ([a-z0-9-]), keys are hex and draft links are built
@@ -726,7 +726,8 @@ function richMail(site: string, m: Mail) {
   const name = template.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   const design = template ? `&design=${template}` : ''
   const india = m.country === 'IN'
-  const price = (inr: string, usd: string) => (india ? inr : usd)
+  // Rupees in India and its neighbours, dollars elsewhere: the same countries as RUPEES in src/Editor.tsx.
+  const price = (inr: string, usd: string) => (['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(m.country) ? inr : usd)
   const offers: [string, string, string, string][] = [
     ...(m.website ? [['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')] as [string, string, string, string]] : []),
     ['We make it for you', `Send the names and dates on WhatsApp and we set every page in your language. From ${price('₹499', '$19')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
