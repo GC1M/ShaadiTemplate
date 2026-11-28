@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Send your family's names, dates and venue on WhatsApp and we fill in a ShaadiTemplate kankotri or wedding card for you, in Gujarati, Hindi, Marathi or English. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
-<title>We Make Your Card for You: Kankotri and Wedding Card Filling Service · ShaadiTemplate</title>
+<meta name="description" content="We customise any ShaadiTemplate kankotri or wedding card for your family: wording written or translated into Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<title>We Customise Your Card: Personalised Kankotri and Wedding Cards · ShaadiTemplate</title>
 <link rel="canonical" href="https://shaaditemplate.com/made-for-you.html" />
 <link rel="stylesheet" href="legal.css" />
 <!-- No ads on this page: it is where families ask us for work. -->
@@ -79,13 +79,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="ShaadiTemplate" />
 <meta property="og:locale" content="en_IN" />
-<meta property="og:title" content="We Make Your Card for You: Kankotri and Wedding Card Filling Service" />
-<meta property="og:description" content="Send your family&#x27;s names, dates and venue on WhatsApp and we fill in a ShaadiTemplate kankotri or wedding card for you, in Gujarati, Hindi, Marathi or English. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
+<meta property="og:title" content="We Customise Your Card: Personalised Kankotri and Wedding Cards" />
+<meta property="og:description" content="We customise any ShaadiTemplate kankotri or wedding card for your family: wording written or translated into Gujarati, Hindi, Marathi or English, your photos added and every name checked. From ₹499 in India or $19 abroad. You pay after you approve the proof." />
 <meta property="og:url" content="https://shaaditemplate.com/made-for-you.html" />
 <meta property="og:image" content="https://shaaditemplate.com/og/made-for-you.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="We Make Your Card for You: Kankotri and Wedding Card Filling Service: ShaadiTemplate invitation designs" />
+<meta property="og:image:alt" content="We Customise Your Card: Personalised Kankotri and Wedding Cards: ShaadiTemplate invitation designs" />
 <meta name="twitter:card" content="summary_large_image" />
 <!-- /seo -->
 </head>
@@ -94,8 +94,8 @@
 <main class="offer">
 <div class="lead">
   <div>
-    <h1>Send us your family's details. We'll make the card.</h1>
-    <p>Pick any design on ShaadiTemplate and message us the names, dates and venue. A photo of an old family card, a handwritten list or a voice note is fine. We type it all in, check every spelling, and send you the finished card.</p>
+    <h1>Your family's card, customised by us.</h1>
+    <p>Pick any design on ShaadiTemplate and tell us about your family on WhatsApp. We write the wording in your language, add your photos, set every function and family name in the right order, and check every spelling before you send it. A photo of an old family card or a voice note is enough to start.</p>
     <div class="pick" id="pick" aria-live="polite"><img id="pick-img" alt="" width="44" height="78" /><p>Your design: <strong id="pick-name"></strong></p></div>
     <p class="price">From ₹499 <span>in India, or $19 from abroad. You pay only after you approve the proof.</span></p>
     <div class="ask">
@@ -111,7 +111,7 @@
       <time>9:41</time>
     </div>
     <img class="card" src="templates/previews/pages/van-utsav-kankotri-1-720.webp" width="720" height="1280" alt="The finished Van Utsav kankotri cover, filled in with the family's names and date" />
-    <figcaption>A message like this becomes a finished kankotri.</figcaption>
+    <figcaption>A message like this becomes your family's kankotri.</figcaption>
   </figure>
 </div>
 
@@ -123,7 +123,7 @@
       <p class="cost">₹499 in India, $19 abroad</p>
       <ul>
         <li>Any design of up to 3 pages: save the date, engagement, chandla, simant, mehndi or a short wedding card.</li>
-        <li>Your names, dates, times and venue typed in and checked.</li>
+        <li>Your names, dates and venue set in, wording adjusted for your family, and your photos added.</li>
         <li>The WhatsApp image and the 5 x 7 inch print PDF.</li>
         <li>Two rounds of changes.</li>
       </ul>
@@ -171,9 +171,9 @@
     var id = (new URLSearchParams(location.search).get('design') || '').toLowerCase()
     if (!/^[a-z0-9-]{2,60}$/.test(id)) id = ''
     var name = id.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase() })
-    var text = 'Hi, please make my card' + (id ? ' with the ' + name + ' design (' + id + ')' : '') + '.'
+    var text = 'Hi, please customise my card' + (id ? ' with the ' + name + ' design (' + id + ')' : '') + '.'
     document.getElementById('wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text)
-    document.getElementById('mail').href = 'mailto:hello@shaaditemplate.com?subject=' + encodeURIComponent('Please make my card') + '&body=' + encodeURIComponent(text)
+    document.getElementById('mail').href = 'mailto:hello@shaaditemplate.com?subject=' + encodeURIComponent('Please customise my card') + '&body=' + encodeURIComponent(text)
     if (id) {
       var img = document.getElementById('pick-img')
       img.onerror = function () { img.remove() }
