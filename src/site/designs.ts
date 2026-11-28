@@ -858,7 +858,7 @@ export function designTour(d: Design) {
     `${d.events.length} functions ${d.cards === 'timeline' ? 'on a timeline' : d.cards === 'cusp' ? 'on scalloped arch cards' : 'on arch-topped cards'}`,
     !!d.meet?.length && 'a letter from each of the couple',
     !!d.compliments?.length && 'a "with best compliments from" scroll',
-    d.closing === 'countdown' ? 'a countdown to close' : d.closing === 'garden' ? 'a garden photograph to close' : 'a thank-you over the opening photograph to close',
+    d.closing === 'countdown' ? 'a countdown to close' : d.closing === 'garden' ? 'a closing photograph beside the sign-off' : 'a thank-you over the opening photograph to close',
   ].filter((x): x is string => !!x)
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }

@@ -174,10 +174,13 @@ def crumbs(*items):
 
 
 def content(page):
-    """What a page says: its <main>, without the header, footer and head tags every page shares (a new menu link
-    is not a change to the page). Files without a <main> count whole, less the block this script writes."""
+    """What a page says: its title, description and <main>, without the header, footer and head tags every page
+    shares (a new menu link is not a change to the page). Files without a <main> count whole, less the block this
+    script writes."""
     m = re.search(r'<main[\s>].*?</main>', page, re.S)
-    return m.group(0) if m else re.sub(r'<!-- seo -->.*?<!-- /seo -->', '', page, flags=re.S)
+    if not m:
+        return re.sub(r'<!-- seo -->.*?<!-- /seo -->', '', page, flags=re.S)
+    return ''.join(re.findall(r'<title>.*?</title>|<meta name="description"[^>]*>', page, re.S)) + m.group(0)
 
 
 def last_changed(path):
@@ -256,7 +259,7 @@ def structured(path, page, url, title, desc, image, cards):
         offers = [{'@type': 'Offer', 'name': text(name), 'price': amount, 'priceCurrency': cur, 'url': url}
                   for name, inr, usd in re.findall(r'<h3>(.*?)</h3>\s*<p class="cost" data-inr="₹(\d+)" data-usd="\$(\d+)">', page)
                   for amount, cur in ((inr, 'INR'), (usd, 'USD'))]
-        assert offers, 'made-for-you.html: no plan prices found'
+        assert offers and len(offers) == 2 * page.count('class="cost"'), 'made-for-you.html: a plan price did not parse'
         return [{'@type': 'Service', 'name': h1, 'url': url, 'description': desc, 'serviceType': 'Wedding invitation card design',
                  'provider': ORG, 'areaServed': 'Worldwide', 'image': image, 'offers': offers},
                 crumbs(home, (h1, url))]
@@ -343,8 +346,9 @@ def main():
     looks = re.findall(r"^    id: '([\w-]+)',\n    name: '([^']+)',\n    blurb: '([^']+)',$", designs.read_text(), re.M)
     assert len(looks) == len(re.findall(r"^    id: '", designs.read_text(), re.M)), 'a design in designs.ts is not id, name, blurb in that order'
     shots = website_images()
-    entries += [(f'{SITE}/websites/', last_changed(designs), [shots['websites']])]
-    entries += [(f'{SITE}/websites/{i}/', last_changed(designs), [shots[f'websites-{i}']]) for i, _, _ in looks]
+    changed = max(last_changed(designs), last_changed(ROOT / 'vite.config.ts'))  # vite.config.ts writes their text
+    entries += [(f'{SITE}/websites/', changed, [shots['websites']])]
+    entries += [(f'{SITE}/websites/{i}/', changed, [shots[f'websites-{i}']]) for i, _, _ in looks]
     # Those pages have no content in their HTML until the app runs, so nothing static links to each design. List
     # them between the <!-- websites --> marks, for crawlers to follow.
     for path, base, cls in [(ROOT / 'index.html', '', ' class="text-wine underline underline-offset-4"'), (PUBLIC / 'templates/index.html', '../', '')]:

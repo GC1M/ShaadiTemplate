@@ -39,7 +39,7 @@ def open_card(browser, url):
     page.evaluate('document.fonts.ready')
     page.wait_for_load_state('networkidle')
     page.wait_for_timeout(800)
-    return ctx, page.locator('[data-page] .pointer-events-none > div')
+    return ctx, page.locator('[data-page] div[style*="transform-origin"]')  # the card, scaled to fit the editor
 
 
 def main(ids):

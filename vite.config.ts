@@ -36,8 +36,8 @@ function sitePages(): Plugin {
       const { DESIGNS, WEBSITES_TITLE, designIntro, designKind, designPath, designTitle, designTour } = await load<typeof import('./src/site/designs')>('/src/site/designs.ts')
       const { default: sitemap } = await load<{ default: string }>('/public/sitemap.xml?raw')
       // Phones load the sample photos' 960px copies from public/site-photos/: a photo added without them would show broken.
-      const { existsSync } = await load<{ existsSync: (p: string) => boolean }>('node:fs')
-      const missing = JSON.stringify(await load('/src/site/photos.ts')).match(/\/site-photos\/[\w-]+\.webp/g)?.filter((p) => !existsSync(`public${p}`))
+      const { existsSync } = await load<{ existsSync: (p: URL) => boolean }>('node:fs')
+      const missing = JSON.stringify(await load('/src/site/photos.ts')).match(/\/site-photos\/[\w-]+\.webp/g)?.filter((p) => !existsSync(new URL(`./public${p}`, import.meta.url)))
       if (missing?.length) throw new Error(`Missing ${missing.join(', ')}: run python3 scripts/photos.py`)
       const index = bundle['index.html']
       if (index?.type !== 'asset') throw new Error('index.html is not in the bundle')
