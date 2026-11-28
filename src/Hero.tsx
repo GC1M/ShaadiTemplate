@@ -191,6 +191,9 @@ export const HERO_LANGS = [
   ['en', 'English'],
 ] as const
 export const HERO_CARD = 'sandhya-kankotri'
+// The hero card's cover in a language: the gallery cover for its own (the first), else <id>-<lang>.webp, which
+// scripts/previews.py renders with the cover.
+export const heroImage = (l: string) => (l === HERO_LANGS[0][0] ? preview(HERO_CARD) : `templates/previews/${HERO_CARD}-${l}.webp`)
 
 // The hero opens on the product itself: a real painted card whose words change script while its art stays put,
 // which is the thing no printer's catalogue does. Both products are named in the headline copy and the buttons;
@@ -269,7 +272,7 @@ export function HeroDemo({ lang, onLang, card }: { lang: string; onLang?: (l: st
         <div className="relative">
           <Gateway />
           <span className="hero-phone intro">
-            <img src="/site-art/mahal/cover.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src="/site-art/mahal/cover.webp" width={500} height={1000} alt="" className="absolute inset-0 h-full w-full object-cover" />
           </span>
         </div>
         <span className="intro mt-5 block text-center text-sm text-rose/65" style={{ animationDelay: 'calc(800ms + var(--t0, 0ms))' }}>

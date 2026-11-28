@@ -289,9 +289,10 @@
 .mh-palace {
   animation-name: mh-fade;
 }
+/* .01, not 0: Chrome doesn't count a fully transparent image as painted, so a fade from 0 delays the LCP. */
 @keyframes mh-fade {
   from {
-    opacity: 0;
+    opacity: 0.01;
   }
 }
 .mh-names {

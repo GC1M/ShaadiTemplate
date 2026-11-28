@@ -33,8 +33,12 @@ function sitePages(): Plugin {
     enforce: 'post', // after Vite has written index.html into the bundle
     async generateBundle(_, bundle) {
       const load = <T,>(file: string) => runnerImport<T>(file, { configFile: false, logLevel: 'error' }).then((r) => r.module)
-      const { DESIGNS, WEBSITES_TITLE, designIntro, designKind, designPath, designTitle } = await load<typeof import('./src/site/designs')>('/src/site/designs.ts')
+      const { DESIGNS, WEBSITES_TITLE, designIntro, designKind, designPath, designTitle, designTour } = await load<typeof import('./src/site/designs')>('/src/site/designs.ts')
       const { default: sitemap } = await load<{ default: string }>('/public/sitemap.xml?raw')
+      // Phones load the sample photos' 960px copies from public/site-photos/: a photo added without them would show broken.
+      const { existsSync } = await load<{ existsSync: (p: URL) => boolean }>('node:fs')
+      const missing = JSON.stringify(await load('/src/site/photos.ts')).match(/\/site-photos\/[\w-]+\.webp/g)?.filter((p) => !existsSync(new URL(`./public${p}`, import.meta.url)))
+      if (missing?.length) throw new Error(`Missing ${missing.join(', ')}: run python3 scripts/photos.py`)
       const index = bundle['index.html']
       if (index?.type !== 'asset') throw new Error('index.html is not in the bundle')
       const home = String(index.source)
@@ -51,13 +55,26 @@ function sitePages(): Plugin {
       })
       // Plain text and links inside #root (React replaces it on mount), so crawlers see words and the other designs
       // without running the app.
-      const links = DESIGNS.map((d) => `<li><a href="${designPath(d)}">${esc(d.name)}</a>: ${esc(d.blurb)}</li>`).join('')
-      const text = (h1: string, p: string) =>
+      // A design's page names four others (the next in gallery order) rather than all of them, so most of its words
+      // are its own; the gallery page lists every design.
+      const links = (list: typeof DESIGNS) => list.map((d) => `<li><a href="${designPath(d)}">${esc(d.name)}</a>: ${esc(d.blurb)}</li>`).join('')
+      const others = (d: (typeof DESIGNS)[number]) => [1, 2, 3, 4].map((n) => DESIGNS[(DESIGNS.indexOf(d) + n) % DESIGNS.length])
+      const text = (h1: string, p: string, d?: (typeof DESIGNS)[number]) =>
         `<main class="mx-auto max-w-3xl px-4 py-16"><h1>${esc(h1)}</h1><p>${esc(p)}</p>` +
-        `<h2>Wedding website designs</h2><ul>${links}</ul>` +
+        (d ? `<h2>Inside this design</h2><p>${esc(designTour(d))}</p><h2>More wedding website designs</h2><ul>${links(others(d))}</ul>` : `<h2>Wedding website designs</h2><ul>${links(DESIGNS)}</ul>`) +
         `<p><a href="/websites/">All wedding website designs</a> | <a href="/">Invitation cards</a> | <a href="/guides/">Guides</a></p></main>`
+      // The image each design opens on. The app finds it only after loading several script chunks, so on a slow phone
+      // it started seconds late; a preload in the page starts it with the scripts. Normal priority, not high: high
+      // took bandwidth from the CSS and fonts and held back the first words. The bespoke designs' opening art lives in
+      // their components (site/bespoke/), so their paths are named here; the themed ones open on text.
+      const BESPOKE_HERO: Record<string, string> = { mahal: '/site-art/mahal/layers/herp-palace.webp', aangan: '/site-art/aangan/hero/pn-hro-el-rope-hemp-pull-x-v01.webp' }
+      const preload = (d: (typeof DESIGNS)[number]) => {
+        if (d.bespoke) return BESPOKE_HERO[d.bespoke] ? `<link rel="preload" as="image" href="${BESPOKE_HERO[d.bespoke]}" />` : ''
+        const p = d.hero
+        return `<link rel="preload" as="image" href="${esc(p.src)}"${p.srcSet ? ` imagesrcset="${esc(p.srcSet)}" imagesizes="100vw"` : ''} />`
+      }
       // desc and seo only for pages meant to be found: they get a canonical, a share image and structured data.
-      const write = (path: string, title: string, desc?: string, seo?: { image: string; alt: string; graph: object[]; body: string }) => {
+      const write = (path: string, title: string, desc?: string, seo?: { image: string; alt: string; graph: object[]; body: string; head?: string }) => {
         const url = `${SITE}${path}`
         if (desc && !sitemap.includes(`<loc>${url}</loc>`)) throw new Error(`${url} is not in public/sitemap.xml: run python3 scripts/seo.py`)
         if (title.length > 60 || (desc?.length ?? 0) > 160) throw new Error(`${path}: title over 60 or description over 160 characters`)
@@ -72,7 +89,7 @@ function sitePages(): Plugin {
           page = page
             .replace(/(property="og:image" content=")[^"]*/, (_: string, a: string) => a + esc(seo.image))
             .replace(/(property="og:image:alt" content=")[^"]*/, (_: string, a: string) => a + esc(seo.alt))
-            .replace('<!-- /seo -->', `<script type="application/ld+json">${ld}</script>\n    <!-- /seo -->`)
+            .replace('<!-- /seo -->', () => `${seo.head ? `${seo.head}\n    ` : ''}<script type="application/ld+json">${ld}</script>\n    <!-- /seo -->`)
             .replace('<div id="root">', () => `<div id="root">${seo.body}`)
         }
         this.emitFile({ type: 'asset', fileName: `${path.slice(1)}index.html`, source: page })
@@ -101,7 +118,8 @@ function sitePages(): Plugin {
             { '@type': 'CreativeWork', name: `${d.name} wedding website`, url, description: desc, image: og(d), inLanguage: 'en', isAccessibleForFree: true, publisher: org, copyrightHolder: { '@id': org['@id'] }, copyrightYear: 2026, license: `${SITE}/terms.html#copying`, isPartOf: { '@type': 'CollectionPage', url: hub.url } },
             crumbs(hub, { name: d.name, url }),
           ],
-          body: text(designIntro(d).heading, designIntro(d).body),
+          body: text(designIntro(d).heading, designIntro(d).body, d),
+          head: preload(d),
         })
         write(`${designPath(d)}edit/`, edit)
       }

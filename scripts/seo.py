@@ -173,13 +173,27 @@ def crumbs(*items):
     return {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': u} for i, (n, u) in enumerate(items)]}
 
 
+def content(page):
+    """What a page says: its title, description and <main>, without the header, footer and head tags every page
+    shares (a new menu link is not a change to the page). Files without a <main> count whole, less the block this
+    script writes."""
+    m = re.search(r'<main[\s>].*?</main>', page, re.S)
+    if not m:
+        return re.sub(r'<!-- seo -->.*?<!-- /seo -->', '', page, flags=re.S)
+    return ''.join(re.findall(r'<title>.*?</title>|<meta name="description"[^>]*>', page, re.S)) + m.group(0)
+
+
 def last_changed(path):
-    """Commit date while the file matches HEAD, else today."""
+    """Date of the newest commit that changed the page's content, or today when the working copy's content differs
+    from the last commit. Sitemap lastmod and Article dateModified use it; Google trusts lastmod only when it is accurate."""
     rel = path.relative_to(ROOT)
-    dirty = subprocess.run(['git', 'status', '--porcelain', '--', rel], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if dirty:
-        return TODAY
-    return subprocess.run(['git', 'log', '-1', '--format=%cs', '--', rel], cwd=ROOT, capture_output=True, text=True).stdout.strip() or TODAY
+    git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, capture_output=True, text=True).stdout
+    now, newer = content(path.read_text()), TODAY
+    for sha, day in (line.split() for line in git('log', '--format=%H %cs', '--', rel).splitlines()):
+        if content(git('show', f'{sha}:{rel.as_posix()}')) != now:
+            return newer
+        newer = day
+    return newer
 
 
 def card_ids(page):
@@ -241,6 +255,14 @@ def structured(path, page, url, title, desc, image, cards):
         return [{'@type': 'AboutPage', 'name': h1, 'url': url, 'about': ORG}]
     if rel == 'contact.html':
         return [{'@type': 'ContactPage', 'name': h1, 'url': url, 'about': ORG}]
+    if rel == 'made-for-you.html':  # the paid service: each plan's prices, read from the page so they can't drift
+        offers = [{'@type': 'Offer', 'name': text(name), 'price': amount, 'priceCurrency': cur, 'url': url}
+                  for name, inr, usd in re.findall(r'<h3>(.*?)</h3>\s*<p class="cost" data-inr="₹(\d+)" data-usd="\$(\d+)">', page)
+                  for amount, cur in ((inr, 'INR'), (usd, 'USD'))]
+        assert offers and len(offers) == 2 * page.count('class="cost"'), 'made-for-you.html: a plan price did not parse'
+        return [{'@type': 'Service', 'name': h1, 'url': url, 'description': desc, 'serviceType': 'Wedding invitation card design',
+                 'provider': ORG, 'areaServed': 'Worldwide', 'image': image, 'offers': offers},
+                crumbs(home, (h1, url))]
     return []
 
 
@@ -324,8 +346,9 @@ def main():
     looks = re.findall(r"^    id: '([\w-]+)',\n    name: '([^']+)',\n    blurb: '([^']+)',$", designs.read_text(), re.M)
     assert len(looks) == len(re.findall(r"^    id: '", designs.read_text(), re.M)), 'a design in designs.ts is not id, name, blurb in that order'
     shots = website_images()
-    entries += [(f'{SITE}/websites/', last_changed(designs), [shots['websites']])]
-    entries += [(f'{SITE}/websites/{i}/', last_changed(designs), [shots[f'websites-{i}']]) for i, _, _ in looks]
+    changed = max(last_changed(designs), last_changed(ROOT / 'vite.config.ts'))  # vite.config.ts writes their text
+    entries += [(f'{SITE}/websites/', changed, [shots['websites']])]
+    entries += [(f'{SITE}/websites/{i}/', changed, [shots[f'websites-{i}']]) for i, _, _ in looks]
     # Those pages have no content in their HTML until the app runs, so nothing static links to each design. List
     # them between the <!-- websites --> marks, for crawlers to follow.
     for path, base, cls in [(ROOT / 'index.html', '', ' class="text-wine underline underline-offset-4"'), (PUBLIC / 'templates/index.html', '../', '')]:

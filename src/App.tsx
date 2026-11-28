@@ -4,7 +4,7 @@ import Editor from './Editor'
 import { EVENTS, LANGS, SYMBOLS } from './i18n'
 import { carryDetails, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
-import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, preview, QUICK_H, Wordmark } from './Hero'
+import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
 import { land, sitePath, siteView } from './siteRoutes'
@@ -119,7 +119,7 @@ export default function App() {
     const t = linked
     linked = undefined
     history.replaceState(null, '', location.pathname + location.search) // cancelling the draft prompt leaves a clean gallery URL
-    open(t)
+    open(t, urlLang)
   }, [])
 
   if (inSite) {
@@ -203,19 +203,21 @@ function Numbers() {
   )
 }
 
-// The hero's card, drawn live so its words can change script. It moves to the next language every few seconds
-// until the visitor picks one (or never, under reduced motion).
+// The hero's card, one pre-rendered cover per language (heroImage, rendered by scripts/previews.py) rather than the
+// card drawn live, which pulled the full painted artwork and every script's fonts onto the home page. It moves to the
+// next language every few seconds until the visitor picks one (or never, under reduced motion).
+const nextLang = (l: string) => HERO_LANGS[(HERO_LANGS.findIndex(([x]) => x === l) + 1) % HERO_LANGS.length][0]
 function LiveCard({ onOpen, onPick }: { onOpen: (t: Template, lang?: Lang) => void; onPick: (l: Lang) => void }) {
   const t = templateById(HERO_CARD)
   const heroLang = HERO_LANGS.find(([l]) => l === urlLang)?.[0]
-  const [lang, setLang] = useState<string>(heroLang ?? 'gu')
+  const [lang, setLang] = useState<string>(heroLang ?? HERO_LANGS[0][0])
   const [picked, setPicked] = useState(!!heroLang)
-  const inv = useMemo(() => newInvite(t, lang as Lang), [t, lang])
   useEffect(() => {
     if (picked || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setLang((l) => HERO_LANGS[(HERO_LANGS.findIndex(([x]) => x === l) + 1) % HERO_LANGS.length][0]), 3500)
-    return () => clearInterval(id)
-  }, [picked])
+    new Image().src = heroImage(nextLang(lang)) // fetched during the pause, so the swap doesn't show a blank card
+    const id = setTimeout(() => setLang(nextLang), 3500)
+    return () => clearTimeout(id)
+  }, [picked, lang])
   const pick = (l: string) => {
     setPicked(true)
     setLang(l)
@@ -228,11 +230,7 @@ function LiveCard({ onOpen, onPick }: { onOpen: (t: Template, lang?: Lang) => vo
       onLang={pick}
       card={
         <a href={`templates/${t.id}.html`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(t, lang as Lang) }} aria-label={`Make ${t.name} in this language`} className="block">
-          <div key={lang} className="hero-card-swap">
-            <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="">
-              <CardPage invite={inv} page={inv.pages[0]} />
-            </ScaledCard>
-          </div>
+          <img key={lang} src={heroImage(lang)} width={540} height={960} alt={`${t.name}, a painted wedding card, in ${HERO_LANGS.find(([l]) => l === lang)?.[1]}`} className="hero-card-swap h-full w-full" />
         </a>
       }
     />
@@ -303,7 +301,7 @@ function SentOnWhatsApp() {
         </div>
         <div className="ml-auto w-[78%] rounded-lg bg-[#d9fdd3] p-1.5 shadow-sm">
           <div className="flex overflow-hidden rounded bg-black/5">
-            <img src="/site-art/mahal/cover.webp" alt="" loading="lazy" className="h-16 w-12 object-cover" />
+            <img src="/site-art/mahal/cover.webp" width={500} height={1000} alt="" loading="lazy" className="h-16 w-12 object-cover" />
             <span className="px-2 py-1.5 text-[12px] leading-tight">
               <span className="block font-medium">Mrinalini and Advait</span>
               <span className="block text-black/55">Every function, the venue map and RSVP</span>

@@ -8,7 +8,10 @@ export type Photo = { src: string; small: string; srcSet?: string; alt: string; 
 
 export const commons = (path: string, w: number, alt: string, by: string, licence: string, pos = 'center'): Photo => {
   const name = path.split('/').pop()!
-  const thumb = (x: number) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${path}/${x}px-${name}`
+  // The 960px size comes from our own host as WebP (scripts/photos.py), a third of Commons' JPEG, since it's what
+  // phones load first; the larger sizes come from Commons.
+  const local = `/site-photos/${name.replace(/\.[^.]+$/, '').replace(/[^\w-]/g, '_')}-960.webp`
+  const thumb = (x: number) => (x === 960 ? local : `https://upload.wikimedia.org/wikipedia/commons/thumb/${path}/${x}px-${name}`)
   const widths = [960, 1280, 1920].filter((x) => x < w)
   return {
     src: widths.length ? thumb(widths[Math.min(1, widths.length - 1)]) : `https://upload.wikimedia.org/wikipedia/commons/${path}`,

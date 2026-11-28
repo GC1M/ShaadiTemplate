@@ -7,6 +7,8 @@
 //
 // A template's fingerprint hashes its sample pages, its design (with Top/Bottom source) and the bytes of every
 // public image the design points at.
+// The home page hero's card (HERO_CARD in src/Hero.tsx) also hashes its sample in every hero language, since
+// scripts/previews.py renders a cover in each.
 // ponytail: helpers a design calls from motifs.tsx are not hashed; editing one needs a manual re-render.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,11 +18,16 @@ const MANIFEST = 'scripts/previews.json'
 const opts = { configFile: false, logLevel: 'error' }
 const [{ module: tpl }, { module: des }] = await Promise.all([runnerImport('/src/templates.ts', opts), runnerImport('/src/card/designs.tsx', opts)])
 
+const hero = readFileSync('src/Hero.tsx', 'utf8')
+const HERO_CARD = hero.match(/HERO_CARD = '([\w-]+)'/)[1]
+const HERO_LANGS = [...hero.matchAll(/^  \['(\w+)', /gm)].map((m) => m[1]).slice(1) // same parse as previews.py
+
 function fingerprint(t) {
   const h = createHash('sha256')
-  const pages = tpl.newInvite(t).pages.map(({ id, ...p }) => p) // ids are random per call
+  const pages = (l) => tpl.newInvite(t, l).pages.map(({ id, ...p }) => p) // ids are random per call
   const design = JSON.stringify(des.DESIGNS[t.design], (_, v) => (typeof v === 'function' ? String(v) : v))
-  h.update(JSON.stringify(pages)).update(design)
+  h.update(JSON.stringify(pages())).update(design)
+  for (const l of t.id === HERO_CARD ? HERO_LANGS : []) h.update(JSON.stringify(pages(l)))
   for (const [, path] of design.matchAll(/"\/([^"]+\.(?:png|jpe?g|webp|svg))"/g)) if (existsSync(`public/${path}`)) h.update(readFileSync(`public/${path}`))
   return h.digest('hex').slice(0, 16)
 }
