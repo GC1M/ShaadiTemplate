@@ -840,7 +840,8 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
   )
 }
 
-export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string }
+// opened: past the opening screen from the start (scripts/site-boxes-check.mjs reads what the guest sees after it).
+export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string; opened?: boolean }
 const Themed = lazy(() => import('./bespoke/Themed'))
 const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed }
 
@@ -854,9 +855,9 @@ export function Site(p: SiteProps) {
   )
 }
 
-function Shared({ d, mode, slug }: SiteProps) {
+export function Shared({ d, mode, slug, opened = false }: SiteProps) {
   useLenis()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(opened)
   useEffect(() => {
     document.documentElement.style.overflow = open ? '' : 'hidden'
     return () => void (document.documentElement.style.overflow = '')

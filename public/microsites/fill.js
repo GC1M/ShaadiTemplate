@@ -35,6 +35,7 @@
   // A couple's own site (?own, set by Themed.tsx): keep the page hidden until their words are in, so the sample
   // couple's names and initials never flash first. Loaded without defer in <head> so this runs before first paint.
   var root = document.documentElement
+  var latest = null // the content last filled in
   var reveal = function () { root.style.removeProperty('visibility') }
   if (/[?&]own\b/.test(location.search)) { root.style.visibility = 'hidden'; setTimeout(reveal, 4000) }
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -128,6 +129,14 @@
     if (data.couple) document.title = data.couple.join(' & ')
     document.dispatchEvent(new CustomEvent('microsite:content', { detail: data }))
   }
+  // In the editor's preview, a click on the page's words goes up to the editor, which puts the cursor in the box they
+  // come from (src/site/boxes.ts boxAt).
+  document.addEventListener('click', function (e) {
+    if (!latest || !latest.preview || !e.target.closest) return
+    var el = e.target.closest('p, h1, h2, h3, h4, li, span, a, div')
+    var text = el ? el.textContent.trim() : ''
+    if (text && text.length <= 300) top.postMessage({ type: 'site-text', text: text }, location.origin)
+  }, true)
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-act]')
     if (!a) return
@@ -142,6 +151,7 @@
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== parent || !e.data || e.data.type !== 'microsite-content') return
     var data = e.data.data
+    latest = data
     var go = function () { fill(data); reveal() }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go()
   })

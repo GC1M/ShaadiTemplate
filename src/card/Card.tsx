@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import qrcode from 'qrcode-generator'
 import { LANGS } from '../i18n'
-import { templateById } from '../templates'
+import { samplePages, templateById } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
 import { DESIGNS, type Design, type Ornaments } from './designs'
 import { Emblem, Flourish } from './motifs'
@@ -59,7 +59,8 @@ const Art = createContext<{ orn: Ornaments; lang?: Lang; chip?: string; painted?
 // ^^words^^ = widely spaced capitals (Latin only: spacing breaks Indian scripts' joined letters), {{words}} = words on the
 // design's chip colour (a date in a box). In "a <> b <> c", a part with // in it is stacked lines (a date column with
 // its icon), and the parts sit side by side in the middle instead of spreading to the edges.
-function Rich({ text, accent, big, inline }: { text: string; accent: string; big: string; inline?: boolean }) {
+// at: the line number of the first line, so a click on the card finds its line in the editor's box (data-line).
+function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: string; big: string; inline?: boolean; at?: number }) {
   const { orn, lang, chip, painted } = useContext(Art)
   return (
     <>
@@ -70,7 +71,7 @@ function Rich({ text, accent, big, inline }: { text: string; accent: string; big
         // "left <> middle <> right": spread across the line (corner blessings such as || Shubh || and || Labh ||).
         if (!inline && line.includes('<>') && line.includes('//'))
           return (
-            <span key={i} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.7em' }}>
+            <span key={i} data-line={at + i} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.7em' }}>
               {line.split('<>').map((p, k) => (
                 <span key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.25, whiteSpace: 'nowrap' }}>
                   {p.split('//').map((q, n) => <span key={n}><Rich inline text={q.trim()} accent={accent} big={big} /></span>)}
@@ -80,12 +81,12 @@ function Rich({ text, accent, big, inline }: { text: string; accent: string; big
           )
         if (!inline && line.includes('<>'))
           return (
-            <span key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span key={i} data-line={at + i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               {line.split('<>').map((p, k) => <span key={k}><Rich inline text={p.trim()} accent={accent} big={big} /></span>)}
             </span>
           )
         return (
-        <span key={i} style={inline ? undefined : { display: 'block', minHeight: '1em', textAlign: lean, ...pad, whiteSpace: line.includes('[[') ? 'nowrap' : undefined }}>
+        <span key={i} data-line={inline ? undefined : at + i} style={inline ? undefined : { display: 'block', minHeight: '1em', textAlign: lean, ...pad, whiteSpace: line.includes('[[') ? 'nowrap' : undefined }}>
           {line.split(/(\[\[[^\]]+\]\]|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|~[^~]+~|\^\^[^^]+\^\^|\{\{[^}]+\}\}|_{3,})/).map((part, j) => {
             const [icon, words] = /^\[\[.+\]\]$/.test(part) ? part.slice(2, -2).split(/\|(.*)/s) : []
             const a = icon !== undefined ? orn[icon] : undefined
@@ -144,21 +145,27 @@ function Rich({ text, accent, big, inline }: { text: string; accent: string; big
   )
 }
 
-function Heading({ x, children, size = 1.05 }: { x: Look; children: string; size?: number }) {
+// field: the editor box these words come from (data-field), so a click on the card goes to that box.
+function Heading({ x, children, size = 1.05, field }: { x: Look; children: string; size?: number; field: string }) {
   if (!children.trim()) return null
   // A heading painted on the artwork (a ribbon plate) is placed as its cut-out.
-  if (/^\[\[[^\]]+\]\]$/.test(children.trim())) return <Rich text={children.trim()} accent={x.d.colors.accent} big={x.d.colors.heading} />
+  if (/^\[\[[^\]]+\]\]$/.test(children.trim()))
+    return (
+      <div data-field={field} style={{ display: 'contents' }}>
+        <Rich text={children.trim()} accent={x.d.colors.accent} big={x.d.colors.heading} />
+      </div>
+    )
   // Headings typed with their own marks (":: Li. Snehadhin ::") keep them.
   const own = /^(::|॥|\|\||II |\.\.\.)/.test(children.trim())
   const text = DANDA.includes(x.lang) && !own ? `॥ ${children} ॥` : children
   return (
-    <p style={{ fontFamily: x.f.heading, color: x.d.colors.heading, fontSize: `${size}em`, fontWeight: 700, letterSpacing: x.lang === 'en' ? '0.06em' : 0 }}>
+    <p data-field={field} style={{ fontFamily: x.f.heading, color: x.d.colors.heading, fontSize: `${size}em`, fontWeight: 700, letterSpacing: x.lang === 'en' ? '0.06em' : 0 }}>
       {text}
     </p>
   )
 }
 
-const P = ({ show, style, children }: { show: boolean; style: CSSProperties; children: ReactNode }) => (show ? <div style={style}>{children}</div> : null)
+const P = ({ show, style, f, children }: { show: boolean; style: CSSProperties; f: string; children: ReactNode }) => (show ? <div data-field={f} style={style}>{children}</div> : null)
 
 function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId; head: boolean }) {
   const c = x.d.colors
@@ -167,10 +174,10 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
   const name: CSSProperties = { fontFamily: x.f.names, color: c.names ?? c.heading, fontSize: `${ty.names ?? 1.95}em`, lineHeight: 1.2 }
   return (
     <>
-      <P show={!head && !!p.invocation} style={{ fontSize: '0.92em', color: c.heading, fontWeight: 600 }}>
+      <P f="invocation" show={!head && !!p.invocation} style={{ fontSize: '0.92em', color: c.heading, fontWeight: 600 }}>
         {p.invocation}
       </P>
-      <P show={!head && !!p.shlok} style={{ fontSize: '0.76em', color: c.muted, lineHeight: 1.35 }}>
+      <P f="shlok" show={!head && !!p.shlok} style={{ fontSize: '0.76em', color: c.muted, lineHeight: 1.35 }}>
         <Rich text={p.shlok} accent={c.accent} big={c.heading} />
       </P>
       {!head && x.d.cover?.emblem !== false && (
@@ -178,10 +185,10 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
           <Emblem symbol={symbol} color={c.title} accent={c.accent} size="100%" />
         </div>
       )}
-      <P show={!head && !!p.title} style={{ fontFamily: x.f.title, color: c.title, fontSize: `${ty.title ?? 2.5}em`, lineHeight: 1.15 }}>
+      <P f="title" show={!head && !!p.title} style={{ fontFamily: x.f.title, color: c.title, fontSize: `${ty.title ?? 2.5}em`, lineHeight: 1.15 }}>
         {p.title}
       </P>
-      <P show={!!p.hostLine} style={{ fontSize: '0.92em', lineHeight: 1.4 }}>
+      <P f="hostLine" show={!!p.hostLine} style={{ fontSize: '0.92em', lineHeight: 1.4 }}>
         <Rich text={p.hostLine} accent={c.accent} big={c.heading} />
       </P>
       {o ? (
@@ -189,10 +196,10 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.1em', width: '100%' }}>
           {(['bride', 'groom'] as const).map((who, i) => (
             <div key={who} style={{ flex: 1, minWidth: 0, order: i * 2, textAlign: i ? 'left' : 'right' }}>
-              <P show={!!p[who].name} style={name}>
+              <P f={`${who}.name`} show={!!p[who].name} style={name}>
                 {p[who].name}
               </P>
-              <P show={!!p[who].parents} style={{ fontSize: '0.8em', color: c.muted }}>
+              <P f={`${who}.parents`} show={!!p[who].parents} style={{ fontSize: '0.8em', color: c.muted }}>
                 {p[who].parents}
               </P>
             </div>
@@ -201,19 +208,19 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
         </div>
       ) : (
         <div>
-          <P show={!!p.bride.name} style={name}>
+          <P f="bride.name" show={!!p.bride.name} style={name}>
             {p.bride.name}
           </P>
-          <P show={!!p.bride.parents} style={{ fontSize: '0.8em', color: c.muted }}>
+          <P f="bride.parents" show={!!p.bride.parents} style={{ fontSize: '0.8em', color: c.muted }}>
             {p.bride.parents}
           </P>
-          <P show={!!p.joiner} style={{ fontFamily: x.f.names, color: c.title, fontSize: '1.1em', margin: '0.15em 0' }}>
+          <P f="joiner" show={!!p.joiner} style={{ fontFamily: x.f.names, color: c.title, fontSize: '1.1em', margin: '0.15em 0' }}>
             {p.joiner}
           </P>
-          <P show={!!p.groom.name} style={name}>
+          <P f="groom.name" show={!!p.groom.name} style={name}>
             {p.groom.name}
           </P>
-          <P show={!!p.groom.parents} style={{ fontSize: '0.8em', color: c.muted }}>
+          <P f="groom.parents" show={!!p.groom.parents} style={{ fontSize: '0.8em', color: c.muted }}>
             {p.groom.parents}
           </P>
         </div>
@@ -224,16 +231,16 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
         </div>
       )}
       <div>
-        <P show={!!p.date} style={ty.plainDate ? { fontSize: '1.05em' } : { fontFamily: x.f.heading, color: c.heading, fontSize: '1.05em', fontWeight: 700 }}>
+        <P f="date" show={!!p.date} style={ty.plainDate ? { fontSize: '1.05em' } : { fontFamily: x.f.heading, color: c.heading, fontSize: '1.05em', fontWeight: 700 }}>
           {p.date}
         </P>
-        <P show={!!p.time} style={{ fontSize: '0.92em' }}>
+        <P f="time" show={!!p.time} style={{ fontSize: '0.92em' }}>
           <Rich text={p.time} accent={c.accent} big={c.heading} />
         </P>
-        <P show={!!p.venue} style={{ fontSize: '1em', fontWeight: 700, marginTop: '0.3em' }}>
+        <P f="venue" show={!!p.venue} style={{ fontSize: '1em', fontWeight: 700, marginTop: '0.3em' }}>
           {p.venue}
         </P>
-        <P show={!!p.address} style={{ fontSize: '0.85em' }}>
+        <P f="address" show={!!p.address} style={{ fontSize: '0.85em' }}>
           {p.address}
         </P>
       </div>
@@ -242,17 +249,17 @@ function Cover({ x, p, symbol, head }: { x: Look; p: CoverPage; symbol: SymbolId
           {o ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35em' }}>
               <img src={o['swirl-l'].src} alt="" style={{ width: `${o['swirl-l'].w}em` }} />
-              <Heading x={x} size={ty.rsvpHeading ?? 0.95}>
+              <Heading x={x} size={ty.rsvpHeading ?? 0.95} field="rsvpTitle">
                 {p.rsvpTitle}
               </Heading>
               <img src={o['swirl-r'].src} alt="" style={{ width: `${o['swirl-r'].w}em` }} />
             </div>
           ) : (
-            <Heading x={x} size={0.95}>
+            <Heading x={x} size={0.95} field="rsvpTitle">
               {p.rsvpTitle}
             </Heading>
           )}
-          <div style={{ fontSize: '0.85em', lineHeight: 1.4 }}>
+          <div data-field="rsvp" style={{ fontSize: '0.85em', lineHeight: 1.4 }}>
             <Rich text={p.rsvp} accent={c.accent} big={c.heading} />
           </div>
         </div>
@@ -272,7 +279,7 @@ function Table({ lines, accent, big }: { lines: string[]; accent: string; big: s
         const n = Math.max(...words.map((w) => w.length))
         return (
           <div key={k} style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, auto)`, columnGap: '0.4em', textAlign: 'left' }}>
-            {words.flatMap((w, i) => Array.from({ length: n }, (_, j) => <Rich key={`${i}.${j}`} text={w[j] ?? ''} accent={accent} big={big} />))}
+            {words.flatMap((w, i) => Array.from({ length: n }, (_, j) => <Rich key={`${i}.${j}`} text={w[j] ?? ''} accent={accent} big={big} at={k * half + i} />))}
           </div>
         )
       })}
@@ -283,7 +290,8 @@ function Table({ lines, accent, big }: { lines: string[]; accent: string; big: s
 type Sec = SectionsPage['sections'][number]
 const lineCount = (b: string) => b.split('\n').length
 
-function Sections({ x, p, head, cols }: { x: Look; p: SectionsPage; head: boolean; cols?: number }) {
+// from: the index of p's first section in the whole page (the lead box shows section 0 apart from the rest).
+function Sections({ x, p, head, cols, from = 0 }: { x: Look; p: SectionsPage; head: boolean; cols?: number; from?: number }) {
   const c = x.d.colors
   const ty = x.d.type ?? {}
   // A painted page that sets cols lays out every headed section in rows, however long.
@@ -312,7 +320,7 @@ function Sections({ x, p, head, cols }: { x: Look; p: SectionsPage; head: boolea
   const list = (b: string) => !cols && !b.includes('[[') && lineCount(b) > 6 && Math.max(...b.split('\n').map((l) => l.length)) <= 40
   return (
     <>
-      <P show={!head && !!p.title} style={{ fontFamily: x.f.title, color: c.title, fontSize: '2.3em', lineHeight: 1.15 }}>
+      <P f="title" show={!head && !!p.title} style={{ fontFamily: x.f.title, color: c.title, fontSize: '2.3em', lineHeight: 1.15 }}>
         {p.title}
       </P>
       {!head && x.d.cover?.flourish !== false && (
@@ -324,11 +332,12 @@ function Sections({ x, p, head, cols }: { x: Look; p: SectionsPage; head: boolea
         <div key={i} style={{ display: 'flex', gap: '1em', width: '100%' }}>
           {row.map((s, j) => (
             <div key={j} style={{ flex: 1, minWidth: 0 }}>
-              <Heading x={x} size={ty.heading}>
+              <Heading x={x} size={ty.heading} field={`sections.${p.sections.indexOf(s) + from}.heading`}>
                 {s.heading}
               </Heading>
               {/* columnCount only for real lists: a one-column multicol box with a fixed height pushes overflow into an invisible extra column on export. */}
               <div
+                data-field={`sections.${p.sections.indexOf(s) + from}.body`}
                 style={{
                   fontSize: `${(ty.body ?? 0.88) * (s.size ?? 1)}em`,
                   lineHeight: 1.5,
@@ -347,6 +356,33 @@ function Sections({ x, p, head, cols }: { x: Look; p: SectionsPage; head: boolea
   )
 }
 
+// A page whose artwork paints its own title (head) in the template's language, with a plain version of the art:
+// typed: the family changed the words the painting shows (title, shlok, invocation), so the card shows their words
+// on the plain art instead; sample: the template's own page, to put the painted words back. null on any other page.
+const HEAD = { cover: ['invocation', 'shlok', 'title'], sections: ['title'] } as const
+export function paintedHead(invite: Invite, page: Page) {
+  const t = templateById(invite.templateId)
+  const pages = DESIGNS[t.design].pages
+  if (!pages || invite.lang !== t.lang) return null
+  const i = Math.max(0, invite.pages.indexOf(page)) % pages.length
+  const sample = samplePages(t, t.lang)[i]
+  if (pages[i].head !== true || !pages[i].plain || sample?.kind !== page.kind) return null
+  const word = (p: Page, f: string) => (p as unknown as Record<string, string>)[f].trim()
+  const typed = HEAD[page.kind].some((f) => word(page, f) !== word(sample, f))
+  return { typed, sample, fields: HEAD[page.kind] }
+}
+
+// The page's artwork, or its own sample text, already carries its title (and on a cover the invocation and shlok),
+// so the card leaves the typed ones out (Design.pages head). Not where the plain artwork takes over (paintedHead).
+export function titleHidden(invite: Invite, page: Page) {
+  const t = templateById(invite.templateId)
+  const pages = DESIGNS[t.design].pages
+  const own = pages?.[Math.max(0, invite.pages.indexOf(page)) % pages.length]
+  if (!own?.head || (own.plain && (invite.lang !== t.lang || paintedHead(invite, page)?.typed))) return false
+  // 'lang': the template's own pages type their title in the text, in its language and in every translation (tr).
+  return own.head === 'lang' ? invite.lang === t.lang || !!t.tr?.[invite.lang] : true
+}
+
 // animate: the editor's live preview, where a page copied from a video invitation plays (never in downloads).
 // credit: the editor's preview and downloads show the "shaaditemplate.com" line (Invite.credit); the
 // gallery does not.
@@ -356,13 +392,13 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   const { w, h } = SIZES[invite.format]
   // Painted templates: each page has its own artwork and its own text band, scaled from story px.
   const own = base0.pages?.[Math.max(0, invite.pages.indexOf(page)) % base0.pages.length]
-  // In another language a page with painted words uses its plain artwork, and its title is typed instead.
-  const lang = own?.plain && invite.lang !== t.lang ? { ...own, ...own.plain, head: false } : own
+  // In another language a page with painted words uses its plain artwork, and its title is typed instead. So does a
+  // page whose painted words the family typed over (paintedHead).
+  const lang = own?.plain && (invite.lang !== t.lang || paintedHead(invite, page)?.typed) ? { ...own, ...own.plain, head: false } : own
   // Print with its own 5:7 artwork: shown whole, no crop of the 9:16 page.
   const art = lang?.print && invite.format === 'print' ? { ...lang, ...lang.print } : lang
   const d = art?.colors ? { ...base0, colors: { ...base0.colors, ...art.colors } } : base0
-  // 'lang': the template's own pages type their title in the text, in its language and in every translation (tr).
-  const head = art?.head === 'lang' ? invite.lang === t.lang || !!t.tr?.[invite.lang] : !!art?.head
+  const head = titleHidden(invite, page)
   const k = w / 540
   const crop = art?.print && invite.format === 'print' ? 0 : (960 * k - h) / 2
   const safe0 = art ? { top: art.top * k - crop, bottom: art.bottom * k - crop, x: d.safe.story.x * k } : d.safe[invite.format]
@@ -374,7 +410,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   const photo = art?.photo && { src: fit!.src ?? art.photo.src, b: art.photo.box.map((v) => v * k), fade: art.photo.fade }
   const x = look(d, invite.lang)
   const painted = useMemo(
-    () => Object.fromEntries((t.pages ?? []).flatMap((p) => p.sections.flatMap((s) => [...s.body.matchAll(/\[\[([^\]|]+)\|([^\]]*)\]\]/g)].map((m) => [m[1], m[2]])))),
+    () => Object.fromEntries((t.pages ?? []).flatMap((p) => p.sections.flatMap((s) => [...`${s.heading}\n${s.body}`.matchAll(/\[\[([^\]|]+)\|([^\]]*)\]\]/g)].map((m) => [m[1], m[2]])))),
     [t],
   )
   const base = w / 30
@@ -481,7 +517,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
             fontSize: base,
           }}
         >
-          <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>{page.kind === 'cover' ? <Cover x={x} p={page} symbol={t.symbol} head={head} /> : <Sections x={x} p={body as SectionsPage} head={head} cols={art?.cols} />}</Art.Provider>
+          <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>{page.kind === 'cover' ? <Cover x={x} p={page} symbol={t.symbol} head={head} /> : <Sections x={x} p={body as SectionsPage} head={head} cols={art?.cols} from={body === page ? 0 : 1} />}</Art.Provider>
         </div>
       </div>
       {qr && <Qr url={qr} w={w} h={h} />}

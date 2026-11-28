@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Mail, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { track } from '../analytics'
 import { Wordmark } from '../Hero'
 import { api, editKey, editLink, lean, liveLink } from './api'
@@ -11,6 +11,7 @@ import { TRACKS, SONGS, PAUSE, onPreviewPlaying, youTubeClip, clipLink, clock, u
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
+import { boxAt, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 
@@ -264,6 +265,10 @@ export default function SiteEditor() {
 
 function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void }) {
   const c = draft.content
+  // Only the boxes whose words this design shows (boxes.ts, scripts/site-boxes-check.mjs).
+  const shown = new Set(siteBoxes(lookById(draft.look), c))
+  const formRef = useRef<HTMLFormElement>(null)
+  const stories = storyMax(lookById(draft.look))
   // Event dates may be at most a year ahead (the worker checks too, allowing a day more for time zones). Dates the
   // site already has on the server stay allowed: some were saved before the rule. The date box gets the limit, so
   // the browser points at the event before anything is sent, sample dates included.
@@ -465,6 +470,26 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     addEventListener('message', on)
     return () => removeEventListener('message', on)
   }, [])
+  // A click on words in the preview puts the cursor in the box they come from, at the end of their line.
+  const boxesNow = useRef({ c, shown })
+  boxesNow.current = { c, shown }
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.data?.type !== 'site-text') return
+      const { c, shown } = boxesNow.current
+      const at = boxAt(c, [...shown], String(e.data.text))
+      const box = at && formRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-field="${at.field}"] :is(input, textarea)`)
+      if (!at || !box) return
+      setShowPreview(false)
+      const lines = box.value.split('\n')
+      const end = lines.slice(0, at.line + 1).join('\n').length
+      box.focus({ preventScroll: true })
+      box.setSelectionRange(end, end)
+      box.closest('[data-field]')!.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    addEventListener('message', on)
+    return () => removeEventListener('message', on)
+  }, [])
   useEffect(() => {
     const t = setTimeout(() => frame.current?.contentWindow?.postMessage(latest.current, location.origin), 150)
     return () => clearTimeout(t)
@@ -500,7 +525,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       </header>
 
       <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_min(var(--pane,450px),calc(100vw-420px))]" style={split.style}>
-        <form id="site-form" onSubmit={publish} className="min-w-0 px-4 pb-24 pt-8 sm:px-8 lg:px-12">
+        <Boxes.Provider value={shown}>
+        <form ref={formRef} id="site-form" onSubmit={publish} className="min-w-0 px-4 pb-24 pt-8 sm:px-8 lg:px-12">
           {/* Nothing can be typed while a save is on its way: the reply replaces the form's content. */}
           <div className="mx-auto max-w-2xl space-y-12" inert={busy}>
             {/* A long form: the steps stay in reach to jump between. */}
@@ -582,18 +608,18 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <div className="grid gap-4 sm:grid-cols-2">
                 {[0, 1].map((i) => (
                   <div key={i} className="space-y-4">
-                    <Text label={i ? "Groom's first name" : "Bride's first name"} value={c.couple[i]} onChange={(v) => pair('couple', i, v)} required maxLength={40} />
-                    <Text label="Family name guests pick in the RSVP (optional)" value={c.families[i]} onChange={(v) => pair('families', i, v)} placeholder={c.couple[i] ? `${c.couple[i]}’s family` : 'Sharma family'} maxLength={80} />
-                    <Text label="Son or daughter of" value={c.parents[i]} onChange={(v) => pair('parents', i, v)} multiline maxLength={300} />
+                    <Text field={`couple.${i}`} label={i ? "Groom's first name" : "Bride's first name"} value={c.couple[i]} onChange={(v) => pair('couple', i, v)} required maxLength={40} />
+                    <Text field={`families.${i}`} label="Family name guests pick in the RSVP (optional)" value={c.families[i]} onChange={(v) => pair('families', i, v)} placeholder={c.couple[i] ? `${c.couple[i]}’s family` : 'Sharma family'} maxLength={80} />
+                    <Text field={`parents.${i}`} label="Son or daughter of" value={c.parents[i]} onChange={(v) => pair('parents', i, v)} multiline maxLength={300} />
                   </div>
                 ))}
               </div>
-              <Text label="Invitation line (optional)" value={c.invite} onChange={(invite) => up(() => ({ invite }))} multiline maxLength={400} />
+              <Text field="invite" label="Invitation line (optional)" value={c.invite} onChange={(invite) => up(() => ({ invite }))} multiline maxLength={400} />
               <OwnScript>
                 {(lang) => (
                   <>
-                    <Script lang={lang} label="Your names in your own language (optional)" value={c.nativeNames ?? ''} onChange={(nativeNames) => up(() => ({ nativeNames }))} placeholder="अदिति संग विहान" person />
-                    <Script lang={lang} label="Invocation on the opening screen (optional)" value={c.invocation ?? ''} onChange={(invocation) => up(() => ({ invocation }))} placeholder="श्री गणेशाय नमः" />
+                    <Script field="nativeNames" lang={lang} label="Your names in your own language (optional)" value={c.nativeNames ?? ''} onChange={(nativeNames) => up(() => ({ nativeNames }))} placeholder="अदिति संग विहान" person />
+                    <Script field="invocation" lang={lang} label="Invocation on the opening screen (optional)" value={c.invocation ?? ''} onChange={(invocation) => up(() => ({ invocation }))} placeholder="श्री गणेशाय नमः" />
                   </>
                 )}
               </OwnScript>
@@ -602,8 +628,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-5">
               <Step n={3} title="Where and when" />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Text label="City (optional)" value={c.city} onChange={(city) => up(() => ({ city }))} maxLength={60} />
-                {!c.hide?.includes('rsvp') && <Text label="Reply by (optional)" value={c.rsvpBy} onChange={(rsvpBy) => up(() => ({ rsvpBy }))} placeholder="15 November" maxLength={40} />}
+                <Text field="city" label="City (optional)" value={c.city} onChange={(city) => up(() => ({ city }))} maxLength={60} />
+                {!c.hide?.includes('rsvp') && <Text field="rsvpBy" label="Reply by (optional)" value={c.rsvpBy} onChange={(rsvpBy) => up(() => ({ rsvpBy }))} placeholder="15 November" maxLength={40} />}
               </div>
               <fieldset className="space-y-2">
                 <legend className="text-[13px] text-ink/65">Sections on your site</legend>
@@ -630,8 +656,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   </label>
                 ))}
               </fieldset>
-              <Text label="Main venue (optional, the map link searches for this)" value={c.venue} onChange={(venue) => up(() => ({ venue }))} maxLength={160} />
-              <Text label="Travel and stay, shown under the venue (optional)" value={c.stay ?? ''} onChange={(stay) => up(() => ({ stay }))} placeholder="Rooms are held at the hotel until 1 November. Mention our names when you book." multiline rows={2} maxLength={300} />
+              <Text field="venue" label="Main venue (optional, the map link searches for this)" value={c.venue} onChange={(venue) => up(() => ({ venue }))} maxLength={160} />
+              <Text field="stay" label="Travel and stay, shown under the venue (optional)" value={c.stay ?? ''} onChange={(stay) => up(() => ({ stay }))} placeholder="Rooms are held at the hotel until 1 November. Mention our names when you book." multiline rows={2} maxLength={300} />
               {/* Function times are the venue's own clock: a wedding in New Jersey is typed in New Jersey time. */}
               <label className="block">
                 <span className="text-[13px] text-ink/65">Time zone of the wedding (guests elsewhere also see their own time)</span>
@@ -648,7 +674,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   <fieldset key={i} className="space-y-3 rounded-md bg-paper/70 p-4 ring-1 ring-wine/10">
                     <legend className="sr-only">Event {i + 1}</legend>
                     <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-                      <Text label="Event" value={e.name} onChange={(name) => item('events', i, { name })} required maxLength={60} />
+                      <Text field={`events.${i}.name`} label="Event" value={e.name} onChange={(name) => item('events', i, { name })} required maxLength={60} />
                       <label className="block">
                         <span className="text-[13px] text-ink/65">Date</span>
                         <input type="date" value={e.date} onChange={(x) => item('events', i, { date: x.target.value })} required max={kept.has(e.date) ? undefined : lastDay} className={inputCls} />
@@ -659,14 +685,14 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                       </label>
                     </div>
                     {tooFar(e.date) && <p className="text-[13px] text-maroon">Choose a date up to a year from today, by {new Date(`${lastDay}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>}
-                    <Text label="Place within the venue (optional)" value={e.where} onChange={(where) => item('events', i, { where })} placeholder="in the palace lawns" maxLength={120} />
-                    <Text label="Note for guests (optional)" value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
+                    <Text field={`events.${i}.where`} label="Place within the venue (optional)" value={e.where} onChange={(where) => item('events', i, { where })} placeholder="in the palace lawns" maxLength={120} />
+                    <Text field={`events.${i}.note`} label="Note for guests (optional)" value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                       <input type="checkbox" checked={e.map === undefined} onChange={(x) => item('events', i, { map: x.target.checked ? undefined : '' })} className="size-4 accent-wine" />
                       At the main venue (Directions take guests there)
                     </label>
-                    {e.map !== undefined && <Text label="Directions (optional): a Google Maps link or the address" value={e.map} onChange={(map) => item('events', i, { map })} placeholder="https://maps.app.goo.gl/…" maxLength={500} />}
-                    <Text label="Livestream link (optional): for guests who can't come" value={e.live ?? ''} onChange={(live) => item('events', i, { live: live.trim() || undefined })} placeholder="https://youtube.com/live/…" maxLength={500} />
+                    {e.map !== undefined && <Text field={`events.${i}.map`} label="Directions (optional): a Google Maps link or the address" value={e.map} onChange={(map) => item('events', i, { map })} placeholder="https://maps.app.goo.gl/…" maxLength={500} />}
+                    <Text field={`events.${i}.live`} label="Livestream link (optional): for guests who can't come" value={e.live ?? ''} onChange={(live) => item('events', i, { live: live.trim() || undefined })} placeholder="https://youtube.com/live/…" maxLength={500} />
                     {e.live && !/^https:\/\/\S+$/i.test(e.live) && <p className="text-[13px] text-maroon">Paste the full link, starting with https://</p>}
                     {photoField('Photo', e.photo, (photo) => item('events', i, { photo }), e.name)}
                     <div className="flex flex-wrap gap-2">
@@ -756,31 +782,34 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
 
             <section className="space-y-5">
               <Step n={5} title="Your story" />
-              {/* Three themed designs have no story section. */}
-              {['nightcall', 'forgeheart', 'vicenights'].includes(lookById(draft.look)?.bespoke ?? '') && <p className="text-[15px] text-ink/70">This design has no story section, so anything here stays off your site. Pick another design to tell your story.</p>}
-              {c.story.map((s, i) => (
+              {/* Three themed designs have no story section, and Web Line has room for two chapters. */}
+              {!stories && <p className="text-[15px] text-ink/70">This design has no story section. Pick another design to tell your story.</p>}
+              {stories > 0 && stories < 6 && <p className="text-[15px] text-ink/70">This design has room for {stories} chapters.</p>}
+              {c.story.slice(0, stories).map((s, i) => (
                 <fieldset key={i} className="space-y-3 rounded-md bg-paper/70 p-4 ring-1 ring-wine/10">
                   <legend className="sr-only">Chapter {i + 1}</legend>
                   <div className="grid gap-3 sm:grid-cols-[7rem_1fr]">
-                    <Text label="Year" value={s.year} onChange={(year) => item('story', i, { year })} maxLength={12} />
-                    <Text label="Title" value={s.title} onChange={(title) => item('story', i, { title })} maxLength={80} />
+                    <Text field={`story.${i}.year`} label="Year" value={s.year} onChange={(year) => item('story', i, { year })} maxLength={12} />
+                    <Text field={`story.${i}.title`} label="Title" value={s.title} onChange={(title) => item('story', i, { title })} maxLength={80} />
                   </div>
-                  <Text label="What happened" value={s.body} onChange={(body) => item('story', i, { body })} multiline maxLength={400} />
+                  <Text field={`story.${i}.body`} label="What happened" value={s.body} onChange={(body) => item('story', i, { body })} multiline maxLength={400} />
                   {photoField('Photo', s.photo, (photo) => item('story', i, { photo }), s.title)}
                   <button type="button" onClick={() => drop('story', i)} className={small}>
                     <Trash2 className="size-4" aria-hidden /> Remove this chapter
                   </button>
                 </fieldset>
               ))}
-              {c.story.length < 6 && (
+              {c.story.length < stories && (
                 <button type="button" onClick={() => up((c) => ({ story: [...c.story, { year: '', title: '', body: '' }] }))} className={small}>
                   <Plus className="size-4" aria-hidden /> Add a chapter
                 </button>
               )}
+              {shown.has('meet.0.bio') && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {[0, 1].map((i) => (
                   <div key={i} className="space-y-3">
                   <Text
+                    field={`meet.${i}.bio`}
                     label={`About ${c.couple[i] || (i ? 'the second of you' : 'the first of you')} (optional)`}
                     value={c.meet?.[i]?.bio ?? ''}
                     onChange={(bio) => up((c) => ({ meet: [0, 1].map((j) => (j === i ? { ...c.meet?.[j], bio } : (c.meet?.[j] ?? { bio: '' }))) }))}
@@ -791,13 +820,14 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   </div>
                 ))}
               </div>
+              )}
             </section>
 
             <section className="space-y-5">
               <Step n={6} title="Notes for guests" />
-              <Text label="A note from the two of you (optional)" value={c.note ?? ''} onChange={(note) => up(() => ({ note }))} multiline maxLength={400} />
-              <Text label="Things to note, one per line (optional)" value={c.notes.join('\n')} onChange={(v) => up(() => ({ notes: v.split('\n').slice(0, 20) }))} multiline rows={4} />
-              <Text label="With best compliments from, one per line (optional)" value={(c.compliments ?? []).join('\n')} onChange={(v) => up(() => ({ compliments: v.split('\n').slice(0, 20) }))} multiline rows={3} />
+              <Text field="note" label="A note from the two of you (optional)" value={c.note ?? ''} onChange={(note) => up(() => ({ note }))} multiline maxLength={400} />
+              <Text field="notes" label="Things to note, one per line (optional)" value={c.notes.join('\n')} onChange={(v) => up(() => ({ notes: v.split('\n').slice(0, 20) }))} multiline rows={4} />
+              <Text field="compliments" label="With best compliments from, one per line (optional)" value={(c.compliments ?? []).join('\n')} onChange={(v) => up(() => ({ compliments: v.split('\n').slice(0, 20) }))} multiline rows={3} />
             </section>
 
             {!draft.key && <Reach value={reach} onChange={setReach} />}
@@ -859,6 +889,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </section>
           </div>
         </form>
+        </Boxes.Provider>
 
         {/* Fixed to the screen, so it is seen wherever in the long form the button was pressed. */}
         {(error || saved) && (
@@ -1168,18 +1199,28 @@ function OwnScript({ children }: { children: (lang: Lang | 'own') => ReactNode }
   )
 }
 
-function Script({ label, value, onChange, placeholder, person, lang }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; person?: boolean; lang: Lang | 'own' }) {
+function Script({ field, label, value, onChange, placeholder, person, lang }: { field: string; label: string; value: string; onChange: (v: string) => void; placeholder: string; person?: boolean; lang: Lang | 'own' }) {
+  if (!useBox(field)) return null
   return (
-    <label className="block">
+    <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
       <TransliterateInput lang={lang === 'own' ? 'en' : lang} enabled={lang !== 'own'} person={person} value={value} onChange={onChange} placeholder={placeholder} maxLength={80} className={inputCls} />
     </label>
   )
 }
 
-function Text({ label, value, onChange, multiline, rows = 3, ...rest }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; rows?: number; required?: boolean; maxLength?: number; placeholder?: string }) {
+// The boxes the chosen design shows (boxes.ts); a box with a field it has no place for is left out. field: where the
+// words live in the content, matching what the preview reports when a guest's view of them is clicked.
+const Boxes = createContext<Set<string> | null>(null)
+const useBox = (field?: string) => {
+  const shown = useContext(Boxes)
+  return !field || !shown || shown.has(field)
+}
+
+function Text({ field, label, value, onChange, multiline, rows = 3, ...rest }: { field?: string; label: string; value: string; onChange: (v: string) => void; multiline?: boolean; rows?: number; required?: boolean; maxLength?: number; placeholder?: string }) {
+  if (!useBox(field)) return null
   return (
-    <label className="block">
+    <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
       {isSample(value) && <span className="ml-2 rounded-full bg-zari/25 px-2 py-0.5 text-[12px] text-wine">Sample, replace</span>}
       {multiline ? <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={`${inputCls} resize-y`} {...rest} /> : <input value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} {...rest} />}

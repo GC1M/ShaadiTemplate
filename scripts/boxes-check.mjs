@@ -1,0 +1,45 @@
+// Fails when a text box in the card editor does nothing on the card, or holds nothing a family can edit. For every
+// template, in every language, every box the editor shows (Editor.tsx: CoverForm, SectionsForm) gets a word typed into
+// it, and the card page must then show that word. A box whose plain words are empty (a section that is only artwork)
+// must not be shown either.
+//
+//   node scripts/boxes-check.mjs        (CI runs this)
+import { runnerImport } from 'vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const opts = { configFile: false, logLevel: 'error' }
+const [{ module: tpl }, { module: types }, { module: plain }, { module: card }, { module: editor }] = await Promise.all(
+  ['/src/templates.ts', '/src/types.ts', '/src/card/plain.ts', '/src/card/Card.tsx', '/src/boxes.ts'].map((f) => runnerImport(f, opts)),
+)
+const { toPlain, fromPlain } = plain
+const WORD = 'QZXQ'
+
+const errors = []
+let n = 0
+for (const t of tpl.TEMPLATES) {
+  for (const lang of types.LANG_IDS) {
+    const invite = tpl.newInvite(t, lang)
+    invite.pages.forEach((page, i) => {
+      for (const field of editor.boxes(invite, page)) {
+        n++
+        const value = editor.read(page, field)
+        const where = `${t.id} (${lang}) page ${i + 1} ${field}`
+        if (!toPlain(value).trim()) {
+          // An empty box is fine where the sample leaves it empty for the family (a heading, a shlok); not where it
+          // stands for artwork.
+          if (value.trim()) errors.push(`${where}: box shows nothing (artwork only: ${JSON.stringify(value)})`)
+        }
+        const typed = toPlain(value) ? `${toPlain(value)} ${WORD}` : WORD
+        const next = { ...invite, pages: invite.pages.map((p) => (p === page ? editor.write(p, field, fromPlain(typed, value)) : p)) }
+        const html = renderToStaticMarkup(createElement(card.CardPage, { invite: next, page: next.pages[i] }))
+        if (!html.includes(WORD)) errors.push(`${where}: typing here does not change the card`)
+      }
+    })
+  }
+}
+if (errors.length) {
+  console.error(`${errors.length} editor boxes do nothing on the card:\n` + errors.join('\n'))
+  process.exit(1)
+}
+console.log(`All ${n} editor boxes change the card`)

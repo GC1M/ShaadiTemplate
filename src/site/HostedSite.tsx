@@ -40,9 +40,15 @@ function Preview() {
       if (e.data === 'preview-replay') (scrollTo(0, 0), setRun((n) => n + 1))
       else if (e.data?.content) setData(e.data)
     }
+    // A click on the site's words tells the editor, which puts the cursor in the box they come from (boxes.ts boxAt).
+    const click = (e: MouseEvent) => {
+      const text = (e.target as Element).closest?.('p, h1, h2, h3, h4, li, span, a, div')?.textContent?.trim() ?? ''
+      if (text && text.length <= 300) parent.postMessage({ type: 'site-text', text }, location.origin)
+    }
     addEventListener('message', on)
+    addEventListener('click', click, true)
     parent.postMessage('preview-ready', location.origin)
-    return () => removeEventListener('message', on)
+    return () => (removeEventListener('message', on), removeEventListener('click', click, true))
   }, [])
   return data ? <Site key={run} d={draw(data)} mode="preview" /> : <div className="min-h-svh bg-[#0e0a0c]" />
 }
