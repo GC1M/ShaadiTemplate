@@ -40,12 +40,13 @@
     ;(window.clarity.q = window.clarity.q || []).push(arguments)
   }
   load('https://www.clarity.ms/tag/' + CLARITY)
-  // Amazon affiliate clicks in the guides (rel="sponsored"): which guide, which item, which store.
+  // Amazon affiliate clicks in the guides (rel="sponsored"): from: guide (the editor sends after_pdf), which guide, which item, which store.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[rel~="sponsored"]')
     if (!a) return
     var item = a.closest('li') && a.closest('li').querySelector('strong')
     window.gtag('event', 'affiliate_click', {
+      from: 'guide',
       guide: location.pathname.replace(/^.*\//, '').replace('.html', ''),
       item: item ? item.textContent.slice(0, 60) : '',
       store: a.hostname.replace('www.', ''),

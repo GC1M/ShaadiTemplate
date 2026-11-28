@@ -148,7 +148,7 @@
   <div class="check" id="check">
     <h3>Check before you print</h3>
     <p class="cost">₹199 in India, $9 abroad</p>
-    <p>Already made your card here? Send us the PDF before it goes to the press. We read every page for spelling, names in the right order, dates matching their weekdays and the right venue for each function, and send you a list of fixes the same day. Pay after you get the list. If you then have us make the card, the ₹199 or $9 counts towards it.</p>
+    <p>Already made your card here? Send us the PDF before it goes to the press. We read every page for spelling, names in the right order, dates matching their weekdays and the right venue for each function, and send you a list of fixes within 24 hours. Pay after you get the list. If you then have us make the card, the ₹199 or $9 counts towards it.</p>
   </div>
 </section>
 
@@ -157,7 +157,7 @@
   <ol class="steps">
     <li><h3>Send your details</h3><p>Tell us the design and send the names, dates and venue on WhatsApp, in any language you like.</p></li>
     <li><h3>Check the proof</h3><p>Within 2 days we send a proof with "proof" marked across it. Tell us what to change.</p></li>
-    <li><h3>Pay and receive</h3><p>Once you are happy, pay by UPI in India or PayPal from abroad. We send the final card the same day.</p></li>
+    <li><h3>Pay and receive</h3><p>Once you are happy, pay by UPI in India or PayPal from abroad. We send the final card within 2 working days.</p></li>
   </ol>
 </section>
 
@@ -168,7 +168,7 @@
   <details><summary>Can you make a design that is not on the site?</summary><p>We work only with the designs on ShaadiTemplate. If you want a community, ceremony or god we don't have yet, tell us; many designs started as requests.</p></details>
   <details><summary>Do you print or post the cards?</summary><p>No. We send a print-ready PDF you can take to any printer near you, and images ready to send on WhatsApp. See <a href="guides/print-and-share-wedding-cards.html">printing and sharing your card</a>.</p></details>
   <details><summary>What happens to my family's details?</summary><p>We use them only to make your card. We delete your files and our copy of the chat 30 days after we send the final card. See the <a href="privacy.html#made-for-you">privacy policy</a>.</p></details>
-  <details><summary>What if something is wrong after I pay?</summary><p>If the final card does not match the proof you approved, we fix it the same day or refund you in full. See the <a href="refund.html#made-for-you">refund policy</a>.</p></details>
+  <details><summary>What if something is wrong after I pay?</summary><p>If the final card does not match the proof you approved, we fix it within 2 working days or refund you in full. See the <a href="refund.html#made-for-you">refund policy</a>.</p></details>
 </section>
 
 <div class="again">
@@ -191,9 +191,21 @@
     var text = 'Hi, please ' + ask + '.' + (id ? ' Design: ' + name + ' (' + id + ').' : '')
     if (check) {
       document.getElementById('lead-h').textContent = 'Before you print, we check every word.'
-      document.getElementById('lead-p').textContent = 'Send us the PDF you made on ShaadiTemplate on WhatsApp. We read every page for spelling, the order of family names, dates against their weekdays and each function\u2019s venue, and send you a list of fixes the same day.'
+      document.getElementById('lead-p').textContent = 'Send us the PDF you made on ShaadiTemplate on WhatsApp. We read every page for spelling, the order of family names, dates against their weekdays and each function\u2019s venue, and send you a list of fixes within 24 hours.'
       document.getElementById('lead-price').firstChild.textContent = '₹199 '
       document.getElementById('lead-note').textContent = 'in India, or $9 from abroad. Pay after you get the list. If you then have us make the card, it counts towards the price.'
+      // The figure and the steps show a card being made from a message: in check mode, the check's own steps instead.
+      document.querySelector('.turn').hidden = true
+      document.querySelector('.lead').style.gridTemplateColumns = '1fr'
+      var steps = [
+        ['Send your PDF', 'Send the print PDF you made on ShaadiTemplate on WhatsApp, or by email.'],
+        ['Get the list', 'Within 24 hours we send you every fix we found, page by page.'],
+        ['Pay after', 'Pay by UPI in India or PayPal from abroad once you have the list. Fix the card yourself, or have us make it.'],
+      ]
+      document.querySelectorAll('.steps li').forEach(function (li, i) {
+        li.querySelector('h3').textContent = steps[i][0]
+        li.querySelector('p').textContent = steps[i][1]
+      })
     }
     var wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text)
     document.getElementById('wa').href = document.getElementById('wa-end').href = wa

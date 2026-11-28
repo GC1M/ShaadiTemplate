@@ -146,18 +146,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
   const credit = invite.credit !== false
-  // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
-  // "share", content the design). A PNG can't carry a link; the PDF's credit is clickable and Send adds it as text.
-  // The made-for-you offer in the form: at the top on long cards, at the foot on every card.
-  const madeForYou = (from: string) => (
-    <p className="text-[15px] text-ink/70">
+  // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
+  // foot of the form on every card. The price is the plan the card needs: One card up to 3 pages, Full set beyond.
+  const madeForYou = (from: string, dark = false) => (
+    <p className={dark ? 'text-sm text-rose/80' : 'text-[15px] text-ink/70'}>
       Want this card made just for your family?{' '}
-      <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
+      <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from })} className={`underline underline-offset-4 ${dark ? 'text-rose hover:text-zari' : 'text-wine hover:text-wine-deep'}`}>
         We'll personalise it for you
       </a>
-      , from {price('₹499', '$19')}.
+      , for {invite.pages.length > 3 ? price('₹1,499', '$49') : price('₹499', '$19')}.
     </p>
   )
+  // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
+  // "share", content the design). A PNG can't carry a link; the PDF's credit is clickable and Send adds it as text.
   const creditLink = (medium: 'pdf' | 'share') => `https://shaaditemplate.com/?utm_source=card&utm_medium=${medium}&utm_campaign=credit&utm_content=${invite.templateId}`
   // The first change to a page's words, once per visit to the editor: tells an opened-and-left card from a started one.
   const edited = useRef(false)
@@ -337,7 +338,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_min(var(--pane,min(46vw,640px)),calc(100vw-420px))]" style={split.style}>
         <div className="min-w-0 px-4 pb-16 pt-8 sm:px-8 lg:px-12">
           <div className="mx-auto max-w-2xl space-y-12">
-            <div className="space-y-6">
+            <div className="flex flex-col gap-6">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">{t.name}</h1>
               {/* Phones stack the card under the form, and families tap the card expecting to type on it. Say where the words go. */}
               <p className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40 lg:hidden">
@@ -345,8 +346,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               </p>
               {/* The paid offer (public/made-for-you.html) comes after the free path's own instructions, never before them.
                   Up here only on long cards (4+ pages), where families give up; on short ones it would distract from the
-                  free path, so it waits at the foot of the form. */}
-              {invite.pages.length >= 4 && madeForYou('editor_top')}
+                  free path, so it waits at the foot of the form. Phones see it over the card pages instead. */}
+              {invite.pages.length >= 4 && <div className="max-lg:hidden">{madeForYou('editor_top')}</div>}
             </div>
 
             <section ref={formRef} className="scroll-mt-24 space-y-5">
@@ -531,6 +532,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 ]}
               />
             </div>
+            {/* Phones show the card pages first, so on a long card the form's offer would sit screens down. */}
+            {invite.pages.length >= 4 && <div className="px-5 sm:px-8 lg:hidden">{madeForYou('editor_phone', true)}</div>}
             {/* Every page in one column, like a PDF viewer. Click a page to edit it. On phones the pages run in the page's
                 own scroll (a second scroll box inside it confused people); only desktop's sticky panel scrolls by itself. */}
             <div ref={previewRef} className="relative min-h-0 flex-1 space-y-8 overflow-x-auto px-5 pb-10 pt-4 sm:px-8 lg:overflow-auto">
@@ -640,12 +643,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {/* One quiet line, never in the card files (Amazon forbids links in PDFs) and no prices (forbidden in pages). */}
               {SHOP && (
-                <p className="mt-3 text-[13px] text-ink/60">
-                  <a href={SHOP.envelopes} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'envelopes', store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-2">
+                <p className="mt-2 text-[13px] text-ink/60">
+                  <a href={SHOP.envelopes} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'envelopes', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
                     Envelopes
                   </a>{' '}
                   and{' '}
-                  <a href={SHOP.paper} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'paper', store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-2">
+                  <a href={SHOP.paper} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: 'paper', store: SHOP.store, template: t.id })} className="inline-block py-1 text-wine underline underline-offset-2">
                     card paper
                   </a>{' '}
                   on Amazon. We may earn a small commission.

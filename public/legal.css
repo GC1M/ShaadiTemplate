@@ -34,3 +34,5 @@ footer .copy { flex-basis: 100%; margin: 8px 0 0; text-align: center; font-size:
 .kit li:first-child { border-top: 0; }
 .kit .shops { display: inline-flex; flex-wrap: wrap; gap: 0 20px; font-size: 15px; }
 .kit .shops a { display: inline-block; padding: 9px 0; }
+/* Phones: five header links greedy-wrap to four and one; balance them over two rows instead. */
+@media (max-width: 480px) { header nav { display: block; text-wrap: balance; } header nav a { display: inline-block; margin: 0 18px 6px 0; } }
