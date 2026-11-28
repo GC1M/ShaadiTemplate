@@ -301,7 +301,7 @@ function SentOnWhatsApp() {
         </div>
         <div className="ml-auto w-[78%] rounded-lg bg-[#d9fdd3] p-1.5 shadow-sm">
           <div className="flex overflow-hidden rounded bg-black/5">
-            <img src="/site-art/mahal/cover.webp" alt="" loading="lazy" className="h-16 w-12 object-cover" />
+            <img src="/site-art/mahal/cover.webp" width={500} height={1000} alt="" loading="lazy" className="h-16 w-12 object-cover" />
             <span className="px-2 py-1.5 text-[12px] leading-tight">
               <span className="block font-medium">Mrinalini and Advait</span>
               <span className="block text-black/55">Every function, the venue map and RSVP</span>

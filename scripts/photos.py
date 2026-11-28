@@ -34,7 +34,12 @@ def main():
         name = path.rsplit('/', 1)[1]
         url = f'https://upload.wikimedia.org/wikipedia/commons/thumb/{path}/960px-{name}'
         req = urllib.request.Request(url, headers={'User-Agent': 'ShaadiTemplateBuild/1.0 (https://shaaditemplate.com)'})
-        Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=60).read())).convert('RGB').save(out, quality=72, method=6)
+        img = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=60).read())).convert('RGB')
+        # Busy photos (the painted gopuram: 213 KB at 72, 167 KB at 50) step the quality down toward 150 KB.
+        for q in (72, 64, 56, 50):
+            img.save(out, quality=q, method=6)
+            if out.stat().st_size <= 150 * 1024:
+                break
         print(out.name, out.stat().st_size // 1024, 'KB')
         time.sleep(3)  # Commons answers 429 to quick runs of requests
 

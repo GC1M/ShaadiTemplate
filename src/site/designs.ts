@@ -40,7 +40,8 @@ export type Look = {
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
   bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights'
   cover?: string
-  // A bespoke design's walk-through in words, for search engines (designTour); the shared designs' comes from their settings.
+  // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
+  // design's colours, type and photos, put before the sections its settings describe.
   tour?: string
   demo: Content
 }
@@ -121,6 +122,7 @@ export const LOOKS: Look[] = [
     name: 'Rajwada Rose',
     blurb: 'Maroon doors, gold scrolls and ivory walls, for a royal Rajasthani wedding.',
     tradition: 'Royal Rajasthani wedding · Jaipur',
+    tour: 'Maroon, antique gold and ivory, set in Cormorant Garamond with a Pinyon Script hand, for a royal Rajasthani wedding. The sample couple marry at the City Palace in Jaipur: the carved Mubarak Mahal fills the opening photograph, an Amer Fort courtyard sits behind the venue and RSVP, and a marigold behind the blessings. Deep maroon panels with ivory lettering carry the family scrolls and the date, and the names are written again in Devanagari.',
     layout: 'veil',
     theme: { bg: '#f8f2e9', raised: '#efe5d5', accent: '#b8862f', text: '#4a1020', soft: '#8c2a3c', display: CORMORANT, script: PINYON, panel: '#6d1426', panelText: '#fbf1e2' },
     elephants: true,
@@ -154,6 +156,7 @@ export const LOOKS: Look[] = [
     name: 'Mandir Utsav',
     blurb: 'Temple sandstone, peacocks and lotus ponds, with polaroids and a countdown.',
     tradition: 'Gujarati wedding · Modhera',
+    tour: 'Warm temple sandstone with bronze gold and terracotta, in Cormorant Garamond with a Great Vibes script, for a Gujarati wedding. The sample is set at the Sun Temple of Modhera, which fills the opening photograph and the venue; a peacock with its tail fanned sits behind the RSVP and a pink lotus behind the blessings, and the countdown runs over the carved chhatris of Gadisar lake. The names are written again in Gujarati, and the notes show how to tell guests about buses, the afternoon sun and garba night.',
     layout: 'veil',
     theme: { bg: '#f7efe0', raised: '#efe2c8', accent: '#a8701f', text: '#4b2a12', soft: '#a3462d', display: CORMORANT, script: GREAT_VIBES },
     storyStyle: 'polaroids',
@@ -194,6 +197,7 @@ export const LOOKS: Look[] = [
     name: 'Gulabi Bagh',
     blurb: 'Blush pink and sage, with a date the guest reveals and a timeline of every function.',
     tradition: 'Hindu wedding · New Delhi',
+    tour: 'Blush pink and sage green with a rose accent, in Cormorant Garamond with a Great Vibes script, for a Hindu wedding in Delhi. The tri-fold opening has pale green flaps, each with a lotus sprig and an elephant, and the invocation in Devanagari. Pink bougainvillea fills the arch of the first photograph, and the tomb steps of Lodhi Garden hold the venue and the blessings. It is made for a family with many functions, and the notes show how to mention lawns, valet and a play corner for children.',
     layout: 'arch',
     theme: { bg: '#fbf4f1', raised: '#f4e6e1', accent: '#b0566b', text: '#3d2a2e', soft: '#6f8a6a', display: CORMORANT, script: GREAT_VIBES },
     gate: 'trifold',
@@ -240,6 +244,7 @@ export const LOOKS: Look[] = [
     name: 'Neel Kamal',
     blurb: 'Indigo night and lamp gold by the Ganga, with a tap-to-reveal date and a timeline.',
     tradition: 'Banarasi wedding · Varanasi',
+    tour: 'Indigo night with lamp gold and a pale periwinkle, set in Marcellus with a Great Vibes script, for a Banarasi wedding by the Ganga. The page stays dark like the ghats after sunset: the evening aarti at Assi Ghat opens it, boats gathered at Dashashwamedh Ghat hold the venue and the RSVP, and diyas on a balcony ledge sit behind the blessings. Om Namah Shivaya heads the invitation, the names are written again in Devanagari, and the notes cover boats to the aarti and dressing for the ghats.',
     layout: 'veil',
     theme: { bg: '#141a33', raised: '#1d2546', accent: '#e2b04a', text: '#f2ecdf', soft: '#a9b6e0', display: '"Marcellus", Georgia, serif', script: GREAT_VIBES },
     storyStyle: 'carousel',
@@ -281,6 +286,7 @@ export const LOOKS: Look[] = [
     name: 'Pichola Nights',
     blurb: 'Kohl and zari gold over the lake at night, for a palace wedding.',
     tradition: 'Palace wedding · Udaipur',
+    tour: 'Kohl black and zari gold with a soft rose, set entirely in Cormorant Garamond, for a palace wedding on Lake Pichola in Udaipur. The Lake Palace lit up at night opens the site and returns at the venue, so the dark page reads like the lake itself. A couple embracing on a tree-lined road sits behind the RSVP and diyas along a ledge behind the blessings. It suits an evening wedding with a short, simple invitation, and the notes show how to mention airport cars, boats and a shawl by the lake.',
     layout: 'veil',
     theme: { bg: '#1e1519', raised: '#2a1f24', accent: '#c9a15b', text: '#f3ece3', soft: '#d7a79e', display: CORMORANT, script: CORMORANT },
     demo: {
@@ -312,6 +318,7 @@ export const LOOKS: Look[] = [
     name: 'Phulkari Mela',
     blurb: 'Rani pink and saffron on cream, as bright as a phulkari dupatta.',
     tradition: 'Sikh Anand Karaj · Amritsar',
+    tour: 'Rani pink and saffron on cream, as bright as a phulkari dupatta, with Rozha One headings and a Great Vibes script, for a Sikh Anand Karaj in Amritsar. A couple on a terrace at dusk, her skirt mid-twirl, opens it beside the paper panel; the Golden Temple across the sarovar marks the venue, real phulkari embroidery sits behind the RSVP, and the couple among juttis and parandis behind the blessings. The names are written again in Gurmukhi, and the notes cover rumals, langar and shoes at the gurdwara.',
     layout: 'split',
     theme: { bg: '#fbf3e4', raised: '#f3e3c8', accent: '#b4235a', text: '#3a1420', soft: '#b5501a', display: '"Rozha One", Georgia, serif', script: GREAT_VIBES },
     demo: {
@@ -343,6 +350,7 @@ export const LOOKS: Look[] = [
     name: 'Kovil Gold',
     blurb: 'Temple maroon and turmeric gold, with jasmine and a gopuram arch.',
     tradition: 'Tamil wedding · Madurai',
+    tour: 'Temple maroon with turmeric gold and a soft coral, in Marcellus with a Cormorant script, for a Tamil wedding in Madurai. A painted gopuram of the Meenakshi Amman temple stands in the tall arch at the top and again at the venue, strings of jasmine buds sit behind the RSVP, and rows of lit diyas behind the blessings. The names are written again in Tamil, and the notes show how to give an early muhurtham time and say where shoes come off at the mandapam.',
     layout: 'arch',
     theme: { bg: '#3b0d14', raised: '#4d1520', accent: '#e0a526', text: '#fbefd9', soft: '#f0b9a0', display: '"Marcellus", Georgia, serif', script: CORMORANT },
     demo: {
@@ -373,6 +381,7 @@ export const LOOKS: Look[] = [
     name: 'Sage and Lace',
     blurb: 'Ivory, sage green and a script hand, for a church wedding by the sea.',
     tradition: 'Christian wedding · Goa',
+    tour: 'Ivory with sage green and a warm brown, in Cormorant Garamond with a Pinyon Script hand, for a church wedding by the sea in Goa. The laterite front of the Basilica of Bom Jesus fills the arch at the top and the venue, Chapora bay just after sunset sits behind the RSVP, and two people watching the sun go down under a tree behind the blessings. The sample has no invocation and no second script, so it also suits a civil or beach wedding; its notes cover the dress code inside the church and a shuttle to the reception.',
     layout: 'arch',
     theme: { bg: '#f6f3ec', raised: '#e9e5d9', accent: '#5a7254', text: '#263127', soft: '#8a6a52', display: CORMORANT, script: PINYON },
     demo: {
@@ -402,6 +411,7 @@ export const LOOKS: Look[] = [
     name: 'Noor Mahal',
     blurb: 'Deep emerald and silver under Lucknow’s arches, for a nikah.',
     tradition: 'Nikah · Lucknow',
+    tour: 'Deep emerald with silver and pale gold on a dark page, set in Amiri, a typeface drawn for Arabic and Urdu, for a nikah in Lucknow. The arches of the Bara Imambara open the site and return at the venue and the RSVP, and a couple embracing in golden light sits behind the blessings. The names are written again in Urdu, and the notes show how to mention separate seating for the nikah and the time dinner is served at the walima.',
     layout: 'veil',
     theme: { bg: '#0f2723', raised: '#17352f', accent: '#d2c08a', text: '#eef2ec', soft: '#9fc7b4', display: '"Amiri", Georgia, serif', script: '"Amiri", Georgia, serif' },
     demo: {
@@ -433,6 +443,7 @@ export const LOOKS: Look[] = [
     name: 'Ink and Linen',
     blurb: 'Black ink on white linen. Quiet, modern, and all about the photos.',
     tradition: 'Modern minimal wedding · New Delhi',
+    tour: 'Black ink on white linen in Gloock, a sharp high-contrast serif, with no script at all, for a modern minimal wedding in Delhi. The photographs carry the page: a couple on the steps of a tomb in Lodhi Garden opens it beside the paper panel with the names, two people under a tree at sunset sit behind the RSVP, and an embrace on a tree-lined road behind the blessings. The sample is a garden wedding at Sunder Nursery with an unplugged ceremony, for couples who want their own photos to do the talking.',
     layout: 'split',
     theme: { bg: '#fafaf7', raised: '#efefe9', accent: '#1d1d1b', text: '#1d1d1b', soft: '#6e6e66', display: '"Gloock", Georgia, serif', script: '"Gloock", Georgia, serif' },
     demo: {
@@ -465,7 +476,7 @@ export const LOOKS: Look[] = [
     tradition: 'Royal palace wedding · Udaipur',
     layout: 'veil',
     bespoke: 'mahal',
-    tour: 'The painted palace swells as the guest scrolls, elephants walk into the invitation card, and the bride and groom pull a curtain open on the couple.',
+    tour: 'The painted palace swells as the guest scrolls, elephants walk into the invitation card, and the bride and groom pull a curtain open on the couple. The sample is a royal wedding at the City Palace in Udaipur with Shri Ganeshay Namah at the top, the names written again in Devanagari and a reception on Jagmandir island. Its notes show how to tell guests about boats from Bansi Ghat, valet at Badi Pol and a shawl for cool November evenings.',
     cover: '/site-art/mahal/cover.webp',
     theme: { bg: '#f6e7dc', raised: '#efd9cb', accent: '#8a5d22', text: '#3d1e2e', soft: '#a84e66', display: '"Bodoni Moda", Didot, serif', script: CORMORANT },
     demo: {
@@ -506,7 +517,7 @@ export const LOOKS: Look[] = [
     tradition: 'Haveli courtyard wedding · Jaipur',
     layout: 'veil',
     bespoke: 'aangan',
-    tour: 'The guest pulls a rope to light a dark haveli courtyard with diyas, then finds the invitation in a painted arch, each function on a scroll that unrolls, the couple behind parting trees, photos hanging in the courtyard and the RSVP under a night sky.',
+    tour: 'The guest pulls a rope to light a dark haveli courtyard with diyas, then finds the invitation in a painted arch, each function on a scroll that unrolls, the couple behind parting trees, photos hanging in the courtyard and the RSVP under a night sky. The sample is a wedding at Samode Haveli in Jaipur, with the names in Devanagari, a line on where out-of-town guests can stay, and notes on wearing colour, dal baati at the Sangeet and a puppet show for children at the Mehendi.',
     cover: '/site-art/aangan/cover.webp',
     theme: { bg: '#14100c', raised: '#21190f', accent: '#d8a957', text: '#f7eedc', soft: '#eab0b8', display: CORMORANT, script: GREAT_VIBES },
     demo: {
@@ -553,7 +564,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic noir wedding · Mumbai',
     layout: 'veil',
     bespoke: 'nightcall',
-    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families.',
+    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families. Its own theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
     cover: '/microsites/nightcall/cover.webp',
     theme: { bg: '#140a12', raised: '#21101b', accent: '#ff3b4a', text: '#f4e9ee', soft: '#ffd3d8', display: '"Oswald", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -594,7 +605,7 @@ export const LOOKS: Look[] = [
     tradition: 'Superhero comic wedding · Bengaluru',
     layout: 'veil',
     bespoke: 'webline',
-    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families.',
+    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A web shoots out wherever the guest taps, and the design’s own theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
     cover: '/microsites/webline/cover.webp',
     theme: { bg: '#0b1d5c', raised: '#132a78', accent: '#ff4a5e', text: '#f7f1e3', soft: '#f4dfa0', display: '"Bangers", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -635,7 +646,7 @@ export const LOOKS: Look[] = [
     tradition: 'Armoured tech wedding · New Delhi',
     layout: 'veil',
     bespoke: 'forgeheart',
-    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom.',
+    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Its own theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
     cover: '/microsites/forgeheart/cover.webp',
     theme: { bg: '#16191e', raised: '#21252c', accent: '#d9b36a', text: '#efe8da', soft: '#c9ced6', display: '"Cinzel", Georgia, serif', script: CORMORANT },
     demo: {
@@ -676,7 +687,7 @@ export const LOOKS: Look[] = [
     tradition: 'Open-world game style wedding · Goa',
     layout: 'veil',
     bespoke: 'vicenights',
-    tour: "Golden hour on a beach turns to neon night as the guest scrolls, with a countdown to the day and answers to guests' questions.",
+    tour: "Golden hour on a beach turns to neon night as the guest scrolls, with a countdown to the day and answers to guests' questions. The sample is a Goa wedding at a hall in Candolim, with the couple's song from YouTube, a Mehendi in the courtyard and one simple dress-code note for every function. It suits a beach wedding with a playful, after-dark feel.",
     cover: '/microsites/vicenights/cover.webp',
     theme: { bg: '#1a0b24', raised: '#2b1240', accent: '#ff4f9a', text: '#fff1dc', soft: '#e9d3c2', display: '"Anton", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -849,7 +860,7 @@ export function designTour(d: Design) {
     !!d.compliments?.length && 'a "with best compliments from" scroll',
     d.closing === 'countdown' ? 'a countdown to close' : d.closing === 'garden' ? 'a garden photograph to close' : 'a thank-you over the opening photograph to close',
   ].filter((x): x is string => !!x)
-  return `${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
+  return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 export const designTitle = (d: { name: string; tradition: string }) => `${d.name}: Free ${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
