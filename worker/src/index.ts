@@ -562,25 +562,25 @@ async function isDraft(code: string) {
   }
 }
 
-// A family making a card leaves an email or WhatsApp number before downloading. An email gets the draft link
-// (src/draftLink.ts) so they can keep editing on any device; the link is built here from the draft code alone, so this
+// A family making a card leaves an email (and optionally a WhatsApp number) before downloading. The email gets the
+// draft link (src/draftLink.ts) so they can keep editing on any device; the link is built here from the draft code alone, so this
 // can only ever mail a link to our own site. The draft (the card's words) is mailed and not stored.
 async function cardContact(req: Request, env: Env) {
   const b = await body(req)
   const { email, phone, marketing } = contactOf(b)
-  if (!email && !phone) fail(400, 'Add your email or WhatsApp number.')
+  if (!email) fail(400, 'Add your email to get the link.')
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,40}$/.test(b.template) ? b.template : ''
   const draft = typeof b?.draft === 'string' && b.draft.length <= 40_000 && /^[zj][A-Za-z0-9_-]+$/.test(b.draft) ? b.draft : ''
   const ip = await ipOf(req, env)
-  // ponytail: 10 an hour per network, 3 links a day per address and MAX_CARD_MAILS a day in all. Someone rotating
+  // ponytail: 20 an hour per network, 5 links a day per address and MAX_CARD_MAILS a day in all. Someone rotating
   // networks can still send a few links to strangers (each only a real card draft on our site); add Turnstile if
   // that shows up in the sent counts.
-  if ((await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE ip = ? AND at > ?', ip, Date.now() - HOUR)) >= 10)
+  if ((await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE ip = ? AND at > ?', ip, Date.now() - HOUR)) >= 20)
     fail(429, 'Too many tries. Please try again later.')
   const mailed = email ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, Date.now() - DAY) : 0
   const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
   let sent = false
-  if (email && draft && mailed < 3 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
+  if (email && draft && mailed < 5 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
     const m = cardMail(env.SITE_URL, `${env.SITE_URL}/#draft=${draft}`, template)
     sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
   }

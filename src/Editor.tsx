@@ -49,8 +49,6 @@ const SHOP = INDIA
   : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
-// The download ask was answered or skipped in this visit, for browsers where storage can't remember it.
-let askedHere = false
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
@@ -285,56 +283,36 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setDraftUrl({ url, copied: !!copied })
   }
 
-  // Before the first download in this browser, one skippable ask for an email or WhatsApp number: the family gets a
-  // link to keep editing the card, and we can reach them. Never blocks the download, never asked twice.
+  // Before every download, a skippable ask for an email (and, optionally, a WhatsApp number): the family gets a link to
+  // the card as it is now by email, and we can reach them. The last answer in this browser is filled in, so a repeat
+  // download is one tap and sends a fresh link with the latest edits. Never blocks the download.
   const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share'>('')
-  const [reach, setReach] = useState<{ email: string; phone: string; link: string; mail: '' | 'sent' | 'failed' } | null>(null)
-  const download = (kind: 'png' | 'pdf' | 'share') => {
-    let asked = askedHere
-    try {
-      asked ||= !!localStorage.getItem('cardreach')
-    } catch {
-      /* storage off: don't ask, it would come back every time */
-    }
-    if (API && !asked) setAsk(kind)
-    else run(kind)
-  }
+  const [mailed, setMailed] = useState<'' | 'sent' | 'failed'>('')
+  const download = (kind: 'png' | 'pdf' | 'share') => (API ? setAsk(kind) : run(kind))
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
     const kind = ask
     setAsk('')
-    askedHere = true
-    try {
-      localStorage.setItem('cardreach', '1')
-    } catch {
-      /* storage off */
-    }
+    if (form)
+      try {
+        localStorage.setItem('cardreach', JSON.stringify(form))
+      } catch {
+        /* storage off: the next ask starts empty */
+      }
     // The download starts from this tap. If the card takes too long for Safari's share menu, run() falls back to the
     // panel's own share button ('ready').
     run(kind || 'png')
     track('card_reach', { email: !!form?.email, phone: !!form?.phone, marketing: !!form?.marketing, template: invite.templateId })
+    setMailed('')
     if (!form) return
-    setReach({ email: form.email, phone: form.phone, link: '', mail: '' })
-    // The card's words go to the server only to be emailed: a number alone sends just the number.
-    draftLink(invite).then((link) => {
-      setReach((v) => v && { ...v, link })
-      api<{ sent: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, ...(form.email && { draft: link.split('#draft=')[1] }) } }).then(
-        (r) => form.email && setReach((v) => v && { ...v, mail: r.sent ? 'sent' : 'failed' }),
+    draftLink(invite)
+      .then((link) => api<{ sent: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, draft: link.split('#draft=')[1] } }))
+      .then(
+        (r) => setMailed(r.sent ? 'sent' : 'failed'),
         (e) => {
           track('card_reach_failed', { error: String(e).slice(0, 100) })
-          if (form.email) setReach((v) => v && { ...v, mail: 'failed' })
+          setMailed('failed')
         },
       )
-    })
-  }
-  // A number they gave opens their own WhatsApp chat with the link typed in. whatsapp:// goes straight to the app (no
-  // web address that would carry the card's words to a server). On computers, or when the country code is unclear (no
-  // + and not on Indian or US time), the copy-the-link panel instead.
-  const linkToWhatsApp = () => {
-    const digits = reach?.phone.replace(/\D/g, '') ?? ''
-    const n = reach?.phone.startsWith('+') ? digits : digits.length === 10 && (INDIA || US) ? (INDIA ? '91' : '1') + digits : ''
-    if (!n || !reach?.link || !matchMedia('(pointer: coarse)').matches) return sendDraft()
-    track('draft_link', { template: invite.templateId, via: 'whatsapp_self' })
-    location.href = `whatsapp://send?phone=${n}&text=${encodeURIComponent(`My ${t.name} card on ShaadiTemplate. Open this link to keep editing it: ${reach.link}`)}`
   }
 
   const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
@@ -728,13 +706,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               To send it on WhatsApp, open a chat, tap attach, choose <strong className="font-medium text-ink">Document</strong> and pick your card: it stays sharp. Sent as a photo, WhatsApp makes it blurry.
             </p>
           )}
-          {reach?.mail === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
-          {reach?.mail === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
-          {reach?.phone && (
-            <button type="button" onClick={linkToWhatsApp} className="mt-2 inline-flex items-center gap-2 py-1 text-sm font-medium text-wine underline underline-offset-2 pointer-coarse:min-h-11">
-              <Link2 className="size-4" aria-hidden /> Get the link to keep editing on WhatsApp
-            </button>
-          )}
+          {mailed === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
+          {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
           <a
             href="/websites/"
             onClick={() => {
@@ -973,17 +946,25 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
   )
 }
 
-// Asked once, before the first download: where to send a link to keep editing the card. Both boxes optional;
-// "Just download" skips it. The download starts either way.
+// Asked before each download: the email to send a link to keep editing the card (a WhatsApp number is optional), filled
+// in with this browser's last answer. "Just download" skips it. The download starts either way.
 function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: string; marketing: boolean }) => void }) {
-  const [form, setForm] = useState({ email: '', phone: '', marketing: false })
+  const [form, setForm] = useState(() => {
+    const empty = { email: '', phone: '', marketing: false }
+    try {
+      const v = JSON.parse(localStorage.getItem('cardreach') ?? 'null')
+      return v && typeof v === 'object' ? { email: String(v.email ?? ''), phone: String(v.phone ?? ''), marketing: v.marketing === true } : empty
+    } catch {
+      return empty
+    }
+  })
   const [error, setError] = useState('')
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const email = form.email.trim()
     const phone = form.phone.replace(/[\s()-]/g, '')
-    if (!email && !phone) return setError('Add your email or WhatsApp number, or choose Just download.')
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setError('Check your email address.')
+    if (!email) return setError('Add your email to get the link, or choose Just download.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setError('Check your email address.')
     if (phone && !/^\+?\d{8,15}$/.test(phone)) return setError('Check your WhatsApp number.')
     onAnswer({ email, phone, marketing: form.marketing })
   }
@@ -994,11 +975,10 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
         <p className="mt-1 text-ink/70">We'll send you a link to this card, so you can change it on any phone or computer. Your download starts either way.</p>
         <label className="mt-4 block text-[13px] text-ink/65">
           Email
-          <input autoFocus type="email" autoComplete="email" maxLength={120} value={form.email} onChange={(e) => (setForm({ ...form, email: e.target.value }), setError(''))} className={inputCls} />
+          <input autoFocus required type="email" autoComplete="email" maxLength={120} value={form.email} onChange={(e) => (setForm({ ...form, email: e.target.value }), setError(''))} className={inputCls} />
         </label>
-        <p className="mt-2 text-center text-[13px] text-ink/55">or</p>
-        <label className="block text-[13px] text-ink/65">
-          WhatsApp number
+        <label className="mt-3 block text-[13px] text-ink/65">
+          WhatsApp number (optional)
           <input type="tel" autoComplete="tel" maxLength={30} placeholder="+91" value={form.phone} onChange={(e) => (setForm({ ...form, phone: e.target.value }), setError(''))} className={inputCls} />
         </label>
         <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/75 pointer-coarse:min-h-11">
