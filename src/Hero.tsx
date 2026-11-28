@@ -191,6 +191,9 @@ export const HERO_LANGS = [
   ['en', 'English'],
 ] as const
 export const HERO_CARD = 'sandhya-kankotri'
+// The hero card's cover in a language: the gallery cover for its own (the first), else <id>-<lang>.webp, which
+// scripts/previews.py renders with the cover.
+export const heroImage = (l: string) => (l === HERO_LANGS[0][0] ? preview(HERO_CARD) : `templates/previews/${HERO_CARD}-${l}.webp`)
 
 // The hero opens on the product itself: a real painted card whose words change script while its art stays put,
 // which is the thing no printer's catalogue does. Both products are named in the headline copy and the buttons;

@@ -234,6 +234,13 @@
   opacity: 1;
   transform: none;
 }
+/* On a phone the sample bar spans the width, so the song button (site/music.tsx) sits just above it, not under it. */
+@media (max-width: 640px) {
+  body:has(.st-sample[data-show]) [data-music] {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.25rem);
+    transition: bottom 600ms 1.4s ease;
+  }
+}
 .st-use {
   min-height: 40px;
   display: inline-flex;

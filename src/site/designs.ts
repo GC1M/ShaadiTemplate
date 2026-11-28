@@ -2,6 +2,7 @@ import type { SymbolId } from '../types'
 import { COUPLE, PEOPLE, SHOTS, type Photo } from './photos'
 import { clipLink, song } from './music'
 import { guestTime } from '../dates'
+import { SYMBOLS } from '../i18n'
 
 // The sample wedding website designs, in the order the gallery shows them. Every couple, family and story here is
 // fictional demo content; the venues are real places so the map links work.
@@ -39,6 +40,8 @@ export type Look = {
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
   bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights'
   cover?: string
+  // A bespoke design's walk-through in words, for search engines (designTour); the shared designs' comes from their settings.
+  tour?: string
   demo: Content
 }
 
@@ -462,6 +465,7 @@ export const LOOKS: Look[] = [
     tradition: 'Royal palace wedding · Udaipur',
     layout: 'veil',
     bespoke: 'mahal',
+    tour: 'The painted palace swells as the guest scrolls, elephants walk into the invitation card, and the bride and groom pull a curtain open on the couple.',
     cover: '/site-art/mahal/cover.webp',
     theme: { bg: '#f6e7dc', raised: '#efd9cb', accent: '#8a5d22', text: '#3d1e2e', soft: '#a84e66', display: '"Bodoni Moda", Didot, serif', script: CORMORANT },
     demo: {
@@ -502,6 +506,7 @@ export const LOOKS: Look[] = [
     tradition: 'Haveli courtyard wedding · Jaipur',
     layout: 'veil',
     bespoke: 'aangan',
+    tour: 'The guest pulls a rope to light a dark haveli courtyard with diyas, then finds the invitation in a painted arch, each function on a scroll that unrolls, the couple behind parting trees, photos hanging in the courtyard and the RSVP under a night sky.',
     cover: '/site-art/aangan/cover.webp',
     theme: { bg: '#14100c', raised: '#21190f', accent: '#d8a957', text: '#f7eedc', soft: '#eab0b8', display: CORMORANT, script: GREAT_VIBES },
     demo: {
@@ -548,6 +553,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic noir wedding · Mumbai',
     layout: 'veil',
     bespoke: 'nightcall',
+    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families.',
     cover: '/microsites/nightcall/cover.webp',
     theme: { bg: '#140a12', raised: '#21101b', accent: '#ff3b4a', text: '#f4e9ee', soft: '#ffd3d8', display: '"Oswald", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -588,6 +594,7 @@ export const LOOKS: Look[] = [
     tradition: 'Superhero comic wedding · Bengaluru',
     layout: 'veil',
     bespoke: 'webline',
+    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families.',
     cover: '/microsites/webline/cover.webp',
     theme: { bg: '#0b1d5c', raised: '#132a78', accent: '#ff4a5e', text: '#f7f1e3', soft: '#f4dfa0', display: '"Bangers", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -628,6 +635,7 @@ export const LOOKS: Look[] = [
     tradition: 'Armoured tech wedding · New Delhi',
     layout: 'veil',
     bespoke: 'forgeheart',
+    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom.',
     cover: '/microsites/forgeheart/cover.webp',
     theme: { bg: '#16191e', raised: '#21252c', accent: '#d9b36a', text: '#efe8da', soft: '#c9ced6', display: '"Cinzel", Georgia, serif', script: CORMORANT },
     demo: {
@@ -668,6 +676,7 @@ export const LOOKS: Look[] = [
     tradition: 'Open-world game style wedding · Goa',
     layout: 'veil',
     bespoke: 'vicenights',
+    tour: "Golden hour on a beach turns to neon night as the guest scrolls, with a countdown to the day and answers to guests' questions.",
     cover: '/microsites/vicenights/cover.webp',
     theme: { bg: '#1a0b24', raised: '#2b1240', accent: '#ff4f9a', text: '#fff1dc', soft: '#e9d3c2', display: '"Anton", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -819,11 +828,28 @@ export const designKind = (d: { tradition: string }) => {
 // own heading only appears once a guest opens the gate (WeddingSite.tsx).
 export function designIntro(d: Pick<Design, 'name' | 'tradition' | 'blurb' | 'couple' | 'city' | 'events'>) {
   const names = d.events.map((e) => e.name)
-  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
   return {
     heading: `${d.name}: a free ${designKind(d)} website`,
-    body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${list} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 30 days after your last function.`,
+    body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${and(names)} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 30 days after your last function.`,
   }
+}
+const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0])
+// What a guest finds on a design, in words, for the static copy of its page (vite.config.ts). Read from the design's
+// own settings, so it can't name a section the design doesn't have.
+export function designTour(d: Design) {
+  if (d.bespoke) return d.tour ?? d.blurb
+  const open = d.gate === 'trifold' ? `It opens as a tri-fold card whose side flaps fold away${d.emblem ? `, with ${SYMBOLS[d.emblem]} at the top` : ''}` : 'It opens on carved doors the guest taps open'
+  const hero = { veil: 'the names over a full-width photograph', split: 'a photograph beside a paper panel with the names', arch: 'a photograph in a tall arch above the names' }[d.layout]
+  const parts = [
+    d.elephants && 'two caparisoned elephants either side of the save-the-date',
+    d.dateReveal && 'a date the guest reveals with a tap',
+    d.story.length > 0 && `the story in ${d.story.length} ${{ polaroids: 'scattered polaroids', carousel: 'chapter cards to swipe', rail: 'hanging frames' }[d.storyStyle ?? 'rail']}`,
+    `${d.events.length} functions ${d.cards === 'timeline' ? 'on a timeline' : d.cards === 'cusp' ? 'on scalloped arch cards' : 'on arch-topped cards'}`,
+    !!d.meet?.length && 'a letter from each of the couple',
+    !!d.compliments?.length && 'a "with best compliments from" scroll',
+    d.closing === 'countdown' ? 'a countdown to close' : d.closing === 'garden' ? 'a garden photograph to close' : 'a thank-you over the opening photograph to close',
+  ].filter((x): x is string => !!x)
+  return `${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 export const designTitle = (d: { name: string; tradition: string }) => `${d.name}: Free ${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
