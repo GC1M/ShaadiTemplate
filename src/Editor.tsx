@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { Fragment, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
 import { CardPage, PHOTO_FIT, SIZES, photoStyle } from './card/Card'
 import { DESIGNS } from './card/designs'
@@ -34,7 +34,13 @@ function ownSite() {
   }
 }
 
-const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
+// Families in the Americas (about half the visitors) see the made-for-you price in dollars, everyone else in rupees.
+const ABROAD = /^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')
+// What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20).
+const SHOP = ABROAD
+  ? { store: 'amazon.com', items: [['envelopes for 5x7 cards', 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20'], ['card paper', 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20']] }
+  : { store: 'amazon.in', items: [['envelopes for 5x7 cards', 'https://www.amazon.in/dp/B0DG573K7Z?tag=shaaditemplat-21'], ['card paper', 'https://www.amazon.in/dp/B07YNPFLG1?tag=shaaditemplat-21']] }
+const inputCls ='mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
   const t = templateById(invite.templateId)
@@ -318,17 +324,17 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           <div className="mx-auto max-w-2xl space-y-12">
             <div className="space-y-6">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">{t.name}</h1>
-              {/* Families who would rather not type it all can send us their details (public/made-for-you.html). */}
-              <p className="-mt-3 text-[15px] text-ink/70">
-                Want this card made just for your family?{' '}
-                <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'editor' })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
-                  We'll customise it for you
-                </a>
-                , from ₹499.
-              </p>
               {/* Phones stack the card under the form, and families tap the card expecting to type on it. Say where the words go. */}
               <p className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40 lg:hidden">
                 Type your names and details in the boxes below. Your card updates as you type: tap <span className="font-medium text-wine">Preview</span> to see it.
+              </p>
+              {/* The paid offer (public/made-for-you.html) comes after the free path's own instructions, never before them. */}
+              <p className="text-[15px] text-ink/70">
+                Want this card made just for your family?{' '}
+                <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'editor' })} className="text-wine underline underline-offset-4 hover:text-wine-deep">
+                  We'll personalise it for you
+                </a>
+                , from {ABROAD ? '$19' : '₹499'}.
               </p>
             </div>
 
@@ -603,7 +609,35 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <p className="mt-1 text-ink/70">Look in your Downloads folder. On iPhone, open the Files app.</p>
           )}
           {saved === 'pdf' ? (
-            <p className="mt-2 text-ink/70">To print, ask for 5x7 in card stock and print at actual size.</p>
+            <>
+              <p className="mt-2 text-ink/70">
+                To print, ask for 5x7 in card stock and print at actual size.
+              </p>
+              {/* Where families are about to print: what they need next, from their own country's Amazon. Never in the
+                  card files themselves (Amazon forbids links in PDFs), and no prices (Amazon forbids them in pages). */}
+              <p className="mt-2 text-ink/70">
+                Need{' '}
+                {SHOP.items.map(([label, url], i) => (
+                  <Fragment key={label}>
+                    {i > 0 && ' or '}
+                    <a href={url} target="_blank" rel="sponsored nofollow noopener" onClick={() => track('affiliate_click', { from: 'after_pdf', item: label, store: SHOP.store, template: t.id })} className="text-wine underline underline-offset-4">
+                      {label}
+                    </a>
+                  </Fragment>
+                ))}
+                ? <span className="text-[13px] text-ink/55">(Amazon links: we earn a small commission at no cost to you.)</span>
+              </p>
+              {/* Families about to print a long set worry most about mistakes: the one paid offer after a download. */}
+              {invite.pages.length >= 3 && (
+                <p className="mt-2 text-ink/70">
+                  Printing the full set?{' '}
+                  <a href={`/made-for-you.html?design=${t.id}`} onClick={() => track('made_for_you_open', { template: t.id, from: 'after_pdf' })} className="text-wine underline underline-offset-4">
+                    We can check every name and spelling first
+                  </a>
+                  , from {ABROAD ? '$39' : '₹999'} for the set.
+                </p>
+              )}
+            </>
           ) : saved !== 'png' ? null : canShare ? (
             <button type="button" onClick={() => (made.current ? shareFiles(made.current, true).catch(() => setToast('Could not open the share menu. Please try again.')) : run('share'))} disabled={!!busy} className="mt-3 inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2 text-sm text-rose pointer-coarse:min-h-11 hover:bg-wine-deep disabled:opacity-60">
               {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" aria-hidden />} Send on WhatsApp
