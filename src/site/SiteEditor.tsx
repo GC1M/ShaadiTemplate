@@ -116,7 +116,8 @@ const PARTS: [string, (d: Content) => (string | undefined)[]][] = [
   ['family names', (d) => [...d.families, ...d.parents]],
   ['invitation line', (d) => [d.invite]],
   ['city and venue', (d) => [d.city, d.venue]],
-  ['reply-by date', (d) => [d.rsvpBy]],
+  // Its box is gone while the RSVP is off, so a sample there can't be changed (and isn't published, see prep).
+  ['reply-by date', (d) => [d.hide?.includes('rsvp') ? undefined : d.rsvpBy]],
   ['travel and stay', (d) => [d.stay]],
   ['event dates', (d) => d.events.map((e) => e.date)],
   ['event places and notes', (d) => d.events.flatMap((e) => [e.where, e.note])],
@@ -150,6 +151,8 @@ const prep = (c: Content): Content => ({
   meet: c.meet?.some((m) => m.bio.trim()) ? c.meet : undefined,
   nativeNames: c.nativeNames?.trim() || undefined,
   invocation: c.invocation?.trim() || undefined,
+  // Mahal and the themed sites draw the reply-by date on its own, so with the RSVP off it would show a hidden box's words.
+  rsvpBy: c.hide?.includes('rsvp') ? '' : c.rsvpBy,
   note: c.note?.trim() || undefined,
   stay: c.stay?.trim() || undefined,
   music: c.music?.trim() || undefined,
@@ -163,6 +166,7 @@ const stored = (mine: Content, server: Content): Content => ({
   meet: mine.meet?.map((m, i) => ({ ...m, photo: server.meet?.[i]?.photo ?? m.photo })),
   nativeNames: mine.nativeNames,
   invocation: mine.invocation,
+  rsvpBy: mine.rsvpBy,
   note: mine.note,
   stay: mine.stay,
 })
@@ -618,8 +622,36 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <OwnScript>
                 {(lang) => (
                   <>
-                    <Script field="nativeNames" lang={lang} label="Your names in your own language (optional)" value={c.nativeNames ?? ''} onChange={(nativeNames) => up(() => ({ nativeNames }))} placeholder="अदिति संग विहान" person />
-                    <Script field="invocation" lang={lang} label="Invocation on the opening screen (optional)" value={c.invocation ?? ''} onChange={(invocation) => up(() => ({ invocation }))} placeholder="श्री गणेशाय नमः" />
+                    <Script
+                      field="nativeNames"
+                      lang={lang}
+                      label="Both your names in one line (optional)"
+                      hint={`Shown under your names. Write the bride's and the groom's name together, like ${OWN[lang].names}.`}
+                      value={c.nativeNames ?? ''}
+                      onChange={(nativeNames) => up(() => ({ nativeNames }))}
+                      placeholder={OWN[lang].names}
+                      person
+                    />
+                    {/* A couple who read the two boxes as "bride, groom" typed one name here and the other as the prayer. */}
+                    {c.nativeNames?.trim() && !/\s/.test(c.nativeNames.trim()) && c.couple[0].trim() && c.couple[1].trim() && (
+                      <p className="-mt-1 text-[13px] text-maroon">Only one name here. Add the other too, like {OWN[lang].names}.</p>
+                    )}
+                    <Script
+                      field="invocation"
+                      lang={lang}
+                      label="Prayer line above your names (optional)"
+                      hint="A line for your god, not a name. Leave it empty for none."
+                      value={c.invocation ?? ''}
+                      onChange={(invocation) => up(() => ({ invocation }))}
+                      placeholder={OWN[lang].prayers[0]}
+                    />
+                    <div className="-mt-1 flex flex-wrap gap-2">
+                      {[...OWN[lang].prayers, 'ੴ ਸਤਿ ਨਾਮੁ'].map((p) => (
+                        <button key={p} type="button" onClick={() => up(() => ({ invocation: p }))} aria-pressed={c.invocation === p} className={`${small} ${c.invocation === p ? 'bg-wine/10' : ''}`}>
+                          {p}
+                        </button>
+                      ))}
+                    </div>
                   </>
                 )}
               </OwnScript>
@@ -1185,7 +1217,7 @@ function OwnScript({ children }: { children: (lang: Lang | 'own') => ReactNode }
   return (
     <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10">
       <label className="block">
-        <span className="text-[13px] text-ink/65">Type the next two in</span>
+        <span className="text-[13px] text-ink/65">Your names and prayer line in your own script, typed in</span>
         <select value={lang} onChange={(e) => pick(e.target.value as Lang | 'own')} className={`${inputCls} select-chevron pr-10`}>
           {SCRIPTS.map(([id, name]) => (
             <option key={id} value={id}>
@@ -1201,11 +1233,24 @@ function OwnScript({ children }: { children: (lang: Lang | 'own') => ReactNode }
   )
 }
 
-function Script({ field, label, value, onChange, placeholder, person, lang }: { field: string; label: string; value: string; onChange: (v: string) => void; placeholder: string; person?: boolean; lang: Lang | 'own' }) {
+// Each script's example names (joined as its cards join them) and common prayer lines (from src/samples, copied so
+// the website editor doesn't load the cards' sample text). "own" (their own keyboard) shows the Hindi ones.
+const OWN: Record<Lang | 'own', { names: string; prayers: string[] }> = {
+  hi: { names: 'अदिति संग विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
+  mr: { names: 'अदिती समवेत विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
+  gu: { names: 'અદિતિ સંગ વિહાન', prayers: ['॥ શ્રી ગણેશાય નમઃ ॥', '॥ ૐ નમઃ શિવાય ॥', '॥ શ્રી રાધે કૃષ્ણ ॥', '॥ જય શ્રી સ્વામિનારાયણ ॥'] },
+  pa: { names: 'ਅਦਿਤੀ ਸੰਗ ਵਿਹਾਨ', prayers: ['॥ ਸ਼੍ਰੀ ਗਣੇਸ਼ਾਯ ਨਮਃ ॥', '॥ ਓਮ ਨਮਃ ਸ਼ਿਵਾਯ ॥', '॥ ਸ਼੍ਰੀ ਰਾਧੇ ਕ੍ਰਿਸ਼ਨ ॥', '॥ ਜੈ ਸੀਆ ਰਾਮ ॥'] },
+  ta: { names: 'அதிதி உடன் விஹான்', prayers: ['॥ ஸ்ரீ கணேசாய நமஃ ॥', 'ஓம் நமசிவாய', 'ஓம் நமோ வேங்கடேசாய', '॥ ஸ்ரீ ராதே கிருஷ்ணா ॥'] },
+  en: { names: 'अदिति संग विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
+  own: { names: 'अदिति संग विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
+}
+
+function Script({ field, label, hint, value, onChange, placeholder, person, lang }: { field: string; label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder: string; person?: boolean; lang: Lang | 'own' }) {
   if (!useBox(field)) return null
   return (
     <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
+      {hint && <span className="block text-[13px] text-ink/55">{hint}</span>}
       <TransliterateInput lang={lang === 'own' ? 'en' : lang} enabled={lang !== 'own'} person={person} value={value} onChange={onChange} placeholder={placeholder} maxLength={80} className={inputCls} />
     </label>
   )
