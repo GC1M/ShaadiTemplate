@@ -334,8 +334,9 @@ const OPENS: Record<string, number> = {
   'aaina-mahal': 1, 'bagh-chhatri-chandla': 1, 'gulabi-mamta-simant': 1, 'harmandir-gold-leaf': 1, 'haryali-simant': 1,
   'kalire-chunni': 1, 'mor-pankh-simant': 1, 'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 25 Nov: wedding
-// 9.1, reception 1.0, engagement 0.9, baby shower 0.9, then save the date, haldi, mehendi and sangeet with none yet.
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 25 Nov counts, 29
+// Nov designs: wedding 9.1, reception 1.0, baby shower 0.88, engagement 0.84 (19 designs since Lal Gulab), then save
+// the date, haldi, mehendi and sangeet with none yet.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
@@ -345,12 +346,12 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => avgOpens(b) - avgOpens(a))
 // Gallery order: featured designs first, each group by OPENS, most opened first; ties keep the older order. Re-rank
 // whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 25 Nov: van-utsav and sandhya 27, raj-mahel
 // 22, mor-bagh 14, soneri-jharokha 12, kamal-saath 6, neel-sagar 3, meadow-vows 2, gulabi-mamta and rose-arch 1, then
-// hindolo, siyaram-toran, marigold-arch and rani-damask with none; neel-gulab 4, bal-gopal 3, pietra-dura, patola and
+// hindolo, siyaram-toran, marigold-arch, rani-damask and lal-gulab (new, 29 Nov) with none; neel-gulab 4, bal-gopal 3, pietra-dura, patola and
 // korvai 2, then one each.
 const ORDER = [
   'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri', 'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
-  'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi',
+  'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
   'neel-gulab-kankotri', 'bal-gopal-simant', 'pietra-dura-walima', 'patola-sagai', 'korvai-silk', 'aaina-mahal',
   'bagh-chhatri-chandla', 'harmandir-gold-leaf', 'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
 ]
