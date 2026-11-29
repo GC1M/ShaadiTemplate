@@ -47,5 +47,7 @@ export function editKey(slug: string) {
 
 // Public links. /w/<slug> is served by public/404.html, which hands it to the app (App.tsx). The edit key
 // rides in the fragment so it never reaches a server log; App.tsx takes it off the address with keepKey().
+// This browser's own site, kept while it is edited and after publishing (SiteEditor.tsx); cards start from it (templates.ts).
+export const SITE_DRAFT = 'sitedraft'
 export const liveLink = (slug: string) => `${location.origin}/w/${slug}`
 export const editLink = (slug: string, key: string) => `${location.origin}/w/${slug}/edit#${key}`

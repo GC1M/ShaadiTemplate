@@ -109,7 +109,7 @@ export default function App() {
       // No card to copy from: a couple who published a wedding website here can start from it.
       const site = !filled && publishedSite()
       const fromSite = site && fillFromSite(fresh, site)
-      const useSite = fromSite && confirm(fresh.lang === 'en' ? `Start ${t.name} with the names, date and venue from your wedding website?` : `Start ${t.name} with the date from your wedding website?`)
+      const useSite = fromSite && confirm(`Start ${t.name} with the details from your wedding website? Check every line before you send it.`)
       if (useSite) track('card_from_site', { template: t.id })
       setDrafts((d) => [use ? filled : useSite ? fromSite : fresh, ...d])
     }

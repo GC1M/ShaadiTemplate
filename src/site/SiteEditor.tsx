@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Mail, Plus, 
 import { createContext, useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { track } from '../analytics'
 import { Wordmark } from '../Hero'
-import { api, editKey, editLink, lean, liveLink } from './api'
+import { api, editKey, editLink, lean, liveLink, SITE_DRAFT } from './api'
 import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
@@ -25,7 +25,7 @@ type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string }
 type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
 
-const DRAFT = 'sitedraft'
+const DRAFT = SITE_DRAFT
 const MAX_PHOTOS = 16
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
@@ -633,9 +633,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                       person
                     />
                     {/* A couple who read the two boxes as "bride, groom" typed one name here and the other as the prayer. */}
-                    {c.nativeNames?.trim() && !/\s/.test(c.nativeNames.trim()) && c.couple[0].trim() && c.couple[1].trim() && (
-                      <p className="-mt-1 text-[13px] text-maroon">Only one name here. Add the other too, like {OWN[lang].names}.</p>
-                    )}
+                    <OneName value={c.nativeNames ?? ''} couple={c.couple} example={OWN[lang].names} />
                     <Script
                       field="invocation"
                       lang={lang}
@@ -1217,7 +1215,7 @@ function OwnScript({ children }: { children: (lang: Lang | 'own') => ReactNode }
   return (
     <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10">
       <label className="block">
-        <span className="text-[13px] text-ink/65">Your names and prayer line in your own script, typed in</span>
+        <span className="text-[13px] text-ink/65">Script for your names and prayer line</span>
         <select value={lang} onChange={(e) => pick(e.target.value as Lang | 'own')} className={`${inputCls} select-chevron pr-10`}>
           {SCRIPTS.map(([id, name]) => (
             <option key={id} value={id}>
@@ -1243,6 +1241,13 @@ const OWN: Record<Lang | 'own', { names: string; prayers: string[] }> = {
   ta: { names: 'அதிதி உடன் விஹான்', prayers: ['॥ ஸ்ரீ கணேசாய நமஃ ॥', 'ஓம் நமசிவாய', 'ஓம் நமோ வேங்கடேசாய', '॥ ஸ்ரீ ராதே கிருஷ்ணா ॥'] },
   en: { names: 'अदिति संग विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
   own: { names: 'अदिति संग विहान', prayers: ['॥ श्री गणेशाय नमः ॥', '॥ ॐ नमः शिवाय ॥', '॥ श्री राधे कृष्ण ॥', '॥ जय सिया राम ॥'] },
+}
+
+// Only where the design shows the names box; names joined by & + , - or · count as two.
+function OneName({ value, couple, example }: { value: string; couple: [string, string]; example: string }) {
+  const words = value.split(/[\s&+,·-]+/).filter(Boolean)
+  if (!useBox('nativeNames') || words.length !== 1 || !couple[0].trim() || !couple[1].trim()) return null
+  return <p className="-mt-1 text-[13px] text-maroon">Only one name here. Add the other too, like {example}.</p>
 }
 
 function Script({ field, label, hint, value, onChange, placeholder, person, lang }: { field: string; label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder: string; person?: boolean; lang: Lang | 'own' }) {

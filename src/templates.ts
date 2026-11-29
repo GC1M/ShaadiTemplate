@@ -11,6 +11,7 @@ import { templates as batchM } from './card/designs-m'
 import { templates as batchN } from './card/designs-n'
 import { fromPlain, toPlain } from './card/plain'
 import { formatDate } from './dates'
+import { SITE_DRAFT } from './site/api'
 import type { Content } from './site/designs'
 import { SAMPLES } from './i18n'
 import type { CoverPage, EventType, Invite, Lang, Page, Section, SampleText, SectionsPage, SymbolId } from './types'
@@ -264,7 +265,7 @@ export type TypedCover = NonNullable<ReturnType<typeof typedCover>>
 // from it: the reverse of typedCover. Null when none was published (an unpublished draft may still hold sample names).
 export function publishedSite(): Content | null {
   try {
-    const d = JSON.parse(localStorage.getItem('sitedraft') ?? 'null')
+    const d = JSON.parse(localStorage.getItem(SITE_DRAFT) ?? 'null')
     return d?.key && d.content?.couple?.[0]?.trim() && d.content.couple[1]?.trim() ? d.content : null
   } catch {
     return null
@@ -274,20 +275,31 @@ export function publishedSite(): Content | null {
 // The site's function a card is for, by its name ("Haldi", "Sagai"...); a wedding or save-the-date card falls back to
 // the site's main function.
 const FUNCTION_NAMES: Partial<Record<EventType, RegExp>> = {
-  ring: /ring|engage|sagai|roka|chandla|gol ?dhana|misri/i,
-  haldi: /haldi|pithi|mayia|vatna/i,
-  mehendi: /meh?e?n?di/i,
-  sangeet: /sangeet|garba|dandiya/i,
-  wedding: /wedding|shaadi|shadi|vivah|lagna|lagan|phera|anand karaj|nikah/i,
-  reception: /reception|dinner/i,
+  ring: /\b(ring|rings|engagement|sagai|sagaai|roka|chandla|gol ?dhana|misri)\b/i,
+  haldi: /\b(haldi|pithi|mayian|maiyan|vatna)\b/i,
+  mehendi: /\b(mehe?ndi|mehandi|mendi)\b/i,
+  sangeet: /\b(sangeet|garba|dandiya)\b/i,
+  wedding: /\b(wedding|shaadi|shadi|vivah|lagna|lagan|pheras?|anand karaj|nikah)\b/i,
+  reception: /\breception\b/i,
+}
+// A name that only this function's words fit ("Pre-wedding Haldi" is the haldi, not the wedding), else any that fits.
+const functionFor = (event: EventType, events: Content['events']) => {
+  const fits = (name: string, e: EventType) => !!FUNCTION_NAMES[e]?.test(name)
+  const others = (Object.keys(FUNCTION_NAMES) as EventType[]).filter((e) => e !== event)
+  return events.find((x) => fits(x.name, event) && !others.some((o) => fits(x.name, o))) ?? events.find((x) => fits(x.name, event))
 }
 const time12 = (t: string) => {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return ''
   const [h, m] = t.split(':').map(Number)
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} onwards`
 }
+const SCRIPT_OF: Partial<Record<Lang, RegExp>> = { hi: /\p{Script=Devanagari}/u, mr: /\p{Script=Devanagari}/u, gu: /\p{Script=Gujarati}/u, pa: /\p{Script=Gurmukhi}/u, ta: /\p{Script=Tamil}/u }
+// A real calendar day as "YYYY-MM-DD" (formatDate throws on anything else).
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d)
 
 // The site's names, parents, venue, date and time written onto a fresh card's cover, keeping the card's formatting
-// marks. A card in an Indian language takes only the date (the site's names and venue are in English letters).
+// marks. A card in an Indian language takes the date, and the names when the site has them in its script (the rest is
+// in English letters).
 // Null when there's nothing to write (no cover, a baby-shower card, or no matching details).
 export function fillFromSite(to: Invite, site: Content): Invite | null {
   const t = templateById(to.templateId)
@@ -295,7 +307,8 @@ export function fillFromSite(to: Invite, site: Content): Invite | null {
   const pattern = FUNCTION_NAMES[t.event]
   if (cover?.kind !== 'cover' || (!pattern && t.event !== 'save-the-date')) return null
   const main = site.events[site.mainEvent ?? Math.min(1, site.events.length - 1)]
-  const e = site.events.find((x) => pattern?.test(x.name)) ?? (t.event === 'wedding' || t.event === 'save-the-date' ? main : undefined)
+  // A save-the-date is for the wedding day.
+  const e = functionFor(t.event === 'save-the-date' ? 'wedding' : t.event, site.events) || (t.event === 'wedding' || t.event === 'save-the-date' ? main : undefined)
   const out = { ...cover, bride: { ...cover.bride }, groom: { ...cover.groom } }
   let filled = false
   const put = (v: string | undefined, slot: string, set: (v: string) => void) => {
@@ -303,17 +316,38 @@ export function fillFromSite(to: Invite, site: Content): Invite | null {
     if (v?.trim() && slot) set(fromPlain(v.trim(), slot)), (filled = true)
   }
   const english = to.lang === 'en'
+  // An Indian-language card takes the names the couple wrote in its script ("सुरभि संग अनुभव": first and last word).
+  const native = !english && site.nativeNames?.trim() && SCRIPT_OF[to.lang]?.test(site.nativeNames) ? site.nativeNames.trim().split(/[\s&+,·-]+/).filter(Boolean) : []
+  if (native.length >= 2) {
+    put(native[0], cover.bride.name, (v) => (out.bride.name = v))
+    put(native[native.length - 1], cover.groom.name, (v) => (out.groom.name = v))
+    // The sample's host line, RSVP, venue and timings belong to the sample couple; the site's are in English letters.
+    out.hostLine = ''
+    out.rsvp = ''
+    if (cover.venue) out.venue = ''
+    if (cover.address) out.address = ''
+    if (t.event !== 'save-the-date' && cover.time) out.time = ''
+  }
   if (english) {
     put(site.couple[0], cover.bride.name, (v) => (out.bride.name = v))
     put(site.couple[1], cover.groom.name, (v) => (out.groom.name = v))
     put(site.parents[0], cover.bride.parents, (v) => (out.bride.parents = v))
     put(site.parents[1], cover.groom.parents, (v) => (out.groom.parents = v))
-    const venue = e?.where?.trim() || site.venue
-    put(venue, cover.venue, (v) => (out.venue = v))
-    // The city goes on the address line unless the venue already names it; either way the sample address goes.
-    if (venue?.trim() && cover.address) out.address = site.city?.trim() && !venue.toLowerCase().includes(site.city.trim().toLowerCase()) ? fromPlain(site.city.trim(), cover.address) : ''
-    if (t.event !== 'save-the-date') put(e?.time && time12(e.time), cover.time, (v) => (out.time = v))
+    // The sample's venue, address, host line and RSVP name strangers, so each one goes when the site has nothing for it.
+    const venue = (e?.where?.trim() || site.venue || '').trim()
+    const city = site.city?.trim() ?? ''
+    if (cover.venue) out.venue = venue ? fromPlain(venue, cover.venue) : ''
+    // The city goes on the address line unless the venue already names it.
+    if (cover.address) out.address = city && !venue.toLowerCase().includes(city.toLowerCase()) ? fromPlain(city, cover.address) : ''
+    out.hostLine = ''
+    out.rsvp = ''
+    // The sample's timings ("Baraat at 6:00 PM") go too when the site gives no time.
+    if (t.event !== 'save-the-date' && cover.time) out.time = e?.time && time12(e.time) ? fromPlain(time12(e.time), cover.time) : ''
   }
-  put(e?.date && formatDate(e.date, 'dd/mm/yyyy', to.lang), cover.date, (v) => (out.date = v))
+  // A save-the-date shows the day alone in the design's spaced style ("21 . 11 . 2027"), the rest the day and its weekday.
+  const day = e?.date && isDay(e.date) ? (t.event === 'save-the-date' ? formatDate(e.date, 'dd.mm.yyyy', to.lang).match(/\p{Nd}+\.\p{Nd}+\.\p{Nd}+/u)?.[0].replace(/\./g, ' . ') : formatDate(e.date, 'dd/mm/yyyy', to.lang)) : ''
+  put(day, cover.date, (v) => (out.date = v))
+  // With the couple's names on it, the sample's date ("22/11/2027") would read as theirs: blank it when the site has none.
+  if (!day && (english || native.length >= 2) && cover.date) out.date = ''
   return filled ? { ...to, pages: [out, ...rest] } : null
 }
