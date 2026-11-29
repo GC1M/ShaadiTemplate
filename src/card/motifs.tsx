@@ -371,6 +371,18 @@ export function Emblem({ symbol, color, accent, size }: { symbol: SymbolId; colo
         <circle cx="50" cy="52" r="4" fill="#c62828" stroke={accent} strokeWidth="1" />
       </g>
     )
+  else if (symbol === 'ambaji')
+    inner = (
+      <g>
+        {/* Ambaji of Arasur: no idol, the Shri Visa Yantra in her shrine under the temple spire and its red dhaja */}
+        <line x1="50" y1="10" x2="50" y2="26" stroke={color} strokeWidth="1.6" />
+        <path d="M51 10 L68 15 L51 20 Z" fill="#c62828" />
+        <path d="M50 24 Q36 40 28 84 L72 84 Q64 40 50 24 Z" fill="none" stroke={color} strokeWidth="3" />
+        <path d="M50 46 L64 70 L36 70 Z" fill="none" stroke={accent} strokeWidth="2" />
+        <path d="M50 76 L36 52 L64 52 Z" fill="none" stroke={accent} strokeWidth="2" />
+        <circle cx="50" cy="61" r="3.5" fill="#c62828" />
+      </g>
+    )
   else if (symbol === 'ram-sita')
     inner = (
       <g>

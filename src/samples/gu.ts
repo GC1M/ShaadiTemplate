@@ -21,6 +21,7 @@ export const gu: SampleText = {
     ranchhodrai: '॥ જય રણછોડરાય ॥',
     ashapura: '॥ જય આશાપુરા માતાજી ॥',
     'ram-sita': '॥ જય સિયારામ ॥',
+    ambaji: '॥ જય અંબે મા ॥',
     'ek-onkar': 'ੴ ਸਤਿ ਨਾਮੁ',
     bismillah: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
     jain: '॥ ણમો અરિહંતાણં ॥',

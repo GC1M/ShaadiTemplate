@@ -10,11 +10,13 @@ import trNeelSagar from './tr/neel-sagar-chandla'
 import trJhoomar from './tr/jhoomar-chandla'
 import trKamalSaath from './tr/kamal-saath-chandla'
 import trSiyaramToran from './tr/siyaram-toran-chandla'
+import trLalGulab from './tr/lal-gulab-chandla'
 
 // Eight Gujarati chandla vidhi (engagement) cards copied from printed digital cards, built like the simant set in
 // designs-g: each page is the artwork with its words painted out, rings, dividers and the one lettered title are
 // [[name]] cut-outs, and the words are typed back in. Harit Mandap was a 5:7 print card, widened to 9:16 with plain
-// paper in its empty middle.
+// paper in its empty middle. Lal Gulab came as a 5:7 Canva PDF: its art is the PDF drawn without its text, widened to
+// 9:16 the same way, and it prints from the 5:7 art itself.
 
 const BASE = import.meta.env.BASE_URL
 // Cut-out widths in em at text size 1 (1080px artwork / 36).
@@ -84,6 +86,17 @@ const designs_: Design[] = [
       page('siyaram-toran', 1, 238, 262, { x: [26, 26], spread: true }),
       page('siyaram-toran', 2, 378, 120, { x: [22, 22] }),
       page('siyaram-toran', 3, 378, 94, { x: [18, 18] }),
+    ],
+  },
+  {
+    ...look('lal-gulab', '#fff1dc', '#cf384c', '#cf384c'),
+    ornaments: art('lal-gulab', { '1-ring': 2.6, '1-rule': 12 }),
+    pages: [
+      page('lal-gulab', 1, 150, 120, {
+        x: [13, 13],
+        lead: { box: [140, 16, 260, 26] },
+        print: { src: `${BASE}templates/lal-gulab/1-print.jpg`, top: 150, bottom: 46, x: [13, 13], lead: { box: [140, 16, 260, 26] } },
+      }),
     ],
   },
 ]
@@ -297,6 +310,32 @@ export const templates: Template[] = [
       {
         title: 'ભોજન સમારંભ',
         sections: [b(meal('૨૪-૦૧-૨૦૨૭', 'રવિવાર', '[[3-rule]]\n'), 0.95), b(hall('[[3-rule]]\n'), 0.95), b(hosts('[[3-rule]]\n'), 0.95)],
+      },
+    ],
+  },
+  {
+    id: 'lal-gulab-chandla',
+    name: 'Lal Gulab Chandla Vidhi',
+    design: 'lal-gulab',
+    symbol: 'ganesha',
+    also: ['ambaji'],
+    ...chandla,
+    featured: true,
+    tr: trLalGulab,
+    pages: [
+      {
+        title: 'ચાંદલા વિધિ',
+        sections: [
+          b(INV, 0.8),
+          b(TITLE, 1.5),
+          b('સહર્ષ ખુશાલી સાથે જણાવવાનું કે અમારા કુળદેવી\nશ્રી અંબાજી માતાની અસીમ કૃપાથી\nઅ.સૌ. આનલબેન તથા શ્રી હેમંતભાઈ પટેલના સુપુત્ર', 0.85),
+          b('**ચિ. દેવર્ષ** [[1-ring]] **ચિ. સચી**', 1.3),
+          b('અ.સૌ. રેખાબેન ખત્રિ તથા શ્રી અશોકકુમાર ખત્રિ ના સુપુત્રી સાથે\nરાખેલ છે. તો આ શુભ અવસરે પધારી શોભામાં અભિવૃદ્ધિ કરશોજી\n[[1-rule]]', 0.85),
+          { heading: ' ', body: '**નવચંડી યજ્ઞ**\n૧૦ / ૧૨ / ૨૦૨૬, ગુરુવાર ના રોજ\nસમય સાંજે ૫:૦૦ કલાકે\n***સ્થળ***\nમાધવ બાગ રેસિડેંસી\nમાધવ ફ્લેટ ની બાજુ મા, વાસણા', size: 0.8 },
+          { heading: ' ', body: '**રિંગ સેરેમની**\n૧૦ / ૧૨ / ૨૦૨૬, ગુરુવાર ના રોજ\nસમય સાંજે ૭:૦૦ કલાકે\n***સ્થળ***\nપ્રીત પાર્ટી પ્લોટ\nરજવાડુ ની બાજુ મા', size: 0.8 },
+          b('**ભોજન સમારંભ**\n૧૦ / ૧૨ / ૨૦૨૬\nના રોજ સાંજે ૮ કલાકે\nઆપશ્રી ***સજોડે*** વ્યક્તિ પધારશોજી.', 0.8),
+          b('**નિમંત્રક**\nસ્વ. બાબુભાઈ બાબરભાઈ પટેલ પરિવાર', 0.8),
+        ],
       },
     ],
   },

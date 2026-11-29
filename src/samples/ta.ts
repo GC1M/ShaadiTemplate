@@ -21,6 +21,7 @@ export const ta: SampleText = {
     ranchhodrai: 'ஜெய் ரண்சோட்ராய்',
     ashapura: 'ஜெய் ஆஷாபுரா மாதாஜி',
     'ram-sita': 'ஜெய் சியா ராம்',
+    ambaji: 'ஜெய் அம்பே மா',
     'ek-onkar': 'ੴ ਸਤਿ ਨਾਮੁ',
     bismillah: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
     jain: 'ணமோ அரிஹந்தாணம்',
