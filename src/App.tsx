@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateActi
 import { CardPage, SIZES } from './card/Card'
 import Editor from './Editor'
 import { EVENTS, LANGS, SYMBOLS } from './i18n'
-import { carryDetails, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
+import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { ScaledCard, ZariBorder } from './ui'
@@ -106,7 +106,12 @@ export default function App() {
       const last = drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
       const filled = last && carryDetails(last, fresh)
       const use = filled && confirm(`Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`)
-      setDrafts((d) => [use ? filled : fresh, ...d])
+      // No card to copy from: a couple who published a wedding website here can start from it.
+      const site = !filled && publishedSite()
+      const fromSite = site && fillFromSite(fresh, site)
+      const useSite = fromSite && confirm(fresh.lang === 'en' ? `Start ${t.name} with the names, date and venue from your wedding website?` : `Start ${t.name} with the date from your wedding website?`)
+      if (useSite) track('card_from_site', { template: t.id })
+      setDrafts((d) => [use ? filled : useSite ? fromSite : fresh, ...d])
     }
     track('template_open', { template: t.id, lang: mine?.lang ?? lang ?? t.lang, event: t.event })
     // The gallery's entry remembers how far down it was; the editor's knows the gallery is one step back.

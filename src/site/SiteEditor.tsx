@@ -1513,10 +1513,10 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
           </p>
           <p>
             Need invitation cards to match?{' '}
-            <a href="/" onClick={() => track('site_cards_click')} className="text-wine underline underline-offset-4">
+            <a href="/#templates" onClick={() => track('site_cards_click')} className="text-wine underline underline-offset-4">
               Make one free
             </a>
-            , ready to send on WhatsApp or print.
+            . Pick any design and it starts with your names, date and venue from this website, ready to send on WhatsApp or print.
           </p>
         </div>
       )}

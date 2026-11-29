@@ -9,7 +9,9 @@ import { templates as batchK } from './card/designs-k'
 import { templates as batchL } from './card/designs-l'
 import { templates as batchM } from './card/designs-m'
 import { templates as batchN } from './card/designs-n'
-import { toPlain } from './card/plain'
+import { fromPlain, toPlain } from './card/plain'
+import { formatDate } from './dates'
+import type { Content } from './site/designs'
 import { SAMPLES } from './i18n'
 import type { CoverPage, EventType, Invite, Lang, Page, Section, SampleText, SectionsPage, SymbolId } from './types'
 
@@ -257,3 +259,61 @@ export function typedCover(i: Invite) {
   return out.bride || out.groom ? out : null
 }
 export type TypedCover = NonNullable<ReturnType<typeof typedCover>>
+
+// The wedding website this browser published (src/site/SiteEditor.tsx keeps it as "sitedraft"), for starting a card
+// from it: the reverse of typedCover. Null when none was published (an unpublished draft may still hold sample names).
+export function publishedSite(): Content | null {
+  try {
+    const d = JSON.parse(localStorage.getItem('sitedraft') ?? 'null')
+    return d?.key && d.content?.couple?.[0]?.trim() && d.content.couple[1]?.trim() ? d.content : null
+  } catch {
+    return null
+  }
+}
+
+// The site's function a card is for, by its name ("Haldi", "Sagai"...); a wedding or save-the-date card falls back to
+// the site's main function.
+const FUNCTION_NAMES: Partial<Record<EventType, RegExp>> = {
+  ring: /ring|engage|sagai|roka|chandla|gol ?dhana|misri/i,
+  haldi: /haldi|pithi|mayia|vatna/i,
+  mehendi: /meh?e?n?di/i,
+  sangeet: /sangeet|garba|dandiya/i,
+  wedding: /wedding|shaadi|shadi|vivah|lagna|lagan|phera|anand karaj|nikah/i,
+  reception: /reception|dinner/i,
+}
+const time12 = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} onwards`
+}
+
+// The site's names, parents, venue, date and time written onto a fresh card's cover, keeping the card's formatting
+// marks. A card in an Indian language takes only the date (the site's names and venue are in English letters).
+// Null when there's nothing to write (no cover, a baby-shower card, or no matching details).
+export function fillFromSite(to: Invite, site: Content): Invite | null {
+  const t = templateById(to.templateId)
+  const [cover, ...rest] = to.pages
+  const pattern = FUNCTION_NAMES[t.event]
+  if (cover?.kind !== 'cover' || (!pattern && t.event !== 'save-the-date')) return null
+  const main = site.events[site.mainEvent ?? Math.min(1, site.events.length - 1)]
+  const e = site.events.find((x) => pattern?.test(x.name)) ?? (t.event === 'wedding' || t.event === 'save-the-date' ? main : undefined)
+  const out = { ...cover, bride: { ...cover.bride }, groom: { ...cover.groom } }
+  let filled = false
+  const put = (v: string | undefined, slot: string, set: (v: string) => void) => {
+    // Only into a slot this design shows (a haldi card has no parents' line).
+    if (v?.trim() && slot) set(fromPlain(v.trim(), slot)), (filled = true)
+  }
+  const english = to.lang === 'en'
+  if (english) {
+    put(site.couple[0], cover.bride.name, (v) => (out.bride.name = v))
+    put(site.couple[1], cover.groom.name, (v) => (out.groom.name = v))
+    put(site.parents[0], cover.bride.parents, (v) => (out.bride.parents = v))
+    put(site.parents[1], cover.groom.parents, (v) => (out.groom.parents = v))
+    const venue = e?.where?.trim() || site.venue
+    put(venue, cover.venue, (v) => (out.venue = v))
+    // The city goes on the address line unless the venue already names it; either way the sample address goes.
+    if (venue?.trim() && cover.address) out.address = site.city?.trim() && !venue.toLowerCase().includes(site.city.trim().toLowerCase()) ? fromPlain(site.city.trim(), cover.address) : ''
+    if (t.event !== 'save-the-date') put(e?.time && time12(e.time), cover.time, (v) => (out.time = v))
+  }
+  put(e?.date && formatDate(e.date, 'dd/mm/yyyy', to.lang), cover.date, (v) => (out.date = v))
+  return filled ? { ...to, pages: [out, ...rest] } : null
+}
