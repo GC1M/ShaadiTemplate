@@ -70,8 +70,8 @@ export type Content = {
   note?: string
   // Optional line under the venue: where to stay, how to get there.
   stay?: string
-  // Optional background music: `track:<id>` (site/music.tsx) or a YouTube link. A themed website's own track is
-  // THEME (its public/microsites/<id>/theme.mp3).
+  // Optional background music: `track:<id>` (site/music.tsx) or a YouTube link. A themed website's own theme is
+  // THEME (played from YouTube, THEMES in site/music.tsx).
   music?: string
   // The couple's own YouTube songs, each a named loop they saved in the editor to pick from later.
   songs?: { name: string; link: string }[]
@@ -109,7 +109,8 @@ export type Design = Omit<Look, 'demo'> &
     blessPhoto: Photo
   }
 
-// A themed website's own soundtrack, shaped like a track id so saved sites keep it (worker/src/index.ts).
+// A themed website's own theme music (THEMES in site/music.tsx), shaped like a track id so saved sites keep it
+// (worker/src/index.ts).
 export const THEME = 'track:theme'
 
 const CORMORANT = '"Cormorant Garamond", Georgia, serif'

@@ -45,6 +45,13 @@ export const SONGS = [
   { id: 'uchiyaan', name: 'Uchiyaan Dewaraan (Baari 2)', link: clipLink('-Z3Y3EcpJi4', 233, 285) },
 ]
 export const song = (id: string) => SONGS.find((s) => s.id === id)!.link
+// A themed website's theme music, by design id: a part of a theme on YouTube, played like the songs. A site stores
+// it as THEME (designs.ts), not the link, so saved sites follow any change here.
+export const THEMES: Record<string, { name: string; link: string }> = {
+  nightcall: { name: 'Night Call theme', link: clipLink('iGx5a1ifSDs', 10, 75) },
+  webline: { name: 'Web Line theme', link: clipLink('ApXoWvfEYVU', 0, 27) },
+  forgeheart: { name: 'Forge Heart theme', link: clipLink('EgqVrxPSNgs', 0, 20) },
+}
 // 65 -> "1:05", and back.
 export const clock = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`
 export const unclock = (v: string) => {
@@ -136,7 +143,7 @@ export const onPreviewPlaying = (f: () => void) => {
 export function Music({ music, demo = false, hold = false }: { music?: string; demo?: boolean; hold?: boolean }) {
   const track = TRACKS.find((t) => `track:${t.id}` === music)
   const clip = music && !track ? youTubeClip(music) : undefined
-  return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} name={demo ? (SONGS.find((s) => s.link === music)?.name ?? 'Our song') : undefined} hold={hold} /> : null
+  return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} name={demo ? ([...SONGS, ...Object.values(THEMES)].find((s) => s.link === music)?.name ?? 'Our song') : undefined} hold={hold} /> : null
 }
 
 const pill = 'fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full bg-black/75 py-2 pl-3 pr-4 text-[13px] text-white shadow-lg backdrop-blur pointer-coarse:min-h-11'

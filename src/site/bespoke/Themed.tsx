@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { API } from '../api'
 import { designPath, invokesGanesh, mainOf, mapsUrl, linkIds, picked, THEME, type Design } from '../designs'
-import { Music } from '../music'
+import { Music, THEMES } from '../music'
 import { COUPLE, SHOTS } from '../photos'
 import { Blessings, RsvpForm } from '../shared'
 import { SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
 
-// The themed websites (Night Call, Web Line, Forge Heart, Vice Nights): each is its own hand-built page with its own music in
-// public/microsites/<id>/, shown here full screen in a frame. Its sample page is the demo; for a couple's site or
+// The themed websites (Night Call, Web Line, Forge Heart, Vice Nights): each is its own hand-built page in
+// public/microsites/<id>/, shown here full screen in a frame. Its music plays here, not in the page: a theme (THEME)
+// or a song from YouTube, or a track. Its sample page is the demo; for a couple's site or
 // the editor's preview this sends the couple's words in (public/microsites/fill.js fills the page), and the page's
 // RSVP and blessings buttons open the site's own forms here, so replies reach the couple like on every design.
 
@@ -40,8 +41,6 @@ function content(d: Design, preview: boolean) {
     // Only the couple's own photo: never the sample couple, nor the place photo standing in for theirs.
     photo: d.hero === COUPLE || Object.values(SHOTS).includes(d.hero) ? '' : d.hero.small,
     hide: d.hide ?? [],
-    // '' plays the page's own theme; 'off' none there (no music, or a track or song, which plays here instead).
-    music: d.music === THEME ? '' : 'off',
     // The editor's preview never starts music on its own.
     preview,
   }
@@ -94,13 +93,14 @@ export default function Themed({ d, mode, slug }: SiteProps) {
     addEventListener('keydown', esc)
     return () => removeEventListener('keydown', esc)
   }, [open])
+  const music = d.music === THEME ? THEMES[d.bespoke ?? '']?.link : d.music
   const pill = 'flex min-h-11 items-center rounded-full bg-black/70 px-4 text-sm text-white shadow-lg backdrop-blur'
   return (
     <div className="ov st" style={themeVars(d)}>
-      {/* A sample's song (Vice Nights) plays here too, its player card lifted above the sample strip. */}
-      {(mode !== 'demo' || !!d.music) && d.music !== THEME && (
+      {/* A sample's song or theme plays here too, its player card lifted above the sample strip. */}
+      {music && (
         <div className={mode === 'demo' ? '[&_[data-music]]:bottom-[76px]' : undefined}>
-          <Music music={d.music} demo={mode === 'demo'} hold={!!open} />
+          <Music music={music} demo={mode === 'demo'} hold={!!open} />
         </div>
       )}
       <iframe ref={frame} src={`/microsites/${d.bespoke}/index.html${data ? '?own' : ''}`} title={`${d.couple.join(' & ')}: wedding website`} allow="autoplay; fullscreen" inert={!!open} className={`fixed inset-x-0 top-0 w-full border-0 ${mode === 'demo' ? 'h-[calc(100svh-4rem)]' : 'h-svh'}`} />
@@ -136,7 +136,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
             setOpen('about')
           }}
           aria-label="About this website"
-          className={`${pill} fixed right-4 z-40 w-11 ${d.music === THEME ? 'bottom-[76px]' : 'bottom-4'} justify-center px-0 font-serif text-lg italic`}
+          className={`${pill} fixed right-4 z-40 w-11 bottom-4 justify-center px-0 font-serif text-lg italic`}
         >
           i
         </button>

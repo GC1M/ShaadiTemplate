@@ -7,7 +7,7 @@ import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
 import { useTitle } from './shared'
-import { TRACKS, SONGS, PAUSE, onPreviewPlaying, youTubeClip, clipLink, clock, unclock, useClipPlayer, type Track } from './music'
+import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, youTubeClip, clipLink, clock, unclock, useClipPlayer, type Track } from './music'
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
@@ -1060,14 +1060,14 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
   return (
     <fieldset className="space-y-2">
       <legend className="text-[13px] text-ink/65">Background music (optional)</legend>
-      <audio ref={sample} onPlay={() => setPlaying(TRACKS.find((t) => sample.current?.src === t.src)?.id ?? (sample.current?.src.endsWith('/theme.mp3') ? 'theme' : null))} onPause={() => setPlaying(null)} onEnded={() => setPlaying(null)} />
+      <audio ref={sample} onPlay={() => setPlaying(TRACKS.find((t) => sample.current?.src === t.src)?.id ?? null)} onPause={() => setPlaying(null)} onEnded={() => setPlaying(null)} />
       {theme && (
         <div className={`${row} ${ring(choice === THEME)}`}>
           <label className="flex flex-1 cursor-pointer items-center gap-3">
-            <input type="radio" name="music" checked={choice === THEME} onChange={() => pick(THEME, () => listen({ id: 'theme', src: `/microsites/${theme}/theme.mp3` }, true))} className="size-4 accent-wine" />
+            <input type="radio" name="music" checked={choice === THEME} onChange={() => pick(THEME, () => setHearing('theme'))} className="size-4 accent-wine" />
             The design’s own theme music
           </label>
-          {toggle(playing === 'theme', 'the theme music', () => listen({ id: 'theme', src: `/microsites/${theme}/theme.mp3` }))}
+          {toggle(hearing === 'theme', 'the theme music', () => hear('theme'))}
         </div>
       )}
       <label className={`${row} ${ring(choice === '')}`}>
@@ -1088,7 +1088,7 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
           )}
         </div>
       ))}
-      {hearing && <SongSample key={hearing} link={all.find((s) => s.id === hearing)!.link} />}
+      {hearing && <SongSample key={hearing} link={hearing === 'theme' ? THEMES[theme!].link : all.find((s) => s.id === hearing)!.link} />}
       {TRACKS.filter((t) => value === `track:${t.id}`).map((t) => (
         <div key={t.id} className={`${row} ${ring(choice === `track:${t.id}`)}`}>
           <label className="flex flex-1 cursor-pointer items-center gap-3">
@@ -1138,7 +1138,7 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
         </div>
       )}
       {all.some((s) => s.link === value) && <p className="text-[13px] text-ink/55">Plays from YouTube when a guest taps "Play our song", looping just this part of the song, with no video.</p>}
-      {value === THEME && theme && <p className="text-[13px] text-ink/55">Made for this design. It starts as the site opens (or with the guest’s first tap, where the phone asks for one), with a small sound button to mute it.</p>}
+      {value === THEME && theme && <p className="text-[13px] text-ink/55">Made for this design. Plays from YouTube, looping just this part, with no video. It starts as the site opens (or with the guest’s first tap, where the phone asks for one), with a small button to pause it.</p>}
       {value?.startsWith('track:') && value !== THEME && <p className="text-[13px] text-ink/55">Free to use, credited on your site. It starts as the site opens (or with the guest’s first tap, where the phone asks for one) and shows only a small pause button, no video.</p>}
     </fieldset>
   )
