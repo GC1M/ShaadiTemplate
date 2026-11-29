@@ -504,7 +504,7 @@ export default function Mahal({ d, mode, slug }: SiteProps) {
   return (
     <div ref={root} className="ov mh" style={themeVars(d)}>
       <SiteNav d={d} mode={mode} links={links} show className="mh-nav" namesClass="mh-nav-names" />
-      <Music music={d.music} />
+      <Music music={d.music} demo={mode === 'demo'} />
 
       <Hero d={d} />
       <Invite d={d} />

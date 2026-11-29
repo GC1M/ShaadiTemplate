@@ -92,7 +92,7 @@ a{color:inherit}
 .scene.on .signal{animation:pop 1s 1.2s cubic-bezier(.3,1.5,.4,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.4)}}
 .skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:27svh}
-#s-signal .center{align-self:end;padding-bottom:max(6svh,76px)} /* clears the music button */
+#s-signal .center{align-self:end;padding-bottom:max(6svh,76px)} /* clears the app's music button */
 #s-signal h2{font:400 clamp(2rem,4.6vw,3.6rem)/1 var(--d);color:var(--lav);text-shadow:3px 3px 0 #e2347c,0 0 24px #c9b8ff66}
 #s-signal .cap{margin-top:.6rem;color:#f4dcea}
 
@@ -248,12 +248,6 @@ a{color:inherit}
 #details .host{max-width:520px;margin:0 0 1.4rem;font:italic 500 1.16rem/1.5 var(--s);color:var(--ink2)}
 /* the sample tag on the couple panel, set like a comic corner box */
 .frame .tag{position:absolute;left:-6px;bottom:18px;padding:4px 10px 4px 12px;background:#f4ead0;color:#140a12;border:2px solid #140a12;font:500 .75rem var(--c);letter-spacing:.24em;text-transform:uppercase}
-/* music: a small round night-light in the corner; the ring glows while the theme plays */
-.music{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid #ff3b4a99;background:#140a12e6;color:#ffd3d8;cursor:pointer;transition:box-shadow .4s,border-color .4s}
-.music:hover{border-color:#ff3b4a}
-.music[aria-pressed="true"]{border-color:#ff3b4a;box-shadow:0 0 0 3px #ff3b4a22,0 0 18px #ff2a3a66}
-.music svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.music .on{display:none}.music[aria-pressed="true"] .on{display:inline}.music[aria-pressed="true"] .off{display:none}
 #details{padding-bottom:calc(10svh + 72px)}
 
 /* real-time 3D layers: a canvas sits under the copy; the SVG art stays as the fallback until a frame has rendered */
@@ -277,7 +271,7 @@ a{color:inherit}
 .list{list-style:none;width:min(100%,520px);margin:2.4rem 0 0;padding:0;text-align:left;border-top:1px solid var(--hair)}
 .list li{display:flex;gap:18px;padding:14px 6px;border-bottom:1px solid var(--hair);font:italic 500 1.14rem/1.5 var(--s);color:var(--ink2)}
 .list li:before{content:"";flex:none;width:9px;height:9px;margin-top:.55em;transform:rotate(45deg);border:1px solid var(--acc)}
-/* the buttons stop short of the music button's column, so it never sits over them (100vw - 2 x (16 gutter + 48 button + 6)) */
+/* the buttons stay narrow enough to leave the corners free (100vw - 2 x (16 gutter + 48 + 6)) */
 .btn{width:min(100%,320px,100vw - 140px)}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 </style>
@@ -480,11 +474,6 @@ a{color:inherit}
   <p class="bye rv">SEE YOU AFTER DARK</p>
 </main>
 
-<audio id="theme" src="theme.mp3" loop preload="none"></audio>
-<button class="music" id="music" type="button" aria-label="Background music" aria-pressed="false">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
-</button>
-
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -587,40 +576,6 @@ a{color:inherit}
   };
   if (reduce) { ctx.fillStyle = '#12060e'; bats.forEach(drawBat); } else frame();
 
-  // music: tries to start as soon as the page has loaded, unless the guest muted it last time. Browsers
-  // usually block sound until a tap, so until it plays every touch, click or key tries again. Fades in over 1.5s; pauses while the tab is hidden.
-  const au = document.getElementById('theme'), mb = document.getElementById('music'), KEY = 'ms-nightcall-muted', VOL = .6;
-  const muted = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
-  const remember = m => { try { localStorage.setItem(KEY, m ? '1' : '0'); } catch (e) {} };
-  let fade = 0, resume = false, silent = false, preview = false; // silent: the couple chose no music here; preview: the editor's live preview, never autoplays
-  const play = () => {
-    cancelAnimationFrame(fade);
-    au.volume = reduce ? VOL : 0;
-    mb.setAttribute('aria-pressed', 'true');
-    const pr = au.play().catch(e => { mb.setAttribute('aria-pressed', 'false'); throw e; });
-    if (reduce) return pr;
-    const t0 = performance.now();
-    const step = now => { const k = Math.min(1, Math.max(0, (now - t0) / 1500)); au.volume = VOL * k; if (k < 1) fade = requestAnimationFrame(step); };
-    fade = requestAnimationFrame(step);
-    return pr;
-  };
-  const stop = () => { cancelAnimationFrame(fade); au.pause(); mb.setAttribute('aria-pressed', 'false'); };
-  mb.addEventListener('click', () => { off(); if (au.paused) { remember(false); play(); } else { remember(true); stop(); } });
-  const gestures = ['pointerdown', 'pointerup', 'click', 'keydown'];
-  const off = () => gestures.forEach(g => removeEventListener(g, first, true));
-  const first = e => {
-    if (mb.contains(e.target)) return; // a press on the button itself is handled by its own click
-    if (silent || preview) return; // stays armed, so turning the music back on works again
-    if (muted() || !au.paused) return off();
-    play().then(off, () => {});
-  };
-  gestures.forEach(g => addEventListener(g, first, true));
-  const auto = () => { if (!silent && !preview && !muted()) play().then(off, () => {}); };
-  // framed (a couple's site or the editor): wait for their content, which may turn the music off; the design's demo sends none, so play after a moment
-  let autoDone = false;
-  const once = () => { if (!autoDone) { autoDone = true; auto(); } };
-  const onLoad = window.parent !== window ? () => setTimeout(once, 1200) : auto;
-  if (document.readyState === 'complete') onLoad(); else addEventListener('load', onLoad, { once: true });
   // long names shrink until they fit: the tall title-card names to the screen's height, the rest to their width
   const fit = () => {
     document.querySelectorAll('.name').forEach(el => {
@@ -636,23 +591,14 @@ a{color:inherit}
   addEventListener('resize', fit);
   document.fonts.ready.then(fit);
 
-  // a couple's own site: public/microsites/fill.js has put their words in; follow their date, initials and song
+  // a couple's own site: public/microsites/fill.js has put their words in; follow their date and initials
   document.addEventListener('microsite:content', e => {
     const c = e.detail, d = msDate(c.main && c.main.start);
     if (d) { T = d.getTime(); tick(); }
     document.querySelector('.count').style.display = d ? '' : 'none'; // no date yet, no countdown to the sample's
     document.querySelectorAll('.mono .ini').forEach((el, i) => el.textContent = ((c.couple || [])[i] || '').trim().charAt(0).toUpperCase());
     document.querySelectorAll('.rv:not(.in)').forEach(el => io.observe(el));
-    // music: '' plays the page's own theme, 'off' none here (the app plays any chosen song itself); sent again on every edit, so both ways
-    silent = c.music === 'off'; preview = !!c.preview; mb.hidden = silent;
-    if (silent) stop();
-    once();
     fit();
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { resume = !au.paused; if (resume) au.pause(); }
-    else if (resume) { resume = false; play(); }
   });
 })();
 </script>

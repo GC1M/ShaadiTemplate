@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 
 // Background music for a couple's site: one of a few freely licensed instrumentals (from Wikimedia Commons,
 // credited in the player), or a song of their choice from YouTube. YouTube songs play in YouTube's own player, so
-// YouTube licenses the music and we host none of it. To keep the video off the page, the player sits
-// out of sight behind a play/pause pill. ponytail: YouTube's terms want the player visible (200x200); if YouTube
-// blocks playback for the site, show the player again. Content.music holds `track:<id>` or a YouTube link.
+// YouTube licenses the music and we host none of it. On the sample sites (demo) the player shows in a small card
+// at the bottom left, 200x200 as YouTube's terms ask. On a couple's site and in the editor's preview it still sits
+// out of sight behind a play/pause pill. ponytail: if YouTube blocks hidden playback for the site, show the card
+// there too. Content.music holds `track:<id>` or a YouTube link.
 
 export type Track = { id: string; name: string; src: string; by: string; licence: string; file: string }
 
@@ -44,6 +45,13 @@ export const SONGS = [
   { id: 'uchiyaan', name: 'Uchiyaan Dewaraan (Baari 2)', link: clipLink('-Z3Y3EcpJi4', 233, 285) },
 ]
 export const song = (id: string) => SONGS.find((s) => s.id === id)!.link
+// A themed website's theme music, by design id: a part of a theme on YouTube, played like the songs. A site stores
+// it as THEME (designs.ts), not the link, so saved sites follow any change here.
+export const THEMES: Record<string, { name: string; link: string }> = {
+  nightcall: { name: 'Night Call theme', link: clipLink('iGx5a1ifSDs', 10, 75) },
+  webline: { name: 'Web Line theme', link: clipLink('ApXoWvfEYVU', 0, 27) },
+  forgeheart: { name: 'Forge Heart theme', link: clipLink('EgqVrxPSNgs', 0, 20) },
+}
 // 65 -> "1:05", and back.
 export const clock = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`
 export const unclock = (v: string) => {
@@ -130,10 +138,12 @@ export const onPreviewPlaying = (f: () => void) => {
   return () => removeEventListener('message', on)
 }
 
-export function Music({ music }: { music?: string }) {
+// demo: a sample site, which shows YouTube's player. hold: something covers the page (Themed's RSVP), so the
+// player steps aside and the song waits.
+export function Music({ music, demo = false, hold = false }: { music?: string; demo?: boolean; hold?: boolean }) {
   const track = TRACKS.find((t) => `track:${t.id}` === music)
   const clip = music && !track ? youTubeClip(music) : undefined
-  return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} /> : null
+  return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} name={demo ? ([...SONGS, ...Object.values(THEMES)].find((s) => s.link === music)?.name ?? 'Our song') : undefined} hold={hold} /> : null
 }
 
 const pill = 'fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full bg-black/75 py-2 pl-3 pr-4 text-[13px] text-white shadow-lg backdrop-blur pointer-coarse:min-h-11'
@@ -189,10 +199,19 @@ function TrackPlayer({ t }: { t: Track }) {
 // Like the tracks, the song tries to start as the site opens; not in the editor's preview, where the couple is typing:
 // there it waits for a tap, a scroll or the button. The player is made up front either way, so the first tap or
 // scroll can start it at once (Safari lets sound start only inside the tap itself, not after a player loads).
-function ClipPill({ id, start, end }: { id: string; start: number; end?: number }) {
+// With a name (the sample sites) the player shows instead, in a card with the song's name and the pause button. The
+// card steps aside (the song pauses, and comes back with it) while it would cover the RSVP form, or on `hold`; its
+// x folds it back into the pill, paused.
+function ClipPill({ id, start, end, name, hold }: { id: string; start: number; end?: number; name?: string; hold: boolean }) {
   const box = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState(false)
   const [played, setPlayed] = useState(false)
+  const [folded, setFolded] = useState(false)
+  const [over, setOver] = useState(false)
+  const away = !!name && (folded || over || hold)
+  const awayRef = useRef(away)
+  awayRef.current = away
   const player = useClipPlayer(box, id, start, end, {
     autoplay: !location.pathname.startsWith('/websites/preview'),
     width: 200,
@@ -207,6 +226,8 @@ function ClipPill({ id, start, end }: { id: string; start: number; end?: number 
   // Before YouTube's player is ready it has none of these, and the next tap tries again.
   const play = () => {
     const p = player.current
+    // A hidden player must not play.
+    if (awayRef.current) return
     // A scroll sends dozens of events: once the song is starting (playing or loading, with sound), leave it be.
     // Calling playVideo again while it loads sends it back to the start and it never gets going.
     if ([1, 3].includes(p?.getPlayerState?.() ?? -1) && !p?.isMuted?.()) return
@@ -238,6 +259,81 @@ function ClipPill({ id, start, end }: { id: string; start: number; end?: number 
       document.removeEventListener('visibilitychange', hide)
     }
   }, [player])
+  useEffect(() => {
+    if (!name) return
+    // Checked as the page scrolls, resizes or is tapped (a tap opens the opening's doors): on a phone the card would
+    // cover an opening's own controls ("Tap to open", Aangan's lamp and "Skip the opening"), so while one shows the
+    // card sits just above them; and does the card sit over the RSVP form?
+    let raf = 0
+    const hits = (a: DOMRect, b: { left: number; right: number; top: number; bottom: number }) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+    const check = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const el = card.current
+        if (!el) return
+        el.style.translate = ''
+        const c = el.getBoundingClientRect()
+        const controls = [...document.querySelectorAll('.st-gate:not([data-open]) :is(button, a), .ag-intro :is(button, a)')].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight)
+        let top = c.top
+        for (const r of controls.sort((a, b) => b.bottom - a.bottom)) if (hits(r, { left: c.left, right: c.right, top, bottom: top + c.height })) top = r.top - 8 - c.height
+        if (top !== c.top && top >= 8) el.style.translate = `0 ${top - c.top}px`
+        const f = document.querySelector('#rsvp form')?.getBoundingClientRect()
+        setOver(!!f && hits(f, el.getBoundingClientRect()))
+      })
+    }
+    const later = () => setTimeout(check, 100)
+    addEventListener('scroll', check, { capture: true, passive: true })
+    addEventListener('resize', check)
+    addEventListener('pointerup', later)
+    addEventListener('keyup', later)
+    check()
+    const settle = setTimeout(check, 1500)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(settle)
+      removeEventListener('scroll', check, { capture: true })
+      removeEventListener('resize', check)
+      removeEventListener('pointerup', later)
+      removeEventListener('keyup', later)
+    }
+  }, [name])
+  // Stepping aside pauses the song; stepping back (not from the x) brings it back if it was playing.
+  const resume = useRef(false)
+  const aside = over || hold
+  useEffect(() => {
+    if (!name) return
+    if (aside) {
+      resume.current ||= player.current?.getPlayerState?.() === 1
+      player.current?.pauseVideo?.()
+    } else if (resume.current) {
+      resume.current = false
+      play()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aside])
+  if (name)
+    return (
+      <>
+        {/* visibility, not display or opacity: the card keeps its place, so the overlap check still measures it. */}
+        <div ref={card} data-music className={`fixed bottom-3 left-3 z-50 w-[200px] border border-(--ov-zari)/35 bg-(--ov-kohl) text-(--ov-mogra) shadow-lg ${away ? 'invisible' : ''}`}>
+          <div ref={box} className="size-[200px] bg-black" />
+          <div className="flex items-center gap-2 py-1.5 pl-1.5 pr-1">
+            <button type="button" onClick={() => (on ? player.current?.pauseVideo() : play())} aria-pressed={on} aria-label={on ? 'Pause our song' : 'Play our song'} className="grid size-8 shrink-0 place-items-center rounded-full bg-(--ov-mogra)/10 text-[13px] pointer-coarse:size-11">
+              <span aria-hidden>{on ? '❚❚' : '♪'}</span>
+            </button>
+            <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{name}</span>
+            <button type="button" onClick={() => (player.current?.pauseVideo(), (resume.current = false), setFolded(true))} aria-label="Hide the video and stop the song" className="grid size-8 shrink-0 place-items-center rounded-full text-base opacity-75 hover:opacity-100 pointer-coarse:size-11">
+              ×
+            </button>
+          </div>
+        </div>
+        {folded && (
+          <button type="button" data-music onClick={() => ((awayRef.current = false), setFolded(false), play())} className={pill}>
+            <span aria-hidden>♪</span> Play our song
+          </button>
+        )}
+      </>
+    )
   return (
     <>
       <div ref={box} aria-hidden className="pointer-events-none fixed bottom-0 left-0 -z-10 size-[200px] opacity-0" />

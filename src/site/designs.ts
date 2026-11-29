@@ -70,8 +70,8 @@ export type Content = {
   note?: string
   // Optional line under the venue: where to stay, how to get there.
   stay?: string
-  // Optional background music: `track:<id>` (site/music.tsx) or a YouTube link. A themed website's own track is
-  // THEME (its public/microsites/<id>/theme.mp3).
+  // Optional background music: `track:<id>` (site/music.tsx) or a YouTube link. A themed website's own theme is
+  // THEME (played from YouTube, THEMES in site/music.tsx).
   music?: string
   // The couple's own YouTube songs, each a named loop they saved in the editor to pick from later.
   songs?: { name: string; link: string }[]
@@ -109,7 +109,8 @@ export type Design = Omit<Look, 'demo'> &
     blessPhoto: Photo
   }
 
-// A themed website's own soundtrack, shaped like a track id so saved sites keep it (worker/src/index.ts).
+// A themed website's own theme music (THEMES in site/music.tsx), shaped like a track id so saved sites keep it
+// (worker/src/index.ts).
 export const THEME = 'track:theme'
 
 const CORMORANT = '"Cormorant Garamond", Georgia, serif'
@@ -564,7 +565,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic noir wedding · Mumbai',
     layout: 'veil',
     bespoke: 'nightcall',
-    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families. Its own theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
+    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families. Theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
     cover: '/microsites/nightcall/cover.webp',
     theme: { bg: '#140a12', raised: '#21101b', accent: '#ff3b4a', text: '#f4e9ee', soft: '#ffd3d8', display: '"Oswald", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -605,7 +606,7 @@ export const LOOKS: Look[] = [
     tradition: 'Superhero comic wedding · Bengaluru',
     layout: 'veil',
     bespoke: 'webline',
-    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A web shoots out wherever the guest taps, and the design’s own theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
+    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A web shoots out wherever the guest taps, and theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
     cover: '/microsites/webline/cover.webp',
     theme: { bg: '#0b1d5c', raised: '#132a78', accent: '#ff4a5e', text: '#f7f1e3', soft: '#f4dfa0', display: '"Bangers", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -646,7 +647,7 @@ export const LOOKS: Look[] = [
     tradition: 'Armoured tech wedding · New Delhi',
     layout: 'veil',
     bespoke: 'forgeheart',
-    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Its own theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
+    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
     cover: '/microsites/forgeheart/cover.webp',
     theme: { bg: '#16191e', raised: '#21252c', accent: '#d9b36a', text: '#efe8da', soft: '#c9ced6', display: '"Cinzel", Georgia, serif', script: CORMORANT },
     demo: {

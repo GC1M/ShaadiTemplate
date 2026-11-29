@@ -74,7 +74,7 @@ function Phone({ d }: { d: Design }) {
   )
 }
 
-// The themed websites (comic noir, superhero comic, armoured tech, open-world game), each its own page with its own music, get a
+// The themed websites (comic noir, superhero comic, armoured tech, open-world game), each its own page, get a
 // section of their own after the rest.
 const THEMED = DESIGNS.filter((d) => d.cover?.startsWith('/microsites/'))
 

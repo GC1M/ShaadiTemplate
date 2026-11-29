@@ -320,22 +320,6 @@ h1,h2,h3,p,dl,dd{margin:0}
 .reticle .ro{position:absolute;left:44px;top:14px;padding:3px 7px;background:rgba(0,0,0,.72);border-left:1px solid var(--arc);font:12px/1.5 var(--tech);letter-spacing:.08em;color:var(--arc);white-space:nowrap;text-shadow:0 0 6px #000}
 .reticle .ro b{display:block;color:var(--gold);font-weight:500}
 
-/* Music toggle */
-.music{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:45;width:48px;height:48px;padding:0;display:grid;place-items:center;cursor:pointer;
-  color:var(--gold);background:rgba(22,25,30,.88);border:1px solid var(--gold);box-shadow:0 8px 24px -8px rgba(0,0,0,.7);transition:color .25s,border-color .25s,box-shadow .25s}
-.music:hover{color:var(--arc);border-color:var(--arc)}
-.music[hidden]{display:none}
-.music:focus-visible{outline-offset:3px}
-.music svg{width:24px;height:24px;overflow:visible}
-.music .eq rect{fill:currentColor;transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.35)}
-.music .x{stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.music.on{border-color:var(--arc);color:var(--arc);box-shadow:0 0 18px -4px rgba(140,240,255,.55)}
-.music.on .x{display:none}
-.music.on .eq rect{animation:eq 1s ease-in-out infinite alternate}
-.music.on .eq rect:nth-child(2){animation-delay:-.4s}
-.music.on .eq rect:nth-child(3){animation-delay:-.7s}
-@keyframes eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-
 /* Responsive */
 @media (max-width:900px){
   .units{grid-template-columns:minmax(0,1fr)}
@@ -717,11 +701,6 @@ h1,h2,h3,p,dl,dd{margin:0}
   <div class="ro"><b id="roT">Assembly bay</b><span id="roXY">x 0000  y 0000</span></div>
 </div>
 
-<audio id="bgm" src="theme.mp3" loop preload="none"></audio>
-<button class="music" id="musicBtn" type="button" aria-label="Background music" aria-pressed="false" data-hud="Audio channel">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><g class="eq"><rect x="3" y="6" width="3" height="14"/><rect x="10.5" y="3" width="3" height="17"/><rect x="18" y="8" width="3" height="12"/></g><path class="x" d="M2 2 L22 22"/></svg>
-</button>
-
 <script>
 (function(){
 'use strict';
@@ -1069,43 +1048,6 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
   document.addEventListener('pointerleave',function(){ret.classList.remove('on')});
 }
 
-/* Background music: tries to start once the page has loaded, unless the guest muted it before; browsers
-   usually block sound until a tap, so until it plays every gesture tries again */
-var au=document.getElementById('bgm'),mb=document.getElementById('musicBtn'),MKEY='ms-forgeheart-muted',VOL=.6,fadeId=0,wasOn=false,noMusic=false,preview=false;
-function muted(){try{return localStorage.getItem(MKEY)==='1'}catch(e){return false}}
-function setMuted(v){try{localStorage.setItem(MKEY,v?'1':'0')}catch(e){}}
-function ui(){var on=!au.paused;mb.setAttribute('aria-pressed',on?'true':'false');mb.classList.toggle('on',on)}
-function play(){
-  cancelAnimationFrame(fadeId);au.volume=0;
-  var t0=performance.now();
-  (function f(now){var k=Math.min(1,Math.max(0,(now-t0)/1500));au.volume=VOL*k;if(k<1)fadeId=requestAnimationFrame(f)})(t0);
-  var pr=au.play();return pr&&pr.then?pr:Promise.resolve();
-}
-function stop(){cancelAnimationFrame(fadeId);au.pause()}
-au.addEventListener('play',ui);au.addEventListener('pause',ui);
-var GEST=['pointerdown','pointerup','click','keydown'];
-function gestOff(){GEST.forEach(function(t){removeEventListener(t,first,true)})}
-function first(e){
-  if(mb.contains(e.target)||noMusic||preview)return; /* stays armed, so turning the music back on works again */
-  if(muted()){gestOff();return}
-  if(au.paused)play().then(gestOff,function(){});else gestOff();
-}
-GEST.forEach(function(t){addEventListener(t,first,true)});
-function auto(){if(!noMusic&&!preview&&!muted())play().then(gestOff,function(){})}
-var framed=window.parent!==window,autoDone=false;
-/* Framed: the couple's content may turn the music off, so wait for it; the design's demo sends none, so play after a moment */
-function late(){setTimeout(function(){if(!autoDone){autoDone=true;auto()}},1200)}
-var onLoad=framed?late:auto;
-if(document.readyState==='complete')onLoad();else addEventListener('load',onLoad,{once:true})
-mb.addEventListener('click',function(){
-  gestOff();
-  if(au.paused){setMuted(false);play().catch(function(){})}else{setMuted(true);stop()}
-});
-document.addEventListener('visibilitychange',function(){
-  if(document.hidden){wasOn=!au.paused;if(wasOn)stop()}
-  else if(wasOn&&!noMusic){wasOn=false;play().catch(function(){})}
-});
-
 /* Long or short names: shrink a name until it fits its line */
 function fitNames(){
   document.querySelectorAll('.fit').forEach(function(f){
@@ -1131,12 +1073,7 @@ document.addEventListener('microsite:content',function(e){
     T=when.getTime();tick();
   }
   document.querySelector('[aria-labelledby="h-count"]').style.display=when?'':'none'; /* no date yet, no countdown to the sample's */
-  /* '' plays theme.mp3; 'off' none here (the app plays any chosen song itself); sent again on every edit, so both ways.
-     preview: the editor's live preview never autoplays (the button still works) */
-  noMusic=d.music==='off';preview=!!d.preview;mb.hidden=noMusic;
-  if(noMusic){wasOn=false;stop()}
   fitNames();
-  if(framed&&!autoDone){autoDone=true;auto()}
 });
 
 /* Boot sequence (first visit only, never in the editor's frame, at most 1.5s) */
