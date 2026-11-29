@@ -59,23 +59,19 @@ function sitePages(): Plugin {
       // are its own; the gallery page lists every design.
       const links = (list: typeof DESIGNS) => list.map((d) => `<li><a href="${designPath(d)}">${esc(d.name)}</a>: ${esc(d.blurb)}</li>`).join('')
       const others = (d: (typeof DESIGNS)[number]) => [1, 2, 3, 4].map((n) => DESIGNS[(DESIGNS.indexOf(d) + n) % DESIGNS.length])
-      // Each page's own paragraphs (src/site/about.ts, loaded only here so it stays out of the app's bundle). The
-      // generated intro and tour sentences that come out the same on two or more designs are left out: the
-      // paragraphs say those things in each design's own words.
-      const { DESIGN_ABOUT, GALLERY_ABOUT } = await load<typeof import('./src/site/about')>('/src/site/about.ts')
-      const missingAbout = DESIGNS.filter((d) => !DESIGN_ABOUT[d.id])
-      if (missingAbout.length) throw new Error(`No paragraphs for ${missingAbout.map((d) => d.id).join(', ')} in src/site/about.ts`)
+      // Each page's own paragraphs (src/site/about.ts), the same words the app shows under the sample and on the gallery.
+      const { GALLERY_ABOUT, designAbout } = await load<typeof import('./src/site/about')>('/src/site/about.ts')
       const about = (s: [string, string][]) => s.map(([h, p]) => `<h2>${esc(h)}</h2><p>${esc(p)}</p>`).join('')
-      const sentences = (s: string) => s.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [s]
-      const seen = new Map<string, number>()
-      for (const d of DESIGNS) for (const s of new Set(sentences(`${designIntro(d).body} ${designTour(d)}`))) seen.set(s, (seen.get(s) ?? 0) + 1)
-      const own = (s: string) => sentences(s).filter((x) => seen.get(x) === 1).join(' ')
-      const text = (h1: string, p: string, d?: (typeof DESIGNS)[number]) =>
-        `<main class="mx-auto max-w-3xl px-4 py-16"><h1>${esc(h1)}</h1><p>${esc(d ? own(p) : p)}</p>` +
-        (d
-          ? `<h2>Inside this design</h2><p>${esc(own(designTour(d)))}</p>${about(DESIGN_ABOUT[d.id])}<h2>More wedding website designs</h2><ul>${links(others(d))}</ul>`
-          : `${about(GALLERY_ABOUT)}<h2>Wedding website designs</h2><ul>${links(DESIGNS)}</ul>`) +
-        `<p><a href="/websites/">All wedding website designs</a> | <a href="/">Invitation cards</a> | <a href="/guides/">Guides</a></p></main>`
+      const text = (h1: string, p: string, d?: (typeof DESIGNS)[number]) => {
+        const a = d && designAbout(d)
+        return (
+          `<main class="mx-auto max-w-3xl px-4 py-16"><h1>${esc(h1)}</h1><p>${esc(a ? a.intro : p)}</p>` +
+          (a
+            ? `<h2>Inside this design</h2><p>${esc(a.tour)}</p>${about(a.sections)}<h2>More wedding website designs</h2><ul>${links(others(d))}</ul>`
+            : `<h2>How the websites work</h2>${about(GALLERY_ABOUT)}<h2>Wedding website designs</h2><ul>${links(DESIGNS)}</ul>`) +
+          `<p><a href="/websites/">All wedding website designs</a> | <a href="/">Invitation cards</a> | <a href="/guides/">Guides</a></p></main>`
+        )
+      }
       // The image each design opens on. The app finds it only after loading several script chunks, so on a slow phone
       // it started seconds late; a preload in the page starts it with the scripts. Normal priority, not high: high
       // took bandwidth from the CSS and fonts and held back the first words. The bespoke designs' opening art lives in

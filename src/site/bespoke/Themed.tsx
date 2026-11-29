@@ -117,6 +117,16 @@ export default function Themed({ d, mode, slug }: SiteProps) {
               Make yours free
             </a>
           )}
+          <button
+            type="button"
+            onClick={(e) => {
+              back.current = e.currentTarget
+              setOpen('about')
+            }}
+            className={`${pill} ml-auto`}
+          >
+            About this design
+          </button>
         </div>
       ) : (
         <button

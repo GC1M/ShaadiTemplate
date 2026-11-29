@@ -2,7 +2,7 @@ import { SiteHeader } from '../Hero'
 import { DESIGNS, WEBSITES_TITLE, designPath, type Design } from './designs'
 import { API } from './api'
 import { useTitle } from './shared'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Gate, themeVars } from './WeddingSite'
 import './organza.css'
 import './site.css'
@@ -116,6 +116,27 @@ export function Showcase() {
   )
 }
 
+// The gallery's paragraphs (site/about.ts), the same words its static copy gives search engines (vite.config.ts),
+// loaded on their own after the designs.
+function About() {
+  const [about, setAbout] = useState<typeof import('./about').GALLERY_ABOUT>()
+  useEffect(() => void import('./about').then((m) => setAbout(m.GALLERY_ABOUT)), [])
+  if (!about) return null
+  return (
+    <section aria-labelledby="websites-about" className="mt-24 max-w-[62ch]">
+      <h2 id="websites-about" className="font-display text-[clamp(2rem,5vw,3rem)] leading-[1.05]">
+        How the websites work
+      </h2>
+      {about.map(([h, p]) => (
+        <div key={h} className="mt-10">
+          <h3 className="font-display text-2xl">{h}</h3>
+          <p className="mt-3 leading-relaxed text-rose/80">{p}</p>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export default function Websites() {
   useTitle(WEBSITES_TITLE)
   return (
@@ -181,6 +202,7 @@ export default function Websites() {
             </li>
           ))}
         </ul>
+        <About />
         <p className="mt-20 max-w-[60ch] text-rose/70">
           {API ? (
             'Your website is free and lives at shaaditemplate.com/w/your-names. Fill in your details, add your photos and publish; you get a private link to come back and edit it, and see who has replied. It stays up until 30 days after your last function, then it is deleted with its photos and replies.'

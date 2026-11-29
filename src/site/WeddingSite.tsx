@@ -836,7 +836,30 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           </p>
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
+          {mode === 'demo' && <DesignAbout d={d} />}
     </>
+  )
+}
+
+// A sample's page in words (site/about.ts), under its footer: with the heading and intro SeeAlso shows above, the same
+// words the static copy of the page gives search engines (vite.config.ts). Samples only, never a couple's site or the editor's preview. The words load on their own,
+// after the sample, so they add nothing to the site's first load.
+function DesignAbout({ d }: { d: Design }) {
+  const [about, setAbout] = useState<ReturnType<typeof import('./about').designAbout>>()
+  useEffect(() => void import('./about').then((m) => setAbout(m.designAbout(d))), [d])
+  if (!about) return null
+  return (
+    <section aria-labelledby="design-about" className="mx-auto mt-16 max-w-[62ch] border-t border-current/15 pt-12 text-left text-[15px] leading-relaxed">
+      <h2 id="design-about" className="ov-display text-center text-2xl leading-tight">
+        About this design
+      </h2>
+      {[['Inside this design', about.tour] as const, ...about.sections].map(([h, p]) => (
+        <div key={h} className="mt-8">
+          <h3 className="ov-display text-lg">{h}</h3>
+          <p className="mt-2">{p}</p>
+        </div>
+      ))}
+    </section>
   )
 }
 

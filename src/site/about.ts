@@ -1,9 +1,12 @@
-// Words for search engines on the static wedding website pages, read only at build time by sitePages() in
-// vite.config.ts and written inside #root (React replaces them on mount). The app never imports this file, so none of
-// it reaches the JS bundle. Each design's paragraphs are its own: what the site holds, how replies work, how its music
-// works and who it suits. Keep every claim true to the design (designs.ts, bespoke/, public/microsites/).
+// What each wedding website design's page says about it, and the gallery's own paragraphs. The same words are shown
+// to visitors (under a sample's footer, WeddingSite.tsx, and on the gallery, Websites.tsx; both load this file on its
+// own, so a couple's site and the app's main bundle never download it) and written into the static copy of each page
+// for search engines (sitePages() in vite.config.ts). Each design's paragraphs are its own: what the site holds, how
+// replies work, how its music works and who it suits. Keep every claim true to the design (designs.ts, bespoke/,
+// public/microsites/).
+import { DESIGNS, designIntro, designTour, type Design } from './designs'
 
-type Sections = [heading: string, paragraph: string][]
+export type Sections = [heading: string, paragraph: string][]
 
 export const GALLERY_ABOUT: Sections = [
   [
@@ -317,4 +320,17 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who grew up playing games together, and a crowd of friends who will get the joke. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the game the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding.',
     ],
   ],
+}
+
+// A design's page in words: its heading, the generated intro and tour, then its own paragraphs. Intro and tour
+// sentences that come out the same on two or more designs are left out, since the paragraphs say those things in
+// each design's own words.
+const sentences = (s: string) => s.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [s]
+const seen = new Map<string, number>()
+for (const d of DESIGNS) for (const s of new Set(sentences(`${designIntro(d).body} ${designTour(d)}`))) seen.set(s, (seen.get(s) ?? 0) + 1)
+const own = (s: string) => sentences(s).filter((x) => seen.get(x) === 1).join(' ')
+export function designAbout(d: Design) {
+  const sections = DESIGN_ABOUT[d.id]
+  if (!sections) throw new Error(`No paragraphs for ${d.id} in src/site/about.ts`)
+  return { heading: designIntro(d).heading, intro: own(designIntro(d).body), tour: own(designTour(d)), sections }
 }
