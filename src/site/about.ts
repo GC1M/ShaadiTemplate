@@ -47,7 +47,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Rajwada Rose suits',
-      'It was made with Rajput and Marwari families in mind, and anyone marrying in a fort, palace hotel or haveli in Jaipur, Jodhpur or Bikaner. The maroon and gold read as formal, so it carries a big guest list of elders well, and the family scrolls leave room for full honorifics such as Smt., Shri and Late Shri. A winter wedding with a baraat, pheras and a reception over three days fits its cards neatly.',
+      'It was made with Rajput and Marwari families in mind, and anyone marrying in a fort, palace hotel or haveli in Jaipur, Jodhpur or Bikaner. The maroon and gold read as formal, so it carries a big guest list of elders well, and the family scrolls leave room for full honorifics such as Smt., Shri and Late Shri. A winter wedding with a baraat, pheras and a reception over three days fits its cards neatly. Rajwada Rose costs nothing to make your own, and the palace site stays up for guests until 30 days after the last function, when it is taken down with its photos and replies.',
     ],
   ],
   mandir: [
@@ -65,7 +65,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Mandir Utsav suits',
-      'It is made for Gujarati families who want a site that feels like a mandir courtyard rather than a hotel ballroom. The sandstone and terracotta suit a daytime ceremony in the open, and the sample’s notes show how to warn guests about the afternoon sun and the buses from Ahmedabad. Couples who would like guests to know them, not only their parents, will use the letters, and the countdown suits a wedding that relatives have been waiting months for.',
+      'It is made for Gujarati families who want a site that feels like a mandir courtyard rather than a hotel ballroom. The sandstone and terracotta suit a daytime ceremony in the open, and the sample’s notes show how to warn guests about the afternoon sun and the buses from Ahmedabad. Couples who would like guests to know them, not only their parents, will use the letters, and the countdown suits a wedding that relatives have been waiting months for. Making Mandir Utsav your own is free, and the temple-courtyard site stays online until 30 days after the final function, so relatives can look back at the hast melap details for a few weeks.',
     ],
   ],
   'gulabi-bagh': [
@@ -83,7 +83,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Gulabi Bagh suits',
-      'This is the design for a Punjabi or Delhi Hindu family with a long programme of ring ceremony, mehendi, haldi, sangeet and wedding over a few days at a hotel or farmhouse. The blush and sage feel softer than the royal designs, closer to a daytime garden party, and the sample’s notes on valet, flat shoes for the lawn and a play corner show the practical detail it was made to carry. Families who put Ganesha at the head of every card will like the emblem; if a couple’s own invocation does not name him, it drops off their site.',
+      'This is the design for a Punjabi or Delhi Hindu family with a long programme of ring ceremony, mehendi, haldi, sangeet and wedding over a few days at a hotel or farmhouse. The blush and sage feel softer than the royal designs, closer to a daytime garden party, and the sample’s notes on valet, flat shoes for the lawn and a play corner show the practical detail it was made to carry. Families who put Ganesha at the head of every card will like the emblem; if a couple’s own invocation does not name him, it drops off their site. Gulabi Bagh is free to use, and the garden site stays live until 30 days after your last function before it is deleted.',
     ],
   ],
   'neel-kamal': [
@@ -101,7 +101,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Neel Kamal suits',
-      'Neel Kamal is for families from Banaras, Purvanchal and Bihar, Shiva devotees, and couples marrying at a ghat-side hotel. The indigo page looks best opened after dark and carries an evening wedding by the river well. The sample’s notes cover boats from the hotel jetty, e-rickshaws in the narrow lanes and modest dress for the aarti, the questions out-of-town guests ask about Varanasi. A tilak, central to weddings in the region, sits naturally at the top of its timeline.',
+      'Neel Kamal is for families from Banaras, Purvanchal and Bihar, Shiva devotees, and couples marrying at a ghat-side hotel. The indigo page looks best opened after dark and carries an evening wedding by the river well. The sample’s notes cover boats from the hotel jetty, e-rickshaws in the narrow lanes and modest dress for the aarti, the questions out-of-town guests ask about Varanasi. A tilak, central to weddings in the region, sits naturally at the top of its timeline. There is no fee for Neel Kamal, and the Ganga-night site remains online until 30 days after the last ceremony, then goes away with every reply and blessing.',
     ],
   ],
   pichola: [
@@ -119,7 +119,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Pichola Nights suits',
-      'It suits a destination wedding in Udaipur or any lakeside palace hotel, where most guests travel and the programme is small. The kohl and gold page reads like evening, so it pairs well with sunset pheras and dinner on the lawns. Because everything is set in one serif face without flourishes, long names and formal lines stay easy to read, and families who want a calm, elegant site rather than a busy one will find it restrained.',
+      'It suits a destination wedding in Udaipur or any lakeside palace hotel, where most guests travel and the programme is small. The kohl and gold page reads like evening, so it pairs well with sunset pheras and dinner on the lawns. Because everything is set in one serif face without flourishes, long names and formal lines stay easy to read, and families who want a calm, elegant site rather than a busy one will find it restrained. Pichola Nights is free, and the lake-palace site stays up until 30 days after the final function, long enough for guests who stayed on in Udaipur to find the photos.',
     ],
   ],
   phulkari: [
@@ -137,7 +137,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Phulkari Mela suits',
-      'Phulkari Mela is made for Sikh and Punjabi families planning an Anand Karaj, in Amritsar, Ludhiana, Jalandhar or anywhere with a gurdwara and a lawn for the reception. The rani pink and saffron suit a lively family that wants the site to feel like a mela, and the notes show the gurdwara etiquette some guests need to be told. NRI couples coming home to marry will find the time-zone line and WhatsApp sharing handy for relatives on both continents.',
+      'Phulkari Mela is made for Sikh and Punjabi families planning an Anand Karaj, in Amritsar, Ludhiana, Jalandhar or anywhere with a gurdwara and a lawn for the reception. The rani pink and saffron suit a lively family that wants the site to feel like a mela, and the notes show the gurdwara etiquette some guests need to be told. NRI couples coming home to marry will find the time-zone line and WhatsApp sharing handy for relatives on both continents. Phulkari Mela is free to make yours, and the site keeps running until 30 days after the last function, after which it is removed.',
     ],
   ],
   kovil: [
@@ -155,7 +155,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Kovil Gold suits',
-      'Kovil Gold suits Tamil families and other South Indian weddings held in a temple town or a heritage hotel. The maroon and turmeric gold recall Kanjivaram silk and temple lamps, and the layout handles a dawn muhurtham followed by an evening reception without fuss. Families sending the link to many elders will like that the notes can explain dress, footwear at the mandapam and timings plainly.',
+      'Kovil Gold suits Tamil families and other South Indian weddings held in a temple town or a heritage hotel. The maroon and turmeric gold recall Kanjivaram silk and temple lamps, and the layout handles a dawn muhurtham followed by an evening reception without fuss. Families sending the link to many elders will like that the notes can explain dress, footwear at the mandapam and timings plainly. Kovil Gold costs nothing, and the temple site stays online until 30 days after the last function, covering the muhurtham, the reception and a few weeks of thank-yous.',
     ],
   ],
   'sage-lace': [
@@ -173,7 +173,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Sage and Lace suits',
-      'Sage and Lace is for Goan Catholic, Mangalorean, Malayali Christian and other church weddings. Because the sample has no invocation and no second script, it also works for a registered marriage followed by a party, or a beach wedding with no religious ceremony. The ivory and sage are calm and suit a morning mass and an evening by the sea, and a couple whose guests are mostly friends will find its plain English tone fits.',
+      'Sage and Lace is for Goan Catholic, Mangalorean, Malayali Christian and other church weddings. Because the sample has no invocation and no second script, it also works for a registered marriage followed by a party, or a beach wedding with no religious ceremony. The ivory and sage are calm and suit a morning mass and an evening by the sea, and a couple whose guests are mostly friends will find its plain English tone fits. Sage and Lace is free for any couple to use.',
     ],
   ],
   noor: [
@@ -191,7 +191,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Noor Mahal suits',
-      'Noor Mahal is meant for Muslim families planning a nikah and walima, especially in Lucknow and Awadh, Hyderabad or Bhopal, where the arches and emerald feel at home. Amiri was drawn for Arabic and Urdu, so Urdu names sit properly beside the English ones. The dark page suits an evening walima in a hotel ballroom, and the sample’s notes show how to mention separate seating and the hour dinner is served.',
+      'Noor Mahal is meant for Muslim families planning a nikah and walima, especially in Lucknow and Awadh, Hyderabad or Bhopal, where the arches and emerald feel at home. Amiri was drawn for Arabic and Urdu, so Urdu names sit properly beside the English ones. The dark page suits an evening walima in a hotel ballroom, and the sample’s notes show how to mention separate seating and the hour dinner is served. Noor Mahal is free, and the site stays up until 30 days after the walima or whichever function comes last.',
     ],
   ],
   'ink-linen': [
@@ -209,7 +209,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Ink and Linen suits',
-      'It suits a modern couple who want their own photographs to carry the site, and a small garden, courtyard or registered wedding with a short guest list. With no religious motif and no regional colour, it works for interfaith and inter-community couples and for families who would rather keep the site neutral. Good photographs matter more here than on the ornate designs, so it is best for couples who have had a pre-wedding shoot. It also reads well for older guests, since black on white is the clearest contrast on a phone held in daylight.',
+      'It suits a modern couple who want their own photographs to carry the site, and a small garden, courtyard or registered wedding with a short guest list. With no religious motif and no regional colour, it works for interfaith and inter-community couples and for families who would rather keep the site neutral. Good photographs matter more here than on the ornate designs, so it is best for couples who have had a pre-wedding shoot. It also reads well for older guests, since black on white is the clearest contrast on a phone held in daylight. Ink and Linen is free to make your own, and the site stays online until 30 days after your last function, then it is deleted along with the photos.',
     ],
   ],
   mahal: [
@@ -227,7 +227,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Mahal at Dusk suits',
-      'It is for the grandest weddings: a Rajput or Mewari family, or anyone marrying at a palace hotel in Udaipur, Jodhpur or Jaipur, with a full programme from haldi to reception. The painted scenes make the site an event in itself, which suits families who want guests to remember the invitation. It asks for a little more scrolling than the photo designs, so it rewards a guest with a minute to enjoy it, and the gallery takes a couple’s own photos alongside the art.',
+      'It is for the grandest weddings: a Rajput or Mewari family, or anyone marrying at a palace hotel in Udaipur, Jodhpur or Jaipur, with a full programme from haldi to reception. The painted scenes make the site an event in itself, which suits families who want guests to remember the invitation. It asks for a little more scrolling than the photo designs, so it rewards a guest with a minute to enjoy it, and the gallery takes a couple’s own photos alongside the art. Mahal at Dusk is free to make your own, and the painted palace stays online until 30 days after the last function.',
     ],
   ],
   aangan: [
@@ -245,7 +245,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Diya Aangan suits',
-      'Diya Aangan suits a wedding in a haveli or heritage home, in Jaipur’s walled city, Shekhawati or Jodhpur, and families who love lamplight, folk singers and courtyard gatherings. The dark page and jewel-toned art feel warm at night, matching an evening sangeet and pheras by a courtyard fire. Families with grandparents, cousins and children at every function will like how it moves: one gesture to begin, then plain scrolling. A couple without many photos can switch its gallery off.',
+      'Diya Aangan suits a wedding in a haveli or heritage home, in Jaipur’s walled city, Shekhawati or Jodhpur, and families who love lamplight, folk singers and courtyard gatherings. The dark page and jewel-toned art feel warm at night, matching an evening sangeet and pheras by a courtyard fire. Families with grandparents, cousins and children at every function will like how it moves: one gesture to begin, then plain scrolling. A couple without many photos can switch its gallery off. Diya Aangan is free, and the courtyard site keeps its lamps lit until 30 days after the final function, when it is taken down.',
     ],
   ],
   nightcall: [
@@ -263,7 +263,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Night Call suits',
-      'It is for fans of noir films and graphic novels, and for a city wedding, a sea-facing hotel in Mumbai or a rooftop anywhere, that runs late into the night. Underneath the comic look it keeps a traditional base: an invocation, a formal invitation from both sets of parents and haldi, mehendi and sangeet in the programme, so elders get what they expect while friends get the show.',
+      'It is for fans of noir films and graphic novels, and for a city wedding, a sea-facing hotel in Mumbai or a rooftop anywhere, that runs late into the night. Underneath the comic look it keeps a traditional base: an invocation, a formal invitation from both sets of parents and haldi, mehendi and sangeet in the programme, so elders get what they expect while friends get the show. Night Call is free to make yours, and the noir site stays online until 30 days after the last function, then fades out for good.',
     ],
   ],
   webline: [
@@ -281,7 +281,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Web Line suits',
-      'Web Line is for a couple who grew up on comics, collect them or met over one, and for a playful city wedding at a hotel or on a rooftop. Friends and cousins will enjoy flipping through it, and the traditional parts, an invocation on the inside cover, the parents’ names and the full run of haldi, mehendi and sangeet, mean it still works for the family WhatsApp group.',
+      'Web Line is for a couple who grew up on comics, collect them or met over one, and for a playful city wedding at a hotel or on a rooftop. Friends and cousins will enjoy flipping through it, and the traditional parts, an invocation on the inside cover, the parents’ names and the full run of haldi, mehendi and sangeet, mean it still works for the family WhatsApp group. Web Line costs nothing to use, and the comic-book site stays live until 30 days after your final function.',
     ],
   ],
   forgeheart: [
@@ -299,7 +299,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Forge Heart suits',
-      'Forge Heart suits engineers, gamers and superhero film fans, a couple who met at a robotics fest or a hackathon, and a big hotel wedding in a metro, where the tower and sky ballroom feel right. The red and gold armour is dramatic without looking childish, and the formal invitation from both sets of parents keeps elders comfortable. The countdown and the field manual make it practical as well: guests find the time left to the wedding and the notes on valet, the April heat and children in one place.',
+      'Forge Heart suits engineers, gamers and superhero film fans, a couple who met at a robotics fest or a hackathon, and a big hotel wedding in a metro, where the tower and sky ballroom feel right. The red and gold armour is dramatic without looking childish, and the formal invitation from both sets of parents keeps elders comfortable. The countdown and the field manual make it practical as well: guests find the time left to the wedding and the notes on valet, the April heat and children in one place. Forge Heart is free, and the armoured site stays online until 30 days after the last function before it is switched off and deleted.',
     ],
   ],
   vicenights: [
@@ -317,7 +317,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Vice Nights suits',
-      'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who grew up playing games together, and a crowd of friends who will get the joke. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the game the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding.',
+      'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who grew up playing games together, and a crowd of friends who will get the joke. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the game the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding. Vice Nights is free to make your own, and the site stays up until 30 days after the last function, then it is removed with its replies.',
     ],
   ],
 }
