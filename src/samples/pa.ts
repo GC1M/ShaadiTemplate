@@ -64,7 +64,7 @@ export const pa: SampleText = {
     'save-the-date': 'ਸੱਦਾ ਪੱਤਰ ਜਲਦੀ ਹੀ',
     ring: 'ਸ਼ਾਮ 6:30 ਵਜੇ',
     haldi: 'ਸਵੇਰੇ 10:00 ਵਜੇ',
-    mehendi: 'ਦੁਪਹਿਰ 3:00 ਵਜੇ',
+    mehendi: 'ਸ਼ਾਮ 5:00 ਵਜੇ',
     sangeet: 'ਸ਼ਾਮ 7:30 ਵਜੇ',
     wedding: 'ਮਿਲਣੀ: ਸਵੇਰੇ 8:30 ਵਜੇ | ਆਨੰਦ ਕਾਰਜ: ਸਵੇਰੇ 10:00 ਵਜੇ',
     reception: 'ਸ਼ਾਮ 8:00 ਵਜੇ',
