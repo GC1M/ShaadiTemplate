@@ -168,7 +168,7 @@ export function Emblem({ symbol, color, accent, size }: { symbol: SymbolId; colo
     </>
   )
   let inner: ReactNode
-  if (symbol === 'ganesha')
+  if (symbol === 'ganesha' || symbol === 'om')
     inner = (
       <text x="50" y="66" textAnchor="middle" fontSize="46" fill={color} style={{ fontFamily: '"Tiro Devanagari Hindi", serif' }}>
         ॐ

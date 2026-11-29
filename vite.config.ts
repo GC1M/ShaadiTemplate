@@ -59,10 +59,19 @@ function sitePages(): Plugin {
       // are its own; the gallery page lists every design.
       const links = (list: typeof DESIGNS) => list.map((d) => `<li><a href="${designPath(d)}">${esc(d.name)}</a>: ${esc(d.blurb)}</li>`).join('')
       const others = (d: (typeof DESIGNS)[number]) => [1, 2, 3, 4].map((n) => DESIGNS[(DESIGNS.indexOf(d) + n) % DESIGNS.length])
-      const text = (h1: string, p: string, d?: (typeof DESIGNS)[number]) =>
-        `<main class="mx-auto max-w-3xl px-4 py-16"><h1>${esc(h1)}</h1><p>${esc(p)}</p>` +
-        (d ? `<h2>Inside this design</h2><p>${esc(designTour(d))}</p><h2>More wedding website designs</h2><ul>${links(others(d))}</ul>` : `<h2>Wedding website designs</h2><ul>${links(DESIGNS)}</ul>`) +
-        `<p><a href="/websites/">All wedding website designs</a> | <a href="/">Invitation cards</a> | <a href="/guides/">Guides</a></p></main>`
+      // Each page's own paragraphs (src/site/about.ts), the same words the app shows under the sample and on the gallery.
+      const { GALLERY_ABOUT, designAbout } = await load<typeof import('./src/site/about')>('/src/site/about.ts')
+      const about = (s: [string, string][]) => s.map(([h, p]) => `<h2>${esc(h)}</h2><p>${esc(p)}</p>`).join('')
+      const text = (h1: string, p: string, d?: (typeof DESIGNS)[number]) => {
+        const a = d && designAbout(d)
+        return (
+          `<main class="mx-auto max-w-3xl px-4 py-16"><h1>${esc(h1)}</h1><p>${esc(a ? a.intro : p)}</p>` +
+          (a
+            ? `<h2>Inside this design</h2><p>${esc(a.tour)}</p>${about(a.sections)}<h2>More wedding website designs</h2><ul>${links(others(d))}</ul>`
+            : `<h2>How the websites work</h2>${about(GALLERY_ABOUT)}<h2>Wedding website designs</h2><ul>${links(DESIGNS)}</ul>`) +
+          `<p><a href="/websites/">All wedding website designs</a> | <a href="/">Invitation cards</a> | <a href="/guides/">Guides</a></p></main>`
+        )
+      }
       // The image each design opens on. The app finds it only after loading several script chunks, so on a slow phone
       // it started seconds late; a preload in the page starts it with the scripts. Normal priority, not high: high
       // took bandwidth from the CSS and fonts and held back the first words. The bespoke designs' opening art lives in

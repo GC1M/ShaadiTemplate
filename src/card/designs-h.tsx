@@ -1082,6 +1082,7 @@ export const templates: Template[] = [
     design: "aaina",
     lang: "hi",
     symbol: "ganesha",
+    also: ["om"],
     event: "reception",
   },
   {
@@ -1098,6 +1099,7 @@ export const templates: Template[] = [
     design: "thipka",
     lang: "mr",
     symbol: "ganesha",
+    also: ["om"],
     event: "haldi",
   },
 ];

@@ -1383,6 +1383,9 @@ export const templates: Template[] = [
     lang: "pa",
     symbol: "floral",
     event: "mehendi",
+    // The Punjabi sample's venue is the gurdwara, for the Anand Karaj; a mehndi with dholki and dancing is held at
+    // a banquet hall or at home.
+    override: { venue: "ਰਾਇਲ ਬੈਂਕੁਇਟ ਹਾਲ" },
   },
   {
     id: "kalire-chunni",

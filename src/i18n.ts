@@ -20,6 +20,7 @@ export const LANGS: Record<Lang, { name: string; native: string; title: string; 
 
 export const SYMBOLS: Record<SymbolId, string> = {
   ganesha: 'Lord Ganesha',
+  om: 'Om',
   'radha-krishna': 'Radha-Krishna',
   shiva: 'Shiv-Parvati (Mahadev)',
   balaji: 'Tirupati Balaji',

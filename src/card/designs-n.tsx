@@ -194,12 +194,12 @@ export const templates: Template[] = [
       {
         title: 'Engagement',
         sections: [
-          b('Together with our families, we invite you\nto the joyful engagement ceremony of.', 0.74),
+          b('Together with our families, we invite you\nto the joyful engagement ceremony of', 0.74),
           b('~Shaurya~', 4.7),
           b('AND', 1.1),
           b('~Prasha~', 4.7),
-          b('MAY\n{{FRIDAY}} 30 {{AT 12:PM}}\n2055', 1.25),
-          b('123 Anywhere St.,\nAny City, ST 12345', 0.74),
+          b('MAY\n{{FRIDAY}} 28 {{AT 12 PM}}\n2027', 1.25),
+          b('Taj Lands End,\nBandra, Mumbai', 0.74),
           b('Please join us to bless the couple and\ncelebrate their special day.', 0.74),
         ],
       },
@@ -216,13 +216,13 @@ export const templates: Template[] = [
       {
         title: 'Engagement',
         sections: [
-          b('Together with our families, we invite you\nto the joyful engagement ceremony of.', 0.82),
+          b('Together with our families, we invite you\nto the joyful engagement ceremony of', 0.82),
           b('~Shaurya~', 4.8),
           b('AND', 1),
           b('~Prasha~', 4.8),
-          b('MAY\n{{FRIDAY}} 30 {{AT 12:PM}}\n2027', 1.35),
+          b('MAY\n{{FRIDAY}} 28 {{AT 12 PM}}\n2027', 1.35),
           b('Please join us to bless the couple and\ncelebrate their special day.', 0.82),
-          b('Hare krishn farm', 0.82),
+          b('Hare Krishna Farm', 0.82),
         ],
       },
     ],
