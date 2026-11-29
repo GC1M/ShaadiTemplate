@@ -107,7 +107,7 @@ export default function App() {
       const filled = last && carryDetails(last, fresh)
       const use = filled && confirm(`Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`)
       // No card to copy from: a couple who published a wedding website here can start from it.
-      const site = !filled && publishedSite()
+      const site = !use && publishedSite()
       const fromSite = site && fillFromSite(fresh, site)
       const useSite = fromSite && confirm(`Start ${t.name} with the details from your wedding website? Check every line before you send it.`)
       if (useSite) track('card_from_site', { template: t.id })

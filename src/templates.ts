@@ -294,6 +294,25 @@ const time12 = (t: string) => {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} onwards`
 }
 const SCRIPT_OF: Partial<Record<Lang, RegExp>> = { hi: /\p{Script=Devanagari}/u, mr: /\p{Script=Devanagari}/u, gu: /\p{Script=Gujarati}/u, pa: /\p{Script=Gurmukhi}/u, ta: /\p{Script=Tamil}/u }
+// "सुरभि संग अनुभव" as its two names: split on the joining word (or &, +), else two single words. Anything else is
+// not trusted (a name of two words can't be told from two names).
+const JOINERS = /\s+(?:संग|समवेत|सह|और|एवं|व|weds|અને|સંગ|સાથે|ਸੰਗ|ਅਤੇ|ਤੇ|உடன்|மற்றும்)\s+|\s*[&+]\s*/
+const pairOf = (v: string) => {
+  const parts = v.trim().split(JOINERS).map((x) => x.trim()).filter(Boolean)
+  return parts.length === 2 ? parts : parts.length === 1 && v.trim().split(/\s+/).length === 2 ? v.trim().split(/\s+/) : []
+}
+// A design's honorific before a name ("चि. ", "ચિ. ", "Chi. ") stays in front of the couple's own name.
+const named = (v: string, slot: string) => {
+  const pre = toPlain(slot).match(/^[^\s.]{1,4}\.\s*/)?.[0]
+  return pre && !v.startsWith(pre.trim()) ? fromPlain(pre + toPlain(v), slot) : v
+}
+// The sample's host line names its families ("Mrs. Sunita & Mr. Rajesh Sharma cordially invite...") when it shares a
+// name with the sample parents' lines; a general line ("Request the pleasure of your company") is the design's own.
+const namesFamilies = (cover: CoverPage) => {
+  const words = (v: string) => toPlain(v).split(/[\s.,&]+/).filter((w) => w.length > 2)
+  const parents = new Set([...words(cover.bride.parents), ...words(cover.groom.parents), ...words(cover.rsvp)])
+  return words(cover.hostLine).some((w) => parents.has(w))
+}
 // A real calendar day as "YYYY-MM-DD" (formatDate throws on anything else).
 const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d)
 
@@ -317,29 +336,31 @@ export function fillFromSite(to: Invite, site: Content): Invite | null {
   }
   const english = to.lang === 'en'
   // An Indian-language card takes the names the couple wrote in its script ("सुरभि संग अनुभव": first and last word).
-  const native = !english && site.nativeNames?.trim() && SCRIPT_OF[to.lang]?.test(site.nativeNames) ? site.nativeNames.trim().split(/[\s&+,·-]+/).filter(Boolean) : []
-  if (native.length >= 2) {
-    put(native[0], cover.bride.name, (v) => (out.bride.name = v))
-    put(native[native.length - 1], cover.groom.name, (v) => (out.groom.name = v))
-    // The sample's host line, RSVP, venue and timings belong to the sample couple; the site's are in English letters.
-    out.hostLine = ''
+  const native = !english && site.nativeNames?.trim() && SCRIPT_OF[to.lang]?.test(site.nativeNames) ? pairOf(site.nativeNames) : []
+  if (native.length === 2) {
+    put(native[0], cover.bride.name, (v) => (out.bride.name = named(v, cover.bride.name)))
+    put(native[1], cover.groom.name, (v) => (out.groom.name = named(v, cover.groom.name)))
+    // The sample's parents, host line, RSVP, venue and timings belong to the sample couple; the site's are in English letters.
+    if (cover.bride.parents) out.bride.parents = ''
+    if (cover.groom.parents) out.groom.parents = ''
+    if (namesFamilies(cover)) out.hostLine = ''
     out.rsvp = ''
     if (cover.venue) out.venue = ''
     if (cover.address) out.address = ''
     if (t.event !== 'save-the-date' && cover.time) out.time = ''
   }
   if (english) {
-    put(site.couple[0], cover.bride.name, (v) => (out.bride.name = v))
-    put(site.couple[1], cover.groom.name, (v) => (out.groom.name = v))
-    put(site.parents[0], cover.bride.parents, (v) => (out.bride.parents = v))
-    put(site.parents[1], cover.groom.parents, (v) => (out.groom.parents = v))
+    put(site.couple[0], cover.bride.name, (v) => (out.bride.name = named(v, cover.bride.name)))
+    put(site.couple[1], cover.groom.name, (v) => (out.groom.name = named(v, cover.groom.name)))
+    // The sample's parents are strangers: blank where the site has none.
+    for (const [who, i] of [['bride', 0], ['groom', 1]] as const) if (cover[who].parents) out[who].parents = site.parents[i]?.trim() ? fromPlain(site.parents[i].trim(), cover[who].parents) : ''
     // The sample's venue, address, host line and RSVP name strangers, so each one goes when the site has nothing for it.
     const venue = (e?.where?.trim() || site.venue || '').trim()
     const city = site.city?.trim() ?? ''
     if (cover.venue) out.venue = venue ? fromPlain(venue, cover.venue) : ''
     // The city goes on the address line unless the venue already names it.
     if (cover.address) out.address = city && !venue.toLowerCase().includes(city.toLowerCase()) ? fromPlain(city, cover.address) : ''
-    out.hostLine = ''
+    if (namesFamilies(cover)) out.hostLine = ''
     out.rsvp = ''
     // The sample's timings ("Baraat at 6:00 PM") go too when the site gives no time.
     if (t.event !== 'save-the-date' && cover.time) out.time = e?.time && time12(e.time) ? fromPlain(time12(e.time), cover.time) : ''
@@ -348,6 +369,6 @@ export function fillFromSite(to: Invite, site: Content): Invite | null {
   const day = e?.date && isDay(e.date) ? (t.event === 'save-the-date' ? formatDate(e.date, 'dd.mm.yyyy', to.lang).match(/\p{Nd}+\.\p{Nd}+\.\p{Nd}+/u)?.[0].replace(/\./g, ' . ') : formatDate(e.date, 'dd/mm/yyyy', to.lang)) : ''
   put(day, cover.date, (v) => (out.date = v))
   // With the couple's names on it, the sample's date ("22/11/2027") would read as theirs: blank it when the site has none.
-  if (!day && (english || native.length >= 2) && cover.date) out.date = ''
+  if (!day && (english || native.length === 2) && cover.date) out.date = ''
   return filled ? { ...to, pages: [out, ...rest] } : null
 }
