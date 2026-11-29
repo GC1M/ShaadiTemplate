@@ -89,4 +89,4 @@ const vicenights: Design = {
 
 export const designs: Design[] = [vicenights]
 
-export const templates: Template[] = [{ id: 'vice-nights', name: 'Vice Nights Neon Beach', design: 'vicenights', lang: 'en', symbol: 'ganesha', event: 'sangeet' }]
+export const templates: Template[] = [{ id: 'vice-nights', name: 'Vice Nights Neon Beach', design: 'vicenights', lang: 'en', symbol: 'ganesha', event: 'sangeet', also: ['om'] }]

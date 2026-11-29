@@ -3,6 +3,7 @@ import type { SampleText } from '../types'
 export const gu: SampleText = {
   invocation: {
     ganesha: '॥ શ્રી ગણેશાય નમઃ ॥',
+    om: '॥ ૐ ॥',
     'radha-krishna': '॥ શ્રી રાધે કૃષ્ણ ॥',
     shiva: '॥ ૐ નમઃ શિવાય ॥',
     balaji: '॥ ૐ નમો વેંકટેશાય ॥',

@@ -3,6 +3,7 @@ import type { SampleText } from '../types'
 export const pa: SampleText = {
   invocation: {
     ganesha: '॥ ਸ਼੍ਰੀ ਗਣੇਸ਼ਾਯ ਨਮਃ ॥',
+    om: '॥ ਓਮ ॥',
     'radha-krishna': '॥ ਸ਼੍ਰੀ ਰਾਧੇ ਕ੍ਰਿਸ਼ਨ ॥',
     shiva: '॥ ਓਮ ਨਮਃ ਸ਼ਿਵਾਯ ॥',
     balaji: '॥ ਓਮ ਨਮੋ ਵੇਂਕਟੇਸ਼ਾਯ ॥',

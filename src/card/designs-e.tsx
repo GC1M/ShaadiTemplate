@@ -98,6 +98,7 @@ export const templates: Template[] = [
     design: 'raj-mahel',
     lang: 'gu',
     symbol: 'ganesha',
+    also: ['khodiyar'],
     event: 'wedding',
     featured: true,
     pages: [

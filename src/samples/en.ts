@@ -3,6 +3,7 @@ import type { SampleText } from '../types'
 export const en: SampleText = {
   invocation: {
     ganesha: '|| Shri Ganeshaya Namah ||',
+    om: '|| Om ||',
     'radha-krishna': '|| Shri Radhe Krishna ||',
     shiva: '|| Om Namah Shivaya ||',
     balaji: '|| Om Namo Venkatesaya ||',

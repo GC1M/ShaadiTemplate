@@ -1414,6 +1414,7 @@ export const templates: Template[] = [
     design: "patola",
     lang: "gu",
     symbol: "ganesha",
+    also: ["om"],
     event: "ring",
   },
   {
@@ -1430,6 +1431,7 @@ export const templates: Template[] = [
     design: "pithi-bandhani",
     lang: "gu",
     symbol: "ganesha",
+    also: ["om"],
     event: "haldi",
   },
   {
@@ -1438,6 +1440,7 @@ export const templates: Template[] = [
     design: "garbo",
     lang: "gu",
     symbol: "ganesha",
+    also: ["om"],
     event: "sangeet",
   },
   {
@@ -1446,6 +1449,7 @@ export const templates: Template[] = [
     design: "gota-patti",
     lang: "hi",
     symbol: "ganesha",
+    also: ["om"],
     event: "wedding",
   },
   {
@@ -1462,6 +1466,7 @@ export const templates: Template[] = [
     design: "choodi",
     lang: "hi",
     symbol: "ganesha",
+    also: ["om"],
     event: "save-the-date",
   },
   {
@@ -1470,6 +1475,7 @@ export const templates: Template[] = [
     design: "paithani",
     lang: "mr",
     symbol: "ganesha",
+    also: ["om"],
     event: "wedding",
   },
 ];

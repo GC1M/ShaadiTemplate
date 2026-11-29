@@ -181,7 +181,7 @@ export const templates: Template[] = [
     name: 'Bagh Chhatri Chandla Vidhi',
     design: 'bagh-chhatri',
     symbol: 'ganesha',
-    also: ['brahmani'],
+    also: ['om', 'brahmani'],
     ...chandla,
     tr: trBaghChhatri,
     pages: [
@@ -276,7 +276,7 @@ export const templates: Template[] = [
     name: 'Siyaram Toran Chandla Vidhi',
     design: 'siyaram-toran',
     symbol: 'ganesha',
-    also: ['ram-sita', 'radha-krishna', 'brahmani'],
+    also: ['om', 'ram-sita', 'radha-krishna', 'brahmani'],
     ...chandla,
     featured: true,
     tr: trSiyaramToran,
