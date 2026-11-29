@@ -1065,7 +1065,7 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
         <div className={`${row} ${ring(choice === THEME)}`}>
           <label className="flex flex-1 cursor-pointer items-center gap-3">
             <input type="radio" name="music" checked={choice === THEME} onChange={() => pick(THEME, () => setHearing('theme'))} className="size-4 accent-wine" />
-            The design’s own theme music
+            The design’s theme music
           </label>
           {toggle(hearing === 'theme', 'the theme music', () => hear('theme'))}
         </div>
@@ -1138,7 +1138,7 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
         </div>
       )}
       {all.some((s) => s.link === value) && <p className="text-[13px] text-ink/55">Plays from YouTube when a guest taps "Play our song", looping just this part of the song, with no video.</p>}
-      {value === THEME && theme && <p className="text-[13px] text-ink/55">Made for this design. Plays from YouTube, looping just this part, with no video. It starts as the site opens (or with the guest’s first tap, where the phone asks for one), with a small button to pause it.</p>}
+      {value === THEME && theme && <p className="text-[13px] text-ink/55">Picked for this design. Plays from YouTube, looping just this part, with no video. It starts as the site opens (or with the guest’s first tap, where the phone asks for one), with a small button to pause it.</p>}
       {value?.startsWith('track:') && value !== THEME && <p className="text-[13px] text-ink/55">Free to use, credited on your site. It starts as the site opens (or with the guest’s first tap, where the phone asks for one) and shows only a small pause button, no video.</p>}
     </fieldset>
   )

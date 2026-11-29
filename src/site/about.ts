@@ -258,7 +258,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'The reply button on the venue screen opens the site’s RSVP form over the comic page, the same form every design uses: name, which family, coming or not, the functions, party size and a note. Closing it brings the guest back to the scene they were on. Replies reach the couple exactly as on the other designs, in their editor with a running total, and separate links per function still work, so a guest invited only to the reception sees only the reception on the save-the-night card and in the form.',
     ],
     [
-      'Its own theme music',
+      'Theme music',
       'Night Call comes with theme music, a short part of a theme that plays from YouTube, starting as the page loads. Browsers that block sound until a guest acts get it on their first tap, click, key press or scroll anywhere on the page. A small button pauses it, and it also pauses when the tab is hidden. On this sample the YouTube player shows in a small card in the corner. A couple can keep the theme, switch to a song of their own from YouTube, or turn music off in the editor.',
     ],
     [
@@ -276,7 +276,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'Tapping the reply button on the final scene opens the RSVP form on top of the comic, and closing it returns the guest to the page. The questions are the usual ones: name, the bride’s family, the groom’s or both, yes or no, which functions, how many people, and anything the hosts should know. The couple sees every answer in their editor, can type in replies that arrived by phone, and downloads the list when it is time to give numbers to the hotel. Guests invited to only some functions get those functions’ own links.',
     ],
     [
-      'A theme song for the issue',
+      'Theme music',
       'The issue comes with theme music, a short part of a theme that plays from YouTube. It starts as soon as the page has loaded where the browser allows it, and otherwise on the guest’s first tap, click or key press, the same taps that shoot webs across the page. A small button pauses it, and switching to another tab pauses it too. On this sample the YouTube player shows in a small card in the corner. Couples who would rather use their own song can pick it from YouTube in the editor.',
     ],
     [
