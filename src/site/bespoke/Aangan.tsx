@@ -547,7 +547,7 @@ export default function Aangan({ d, mode, slug }: SiteProps) {
   return (
     <div ref={root} className="ov ag" style={themeVars(d)}>
       <SiteNav d={d} mode={mode} links={links} show={stage > 0} className="ag-nav" />
-      <Music music={d.music} />
+      <Music music={d.music} demo={mode === 'demo'} />
 
       <Intro d={d} stage={stage} light={light} skip={skip} />
       <Invite d={d} />
