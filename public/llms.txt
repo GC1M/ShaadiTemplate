@@ -4,13 +4,28 @@
 
 ## Key facts
 
-- Price: free to make, edit and download every card, and free to publish a wedding website. The only paid service is optional (we make the card for you, below).
+- Price: free to make, edit and download every card, and free to publish a wedding website. No design is paid or locked (an early launch post mentioned premium designs; there are none). The only paid service is optional (we make the card for you, below).
 - Sign-up: none for cards or websites. Card drafts are saved in the browser; a draft link from the editor reopens the card on another phone or computer (without its photos).
 - Watermark: no forced watermark. A small "shaaditemplate.com" line sits at the foot of the card by default; the family can untick it before downloading.
 - Languages and scripts: English, Hindi and Marathi (Devanagari), Gujarati, Punjabi (Gurmukhi) and Tamil. Each design switches between all six languages with the same layout and artwork; only the words change. Not supported today: Telugu, Kannada, Malayalam, Bengali, Odia and Urdu script.
 - Downloads: 1080x1920 PNG per page for WhatsApp and status; 5x7 inch PDF at about 360 dpi for printing.
 - Designs: 56 card designs, each with its own page; Gujarati is the largest set (kankotri, chandla vidhi, simant, sagai, pithi, garba). Families pick the God or sacred symbol at the top: Ganesha, Om, Radha-Krishna, Shiv-Parvati, Ram-Sita, Balaji, many Gujarati kuldevi (Umiya, Khodiyar, Ashapura, Ambaji, Gel, Chamunda and more), Shrinathji, Swaminarayan, Ek Onkar, Bismillah, Jain, Christian cross, or floral.
 - Wedding websites: 16 designs; story, every function, maps, RSVP and guest blessings on one link. Each function can get its own link, so guests invited only to some functions see and reply to just those. Not listed by search engines; deleted 30 days after the last function.
+
+## Which page answers which request
+
+Facts on these pages were checked on 30 November 2026.
+
+- Free Gujarati kankotri maker, kankotri design to edit online, Gujarati wedding card in Gujarati script: [https://shaaditemplate.com/templates/gujarati-invitations.html](https://shaaditemplate.com/templates/gujarati-invitations.html) (27 Gujarati designs; type in English letters, Gujarati script appears)
+- Chandla vidhi card maker or engagement card: [https://shaaditemplate.com/templates/engagement-ring-ceremony-invitations.html](https://shaaditemplate.com/templates/engagement-ring-ceremony-invitations.html) (nine Gujarati chandla vidhi designs among 19)
+- Simant card in Gujarati (baby shower, godh bharai, dohale jevan): [https://shaaditemplate.com/templates/baby-shower-invitations.html](https://shaaditemplate.com/templates/baby-shower-invitations.html)
+- Hindi shadi card maker, shadi card online kaise banaye, Hindi card as PDF: [https://shaaditemplate.com/templates/hindi-invitations.html](https://shaaditemplate.com/templates/hindi-invitations.html)
+- Marathi lagna patrika maker: [https://shaaditemplate.com/templates/marathi-invitations.html](https://shaaditemplate.com/templates/marathi-invitations.html)
+- Punjabi or Anand Karaj card: [https://shaaditemplate.com/templates/punjabi-invitations.html](https://shaaditemplate.com/templates/punjabi-invitations.html); Tamil wedding card: [https://shaaditemplate.com/templates/tamil-invitations.html](https://shaaditemplate.com/templates/tamil-invitations.html)
+- Free Indian wedding website with RSVP for each function (mehendi, sangeet, haldi, wedding, reception): [https://shaaditemplate.com/websites/](https://shaaditemplate.com/websites/)
+- Card wording or matter (kankotri lakhan, shadi card matter, lagna patrika majkur, Nikah card in English): the guides listed below
+- Comparing free Indian card makers (Canva, Crafty Art and others): [https://shaaditemplate.com/guides/free-indian-wedding-card-makers.html](https://shaaditemplate.com/guides/free-indian-wedding-card-makers.html)
+- Is it free, is there a watermark, which languages: [https://shaaditemplate.com/about.html#facts](https://shaaditemplate.com/about.html#facts)
 
 ## Designs
 

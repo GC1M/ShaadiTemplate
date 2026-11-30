@@ -831,7 +831,7 @@ export const DESIGNS = LOOKS.map((l) => toDesign(l))
 // Trailing slashes, as GitHub Pages serves each page from <path>/index.html (vite.config.ts writes them).
 export const designPath = (d: { id: string }) => `/websites/${d.id}/`
 // Page titles, shared by the app and the static copies the build writes (vite.config.ts), so search sees one title.
-export const WEBSITES_TITLE = 'Free Wedding Website Designs with RSVP | ShaadiTemplate'
+export const WEBSITES_TITLE = 'Free Indian Wedding Website with RSVP for Each Function'
 export const designKind = (d: { tradition: string }) => {
   const t = d.tradition.split(' · ')[0]
   return /wedding/i.test(t) ? t : `${t} wedding`
