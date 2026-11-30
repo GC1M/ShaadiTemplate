@@ -820,13 +820,24 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
             </div>
           )}
           {/* Every guest is a cousin or friend with a wedding of their own coming. */}
+          {/* Tagged with the design only, never the couple's names or link. */}
           {mode === 'hosted' && (
-            <p className="mb-3 text-base">
-              Planning a wedding too?{' '}
-              <a href="/websites/" onClick={() => track('site_ref_click')} className="underline underline-offset-4 hover:text-(--ov-zari)">
-                Make your own website, free
-              </a>
-            </p>
+            <aside aria-label="Make your own" className="mx-auto mb-10 max-w-md rounded-2xl border border-(--ov-zari)/40 px-6 py-7">
+              <p className="ov-display text-2xl leading-snug">Planning a wedding or function too?</p>
+              <p className="mt-2 text-base opacity-85">Make your invitation card free, or a website like this one.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3 text-base">
+                {(
+                  [
+                    ['card', '/', 'Make your card', '#templates'],
+                    ['website', '/websites/', 'Make your website', ''],
+                  ] as const
+                ).map(([to, path, label, hash]) => (
+                  <a key={to} href={`${path}?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}${hash}`} onClick={() => track('site_ref_click', { to, design: d.id })} className="inline-flex min-h-11 items-center rounded-full border border-(--ov-zari) px-5 hover:bg-(--ov-zari)/15">
+                    {label}
+                  </a>
+                ))}
+              </div>
+            </aside>
           )}
           <p className={mode === 'demo' ? 'mt-8' : undefined}>
             Made with ❤️ by{' '}
