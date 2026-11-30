@@ -24,7 +24,10 @@ SITE = 'https://shaaditemplate.com'
 AUTHOR = 'Ashok Lalakiya'
 # Every page names the publisher in full, so the reference resolves inside each page's own graph.
 ORG = {'@type': 'Organization', '@id': f'{SITE}/#org', 'name': 'ShaadiTemplate', 'url': f'{SITE}/', 'logo': f'{SITE}/icon-512.png',
-       'sameAs': ['https://www.instagram.com/shaaditemplate/', 'https://in.pinterest.com/shaaditemplate/']}
+       'description': 'Free, no sign-up maker for Indian wedding and family-event invitation cards in English, Hindi, Marathi, Gujarati, '
+                      'Punjabi and Tamil, with free wedding websites with RSVP. Made in Surat, India.',
+       'foundingDate': '2026-11-17',
+       'sameAs': ['https://www.instagram.com/shaaditemplate/', 'https://in.pinterest.com/shaaditemplate/', 'https://www.indiehackers.com/product/shaaditemplate']}
 # Copyright and licence on every design, guide and the app (terms.html#copying: no copying, recreating or AI training).
 RIGHTS = {'copyrightHolder': {'@id': f'{SITE}/#org'}, 'copyrightYear': 2026, 'license': f'{SITE}/terms.html#copying'}
 HOME_CARDS = ['harmandir-gold-leaf', 'gota-patti', 'korvai-silk']  # featured designs for the homepage's structured data
@@ -222,7 +225,9 @@ def structured(path, page, url, title, desc, image, cards):
              'browserRequirements': 'Requires JavaScript', 'isAccessibleForFree': True, **RIGHTS, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'},
              'inLanguage': ['en', 'hi', 'mr', 'gu', 'pa', 'ta'], 'image': image, 'publisher': ORG,
              'featureList': ['Invitations for Save the Date, Engagement (Ring Ceremony), Haldi, Mehendi, Sangeet, Wedding, Reception and Baby Shower (Simant)', 'English, Hindi, Marathi, Gujarati, Punjabi and Tamil',
-                             'Phonetic typing in Indian scripts', '1080x1920 image for WhatsApp', '5x7 inch print-ready PDF', 'Free wedding website with RSVP', 'No login']},
+                             'Phonetic typing in Indian scripts', '1080x1920 image for WhatsApp', '5x7 inch print-ready PDF', 'Free wedding website with RSVP', 'No login',
+                             'No forced watermark: the small shaaditemplate.com line on the card can be switched off',
+                             'A separate RSVP link for each function, so guests see and reply to only the functions they are invited to']},
         ]
     if rel in ('templates/index.html', 'guides/index.html'):
         return [{'@type': 'CollectionPage', 'name': h1, 'url': url, 'description': desc, 'inLanguage': lang, 'isPartOf': {'@id': f'{SITE}/#website'}},
