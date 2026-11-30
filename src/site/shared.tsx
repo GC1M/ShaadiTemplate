@@ -452,7 +452,7 @@ export function Blessings({ d, slug }: { d: Design; slug?: string }) {
 export function useTitle(title: string) {
   useEffect(() => {
     document.title = title
-    return () => void (document.title = 'ShaadiTemplate · Free Indian Wedding Invitation Maker')
+    return () => void (document.title = 'ShaadiTemplate · Free Shaadi / Shadi Card Template Maker')
   }, [title])
 }
 
