@@ -5,7 +5,7 @@
 ## Key facts
 
 - Price: free to make, edit and download every card, and free to publish a wedding website. The only paid service is optional (we make the card for you, below).
-- Sign-up: none for cards or websites. Card drafts stay in the browser.
+- Sign-up: none for cards or websites. Card drafts are saved in the browser; a draft link from the editor reopens the card on another phone or computer (without its photos).
 - Watermark: no forced watermark. A small "shaaditemplate.com" line sits at the foot of the card by default; the family can untick it before downloading.
 - Languages and scripts: English, Hindi and Marathi (Devanagari), Gujarati, Punjabi (Gurmukhi) and Tamil. Each design switches between all six languages with the same layout and artwork; only the words change. Not supported today: Telugu, Kannada, Malayalam, Bengali, Odia and Urdu script.
 - Downloads: 1080x1920 PNG per page for WhatsApp and status; 5x7 inch PDF at about 360 dpi for printing.
