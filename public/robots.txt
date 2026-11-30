@@ -4,12 +4,12 @@ User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
-# Crawlers that collect pages to train AI models.
+# Crawlers that collect pages to train AI models. Google-Extended is left out on purpose (owner's choice, 30 Nov 2026):
+# it also decides whether the Gemini app can cite the site in its answers.
 User-agent: GPTBot
 User-agent: ClaudeBot
 User-agent: anthropic-ai
 User-agent: CCBot
-User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: Bytespider
 User-agent: meta-externalagent
