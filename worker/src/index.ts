@@ -644,7 +644,7 @@ async function cardContact(req: Request, env: Env) {
   const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
   let sent = false
   if (email && draft && mailed < 5 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
-    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/#draft=${draft}`, template, countryOf(req))
+    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req))
     sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
   }
   await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')

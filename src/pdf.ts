@@ -18,13 +18,22 @@ async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jp
   const pages = Array.from(container.children) as HTMLElement[]
   // Low-memory phones get a lighter print export.
   const pixelRatio = format === 'print' && matchMedia('(pointer: coarse)').matches ? 3 : RATIO[format]
+  // A canvas too big for the phone's memory comes back empty ("data:,") instead of failing, so a short result counts
+  // as a failure too.
+  const shot = async (el: HTMLElement, r: number) => {
+    const url = kind === 'png' ? await toPng(el, { pixelRatio: r, fontEmbedCSS }) : await toJpeg(el, { pixelRatio: r, quality: 0.92, fontEmbedCSS })
+    if (url.length < 1000) throw new Error(`empty page at ${r}x`)
+    return url
+  }
   const out: string[] = []
   for (const [i, el] of pages.entries()) {
     progress?.(i + 1, pages.length)
     // Safari (every iOS browser) draws a page's first capture before its fonts and painted artwork
     // are decoded at that size, so the page came out black. A throwaway pass at the same size fixes it.
     if (webkit) await toJpeg(el, { pixelRatio, fontEmbedCSS })
-    out.push(kind === 'png' ? await toPng(el, { pixelRatio, fontEmbedCSS }) : await toJpeg(el, { pixelRatio, quality: 0.92, fontEmbedCSS }))
+    // Low-memory Android phones failed on long kankotris (van-utsav, 7 pages): one more try a size down keeps the
+    // download (print at 2x is still about 180 DPI at 5x7 in).
+    out.push(await shot(el, pixelRatio).catch(() => shot(el, Math.max(1.5, pixelRatio - 1))))
   }
   return out
 }

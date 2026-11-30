@@ -14,6 +14,7 @@ import { TransliterateInput } from '../transliterate'
 import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
+import { tag } from '../utm'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
 // edits a published one (the secret link from publishing; App.tsx keeps the key and takes it off the address). The form is on the left, and the live site on the
@@ -1426,7 +1427,10 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
       on = false
     }
   }, [hero])
-  const invite = `${names}: our wedding website ${live}`
+  // What goes out on WhatsApp is tagged (utm.ts), so guests' visits show as "whatsapp / share" in GA4 rather than
+  // "direct". The link shown and copied stays clean. The edit link is not tagged: it goes through public/404.html,
+  // which keeps only the key.
+  const invite = `${names}: our wedding website ${tag(live, 'whatsapp', 'share', 'site_invite')}`
   const mail = `mailto:?subject=${encodeURIComponent('Our wedding website: edit link')}&body=${encodeURIComponent(`Our wedding website: ${live}\n\nSecret edit link (keep it private, anyone with it can change the site):\n${edit}`)}`
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
@@ -1472,7 +1476,7 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
                       <button type="button" onClick={() => copy(f.url, (s) => setNote(`${f.name}: ${s}`))} aria-label={`Copy the ${f.name} link`} className={small}>
                         <Copy className="size-4" aria-hidden /> Copy
                       </button>
-                      <a href={`https://wa.me/?text=${encodeURIComponent(`${names}: our ${f.name} ${f.url}`)}`} target="_blank" rel="noreferrer" aria-label={`Send on WhatsApp: the ${f.name} link`} className={small}>
+                      <a href={`https://wa.me/?text=${encodeURIComponent(`${names}: our ${f.name} ${tag(f.url, 'whatsapp', 'share', 'site_function')}`)}`} target="_blank" rel="noreferrer" aria-label={`Send on WhatsApp: the ${f.name} link`} className={small}>
                         Send on WhatsApp
                       </a>
                     </div>

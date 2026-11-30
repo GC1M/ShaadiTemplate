@@ -1,4 +1,5 @@
 import type { Invite } from './types'
+import { tag } from './utm'
 
 // A card draft as a link, so a family can start on one device and finish on another: the invite without its photos,
 // deflated into the address's fragment (#draft=...), which browsers never send to a server. Photos stay behind; they
@@ -16,7 +17,7 @@ export async function draftLink(invite: Invite) {
   const { photos: _photos, ...rest } = invite
   const json = new TextEncoder().encode(JSON.stringify(rest))
   const z = typeof CompressionStream === 'function'
-  return `${location.origin}/#draft=${z ? 'z' : 'j'}${b64(z ? await pipe(json, new CompressionStream('deflate-raw')) : json)}`
+  return `${tag(`${location.origin}/`, 'whatsapp', 'share', 'draft_link')}#draft=${z ? 'z' : 'j'}${b64(z ? await pipe(json, new CompressionStream('deflate-raw')) : json)}`
 }
 
 let pending = ''

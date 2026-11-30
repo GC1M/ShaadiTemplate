@@ -15,6 +15,7 @@ import { ScaledCard, Segmented, useSplit } from './ui'
 import { IN_APP as inApp, track } from './analytics'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
+import { tag } from './utm'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -178,12 +179,29 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     return () => clearTimeout(id)
   }, [toast])
 
-  // Keep the page being edited in view in the preview.
+  // Keep the page being edited in view in the preview (centred in the phones' side-by-side row).
   useEffect(() => {
     const box = previewRef.current
     const el = box?.querySelector<HTMLElement>(`[data-page="${page.id}"]`)
-    if (box && el) box.scrollTo({ top: el.offsetTop - 16, behavior: 'smooth' })
+    if (box && el) box.scrollTo({ top: el.offsetTop - 16, left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
   }, [page.id, zoom, invite.format])
+  // Phones swipe through the pages side by side; the page that comes to rest in the middle is the one the form below
+  // edits. Read once the row stops moving, so a jump across several pages doesn't stop at each one on the way.
+  useEffect(() => {
+    const box = previewRef.current!
+    let id = 0
+    const settle = () => {
+      clearTimeout(id)
+      id = window.setTimeout(() => {
+        if (!stacked()) return
+        const mid = box.scrollLeft + box.clientWidth / 2
+        const at = [...box.querySelectorAll<HTMLElement>('[data-page]')].find((p) => p.offsetLeft <= mid && mid < p.offsetLeft + p.offsetWidth)?.dataset.page
+        if (at) setCurrent(at)
+      }, 150)
+    }
+    box.addEventListener('scroll', settle, { passive: true })
+    return () => (box.removeEventListener('scroll', settle), clearTimeout(id))
+  }, [])
 
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
   const credit = invite.credit !== false
@@ -201,9 +219,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       , starting from {price('₹499', '$19')}. You pay only after you approve the proof.
     </p>
   )
-  // Where the credit leads, tagged so analytics shows visits that came from a card (GA4: source "card", medium "pdf" or
-  // "share", content the design). A PNG can't carry a link; the PDF's credit is clickable and Send adds it as text.
-  const creditLink = (medium: 'pdf' | 'share') => `https://shaaditemplate.com/?utm_source=card&utm_medium=${medium}&utm_campaign=credit&utm_content=${invite.templateId}`
+  // Where the credit leads, tagged so analytics shows visits that came from a card (content: the design). A PNG can't
+  // carry a link; the PDF's credit is clickable (GA4 "card / pdf") and Send adds it as text, which mostly goes to
+  // WhatsApp ("whatsapp / share", campaign card_send).
+  const creditLink = (medium: 'pdf' | 'share') =>
+    medium === 'pdf' ? tag('https://shaaditemplate.com/', 'card', 'pdf', 'credit', invite.templateId) : tag('https://shaaditemplate.com/', 'whatsapp', 'share', 'card_send', invite.templateId)
   // The first change to a page's words, once per visit to the editor: tells an opened-and-left card from a started one.
   const edited = useRef(false)
   const editPage = (fn: (p: Page) => Page) => {
@@ -330,7 +350,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // download is one tap and sends a fresh link with the latest edits. Never blocks the download.
   const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share'>('')
   const [mailed, setMailed] = useState<'' | 'sent' | 'failed'>('')
-  const download = (kind: 'png' | 'pdf' | 'share') => (API ? setAsk(kind) : run(kind))
+  // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
+  const download = (kind: 'png' | 'pdf' | 'share') => (API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind))
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
     const kind = ask
     setAsk('')
@@ -615,23 +636,28 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
                 <span className="block text-rose/90">Tap any words on the card to edit them</span>
+                {invite.pages.length > 1 && <span className="block text-rose/70 lg:hidden">Swipe to see the other pages</span>}
               </p>
-              <Segmented<'fit' | '100'>
-                label="Zoom"
-                dark
-                value={zoom}
-                onChange={setZoom}
-                options={[
-                  { id: 'fit', label: 'Fit' },
-                  { id: '100', label: '100%' },
-                ]}
-              />
+              {/* Phones pinch to zoom; the control only crowded the row. */}
+              <div className="max-lg:hidden">
+                <Segmented<'fit' | '100'>
+                  label="Zoom"
+                  dark
+                  value={zoom}
+                  onChange={setZoom}
+                  options={[
+                    { id: 'fit', label: 'Fit' },
+                    { id: '100', label: '100%' },
+                  ]}
+                />
+              </div>
             </div>
             {/* Phones show the card pages first, so on a long card the form's offer would sit screens down. */}
             {invite.pages.length >= 4 && <div className="px-5 sm:px-8 lg:hidden">{madeForYou('editor_phone', true)}</div>}
-            {/* Every page in one column, like a PDF viewer. Click a page to edit it. On phones the pages run in the page's
-                own scroll (a second scroll box inside it confused people); only desktop's sticky panel scrolls by itself. */}
-            <div ref={previewRef} className="relative min-h-0 flex-1 space-y-8 overflow-x-auto px-5 pb-10 pt-4 sm:px-8 lg:overflow-auto">
+            {/* Every page in one column, like a PDF viewer. Click a page to edit it. Only desktop's sticky panel scrolls by
+                itself. Phones show the pages side by side, a swipe apart, with the next one peeking in: stacked, a long
+                kankotri put the word boxes seven screens down, and most phone visitors left before typing. */}
+            <div ref={previewRef} className="relative min-h-0 flex-1 overflow-x-auto px-5 pb-10 pt-4 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:gap-4 sm:px-8 lg:space-y-8 lg:overflow-auto">
               {invite.pages.map((p, i) => (
                 <button
                   key={p.id}
@@ -651,7 +677,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   }}
                   aria-label={`Edit page ${i + 1}`}
                   aria-current={p.id === page.id}
-                  className={`mx-auto block scroll-mt-24 transition-[outline-color] ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
+                  className={`mx-auto block scroll-mt-24 transition-[outline-color] max-lg:shrink-0 max-lg:snap-center ${invite.pages.length > 1 ? 'max-lg:w-[82%]!' : ''} ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
                   style={zoom === 'fit' ? { width: '100%', maxWidth: invite.format === 'story' ? 400 : 480 } : { width: w }}
                 >
                   {/* The words a tap would edit show a dashed outline under the pointer. */}
@@ -1094,7 +1120,8 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
         <p className="mt-1 text-ink/70">We'll send you a link to this card, so you can change it on any phone or computer. Your download starts either way.</p>
         <label className="mt-4 block text-[13px] text-ink/65">
           Email
-          <input autoFocus required type="email" autoComplete="email" maxLength={120} value={form.email} onChange={(e) => (setForm({ ...form, email: e.target.value }), setError(''))} className={inputCls} />
+          {/* Not focused on phones: the keyboard would open over the ask and hide "Just download". */}
+          <input autoFocus={!matchMedia('(pointer: coarse)').matches} required type="email" autoComplete="email" maxLength={120} value={form.email} onChange={(e) => (setForm({ ...form, email: e.target.value }), setError(''))} className={inputCls} />
         </label>
         <label className="mt-3 block text-[13px] text-ink/65">
           WhatsApp number (optional)
