@@ -253,6 +253,28 @@ const burstIp = anIp()
 const blessed = await Promise.all(Array.from({ length: 40 }, (_, i) => call('POST', `/api/sites/${slug}/blessings`, { name: `Guest ${i}`, text: 'Blessings' }, undefined, burstIp).then((r) => r.status)))
 assert.equal(blessed.filter((st) => st === 201).length, Math.min(30, blessed.length), String(blessed))
 
+// Reviews of ShaadiTemplate (the home page): checked like the old Firestore rules, kind, 3 a day per network even
+// when sent at once, shown at once and best first. (The site-wide cap is 100 a day, so a local database fills after
+// about 30 runs in a day; CI starts empty.)
+const reviewIp = anIp()
+const postReview = (r, ip = reviewIp) => call('POST', '/api/reviews', r, undefined, ip)
+assert.equal((await postReview({ stars: 6, text: 'too many' }, anIp())).status, 400)
+assert.equal((await postReview({ stars: '5', text: 'a string' }, anIp())).status, 400)
+assert.equal((await postReview({ stars: 4.5 }, anIp())).status, 400)
+assert.equal((await postReview({ stars: 1, text: 'what a fucking scam' }, anIp())).status, 400)
+const word = `smoke ${slug}`
+const posted = await Promise.all([5, 3, 4, 2].map((stars, i) => postReview({ stars, name: i ? '' : 'R'.repeat(60), text: i === 1 ? '' : `${word} ${i}` }).then((r) => r.status)))
+assert.equal(posted.filter((st) => st === 201).length, 3, String(posted))
+assert.equal(posted.filter((st) => st === 429).length, 1, String(posted))
+const shown = await fetch(`${API}/api/reviews`)
+assert.match(shown.headers.get('Cache-Control') ?? '', /max-age=300/)
+const listed = await shown.json()
+const mine = listed.filter((r) => r.text.startsWith(word))
+assert.equal(mine.length, posted.filter((st, i) => st === 201 && i !== 1).length, JSON.stringify(mine))
+assert.ok(mine.every((r) => r.name === (r.text.endsWith(' 0') ? 'R'.repeat(40) : 'Anonymous')), JSON.stringify(mine))
+assert.ok(listed.every((r, i) => !i || listed[i - 1].stars > r.stars || (listed[i - 1].stars === r.stars && (!!listed[i - 1].text >= !!r.text))), 'best first')
+assert.ok(listed.every((r) => r.name.length <= 40 && r.name && !Number.isNaN(Date.parse(r.created)) && !('ip' in r)))
+
 // Contact: owner only, checked, and removed with the site (kept only with the news box ticked).
 assert.equal((await call('GET', `/api/sites/${slug}/contact`)).status, 403)
 assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: '', phone: '', marketing: false })

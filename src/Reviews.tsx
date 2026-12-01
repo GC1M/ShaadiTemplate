@@ -1,38 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { API } from './site/api'
 
-// Anonymous star reviews, stored in Firestore through its REST API (no SDK). New reviews are saved with
-// approved: true and show at once; the owner deletes spam (or sets approved to false) in the Firebase console. The
-// rules are in firestore.rules. The key is public by design: the rules and the key's website restriction protect the data.
-const KEY = 'AIzaSyBNaDeW4DgB_ynVWcgO1-n0Cv1_aKjybkc'
-const DB = 'https://firestore.googleapis.com/v1/projects/shaaditemplate-reviews/databases/(default)/documents'
+// Anonymous star reviews, stored by the Worker (GET and POST /api/reviews in worker/src/index.ts), which checks them,
+// limits how many one network may post and sends them best first. New reviews show at once; the owner hides spam in D1.
 const SENT = 'review-sent'
 
 type Review = { stars: number; name: string; text: string; created: string }
-type Doc = { document?: { fields: { stars: { integerValue: string }; name: { stringValue: string }; text: { stringValue: string }; created: { timestampValue: string } } } }
 
 // One request per visit, shared with the home page's numbers strip (App.tsx); a new review refetches.
 let once: Promise<Review[]> | undefined
 export const reviewsOnce = () => (once ??= loadReviews())
 
-async function loadReviews(): Promise<Review[]> {
-  const res = await fetch(`${DB}:runQuery?key=${KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: 'reviews' }],
-        where: { fieldFilter: { field: { fieldPath: 'approved' }, op: 'EQUAL', value: { booleanValue: true } } },
-        limit: 200,
-      },
-    }),
-  })
+// fresh: past the browser's 5-minute copy, so a guest sees the review they just posted.
+async function loadReviews(fresh = false): Promise<Review[]> {
+  const res = await fetch(`${API}/api/reviews`, fresh ? { cache: 'reload' } : {})
   if (!res.ok) throw new Error(String(res.status))
-  const rows: Doc[] = await res.json()
-  return rows
-    .flatMap((r) => (r.document ? [r.document.fields] : []))
-    .map((f) => ({ stars: Number(f.stars.integerValue), name: f.name.stringValue, text: f.text.stringValue, created: f.created.timestampValue }))
-    // Best first: most stars, then ones with words, then newest. Sorted here to skip a composite index.
-    .sort((a, b) => b.stars - a.stars || Number(!!b.text) - Number(!!a.text) || b.created.localeCompare(a.created))
+  return res.json()
 }
 
 // A small speech bubble above the control it points at, read out at once by screen readers.
@@ -89,18 +72,10 @@ export default function Reviews() {
     if (new FormData(e.currentTarget).get('website')) return setState('sent')
     if (!stars) return setState('nostar')
     setState('sending')
-    const res = await fetch(`${DB}/reviews?key=${KEY}`, {
+    const res = await fetch(`${API}/api/reviews`, {
       method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fields: {
-          stars: { integerValue: String(stars) },
-          name: { stringValue: (!anon && name.trim().slice(0, 40)) || 'Anonymous' },
-          text: { stringValue: text.trim().slice(0, 500) },
-          approved: { booleanValue: true },
-          created: { timestampValue: new Date().toISOString() },
-        },
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stars, name: (!anon && name.trim().slice(0, 40)) || 'Anonymous', text: text.trim().slice(0, 500) }),
     }).catch(() => null)
     if (!res?.ok) return setState('error')
     try {
@@ -109,7 +84,7 @@ export default function Reviews() {
       /* private mode: the review is still saved */
     }
     setState('sent')
-    once = loadReviews()
+    once = loadReviews(true)
     once.then(setReviews, () => {})
   }
 
