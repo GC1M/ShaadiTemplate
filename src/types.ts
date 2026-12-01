@@ -36,6 +36,11 @@ export interface Section {
   heading: string
   body: string // more than 6 lines are laid out in two columns
   size?: number // text size of this block, set by a template's own sample (1 = the design's body size)
+  ink?: string // this block's text colour, set by a template's own sample where the card mixes inks (a navy date under a red title)
+  face?: 'title' // this block in the design's title face (classical caps over a plainer date line)
+  leading?: number // this block's line height, set by a template's own sample (a date stacked tight, one word a line)
+  spaced?: string // letter spacing of this block's ^^spaced^^ words (default 0.3em), set by a template's own sample
+  italic?: boolean // this block in italics, set by a template's own sample (an italic line between upright ones)
 }
 
 export interface SectionsPage {

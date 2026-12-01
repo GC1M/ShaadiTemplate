@@ -325,18 +325,20 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 template_open count per design, 28 days to 25 Nov 2026 (doc/analytics/agent-brief.md, the newest report).
+// GA4 template_open count per design, 28 days to 30 Nov 2026 (doc/analytics/2026-11-30.md, the newest report). It names
+// every design opened more than 3 times; the rest keep their 25 Nov counts (3 or fewer).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
-  'sandhya-kankotri': 27, 'van-utsav-kankotri': 27, 'raj-mahel-kankotri': 22, 'mor-bagh-kankotri': 14,
-  'soneri-jharokha-kankotri': 12, 'kamal-saath-chandla': 6, 'neel-gulab-kankotri': 4, 'bal-gopal-simant': 3,
-  'neel-sagar-chandla': 3, 'korvai-silk': 2, 'meadow-vows-engagement': 2, 'patola-sagai': 2, 'pietra-dura-walima': 2,
-  'aaina-mahal': 1, 'bagh-chhatri-chandla': 1, 'gulabi-mamta-simant': 1, 'harmandir-gold-leaf': 1, 'haryali-simant': 1,
-  'kalire-chunni': 1, 'mor-pankh-simant': 1, 'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
+  'van-utsav-kankotri': 77, 'sandhya-kankotri': 62, 'raj-mahel-kankotri': 41, 'mor-bagh-kankotri': 40,
+  'soneri-jharokha-kankotri': 22, 'kamal-saath-chandla': 21, 'neel-sagar-chandla': 11, 'meadow-vows-engagement': 8,
+  'neel-gulab-kankotri': 7, 'gota-patti': 6, 'korvai-silk': 5, 'paithani-peacock': 5, 'bal-gopal-simant': 3,
+  'patola-sagai': 2, 'pietra-dura-walima': 2, 'genda-haldi': 2, 'mehndi-jaal': 2, 'aaina-mahal': 1, 'bagh-chhatri-chandla': 1,
+  'gulabi-mamta-simant': 1, 'harmandir-gold-leaf': 1, 'haryali-simant': 1, 'kalire-chunni': 1, 'mor-pankh-simant': 1,
+  'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 25 Nov counts, 29
-// Nov designs: wedding 9.1, reception 1.0, baby shower 0.88, engagement 0.84 (19 designs since Lal Gulab), then save
-// the date, haldi, mehendi and sangeet with none yet.
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 30 Nov counts and
+// designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.67, mehendi 0.33, then save the date
+// (8 designs with the animated ones) and sangeet with none yet.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
@@ -344,16 +346,19 @@ const avgOpens = (e: EventType) => {
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => avgOpens(b) - avgOpens(a))
 
 // Gallery order: featured designs first, each group by OPENS, most opened first; ties keep the older order. Re-rank
-// whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 25 Nov: van-utsav and sandhya 27, raj-mahel
-// 22, mor-bagh 14, soneri-jharokha 12, kamal-saath 6, neel-sagar 3, meadow-vows 2, gulabi-mamta and rose-arch 1, then
-// hindolo, siyaram-toran, marigold-arch, rani-damask and lal-gulab (new, 29 Nov) with none; neel-gulab 4, bal-gopal 3, pietra-dura, patola and
-// korvai 2, then one each.
+// whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
+// 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
+// hindolo, siyaram-toran, marigold-arch, rani-damask and lal-gulab with none, then the new animated save the dates
+// (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
+// bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
 const ORDER = [
   'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri', 'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
   'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
-  'neel-gulab-kankotri', 'bal-gopal-simant', 'pietra-dura-walima', 'patola-sagai', 'korvai-silk', 'aaina-mahal',
-  'bagh-chhatri-chandla', 'harmandir-gold-leaf', 'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
+  'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
+  'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',
+  'patola-sagai', 'genda-haldi', 'mehndi-jaal', 'aaina-mahal', 'bagh-chhatri-chandla', 'harmandir-gold-leaf',
+  'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
 ]
 const rank = (t: Template) => (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 

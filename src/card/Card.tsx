@@ -5,7 +5,7 @@ import { samplePages, templateById, type Template } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
 import { DESIGNS, type Design, type Ornaments } from './designs'
 import { Emblem, Flourish } from './motifs'
-import { play } from './motion'
+import { play, stop } from './motion'
 
 // Where a photo sits in its frame until the couple moves it: centred, near the top so heads are not cut.
 export const PHOTO_FIT: Photo = { x: 50, y: 0, zoom: 1 }
@@ -95,9 +95,11 @@ function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: str
             const src = lettered ? a?.plain : a?.src
             const say = words && (lettered || !a?.lang) ? <Rich inline text={words} accent={accent} big={big} /> : null
             // Words alone stand in for painted lettering: sized to take about the width the lettering took.
-            const fill = words ? Math.min(1.6, Math.max(0.8, (a?.w ?? 0) * 0.85 / (words.replace(/[*~]/g, '').length * 0.55 * (/^\*\*[^*]/.test(words) ? 1.6 : 1)))) : 1
+            const bare = words?.replace(/[*~]/g, '') ?? ''
+            const chars = a?.stack ? Math.max(...bare.split(/\s+/).map((x) => x.length)) : bare.length
+            const fill = words ? Math.min(1.6, Math.max(0.8, (a?.w ?? 0) * 0.85 / (chars * 0.55 * (/^\*\*[^*]/.test(words) ? 1.6 : 1)))) : 1
             return a && !src ? (
-              <span key={j} style={{ fontSize: `${fill.toFixed(2)}em` }}>{say}</span>
+              <span key={j} style={{ fontSize: `${fill.toFixed(2)}em`, ...(a.stack && { display: 'inline-block', width: 'min-content', lineHeight: 1.1, whiteSpace: 'normal' }) }}>{say}</span>
             ) : a && say && a.at ? (
               <span key={j} style={{ display: 'inline-flex', flexDirection: a.at === 'below' ? 'column' : 'column-reverse', alignItems: 'center', verticalAlign: 'middle' }}>
                 <img src={src} alt="" style={{ display: 'block', width: `${a.w}em` }} />
@@ -106,12 +108,12 @@ function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: str
             ) : a ? (
               <span key={j} style={{ position: 'relative', display: 'inline-block', width: `${a.w}em`, verticalAlign: 'middle' }}>
                 <img src={src} alt="" style={{ display: 'block', width: '100%' }} />
-                {say && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '0.68em', textShadow: '0 0 3px rgba(0,0,0,.45)' }}>{say}</span>}
+                {say && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: a.ink ?? '#fff', fontWeight: a.ink ? undefined : 700, whiteSpace: 'nowrap', fontSize: a.ink ? '1em' : '0.68em', textShadow: a.ink ? 'none' : '0 0 3px rgba(0,0,0,.45)' }}>{say}</span>}
               </span>
             ) : /^_{3,}$/.test(part) ? (
               <span key={j} style={{ display: 'inline-block', width: `${part.length * 0.45}em`, borderBottom: '1px solid currentColor', marginLeft: '0.2em' }} />
             ) : part.length > 4 && part.startsWith('^^') && part.endsWith('^^') ? (
-              <span key={j} style={{ letterSpacing: /^[\x00-\x7f’]*$/.test(part) ? '0.3em' : undefined, marginRight: /^[\x00-\x7f’]*$/.test(part) ? '-0.3em' : undefined }}>
+              <span key={j} style={{ letterSpacing: /^[\x00-\x7f’]*$/.test(part) ? 'var(--spaced, 0.3em)' : undefined, marginRight: /^[\x00-\x7f’]*$/.test(part) ? 'calc(-1 * var(--spaced, 0.3em))' : undefined }}>
                 {part.slice(2, -2)}
               </span>
             ) : part.length > 4 && part.startsWith('{{') && part.endsWith('}}') ? (
@@ -127,7 +129,7 @@ function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: str
                 {part.slice(2, -2)}
               </span>
             ) : part.length > 2 && part.startsWith('~') && part.endsWith('~') ? (
-              <span key={j} style={{ color: accent, fontFamily: 'var(--names)' }}>
+              <span key={j} style={{ color: accent, fontFamily: 'var(--names)', fontSize: 'var(--script, 1em)', lineHeight: 'var(--script-lh)' }}>
                 {part.slice(1, -1)}
               </span>
             ) : part.length > 2 && part.startsWith('*') && part.endsWith('*') ? (
@@ -339,8 +341,13 @@ function Sections({ x, p, head, cols, from = 0 }: { x: Look; p: SectionsPage; he
               <div
                 data-field={`sections.${p.sections.indexOf(s) + from}.body`}
                 style={{
+                  color: s.ink,
+                  fontStyle: s.italic ? 'italic' : undefined,
+                  fontFamily: s.face === 'title' ? x.f.title : undefined,
+                  letterSpacing: s.face === 'title' ? ty.faceTracking : undefined,
                   fontSize: `${(ty.body ?? 0.88) * (s.size ?? 1)}em`,
-                  lineHeight: 1.5,
+                  lineHeight: s.leading ?? 1.5,
+                  ...(s.spaced && ({ '--spaced': s.spaced } as CSSProperties)),
                   columnCount: list(s.body) && ty.lists !== 'left' ? 2 : undefined,
                   columnGap: '1.2em',
                   textAlign: list(s.body) && ty.lists === 'right' ? 'right' : undefined,
@@ -385,7 +392,7 @@ export function titleHidden(invite: Invite, page: Page) {
   const t = templateById(invite.templateId)
   const pages = DESIGNS[t.design].pages
   const own = pages?.[Math.max(0, invite.pages.indexOf(page)) % pages.length]
-  if (!own?.head || (own.plain && (invite.lang !== t.lang || paintedHead(invite, page)?.typed))) return false
+  if (!own?.head || (own.plain && !own.plain.head && (invite.lang !== t.lang || paintedHead(invite, page)?.typed))) return false
   // 'lang': the template's own pages type their title in the text, in its language and in every translation (tr).
   return own.head === 'lang' ? invite.lang === t.lang || !!t.tr?.[invite.lang] : true
 }
@@ -401,7 +408,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   const own = base0.pages?.[Math.max(0, invite.pages.indexOf(page)) % base0.pages.length]
   // In another language a page with painted words uses its plain artwork, and its title is typed instead. So does a
   // page whose painted words the family typed over (paintedHead).
-  const lang = own?.plain && (invite.lang !== t.lang || paintedHead(invite, page)?.typed) ? { ...own, ...own.plain, head: false } : own
+  const lang = own?.plain && (invite.lang !== t.lang || paintedHead(invite, page)?.typed) ? { ...own, head: false, ...own.plain } : own
   // Print with its own 5:7 artwork: shown whole, no crop of the 9:16 page.
   const art = lang?.print && invite.format === 'print' ? { ...lang, ...lang.print } : lang
   const d = art?.colors ? { ...base0, colors: { ...base0.colors, ...art.colors } } : base0
@@ -429,7 +436,13 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   // In print, only the print art's own lead box applies: the story box is placed for the cropped 9:16 page.
   const leadDef = art !== lang ? lang?.print?.lead : art?.lead
   const lead = leadDef && page.kind !== 'cover' && page.sections.length > 1 ? leadDef : undefined
-  const body = lead && page.kind !== 'cover' ? { ...page, sections: page.sections.slice(1) } : page
+  // A video page's opening lines (Motion intro) come next: shown only while its video plays, never in the still.
+  // Only while the page keeps its sample's blocks: once the family adds or deletes one, every block is a plain one,
+  // so no words they meant to keep drop out of the still.
+  const kept = page.kind !== 'cover' && t.pages?.[invite.pages.indexOf(page)]?.sections.length === page.sections.length
+  const intro = kept ? (lang?.motion?.intro ?? []).slice(0, Math.max(0, page.sections.length - (lead ? 2 : 1))) : []
+  const skip = (lead ? 1 : 0) + intro.length
+  const body = skip && page.kind !== 'cover' ? { ...page, sections: page.sections.slice(skip) } : page
   // Only the 9:16 page: the print shape uses its own artwork, which the base layer doesn't match.
   const motion = animate && art === lang ? art?.motion : undefined
   const root = useRef<HTMLDivElement>(null)
@@ -438,9 +451,22 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
     if (!motion || !el) return
     // Plays each time the page comes into view, like the video looping. The wrapper is watched: the page's own
     // opening circle would hide it from the observer and restart it.
-    const seen = new IntersectionObserver(([e]) => e.isIntersecting && play(el, motion), { threshold: 0.4 })
+    // Typing measures each line, so wait for the fonts and for the editor to scale the card up from zero size.
+    let frame = 0
+    const start = () => {
+      if (frame === -1) return // unmounted, or a new page or language took over
+      cancelAnimationFrame(frame)
+      if (el.getBoundingClientRect().width) play(el, motion)
+      else frame = requestAnimationFrame(start)
+    }
+    const seen = new IntersectionObserver(([e]) => e.isIntersecting && document.fonts.ready.then(start), { threshold: 0.4 })
     seen.observe(el.parentElement ?? el)
-    return () => seen.disconnect()
+    return () => {
+      seen.disconnect()
+      cancelAnimationFrame(frame)
+      frame = -1
+      stop(el)
+    }
     // Not on every keystroke: only a new page, language or shape replays it.
   }, [motion, page.id, invite.lang])
 
@@ -460,6 +486,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
     const fit = () => {
       fitOne(box.current, inner.current)
       fitOne(leadBox.current, leadInner.current)
+      root.current?.querySelectorAll<HTMLDivElement>('[data-intro]').forEach((b) => fitOne(b, b.firstElementChild as HTMLDivElement))
     }
     fit()
     // Re-fit whenever a web font finishes loading (faces load lazily on first use), not on every keystroke.
@@ -472,13 +499,15 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
       el?.removeEventListener('load', fit, true)
     }
     // Only pages whose content or look changed re-fit; untouched pages keep their object identity.
-  }, [page, base, invite.scale, invite.lang, invite.templateId, invite.format, own, !!qr])
+  }, [page, base, invite.scale, invite.lang, invite.templateId, invite.format, own, !!qr, !!motion])
 
   return (
-    <div ref={root} className="relative overflow-hidden" style={{ width: w, height: h, background: d.sky, color: d.colors.text, fontFamily: x.f.body, letterSpacing: d.tracking, textShadow: d.press, '--names': x.f.names } as CSSProperties}>
+    <div ref={root} className="relative overflow-hidden" style={{ width: w, height: h, background: d.sky, color: d.colors.text, fontFamily: x.f.body, letterSpacing: d.tracking, textShadow: d.press, '--names': x.f.names, '--script': d.type?.script ? `${d.type.script}em` : undefined, '--script-lh': d.type?.script ? 0.5 : undefined } as CSSProperties}>
       {/* Painted art is an <img>, not a CSS background: Safari's export drops a url() background's size and colour, so pages came out black. */}
       {motion && <img src={motion.base} alt="" className="absolute inset-0 size-full object-cover" />}
       {art && !photo && <img src={art.src} alt="" data-art={motion ? '' : undefined} className="absolute inset-0 size-full object-cover" />}
+      {/* Hidden until it really plays (motion.ts), so a slow or refused video leaves the still page showing. */}
+      {motion?.video && <video src={motion.video} muted playsInline preload="auto" className="absolute inset-0 size-full object-cover" style={{ opacity: 0 }} />}
       {photo && (
         <>
           {/* The photo sits under the artwork, which is see-through where the printed card had its photo. */}
@@ -500,7 +529,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
         </>
       )}
       {lead && page.kind !== 'cover' && (
-        <div ref={leadBox} className="absolute overflow-hidden" style={{ top: lead.box[1] * k - crop, height: lead.box[3] * k, left: lead.box[0] * k, width: lead.box[2] * k }}>
+        <div ref={leadBox} data-lead className="absolute overflow-hidden" style={{ top: lead.box[1] * k - crop, height: lead.box[3] * k, left: lead.box[0] * k, width: lead.box[2] * k }}>
           <div ref={leadInner} style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', lineHeight: 1.3, fontSize: base }}>
             <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>
               <Sections x={x} p={{ ...page, sections: page.sections.slice(0, 1) }} head />
@@ -508,6 +537,16 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           </div>
         </div>
       )}
+      {motion &&
+        intro.map((c, i) => (
+          <div key={i} data-intro={i} className="absolute overflow-hidden" style={{ top: c.box[1] * k - crop, height: c.box[3] * k, left: c.box[0] * k, width: c.box[2] * k, visibility: 'hidden', transform: c.turn ? `rotate(${c.turn}deg)` : undefined }}>
+            <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', lineHeight: 1.3, fontSize: base }}>
+              <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>
+                <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice(skip - intro.length + i, skip - intro.length + i + 1) } as SectionsPage} head from={skip - intro.length + i} />
+              </Art.Provider>
+            </div>
+          </div>
+        ))}
       <div ref={box} className="absolute overflow-hidden" style={{ top: safe.top, bottom: safe.bottom, ...side }}>
         <div
           ref={inner}
@@ -524,7 +563,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
             fontSize: base,
           }}
         >
-          <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>{page.kind === 'cover' ? <Cover x={x} p={page} symbol={t.symbol} head={head} /> : <Sections x={x} p={body as SectionsPage} head={head} cols={art?.cols} from={body === page ? 0 : 1} />}</Art.Provider>
+          <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>{page.kind === 'cover' ? <Cover x={x} p={page} symbol={t.symbol} head={head} /> : <Sections x={x} p={body as SectionsPage} head={head} cols={art?.cols} from={skip} />}</Art.Provider>
         </div>
       </div>
       {qr && <Qr url={qr} w={w} h={h} />}
