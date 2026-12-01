@@ -104,7 +104,7 @@ function sitePages(): Plugin {
         this.emitFile({ type: 'asset', fileName: `${path.slice(1)}index.html`, source: page })
       }
       const edit = 'Make your wedding website | ShaadiTemplate'
-      const hubDesc = 'Free Indian wedding website templates with RSVP: your story, every function, the venue map and guest blessings on one link for WhatsApp.'
+      const hubDesc = 'Free Indian wedding website with RSVP for each function: your story, every function, the venue map and guest blessings on one link. No sign-up.'
       write('/websites/', WEBSITES_TITLE, hubDesc, {
         image: og(),
         alt: 'Free wedding website designs from ShaadiTemplate',
@@ -114,7 +114,7 @@ function sitePages(): Plugin {
               itemListElement: DESIGNS.map((d, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'CreativeWork', name: `${d.name} wedding website`, url: `${SITE}${designPath(d)}`, image: og(d) } })) } },
           crumbs(hub),
         ],
-        body: text('Free wedding website designs', `${hubDesc} Pick a design, add your names, functions and photos, and send one link to every guest. Guests invited to only some functions get a separate link for each function, showing just those.`),
+        body: text('Free Indian wedding website with RSVP for each function', `In short: a free wedding website for Indian weddings with several functions. Pick one of ${DESIGNS.length} designs, add your names, functions, venue and photos, and send one link to every guest. Guests reply on the site with no sign-in and tick the functions they will attend; guests invited to only some functions get a separate link for each function, which shows just those. The couple needs no account either: a secret edit link shows every reply and downloads the list as a spreadsheet. No charge. The site is not listed by search engines and is deleted 30 days after the last function. Facts checked 30 November 2026.`),
       })
       write('/websites/preview/', edit)
       for (const d of DESIGNS) {
