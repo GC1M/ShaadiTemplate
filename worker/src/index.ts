@@ -1,9 +1,11 @@
 // API for couples' wedding websites: publish and edit a site, its photos, guests' RSVPs and blessings, and
 // "report this site". No accounts: publishing returns a secret edit key, and only its SHA-256 is stored.
 //
-//   POST   /api/sites                    {slug, look, content, contact?, source?, heard?} -> {slug, key, look, content, sent}
-//   GET    /api/sites/:slug                                     -> {look, content}
-//   PUT    /api/sites/:slug              (Bearer key) {look, content}
+//   POST   /api/sites                    {slug, look, content, key?, contact?, source?, heard?} -> {slug, key, look, content, updated, sent}
+//                                        201 new; 200 when the same key made this site already (a publish sent again)
+//   GET    /api/sites/:slug                                     -> {look, content, updated}
+//   PUT    /api/sites/:slug              (Bearer key) {look, content, updated} -> {look, content, updated}; 409 if saved since
+//   POST   /api/sites/:slug/key          (Bearer key)           -> {key, tried, sent}; a new edit key, the old one stops working
 //   DELETE /api/sites/:slug              (Bearer key)           deletes the site, its photos, RSVPs and blessings
 //   GET    /api/sites/:slug/blessings                           -> [{id, name, text, at}]
 //   POST   /api/sites/:slug/blessings    {name, text}
@@ -207,7 +209,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (!slug) fail(404, 'Not found.')
   if (!sub && m === 'GET') {
     const s = await site(env, slug)
-    return json(JSON.parse(s.data))
+    return json({ ...JSON.parse(s.data), updated: s.updated })
   }
   if (!sub && m === 'PUT') return update(req, env, slug, url.origin)
   if (!sub && m === 'DELETE') {
@@ -244,12 +246,16 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json({ email: c?.email ?? '', phone: c?.phone ?? '', marketing: !!c?.marketing })
   }
   if (sub === 'contact' && m === 'PUT') return contact(req, env, slug)
+  if (sub === 'key' && m === 'POST') return rekey(req, env, slug)
   return fail(404, 'Not found.')
 }
 
 /* ---------- helpers ---------- */
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+// An edit key: 24 random bytes as hex. The editor makes new sites' keys the same way (src/site/SiteEditor.tsx).
+const makeKey = () => hex(crypto.getRandomValues(new Uint8Array(24)).buffer as ArrayBuffer)
+const KEY = /^[a-f0-9]{48}$/
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
 // The visitor's country as Cloudflare sees it (two letters, '' when unknown), for prices and shop links in emails.
 const countryOf = (req: Request) => (req.headers.get('CF-IPCountry') ?? '').toUpperCase()
@@ -347,7 +353,7 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
 }
 
 async function site(env: Env, slug: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number }>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; updated: number }>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden) fail(410, 'This wedding website has been taken down.')
   return s!
@@ -510,7 +516,8 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
   return { content, photos }
 }
 
-// Saves new photos to R2 and points them at /api/photo/. Returns every photo key the site now uses.
+// Saves new photos to R2 and points them at /api/photo/. Returns every photo key the site now uses (keep) and the ones
+// this call stored (added), to take back out if the save goes no further.
 // ponytail: photo URLs carry the Worker's origin. If the API moves to another host, old sites keep working (the
 // old host still serves them) but an edit would drop photos; accept the old origin in update() then.
 async function storePhotos(env: Env, slug: string, origin: string, photos: Photo[]) {
@@ -537,7 +544,7 @@ async function storePhotos(env: Env, slug: string, origin: string, photos: Photo
     const f = fresh.get(p.src)
     if (f) p.src = p.small = prefix + f.key
   }
-  return new Set(photos.map((p) => p.src.slice(prefix.length)))
+  return { keep: new Set(photos.map((p) => p.src.slice(prefix.length))), added: [...fresh.values()].map((f) => f.key) }
 }
 
 // RegExp.test turns its argument into a string, so ["organza"] would pass: every check on sent fields asks typeof first.
@@ -549,7 +556,12 @@ async function create(req: Request, env: Env, origin: string) {
   const problem = slugProblem(b?.slug)
   if (problem) fail(400, problem)
   if (!isLook(b.look)) fail(400, 'Pick a design.')
-  if (await env.DB.prepare('SELECT 1 FROM sites WHERE slug = ?').bind(b.slug).first()) fail(409, 'That address is taken. Try another.')
+  // The editor makes the key and saves it before sending (publish in src/site/SiteEditor.tsx), so a publish whose reply
+  // was lost (a weak signal during a 20 MB upload) can be sent again and get its own site back. A tab from before
+  // that sends none and gets one made here.
+  const key = typeof b.key === 'string' && KEY.test(b.key) ? b.key : makeKey()
+  const again = await republished(env, b.slug, key)
+  if (again) return again
   const ip = await ipOf(req, env)
   // ponytail: 5 new sites a day per IP; a shared office or college IP could hit it. Raise it if couples write in.
   // Checked here so a blocked publish uploads nothing, and again inside the insert, where publishes sent at once can't
@@ -559,8 +571,7 @@ async function create(req: Request, env: Env, origin: string) {
   // Checked before anything is stored, so a mistyped email stops the publish rather than losing the contact.
   const reach = contactOf(b.contact)
   const { content, photos } = clean(b.content, () => false)
-  const saved = await storePhotos(env, b.slug, origin, photos)
-  const key = hex(crypto.getRandomValues(new Uint8Array(24)).buffer as ArrayBuffer)
+  const { added: saved } = await storePhotos(env, b.slug, origin, photos)
   const now = Date.now()
   let added = 0
   try {
@@ -570,37 +581,58 @@ async function create(req: Request, env: Env, origin: string) {
         .run()
     ).meta.changes
   } catch (e) {
-    // Lost a race for the same slug (or a database hiccup): take this request's photos back out either way.
-    if (saved.size) await env.PHOTOS.delete([...saved])
+    // Lost a race for the same slug (or a database hiccup): take this request's photos back out either way. The
+    // winner may be this same publish sent twice, still uploading when the second one came.
+    if (saved.length) await env.PHOTOS.delete(saved)
     if (!String(e).includes('UNIQUE')) throw e
-    fail(409, 'That address is taken. Try another.')
+    return (await republished(env, b.slug, key)) ?? fail(409, 'That address is taken. Try another.')
   }
   if (!added) {
-    if (saved.size) await env.PHOTOS.delete([...saved])
+    if (saved.length) await env.PHOTOS.delete(saved)
     busy()
   }
   // The site is already stored: a failed contact save or email must not turn the publish into an error (a retry would
   // find the address taken). The couple can add it again from the "Your website is live" panel.
   const { sent } = reach.email || reach.phone ? await saveContact(env, b.slug, key, reach, countryOf(req)).catch((e) => (console.error(`contact on publish: ${e}`), { sent: false })) : { sent: false }
   // The stored content comes back with the key, so the editor never needs a second request to keep it.
-  return json({ slug: b.slug, key, look: b.look, content, sent }, 201)
+  return json({ slug: b.slug, key, look: b.look, content, updated: now, sent }, 201)
+}
+
+// The reply for a publish sent again: the stored site when this key made it (nothing is uploaded, stored or mailed a
+// second time), null when there is no site at the address yet, and 409 when it is someone else's.
+async function republished(env: Env, slug: string, key: string) {
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; updated: number }>()
+  if (!s) return null
+  if (s.hidden || (await sha256(key)) !== s.key_hash) fail(409, 'That address is taken. Try another.')
+  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false })
 }
 
 async function update(req: Request, env: Env, slug: string, origin: string) {
   const s = await owner(req, env, slug)
   const b = await body(req, MAX_BODY)
   if (!isLook(b?.look)) fail(400, 'Pick a design.')
+  // Saves carry the `updated` they started from. An edit link is meant to be shared, so another device may have saved
+  // since: saving this older copy would undo those words and delete the photos it added. A tab opened before this
+  // check sends none and is asked to reload too. Checked here, before any upload, and again inside the UPDATE.
+  const changed = () => fail(409, 'This site was changed on another device. Reload to see the latest version.')
+  if (b.updated !== s.updated) changed()
   const saved = new Set<string>((JSON.parse(s.data).content?.events ?? []).map((e: { date: string }) => e.date))
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
   const prefix = `${origin}/api/photo/`
   const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved)
-  const keep = await storePhotos(env, slug, origin, photos)
-  await env.DB.prepare('UPDATE sites SET data = ?, updated = ? WHERE slug = ?').bind(JSON.stringify({ look: b.look, content }), Date.now(), slug).run()
+  const { keep, added } = await storePhotos(env, slug, origin, photos)
+  const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond
+  const r = await env.DB.prepare('UPDATE sites SET data = ?, updated = ? WHERE slug = ? AND updated = ?').bind(JSON.stringify({ look: b.look, content }), updated, slug, s.updated).run()
+  if (!r.meta.changes) {
+    // Another save won while this one uploaded: only this request's own photos come out, never the other's.
+    if (added.length) await env.PHOTOS.delete(added)
+    changed()
+  }
   // Delete photos the site no longer uses.
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
-  return json({ look: b.look, content })
+  return json({ look: b.look, content, updated })
 }
 
 async function photo(env: Env, slug: string, file: string) {
@@ -768,18 +800,35 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
   )
     .bind(slug, email, phone, (email || phone) && marketing ? 1 : 0, now, now)
     .run()
+  // The same address saved again (a repeat save) is not mailed again.
+  return email && email !== old?.email ? mailEditLink(env, slug, email, key, country, 'Your wedding website edit link') : { tried: false, sent: false }
+}
+
+// Mails the edit link, as one of the site's MAX_SENT edit-link emails: taken before sending (one statement, so saves
+// sent at once can't all pass) and handed back if the email fails. tried: one was taken.
+async function mailEditLink(env: Env, slug: string, email: string, key: string, country: string, subject: string) {
+  const tried = (await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ? AND sent < ?').bind(slug, MAX_SENT).run()).meta.changes === 1
   let sent = false
-  // One of the site's MAX_SENT emails is taken before sending (one statement, so saves sent at once can't all pass)
-  // and handed back if the email fails.
-  const tried =
-    !!email && email !== old?.email && (old?.sent ?? 0) < MAX_SENT && (await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ? AND sent < ?').bind(slug, MAX_SENT).run()).meta.changes === 1
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
     const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country)
-    sent = await mail(env, email, 'Your wedding website edit link', m.text, m.html)
+    sent = await mail(env, email, subject, m.text, m.html)
     if (!sent) await env.DB.prepare('UPDATE contacts SET sent = sent - 1 WHERE slug = ?').bind(slug).run()
   }
   return { tried, sent }
+}
+
+// A new edit key for a site whose link went somewhere it shouldn't: the old key stops working at once. The new link
+// is mailed when the couple left an email (within MAX_SENT), so it can be found again.
+async function rekey(req: Request, env: Env, slug: string) {
+  const s = await owner(req, env, slug)
+  const key = makeKey()
+  // Against the hash just checked, so two devices changing it at once can't both think they hold the new one.
+  const r = await env.DB.prepare('UPDATE sites SET key_hash = ? WHERE slug = ? AND key_hash = ?').bind(await sha256(key), slug, s.key_hash).run()
+  if (!r.meta.changes) fail(403, 'This edit link is not right. Open the full link from your email.')
+  const c = await env.DB.prepare('SELECT email FROM contacts WHERE slug = ?').bind(slug).first<{ email: string }>()
+  const mailed = c?.email ? await mailEditLink(env, slug, c.email, key, countryOf(req), 'Your new wedding website edit link').catch((e) => (console.error(`new key mail: ${e}`), { tried: false, sent: false })) : { tried: false, sent: false }
+  return json({ key, ...mailed })
 }
 
 /* ---------- the card-link and edit-link emails ---------- */

@@ -26,8 +26,10 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 // server and startDraft put it back), which halves the size.
 export const lean = (k: string, v: unknown) => (k === 'small' && typeof v === 'string' && v.startsWith('data:') ? undefined : v)
 
-// The secret edit key comes off the address as soon as the app loads (analytics reports addresses), and is kept
-// for this tab so a reload still opens the editor.
+// The secret edit key comes off the address as soon as the app loads (analytics reports addresses; public/404.html
+// moves it straight into sessionStorage), and stays in this tab's sessionStorage so a reload still opens the editor.
+// A site published from this browser also keeps its key in the localStorage draft (SiteEditor.tsx), with no end date,
+// until "Forget this site on this device" removes both.
 const keys: Record<string, string> = {}
 export function keepKey(slug: string, key: string) {
   keys[slug] = key
@@ -35,6 +37,14 @@ export function keepKey(slug: string, key: string) {
     sessionStorage.setItem(`sitekey:${slug}`, key)
   } catch {
     /* kept in memory until the tab reloads */
+  }
+}
+export function forgetKey(slug: string) {
+  delete keys[slug]
+  try {
+    sessionStorage.removeItem(`sitekey:${slug}`)
+  } catch {
+    /* nothing kept */
   }
 }
 export function editKey(slug: string) {

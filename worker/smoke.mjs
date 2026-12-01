@@ -1,7 +1,8 @@
 // End-to-end check of the sites API against `npm run dev` (wrangler dev on :8787). Usage: node smoke.mjs [base]
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
 
 const API = process.argv[2] ?? 'http://localhost:8787'
@@ -53,9 +54,9 @@ assert.equal(streams.status, 201, JSON.stringify(streams.data))
 assert.deepEqual(streams.data.content.events.map((e) => e.live), ['https://youtube.com/live/abc', undefined])
 // The wedding's time zone is kept when it is a real zone, and dropped (India time) when not.
 assert.equal(streams.data.content.zone, undefined)
-const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'America/Chicago' } }, streams.data.key)
+const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'America/Chicago' }, updated: streams.data.updated }, streams.data.key)
 assert.equal(zoned.data.content.zone, 'America/Chicago', JSON.stringify(zoned.data))
-assert.equal((await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' } }, streams.data.key)).data.content.zone, undefined)
+assert.equal((await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)).data.content.zone, undefined)
 assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefined, streams.data.key)).status, 200)
 // Fields are checked as strings: RegExp.test(["organza"]) is true, so an array once passed for a string.
 assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)
@@ -98,6 +99,81 @@ assert.equal((await call('DELETE', `/api/sites/${withContact.slug}`, undefined, 
 assert.equal((await call('DELETE', `/api/sites/pornima-rahul-${slug.slice(-6)}`, undefined, pornima.data.key)).status, 200)
 assert.equal((await call('POST', '/api/sites', { slug, look: 'rajwada', content })).status, 409)
 
+// Photos stored for a site, counted in wrangler dev's local R2 (miniflare keeps the object list in SQLite); null
+// against a live API.
+const local = /localhost|127\.0\.0\.1/.test(API)
+const { DatabaseSync } = local ? await import('node:sqlite') : {}
+const r2Count = (site) => {
+  if (!local) return null
+  const dir = new URL('.wrangler/state/v3/r2/miniflare-R2BucketObject/', import.meta.url)
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')) {
+    const db = new DatabaseSync(new URL(f, dir), { readOnly: true })
+    try {
+      if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = '_mf_objects'").get()) return db.prepare('SELECT COUNT(*) AS n FROM _mf_objects WHERE key LIKE ?').get(`${site}/%`).n
+    } finally {
+      db.close()
+    }
+  }
+  return 0
+}
+const ifLocal = (n) => (local ? n : null)
+
+// Publishing twice is safe: the editor makes the key and keeps it, so a publish whose reply was lost can be sent again
+// and gets its own site back (200), with nothing uploaded, stored or mailed a second time. A different key, or none,
+// is someone else and gets 409.
+const twiceSlug = `twice-${slug.slice(-6)}`
+const myKey = randomBytes(24).toString('hex')
+const twiceBody = { slug: twiceSlug, look: 'rajwada', content, key: myKey, contact: { email: `twice-${slug}@example.com` } }
+const first = await call('POST', '/api/sites', twiceBody)
+assert.equal(first.status, 201, JSON.stringify(first.data))
+assert.equal(first.data.key, myKey)
+const second = await call('POST', '/api/sites', twiceBody)
+assert.equal(second.status, 200, JSON.stringify(second.data))
+assert.deepEqual([second.data.key, second.data.content, second.data.updated], [myKey, first.data.content, first.data.updated])
+assert.equal(r2Count(twiceSlug), ifLocal(1)) // hero, story and event share one upload
+assert.equal((await call('POST', '/api/sites', { ...twiceBody, key: randomBytes(24).toString('hex') })).status, 409)
+assert.equal((await call('POST', '/api/sites', { ...twiceBody, key: undefined })).status, 409)
+assert.equal((await call('POST', '/api/sites', { ...twiceBody, key: 'not-a-key' })).status, 409)
+
+// Two devices editing one site: each save carries the `updated` it started from. The first wins; the other gets 409,
+// stores nothing, and the photo the first one added stays.
+const base = await call('GET', `/api/sites/${twiceSlug}`)
+assert.equal(base.data.updated, first.data.updated)
+const fromDevice = (city, updated) => call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: { ...base.data.content, city, photos: { ...base.data.content.photos, gallery: [{ src: JPEG, alt: city }] } }, updated }, myKey)
+const deviceA = await fromDevice('Device A', base.data.updated)
+assert.equal(deviceA.status, 200, JSON.stringify(deviceA.data))
+assert.ok(deviceA.data.updated > base.data.updated)
+const deviceB = await fromDevice('Device B', base.data.updated)
+assert.equal(deviceB.status, 409)
+assert.equal(deviceB.data.error, 'This site was changed on another device. Reload to see the latest version.')
+assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: base.data.content }, myKey)).status, 409) // a tab from before this check
+const now = await call('GET', `/api/sites/${twiceSlug}`)
+assert.equal(now.data.content.city, 'Device A')
+for (const p of [now.data.content.photos.hero, ...now.data.content.photos.gallery]) assert.equal((await fetch(p.src)).status, 200)
+assert.equal(r2Count(twiceSlug), ifLocal(2))
+// The same, sent at the same moment (both pass the first check): one wins, and only the loser's upload comes out.
+const race = await Promise.all(['Device C', 'Device D'].map((city) => fromDevice(city, now.data.updated)))
+assert.deepEqual(race.map((r) => r.status).sort(), [200, 409], JSON.stringify(race.map((r) => r.data)))
+const won = race.find((r) => r.status === 200).data
+const raced = await call('GET', `/api/sites/${twiceSlug}`)
+assert.deepEqual([raced.data.content.city, raced.data.updated], [won.content.city, won.updated])
+for (const p of [raced.data.content.photos.hero, ...raced.data.content.photos.gallery]) assert.equal((await fetch(p.src)).status, 200)
+assert.equal(r2Count(twiceSlug), ifLocal(2)) // hero and the winner's photo; device A's is no longer used
+
+// A new edit link: the old key stops working at once, the new one works, and nobody else can ask for one.
+assert.equal((await call('POST', `/api/sites/${twiceSlug}/key`)).status, 403)
+const rekeyed = await call('POST', `/api/sites/${twiceSlug}/key`, undefined, myKey)
+assert.equal(rekeyed.status, 200, JSON.stringify(rekeyed.data))
+assert.match(rekeyed.data.key, /^[a-f0-9]{48}$/)
+assert.notEqual(rekeyed.data.key, myKey)
+assert.deepEqual([rekeyed.data.tried, rekeyed.data.sent], [true, false]) // mailed to the couple's email (not sent locally)
+assert.equal((await call('GET', `/api/sites/${twiceSlug}/rsvps`, undefined, myKey)).status, 403)
+assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: raced.data.content, updated: raced.data.updated }, myKey)).status, 403)
+assert.equal((await call('POST', `/api/sites/${twiceSlug}/key`, undefined, myKey)).status, 403)
+assert.equal((await call('GET', `/api/sites/${twiceSlug}/rsvps`, undefined, rekeyed.data.key)).status, 200)
+assert.equal((await call('DELETE', `/api/sites/${twiceSlug}`, undefined, rekeyed.data.key)).status, 200)
+assert.equal(r2Count(twiceSlug), ifLocal(0))
+
 const got = await call('GET', `/api/sites/${slug}`)
 assert.equal(got.status, 200)
 const hero = got.data.content.photos.hero.src
@@ -113,17 +189,18 @@ assert.equal(img.headers.get('Content-Type'), 'image/jpeg')
 
 // Edit: needs the key; dropping the story photo keeps the shared file, dropping the hero too deletes it.
 const edited = { ...got.data.content, city: 'Mumbai' }
-assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited }, 'wrong')).status, 403)
-assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited }, key)).status, 200)
+assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: got.data.updated }, 'wrong')).status, 403)
+assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: got.data.updated }, key)).status, 200)
 const after = await call('GET', `/api/sites/${slug}`)
 assert.equal(after.data.look, 'pichola')
 assert.equal(after.data.content.city, 'Mumbai')
 assert.equal(after.data.content.photos.hero.src, hero)
 const noPhotos = { ...edited, story: [], events: edited.events.map(({ photo, ...e }) => e), photos: { gallery: [] } }
-assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: noPhotos }, key)).status, 200)
+const bare = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: noPhotos, updated: after.data.updated }, key)
+assert.equal(bare.status, 200)
 assert.equal((await fetch(hero)).status, 404)
-// An old copy of the site that still names the deleted photo saves without it.
-const stale = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited }, key)
+// Words that still name the deleted photo save without it.
+const stale = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: bare.data.updated }, key)
 assert.equal(stale.status, 200)
 assert.equal(stale.data.content.photos.hero, undefined)
 
@@ -252,7 +329,7 @@ assert.equal(await newsOn(), false)
 // Mail apps' one-click unsubscribe: a form POST with the token in the address.
 const oneClick = await fetch(`${API}/api/unsubscribe?t=${await token(news)}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click' })
 assert.equal(oneClick.status, 200)
-if (/localhost|127\.0\.0\.1/.test(API)) {
+if (local) {
   const rows = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT marketing FROM card_contacts WHERE email = '${news}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
   assert.deepEqual(rows, [{ marketing: 0 }])
   // A nightly email that keeps failing (here every one: no RESEND_API_KEY) is counted, and after 3 nights that
