@@ -21,6 +21,8 @@
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
 //   GET    /api/stats                                           -> {sites} live (not hidden) sites, for the home page
+//   GET    /api/reviews                                         -> [{stars, name, text, created}] best first, for the home page
+//   POST   /api/reviews                  {stars, name, text}    -> {ok}; shows at once
 //
 // Once a day (the cron in wrangler.toml) couples who gave an email get a note of new replies and, a week before,
 // a reminder that their site is going; then sites whose last event was more than KEEP_DAYS ago are deleted.
@@ -202,6 +204,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (api !== 'api') fail(404, 'Not found.')
   if (kind === 'photo' && m === 'GET' && slug && sub) return photo(env, slug, sub)
   if (kind === 'stats' && m === 'GET' && !slug) return json({ sites: await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE hidden = 0') })
+  if (kind === 'reviews' && !slug && m === 'GET') return reviews(env)
+  if (kind === 'reviews' && !slug && m === 'POST') return review(req, env)
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
@@ -703,6 +707,38 @@ async function report(req: Request, env: Env, slug: string) {
     .bind(slug, reason, ip, at, ip, at - DAY)
     .run()
   if (!done.meta.changes) fail(429, 'Thank you, we already have your reports.')
+  return json({ ok: true }, 201)
+}
+
+// Reviews of ShaadiTemplate for the home page: best first (most stars, then ones with words, then newest), as
+// src/Reviews.tsx showed them from Firestore. Browsers and caches may keep the list 5 minutes; the page reloads it
+// past the cache right after a guest posts, so their own review shows.
+async function reviews(env: Env) {
+  const { results } = await env.DB.prepare(
+    "SELECT stars, name, text, strftime('%Y-%m-%dT%H:%M:%fZ', at / 1000.0, 'unixepoch') AS created FROM reviews WHERE approved = 1 ORDER BY stars DESC, text != '' DESC, at DESC LIMIT 200",
+  ).all()
+  return new Response(JSON.stringify(results), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })
+}
+
+// The checks the Firestore rules made (stars 1 to 5, name up to 40, text up to 500), plus the kindness filter.
+const MAX_REVIEWS_A_DAY = 100
+async function review(req: Request, env: Env) {
+  const b = await body(req)
+  const stars = b?.stars
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) fail(400, 'Choose from 1 to 5 stars.')
+  const name = str(b?.name, 40) || 'Anonymous'
+  const text = str(b?.text, 500)
+  if (isAbusive(`${name} ${text}`)) fail(400, 'Please keep your review kind.')
+  const ip = await ipOf(req, env)
+  const at = Date.now()
+  // ponytail: 3 a day per network and 100 a day in all, counted inside the insert (see bless). Shared Wi-Fi shares the
+  // 3; the site-wide cap stops a flood from many networks, at the cost of real reviews on such a day.
+  const done = await env.DB.prepare(
+    'INSERT INTO reviews (stars, name, text, ip, at) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM reviews WHERE ip = ? AND at > ?) < 3 AND (SELECT COUNT(*) FROM reviews WHERE at > ?) < ?',
+  )
+    .bind(stars, name, text, ip, at, ip, at - DAY, at - DAY, MAX_REVIEWS_A_DAY)
+    .run()
+  if (!done.meta.changes) fail(429, 'Thank you, we already have your reviews. Please try again tomorrow.')
   return json({ ok: true }, 201)
 }
 
