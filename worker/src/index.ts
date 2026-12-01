@@ -5,6 +5,9 @@
 //                                        201 new; 200 when the same key made this site already (a publish sent again)
 //   GET    /api/sites/:slug                                     -> {look, content, updated}
 //   PUT    /api/sites/:slug              (Bearer key) {look, content, updated} -> {look, content, updated}; 409 if saved since
+//   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
+//                                        PUT to use. The editor sends photos this way, one at a time, so a weak signal
+//                                        loses one photo's upload, not all of them (POST and PUT still take data URLs).
 //   POST   /api/sites/:slug/key          (Bearer key)           -> {key, tried, sent}; a new edit key, the old one stops working
 //   DELETE /api/sites/:slug              (Bearer key)           deletes the site, its photos, RSVPs and blessings
 //   GET    /api/sites/:slug/blessings                           -> [{id, name, text, at}]
@@ -44,6 +47,8 @@ interface Env {
 const MAX_PHOTOS = 16
 const MAX_PHOTO_BYTES = 1_500_000
 const MAX_BODY = 25_000_000
+// One photo sent on its own (addPhoto): MAX_PHOTO_BYTES as base64, plus the JSON around it.
+const MAX_PHOTO_BODY = 2_100_000
 const HOUR = 36e5
 const DAY = 24 * HOUR
 // Days a site stays up after its last event. The editor says the same date (keepUntil in src/site/SiteEditor.tsx).
@@ -251,6 +256,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (sub === 'contact' && m === 'PUT') return contact(req, env, slug)
   if (sub === 'key' && m === 'POST') return rekey(req, env, slug)
+  if (sub === 'photos' && m === 'POST') return addPhoto(req, env, slug, url.origin)
   return fail(404, 'Not found.')
 }
 
@@ -637,6 +643,24 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
   return json({ look: b.look, content, updated })
+}
+
+// One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the
+// site. Until then they count toward a cap of twice MAX_PHOTOS in the folder, so an edit key can't fill R2; at the cap,
+// unused photos over an hour old (left by a save that never finished) go first, so the couple is never stuck.
+async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
+  const s = await owner(req, env, slug)
+  const b = await body(req, MAX_PHOTO_BODY)
+  if (typeof b?.src !== 'string' || !DATA_URL.test(b.src)) fail(400, 'That photo could not be read. Try a JPEG or PNG.')
+  const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects
+  if (listed.length >= 2 * MAX_PHOTOS) {
+    const old = listed.filter((o) => !s.data.includes(o.key) && o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
+    if (listed.length - old.length >= 2 * MAX_PHOTOS) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
+    await env.PHOTOS.delete(old)
+  }
+  const p = { src: b.src, small: b.src, alt: '', pos: 'center' }
+  await storePhotos(env, slug, origin, [p])
+  return json({ src: p.src }, 201)
 }
 
 async function photo(env: Env, slug: string, file: string) {

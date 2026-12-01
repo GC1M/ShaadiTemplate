@@ -21,6 +21,11 @@ database_id = "2a381b7b-e0a0-417c-b4f6-0b47fe469010"
 binding = "PHOTOS"
 bucket_name = "shaaditemplate-photos"
 
+# Workers Logs: every request and console line, kept 3 days (free plan: 200,000 a day), in the dashboard under the
+# Worker's Logs tab. Without it there is nothing to look back at when publishes fail.
+[observability]
+enabled = true
+
 # Daily at 21:30 UTC (3 am in India): delete sites 30 days after their last event (expire() in src/index.ts).
 [triggers]
 crons = ["30 21 * * *"]
