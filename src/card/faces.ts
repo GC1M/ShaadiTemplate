@@ -186,6 +186,7 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
     // Skin for sure on both faces: the nose and upper cheeks, from under the eyes to above the lip.
     const [from, till] = [Math.max(sm[MARKS.indexOf(145) * 2 + 1], sm[MARKS.indexOf(374) * 2 + 1]) + 0.04 * FACE.cheek, sm[MARKS.indexOf(0) * 2 + 1] - 0.04 * FACE.cheek]
     const [theirs, samples]: number[][] = [[], []]
+    const tint = [0, 0, 0, 0, 0] // the colour (a, b) of their skin and the sample's there, summed, and how many px
     for (let y = 0, i = 0; y < H; y++)
       for (let x = 0; x < W; x++, i++) {
         if (!may[i * 4]) continue
@@ -209,12 +210,18 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
         m[i] = (may[i * 4] / 255) * (mix(3) / 255)
         if (m[i] > 0.9 && y > from && y < till) {
           theirs.push(face[i * 3])
-          samples.push(toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])[0])
+          const lab = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
+          samples.push(lab[0])
+          tint[0] += face[i * 3 + 1]
+          tint[1] += face[i * 3 + 2]
+          tint[2] += lab[1]
+          tint[3] += lab[2]
+          tint[4]++
         }
       }
-    // As light as the sample's skin, with as much light and shade, in their own hue: lightness is moved and stretched
-    // to the sample's, and the colour keeps its hue, as strong as it was for how light it now is. Never a plain
-    // brightening, which washes a face out.
+    // As light as the sample's skin, with as much light and shade, and in its colour: lightness is moved and stretched
+    // to the sample's and the colour shifted to it, so the face matches the sample's own ears and neck around it.
+    // Never a plain brightening, which washes a face out.
     const [[mine, spread], [its, itsSpread]] = [skin(theirs), skin(samples)]
     const stretch = Math.min(1.4, Math.max(0.7, itsSpread / spread))
     // A light sharpening (unsharp mask) makes up for the one resampling.
@@ -223,7 +230,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
       if (!m[i]) continue
       const L = face[i * 3] + SHARP * (face[i * 3] - soft[i])
       const lit = Math.min(100, Math.max(0, its + (L - mine) * stretch))
-      const rgb = toRgb(lit, (face[i * 3 + 1] * its) / mine, (face[i * 3 + 2] * its) / mine)
+      // Their skin's colour moved to the sample's (its ears and neck stay), so the face reads as one skin with them.
+      const rgb = toRgb(lit, face[i * 3 + 1] + (tint[2] - tint[0]) / (tint[4] || 1), face[i * 3 + 2] + (tint[3] - tint[1]) / (tint[4] || 1))
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] += m[i] * (rgb[c] - px.data[i * 4 + c])
     }
     oc.putImageData(px, cell * W, 0)
