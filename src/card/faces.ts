@@ -108,7 +108,11 @@ function blur(a: Float32Array, r: number) {
 
 // How far the family's own features stay where they are on their face rather than moving onto the sample's (0: the
 // sample's face shape with their skin, 1: their shape, which no longer follows the sample's expressions well).
-const OWN = 0.35
+const OWN = 0.7
+// The boxes in a design's face row (scripts/faces.py): the still, the print art, then smiling, winking, open-mouthed.
+const [SMILE, WINK, OPEN] = [2, 3, 4]
+// The eyelids' points.
+const LIDS = new Set([33, 160, 159, 158, 133, 153, 145, 144, 362, 385, 386, 387, 263, 373, 374, 380])
 // Each point's pull falls off past about this many px (squared) of the FACE box.
 const NEAR = (FACE.cheek / 45) ** 2
 const SHARP = 0.5
@@ -184,7 +188,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
     const may = bc.getImageData(cell * W, H, W, H).data
     // Where each of their points goes: the sample's point for this expression, moved a little toward where theirs sits
     // on the sample's resting face (the first box), except along the outline, which stays the sample's.
-    const to = sm.map((v, i) => v + (i < OVAL.length * 2 ? 0 : OWN * (um[i] - marks[0][i])))
+    // On the wink (box 3) the eyelids follow the sample's all the way, so the eye shuts.
+    const to = sm.map((v, i) => v + (i < OVAL.length * 2 || (cell === WINK && LIDS.has(MARKS[i >> 1])) ? 0 : OWN * (um[i] - marks[0][i])))
     const face = new Float32Array(N * 3) // their face here, in Lab
     const m = new Float32Array(N)
     // Skin for sure on both faces: the nose and upper cheeks, from under the eyes to above the lip.
@@ -250,6 +255,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
     }
     oc.putImageData(px, cell * W, 0)
   })
+  // A real mouth cannot be opened from a photo of a closed one, so the open-mouthed box shows their smile instead.
+  oc.drawImage(out, SMILE * W, 0, W, H, OPEN * W, 0, W, H)
   // small: their face is fewer px across in the photo than the card shows it, so it will look soft.
   return { url: out.toDataURL('image/jpeg', 0.92), small: at.w < FACE.cheek / 2 }
 }
