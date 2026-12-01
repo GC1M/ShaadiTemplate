@@ -3,7 +3,8 @@ import qrcode from 'qrcode-generator'
 import { LANGS } from '../i18n'
 import { samplePages, templateById, type Template } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
-import { DESIGNS, FACE, type Design, type Ornaments } from './designs'
+import { DESIGNS, FACE, type Design, type FacePos, type Ornaments } from './designs'
+import { bodyBox, retone } from './skin'
 import { Emblem, Flourish } from './motifs'
 import { play, stop } from './motion'
 
@@ -518,8 +519,10 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           <img src={art!.src} alt="" className="absolute inset-0 size-full object-cover" />
         </>
       )}
+      {/* With their faces, the sample couple's hands, arms and necks in their own skin tones. */}
+      {lang?.faces && lang.faces[art !== lang ? 'print' : 'still'].map((at, i) => invite.faces?.[i] && invite.tones?.[i] && <Skin key={i} at={at} k={k} crop={crop} tone={invite.tones[i]} />)}
       {/* The family's own faces on the sample couple (card/faces.ts): each a row of FACE boxes, one showing at a time, set
-          over the sample's face and faded out toward the box's edge. Wrapped, so the video download keeps them with
+          over the sample's head and faded out at the box's edge (well below the chin, where the neck meets the body). Wrapped, so the video download keeps them with
           the words over the video (video.ts), and moved through the video by motion.ts. */}
       {lang?.faces &&
         invite.faces &&
@@ -529,7 +532,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           const s = (fw / FACE.cheek) * k
           return (
             <div key={i} data-face={i} className="absolute" style={{ left: x * k, top: y * k - crop, transformOrigin: '0 0' }}>
-              <div className="absolute overflow-hidden" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px`, maskImage: 'radial-gradient(closest-side, #000 80%, transparent)' }}>
+              <div className="absolute overflow-hidden" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px`, maskImage: 'linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 84%, transparent)', maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}>
                 <img src={src} alt="" className="absolute top-0 h-full max-w-none" style={{ left: `${-box * 100}%` }} />
               </div>
             </div>
@@ -618,4 +621,35 @@ function Qr({ url, w, h }: { url: string; w: number; h: number }) {
       <path d={code.d} fill="#000" />
     </svg>
   )
+}
+
+// The sample's skin below a face at `at` (hands, arms, neck) in the family member's own tone (skin.ts): a layer over
+// the artwork, drawn from the video's own frame while that plays, so it moves as the couple do. The video download
+// tones its frames itself (video.ts), from the box and tone kept in data-skin (in story px).
+function Skin({ at, k, crop, tone }: { at: FacePos; k: number; crop: number; tone: number[] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [x, y, w, h] = bodyBox(at[0], at[1], at[2])
+  useEffect(() => {
+    const c = ref.current!
+    const page = c.parentElement!
+    const g = c.getContext('2d', { willReadFrequently: true })!
+    let [frame, last] = [0, '']
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const video = page.querySelector<HTMLVideoElement>(':scope > video')
+      const art = [...page.querySelectorAll<HTMLImageElement>(':scope > img')].at(-1)
+      const playing = video && video.readyState >= 2 && getComputedStyle(video).opacity !== '0'
+      const [src, across, now] = playing ? [video, video.videoWidth, `${video.currentTime}`] : [art, art?.naturalWidth ?? 0, art?.currentSrc ?? '']
+      if (!src || !across || now === last) return
+      last = now
+      const s = across / 540
+      c.width = Math.round(w * s)
+      c.height = Math.round(h * s)
+      g.drawImage(src, x * s, y * s, w * s, h * s, 0, 0, c.width, c.height)
+      g.putImageData(retone(g.getImageData(0, 0, c.width, c.height), tone, true), 0, 0)
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [x, y, w, h, tone])
+  return <canvas ref={ref} data-skin={JSON.stringify([x, y, w, h, ...tone])} className="absolute" style={{ left: x * k, top: y * k - crop, width: w * k, height: h * k }} />
 }

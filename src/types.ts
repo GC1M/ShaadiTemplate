@@ -74,6 +74,8 @@ export interface Invite {
   // The family's own faces on a design whose couple are photo heads (designs.tsx Faces), by person (0 the bride, 1 the
   // groom): a JPEG data URL, the sample's row of FACE boxes with their face on each. Kept in this browser only, like photos.
   faces?: Record<number, string>
+  // With a face, how the sample's skin on the rest of the card (hands, arms, neck) turns to theirs (card/skin.ts retone).
+  tones?: Record<number, number[]>
 }
 
 // x, y: object-position in % (which part of the photo the frame shows); zoom: 1 fills the frame, up to 3.

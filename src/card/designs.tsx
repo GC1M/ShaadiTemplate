@@ -19,7 +19,7 @@ import { designs as batchJ } from './designs-j'
 export type FacePos = [number, number, number, number, number?]
 // The box a face is kept in (card/faces.ts): FACE.w x FACE.h px, upright, eyes level at FACE.eye, cheek to cheek
 // FACE.cheek px.
-export const FACE = { w: 360, h: 450, eye: [180, 188], cheek: 210 } as const
+export const FACE = { w: 420, h: 540, eye: [210, 278], cheek: 210 } as const
 // A page whose couple are photo heads the family can swap their own faces onto (card/faces.ts), bride first, then groom.
 // still and print: where each sample face sits on the still page and on its print art. sample: per person, the
 // sample's face in a row of FACE boxes (the still, the print art, then each expression in the video), with where a
