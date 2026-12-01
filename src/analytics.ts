@@ -37,6 +37,9 @@ const load = (src: string) => document.head.appendChild(Object.assign(document.c
 export function track(name: string, params: Record<string, string | number | boolean> = {}) {
   window.gtag?.('event', name, params)
   window.clarity?.('event', name)
+  // Tag the recording with the card design (Clarity filters: Custom filters > Customised tags > template), since the
+  // editor's address is only #edit and its text is masked.
+  if (params.template) window.clarity?.('set', 'template', String(params.template))
 }
 
 // Visiting any page with ?notrack turns analytics off in this browser (so the owner's own devices are not counted);
