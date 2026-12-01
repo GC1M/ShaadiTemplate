@@ -175,14 +175,18 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }
   // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
   const faceSlots = artPages?.[artIndex]?.faces
+  // The photo last picked for each person (this visit only), and whether their own hair is on the card from it.
+  const [picked, setPicked] = useState<Record<number, { file: File; own: boolean }>>({})
   const [cutting, setCutting] = useState(-1)
-  const pickFace = async (i: number, file?: File) => {
+  // hair: their own hair or headwear (true) or the sample's (false); left out, their own when the photo shows it whole.
+  const pickFace = async (i: number, file?: File, hair?: boolean) => {
     if (!file) return
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small } = await swapFace(file, faceSlots!.sample[i], marks[i])
-      set({ faces: { ...invite.faces, [i]: url } })
+      const { url, small, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair)
+      set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
+      setPicked((p) => ({ ...p, [i]: { file, own } }))
       if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
       track('face_upload', { template: invite.templateId })
     } catch (e) {
@@ -194,7 +198,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }
   const resetFace = (i: number) => {
     const { [i]: _gone, ...rest } = invite.faces ?? {}
-    set({ faces: rest })
+    const { [i]: _tone, ...tones } = invite.tones ?? {}
+    set({ faces: rest, tones })
   }
   const resetPhoto = () => {
     const { [artIndex]: _gone, ...rest } = invite.photos ?? {}
@@ -527,16 +532,21 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face.</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too.</p>
                   {(['Bride', 'Groom'] as const).map((who, i) => (
                     <div key={who} className="flex flex-wrap items-center gap-3">
                       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
-                        {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[12%] -left-[6%] h-[140%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
+                        {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[48%] -left-[20%] h-[180%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
                       </span>
                       <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
                         <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0]), (e.target.value = ''))} />
                       </label>
+                      {invite.faces?.[i] && picked[i] && (
+                        <button onClick={() => pickFace(i, picked[i].file, !picked[i].own)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
+                          {picked[i].own ? "Use the sample's hair" : 'Use my own hair'}
+                        </button>
+                      )}
                       {invite.faces?.[i] && (
                         <button onClick={() => resetFace(i)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
                           Use sample

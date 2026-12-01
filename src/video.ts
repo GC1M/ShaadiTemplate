@@ -1,6 +1,7 @@
 import { getFontEmbedCSS, toCanvas } from 'html-to-image'
 import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
 import { build, type Motion } from './card/motion'
+import { retone } from './card/skin'
 
 // The video download of an animated card: every page in turn as an MP4, each animated page playing as it does in the
 // editor's preview, then holding its finished frame; a still page just holds. Made in the browser frame by frame
@@ -71,7 +72,7 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
       toCanvas(page, {
         pixelRatio: W / page.offsetWidth,
         fontEmbedCSS,
-        ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO)$/.test(n.tagName)), style: { background: 'transparent' } }),
+        ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO|CANVAS)$/.test(n.tagName)), style: { background: 'transparent' } }),
       })
     await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
     const video = track && new CanvasSink(track, { width: W, height: H, fit: 'cover' }).canvasesAtTimestamps(Array.from({ length: frames }, (_, i) => i / FPS))
@@ -95,6 +96,13 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
       ctx.clearRect(0, 0, W, H)
       const frame = video && (await video.next()).value
       if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
+      // With the family's faces on the couple, the sample's hands, arms and necks in this frame take their skin tones
+      // (card/skin.ts; Card.tsx keeps each one's box and tone on its own layer, which is left out of the capture).
+      if (frame)
+        for (const el of page.querySelectorAll<HTMLElement>(':scope > canvas[data-skin]')) {
+          const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
+          ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
+        }
       ctx.drawImage(layer, 0, 0, W, H)
       await source.add(done / FPS, 1 / FPS)
       progress?.(++done, total)

@@ -1,14 +1,18 @@
 import { FaceLandmarker, FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision'
 import { FACE } from './designs'
+import { toLab, toRgb } from './skin'
 
-// The family's own faces on a card whose couple are photo heads on drawn bodies (Shehar Sketch): a face swap. The
-// sample keeps its head, hair, ears and neck, and the family member's face (brows to chin) is fitted onto it for every
-// expression the sample makes through the video. Everything runs in the browser, so the photo never leaves the phone:
-// MediaPipe's face landmarker finds the face (478 points) and its hair segmenter whatever hair falls over it; the face
-// is then bent to the sample's own points, lit and toned like the sample's skin, and blended in. Only the library and
-// the two models are downloaded (from jsDelivr and Google, Apache 2.0), once, about 15 MB, when a family first adds a
-// photo. No free face swap network is licensed for a public website (inswapper and SimSwap are research only), so
-// this is done with geometry and colour alone.
+// The family's own faces on a card whose couple are photo heads on drawn bodies (Shehar Sketch): a head swap. The
+// family member's face is fitted onto the sample's head for every expression the sample makes through the video, with
+// their own jaw line and, when the photo shows the whole head, their own hair or whatever they wear on it (a turban, a
+// veil); otherwise the sample's hair stays. Everything runs in the browser, so the photo never leaves the phone:
+// MediaPipe's face landmarker finds the face (478 points), its hair segmenter the hair and its selfie segmenter the
+// person; the face is then bent to the sample's own points, lit and toned like the sample's skin, and blended in.
+// Only the library and the three models are downloaded (from jsDelivr and Google, Apache 2.0), once, about 15 MB, when
+// a family first adds a photo. No free face swap network is licensed for a public website (inswapper and SimSwap are
+// research only), so this is done with geometry, light and colour alone: the photo's own light and shade is taken off
+// the face and the sample's put on, and its fine detail is matched to the sample's, so the face sits on the head as
+// the sample's did.
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODELS = 'https://storage.googleapis.com/mediapipe-models'
@@ -27,15 +31,17 @@ export const MARKS = [
 ]
 const [W, H] = [FACE.w, FACE.h]
 
-let tools: Promise<{ face: FaceLandmarker; hair: ImageSegmenter }> | undefined
+let tools: Promise<{ face: FaceLandmarker; hair: ImageSegmenter; body: ImageSegmenter }> | undefined
 const load = () =>
   (tools ??= (async () => {
     const files = await FilesetResolver.forVisionTasks(WASM)
-    const [face, hair] = await Promise.all([
+    const segmenter = (model: string) => ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: `${MODELS}/image_segmenter/${model}` }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false })
+    const [face, hair, body] = await Promise.all([
       FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: `${MODELS}/face_landmarker/face_landmarker/float16/1/face_landmarker.task` }, runningMode: 'IMAGE', numFaces: 3 }),
-      ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: `${MODELS}/image_segmenter/hair_segmenter/float32/latest/hair_segmenter.tflite` }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false }),
+      segmenter('hair_segmenter/float32/latest/hair_segmenter.tflite'),
+      segmenter('selfie_segmenter/float16/latest/selfie_segmenter.tflite'),
     ])
-    return { face, hair }
+    return { face, hair, body }
   })().catch((e) => ((tools = undefined), Promise.reject(e))))
 
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h })
@@ -55,9 +61,10 @@ export async function findFace(img: HTMLCanvasElement) {
   return main ? { ...main, others: others.map((o) => [o.x, o.y] as const) } : null
 }
 
-// The hair in `img` as a white mask (the size the model works at; draw it stretched over `img`).
-export async function hairOf(img: HTMLCanvasElement) {
-  const seg = (await load()).hair.segment(img)
+// The hair in `img`, or the whole person (`part` 'body'), as a white mask (the size the model works at; draw it
+// stretched over `img`).
+export async function hairOf(img: HTMLCanvasElement, part: 'hair' | 'body' = 'hair') {
+  const seg = (await load())[part].segment(img)
   const conf = seg.confidenceMasks!.at(-1)!
   const data = conf.getAsFloat32Array()
   const raw = new ImageData(conf.width, conf.height)
@@ -109,34 +116,28 @@ function blur(a: Float32Array, r: number) {
 // How far the family's own features stay where they are on their face rather than moving onto the sample's (0: the
 // sample's face shape with their skin, 1: their shape, which no longer follows the sample's expressions well).
 const OWN = 0.7
-// The boxes in a design's face row (scripts/faces.py): the still, the print art, then smiling, winking, open-mouthed.
+// The boxes in a design's face row (scripts/faces.py): the still, the print art, then smiling, winking, open-mouthed
+// (there the sample's own open mouth stays, toned to their skin: the row's "may" leaves it out).
 const [SMILE, WINK, OPEN] = [2, 3, 4]
+const WIDE = 0.35
 // The eyelids' points.
 const LIDS = new Set([33, 160, 159, 158, 133, 153, 145, 144, 362, 385, 386, 387, 263, 373, 374, 380])
 // Each point's pull falls off past about this many px (squared) of the FACE box.
 const NEAR = (FACE.cheek / 45) ** 2
+// The most their fine detail is turned up by, when the photo is softer than the sample.
 const SHARP = 0.5
 // How far their skin's lightness moves toward the sample's (0: as photographed, 1: as light as the sample).
 const TOWARD = 0.3
 // How far (in Lab) a colour may be from the sample's skin and still count as skin, to be toned like theirs.
 const SKIN = 22
+// How wide (px of the FACE box) a face's light and shade is read: wider than any feature, narrower than the face.
+const LIGHT = Math.round(FACE.cheek / 12)
+// The least of their fine detail that is kept, however soft the sample is.
+const FINE = 0.45
+// How far the jaw and chin take their own shape rather than the sample's, and the most a point of it moves (px).
+const JAW = 0.7
+const REACH = FACE.cheek * 0.14
 
-// sRGB (0 to 255) to CIE Lab and back: lightness apart from colour, so a face can be made as light as the sample's
-// skin without its own hue changing.
-const lin = (v: number) => ((v /= 255) > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92)
-const curve = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
-const toLab = (r: number, g: number, b: number) => {
-  const [R, G, B] = [lin(r), lin(g), lin(b)]
-  const [x, y, z] = [curve((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.9505), curve(0.2126 * R + 0.7152 * G + 0.0722 * B), curve((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.089)]
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
-}
-const straight = (t: number) => (t > 0.2069 ? t ** 3 : (t - 16 / 116) / 7.787)
-const gamma = (v: number) => 255 * (v > 0.0031308 ? 1.055 * v ** (1 / 2.4) - 0.055 : 12.92 * v)
-const toRgb = (L: number, a: number, b: number) => {
-  const y = (L + 16) / 116
-  const [X, Y, Z] = [0.9505 * straight(y + a / 500), straight(y), 1.089 * straight(y - b / 200)]
-  return [gamma(3.2406 * X - 1.5372 * Y - 0.4986 * Z), gamma(-0.9689 * X + 1.8758 * Y + 0.0415 * Z), gamma(0.0557 * X - 0.204 * Y + 1.057 * Z)]
-}
 // How light a patch of skin is and how much that varies, from its pixels' lightness: the darkest fifth (stubble,
 // nostrils, shadow) and the very brightest (shine) are left out.
 const skin = (L: number[]) => {
@@ -146,11 +147,59 @@ const skin = (L: number[]) => {
   return [mean, Math.sqrt(L.reduce((s, v) => s + (v - mean) ** 2, 0) / (L.length || 1)) || 1]
 }
 
-// A photo (a File from the picker) to the family member's face on the sample's head: `sprite` is the sample's faces
+const unit = (v: number) => Math.min(1, Math.max(0, v))
+
+// A W x H field that is 1 inside the outline through `pts` (x, y, x, y...) and 0 outside, its edge about `r` px soft.
+function inside(pts: number[], r: number) {
+  const c = canvas(W, H)
+  const cc = c.getContext('2d')!
+  cc.beginPath()
+  for (let i = 0; i < pts.length; i += 2) cc.lineTo(pts[i], pts[i + 1])
+  cc.fill()
+  const d = cc.getImageData(0, 0, W, H).data
+  return blur(Float32Array.from({ length: W * H }, (_, i) => d[i * 4 + 3] / 255), r)
+}
+
+// A FACE box bent so that its points `from` sit at `to` (x, y, x, y...), the box's own edge staying put: the sample's
+// head reshaped a little (to the family's jaw line), its hair, neck and the paper giving way around it.
+function bend(src: ImageData, from: number[], to: number[]) {
+  const pts: number[] = [] // x, y, then how far off the picture there comes from
+  let most = 0
+  for (let i = 0; i < to.length; i += 2) {
+    pts.push(to[i], to[i + 1], from[i] - to[i], from[i + 1] - to[i + 1])
+    most = Math.max(most, Math.abs(from[i] - to[i]), Math.abs(from[i + 1] - to[i + 1]))
+  }
+  if (most < 0.5) return src
+  for (let t = 0; t < 1; t += 1 / 8) pts.push(t * W, 0, 0, 0, W, t * H, 0, 0, W - t * W, H, 0, 0, 0, H - t * H, 0, 0)
+  const out = new ImageData(W, H)
+  const [s, o] = [src.data, out.data]
+  const wide = (FACE.cheek / 10) ** 2
+  for (let y = 0, i = 0; y < H; y++)
+    for (let x = 0; x < W; x++, i += 4) {
+      let [dx, dy, sw] = [0, 0, 0]
+      for (let j = 0; j < pts.length; j += 4) {
+        const d = (x - pts[j]) ** 2 + (y - pts[j + 1]) ** 2 + wide
+        const w = 1 / (d * d)
+        dx += w * pts[j + 2]
+        dy += w * pts[j + 3]
+        sw += w
+      }
+      const [u, v] = [Math.min(W - 1.001, Math.max(0, x + dx / sw)), Math.min(H - 1.001, Math.max(0, y + dy / sw))]
+      const [u0, v0] = [Math.floor(u), Math.floor(v)]
+      const [fu, fv] = [u - u0, v - v0]
+      const at = (v0 * W + u0) * 4
+      for (let c = 0; c < 4; c++) o[i + c] = (s[at + c] * (1 - fu) + s[at + 4 + c] * fu) * (1 - fv) + (s[at + W * 4 + c] * (1 - fu) + s[at + W * 4 + 4 + c] * fu) * fv
+    }
+  return out
+}
+
+// A photo (a File from the picker) to the family member's head on the sample's: `sprite` is the sample's faces
 // (designs.tsx Faces sample: each expression in a FACE box side by side, and under each where a face may go, white),
-// `marks` each one's MARKS. Gives the same row of FACE boxes with the family's face on every one, as a JPEG data URL (`url`).
-// Throws 'no-face' when no face is found.
-export async function swapFace(file: File, sprite: string, marks: number[][]) {
+// `marks` each one's MARKS. hair: true for their own hair or headwear, false for the sample's; left out, their own
+// whenever the photo shows their whole head. Gives the same row of FACE boxes with the family's face on every one, as
+// a JPEG data URL (`url`), whether their own hair is on it (`own`) and whether the photo shows it whole (`whole`), and
+// `tone` for the sample's skin on the rest of the card (skin.ts retone). Throws 'no-face' when no face is found.
+export async function swapFace(file: File, sprite: string, marks: number[][], hair?: boolean) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const s = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
   const photo = canvas(Math.round(bitmap.width * s), Math.round(bitmap.height * s))
@@ -163,42 +212,139 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
   const img = crop(photo, at.x - side / 2, at.y - side * 0.45, side, Math.min(1, 1024 / side))
   const f = await findFace(img)
   if (!f) throw new Error('no-face')
-  // Their hair (a fringe, a strand across the cheek) is cut away, so the sample's own skin or hair shows there.
-  const hair = await hairOf(img)
-  const ic = img.getContext('2d')!
-  ic.globalCompositeOperation = 'destination-out'
-  ic.drawImage(hair, 0, 0, img.width, img.height)
-  const own = ic.getImageData(0, 0, img.width, img.height).data
-  const um = cellMarks(f)
-  // A FACE box point to the photo's own px, so the photo is sampled once, straight from its full detail.
-  const [k, cos, sin] = [f.w / FACE.cheek, Math.cos(f.ang), Math.sin(f.ang)]
-  const mid = (ids: number[], axis: number) => ids.reduce((t, id) => t + um[MARKS.indexOf(id) * 2 + axis], 0) / ids.length
-
+  const [iw, ih] = [img.width, img.height]
+  const own = img.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, iw, ih).data
+  // Their hair, and their whole person, as how sure of it the segmenter is (0 to 255) at each px of `img`.
+  const sureOf = async (part: 'hair' | 'body') => {
+    const c = canvas(iw, ih)
+    const cc = c.getContext('2d', { willReadFrequently: true })!
+    cc.drawImage(await hairOf(img, part), 0, 0, iw, ih)
+    const d = cc.getImageData(0, 0, iw, ih).data
+    return Uint8ClampedArray.from({ length: iw * ih }, (_, i) => d[i * 4 + 3])
+  }
+  const [fringe, body] = [await sureOf('hair'), await sureOf('body')]
+  // Anyone else in the picture is cut away: whatever lies past the midpoint between their face and this one.
+  for (const [ox, oy] of f.others) {
+    const [vx, vy] = [ox - f.x, oy - f.y]
+    for (let y = 0, i = 0; y < ih; y++)
+      for (let x = 0; x < iw; x++, i++) {
+        const t = ((x - f.x) * vx + (y - f.y) * vy) / (vx * vx + vy * vy)
+        if (t > 0.42) body[i] *= unit((0.5 - t) / 0.08)
+      }
+  }
+  // The photo shows their whole head when nothing of them above the eyes runs off its edge.
+  let off = 0
+  for (let y = 0; y < f.y; y++)
+    for (let x = 1; x < iw - 1; x++) {
+      const i = y * iw + x
+      if (body[i] > 128 && Math.abs(x - f.x) < 1.4 * f.w && (!y || own[(i - iw) * 4 + 3] < 128 || own[i * 4 - 1] < 128 || own[i * 4 + 7] < 128)) off++
+    }
+  // Hair or a veil that falls past the chin on both sides cannot end at the sample's neck, so it is not carried over.
+  const [lip, chin] = [f.p(0)[1], f.p(152)[1]]
+  const fall = [-1, 1].map((sign) => {
+    let [n, all] = [0, 0]
+    for (let y = Math.round(lip); y < chin && y < ih; y++)
+      for (let d = Math.round(0.62 * f.w); d < 1.1 * f.w; d++) {
+        const x = Math.round(f.x + sign * d)
+        if (x < 0 || x >= iw) continue
+        all++
+        if (body[y * iw + x] > 128) n++
+      }
+    return n / (all || 1)
+  })
+  const whole = off < f.w * 0.1 && Math.min(...fall) < 0.15
   const sample = new Image()
   sample.src = sprite
   await sample.decode()
-  const out = canvas(sample.naturalWidth, H)
-  const oc = out.getContext('2d', { willReadFrequently: true })!
   const both = canvas(sample.naturalWidth, 2 * H)
   const bc = both.getContext('2d', { willReadFrequently: true })!
   bc.drawImage(sample, 0, 0)
+  // The sample's hair in a box of the row, as how sure of it the segmenter is (0 to 1) at each px.
+  const hairIn = async (px: ImageData) => {
+    const [c, h] = [canvas(W, H), canvas(W, H)]
+    c.getContext('2d')!.putImageData(px, 0, 0)
+    const hc = h.getContext('2d', { willReadFrequently: true })!
+    hc.drawImage(await hairOf(c), 0, 0, W, H)
+    const d = hc.getImageData(0, 0, W, H).data
+    return Float32Array.from({ length: W * H }, (_, i) => d[i * 4 + 3] / 255)
+  }
+  // A sample whose hair falls past the chin on both sides keeps it (the card draws the rest of it on the body), so
+  // their own goes over it only when asked for, and nothing of the sample's is taken away.
+  const first = await hairIn(bc.getImageData(0, 0, W, H))
+  const chin0 = marks[0][OVAL.length + 1]
+  const flowing = Math.min(...[-1, 1].map((sign) => {
+    let [n, all] = [0, 0]
+    for (let y = Math.round(chin0); y < chin0 + 0.3 * FACE.cheek && y < H; y++)
+      for (let d = Math.round(0.55 * FACE.cheek); d < 0.95 * FACE.cheek; d++, all++) n += first[y * W + FACE.eye[0] + sign * d] > 0.5 ? 1 : 0
+    return n / (all || 1)
+  })) > 0.3
+  const head = hair ?? (whole && !flowing)
+  const um = cellMarks(f)
+  // A FACE box point to the photo's own px, so the photo is sampled once, straight from its full detail.
+  const [k, cos, sin] = [f.w / FACE.cheek, Math.cos(f.ang), Math.sin(f.ang)]
+
+  const out = canvas(sample.naturalWidth, H)
+  const oc = out.getContext('2d', { willReadFrequently: true })!
   const N = W * H
-  marks.forEach((sm, cell) => {
-    const px = bc.getImageData(cell * W, 0, W, H)
-    const may = bc.getImageData(cell * W, H, W, H).data
-    // Where each of their points goes: the sample's point for this expression, moved a little toward where theirs sits
-    // on the sample's resting face (the first box), except along the outline, which stays the sample's.
-    // On the wink (box 3) the eyelids follow the sample's all the way, so the eye shuts.
-    const to = sm.map((v, i) => v + (i < OVAL.length * 2 || (cell === WINK && LIDS.has(MARKS[i >> 1])) ? 0 : OWN * (um[i] - marks[0][i])))
+  const C = FACE.cheek
+  const edge = OVAL.length * 2
+  const pt = (m: number[], id: number) => [m[MARKS.indexOf(id) * 2], m[MARKS.indexOf(id) * 2 + 1]]
+  const [LIPS, MOUTH] = [MARKS.indexOf(61) * 2, MARKS.indexOf(78) * 2] // the lips' outer points start here, then the inner ones to MOUTH + 16
+  let tone: number[] = []
+  for (const [cell, sm] of marks.entries()) {
+    // Where each of their points goes: the sample's point for this expression, moved most of the way toward where theirs
+    // sits on the sample's resting face (the first box). Along the outline only the jaw and chin move (from under the
+    // eyes down), so the head keeps the sample's top and takes their own jaw line.
+    // On the wink (box 3) the eyelids follow the sample's all the way, so the eye shuts. On the open mouth the sample's
+    // eyes are wide with surprise: theirs open only part of the way (WIDE), as an eye pulled wide is all iris; and the
+    // lips' inner edge is the sample's, as the mouth inside it is.
+    const to = sm.map((v, i) => {
+      const theirs = um[i] - marks[0][i]
+      if (i < edge) {
+        // (Each side of the jaw moves as the two sides do on average: a head turned a little would bend it lopsided.)
+        const twin = (edge - (i & ~1)) % edge | (i & 1)
+        const both = (theirs + (i & 1 ? 1 : -1) * (um[twin] - marks[0][twin])) / 2
+        return v + Math.max(-REACH, Math.min(REACH, JAW * both)) * unit((sm[i | 1] - FACE.eye[1] - 0.1 * C) / (0.3 * C))
+      }
+      const lid = LIDS.has(MARKS[i >> 1])
+      if (cell === OPEN && lid) v = marks[SMILE][i] + WIDE * (v - marks[SMILE][i])
+      return v + ((cell === WINK && lid) || (cell === OPEN && i >= MOUTH && i < MOUTH + 16) ? 0 : OWN * theirs)
+    })
+    // The sample's box with its head bent to that jaw line, and where a face may go on it bent along (kept in alpha).
+    const flat = bc.getImageData(cell * W, 0, W, H)
+    const mask = bc.getImageData(cell * W, H, W, H).data
+    for (let i = 0; i < N; i++) flat.data[i * 4 + 3] = mask[i * 4]
+    const px = bend(flat, sm.slice(0, edge), to.slice(0, edge))
+    const may = Float32Array.from({ length: N }, (_, i) => px.data[i * 4 + 3] / 255)
+    for (let i = 0; i < N; i++) px.data[i * 4 + 3] = 255
+    // With their own hair, the sample's hair goes (a little past its edge, so no dark rim stays).
+    let gone: Float32Array | null = null
+    if (head && !flowing) gone = blur(await hairIn(px), 4).map((v) => Math.min(1, v * 3))
+    // Their head down to the lips, fading out by the chin: below it the sample's neck (and long hair) carries on into
+    // the body the card draws.
+    const [lipY, chinY] = [pt(sm, 0)[1], to[edge / 2 + 1]]
+    const up = (y: number) => unit((chinY + 0.04 * C - y) / (chinY - lipY))
+    const jaw = inside(to.slice(0, edge), 1)
+    const lips = to.slice(LIPS, MOUTH)
+    const mid = [0, 1].map((a) => lips.reduce((t, v, i) => t + (i % 2 === a ? v : 0), 0) / (lips.length / 2))
+    const mouth = cell === OPEN ? { lips: inside(lips.map((v, i) => mid[i % 2] + (v - mid[i % 2]) * 1.5), 3), inner: inside(to.slice(MOUTH, MOUTH + 16), 1) } : null
+    // An eye the sample has shut stays the sample's own (toned to their skin below): an open eye squeezed shut never
+    // looks closed, and a closed lid is only skin and lashes. `shut` is that eye's middle and half its width.
+    const eyes = [[33, 133, 159, 145], [362, 263, 386, 374]].map(([a, b, top, low]) => ({ x: (pt(sm, a)[0] + pt(sm, b)[0]) / 2, y: (pt(sm, a)[1] + pt(sm, b)[1]) / 2, r: Math.abs(pt(sm, b)[0] - pt(sm, a)[0]) / 2, gap: pt(sm, low)[1] - pt(sm, top)[1] }))
+    const shut = cell === WINK ? eyes.sort((a, b) => a.gap - b.gap)[0] : null
     const face = new Float32Array(N * 3) // their face here, in Lab
-    const m = new Float32Array(N)
+    const base = new Float32Array(N * 3) // the sample's, in Lab
+    const m = new Float32Array(N) // how much of each px is theirs
+    const real = new Float32Array(N) // how much of each px the photo has at all (0 off its edge)
+    for (let i = 0; i < N; i++) base.set(toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2]), i * 3)
     // Skin for sure on both faces: the nose and upper cheeks, from under the eyes to above the lip.
-    const [from, till] = [Math.max(sm[MARKS.indexOf(145) * 2 + 1], sm[MARKS.indexOf(374) * 2 + 1]) + 0.04 * FACE.cheek, sm[MARKS.indexOf(0) * 2 + 1] - 0.04 * FACE.cheek]
+    const [from, till] = [Math.max(pt(sm, 145)[1], pt(sm, 374)[1]) + 0.04 * C, pt(sm, 0)[1] - 0.04 * C]
     const [theirs, samples]: number[][] = [[], []]
-    const tint = [0, 0, 0, 0, 0] // the colour (a, b) of their skin and the sample's there, summed, and how many px
+    const sure: number[] = []
+    const tint = [0, 0, 0, 0] // the colour (a, b) of their skin and the sample's there, summed
     for (let y = 0, i = 0; y < H; y++)
       for (let x = 0; x < W; x++, i++) {
-        if (!may[i * 4]) continue
+        if (!may[i] && !jaw[i] && !(head && up(y))) continue
         // Their face bent to fit: each point pulls the picture its own way, nearer points harder.
         let [sx, sy, sw] = [0, 0, 0]
         for (let j = 0; j < to.length; j += 2) {
@@ -209,56 +355,108 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
           sw += w
         }
         const [dx, dy] = [(x + sx / sw - FACE.eye[0]) * k, (y + sy / sw - FACE.eye[1]) * k]
-        const [u, v] = [Math.min(img.width - 2, Math.max(0, f.x + dx * cos - dy * sin)), Math.min(img.height - 2, Math.max(0, f.y + dx * sin + dy * cos))]
+        const [px0, py0] = [f.x + dx * cos - dy * sin, f.y + dx * sin + dy * cos]
+        const [u, v] = [Math.min(iw - 2, Math.max(0, px0)), Math.min(ih - 2, Math.max(0, py0))]
         const [u0, v0] = [Math.floor(u), Math.floor(v)]
         const [fu, fv] = [u - u0, v - v0]
-        const o = (v0 * img.width + u0) * 4
-        const row = img.width * 4
-        const mix = (c: number) => (own[o + c] * (1 - fu) + own[o + 4 + c] * fu) * (1 - fv) + (own[o + row + c] * (1 - fu) + own[o + row + 4 + c] * fu) * fv
-        face.set(toLab(mix(0), mix(1), mix(2)), i * 3)
-        m[i] = (may[i * 4] / 255) * (mix(3) / 255)
-        if (m[i] > 0.9 && y > from && y < till) {
+        const o = v0 * iw + u0
+        const mix = (a: Uint8ClampedArray, n: number, c: number) => (a[o * n + c] * (1 - fu) + a[(o + 1) * n + c] * fu) * (1 - fv) + (a[(o + iw) * n + c] * (1 - fu) + a[(o + iw + 1) * n + c] * fu) * fv
+        face.set(toLab(mix(own, 4, 0), mix(own, 4, 1), mix(own, 4, 2)), i * 3)
+        real[i] = u === px0 && v === py0 ? mix(own, 4, 3) / 255 : 0
+        // Inside the face it is theirs (with the sample's hair, not where their own hair falls over it: the sample's
+        // skin or hair shows there instead); with their own hair, so is all of them above the chin.
+        const skinned = may[i] * real[i] * (head ? 1 : 1 - mix(fringe, 1, 0) / 255)
+        // (No wider than a head with a turban or a veil on it: someone standing close must not come along.)
+        m[i] = Math.max(skinned, head ? real[i] * unit((mix(body, 1, 0) / 255 - 0.5) / 0.35) * up(y) * unit((C - Math.abs(x - FACE.eye[0])) / (0.12 * C)) : 0)
+        if (shut) m[i] *= unit((Math.hypot((x - shut.x) / (1.5 * shut.r), (y - shut.y) / (0.95 * shut.r)) - 0.7) / 0.3)
+        if (skinned > 0.9 && y > from && y < till) {
+          sure.push(i)
           theirs.push(face[i * 3])
-          const lab = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
-          samples.push(lab[0])
-          tint[0] += face[i * 3 + 1]
-          tint[1] += face[i * 3 + 2]
-          tint[2] += lab[1]
-          tint[3] += lab[2]
-          tint[4]++
+          samples.push(base[i * 3])
+          for (let c = 0; c < 2; c++) {
+            tint[c] += face[i * 3 + 1 + c]
+            tint[2 + c] += base[i * 3 + 1 + c]
+          }
         }
       }
-    // Their own skin as the photo shows it (its colour, light and shade, pores), only nudged part of the way toward the
-    // sample's lightness so it sits with the sample's ears and neck. Recolouring or flattening it makes it look painted.
-    const [mine, its] = [skin(theirs)[0], skin(samples)[0]]
-    const nudge = TOWARD * (its - mine)
+    // Their own skin colour as the photo shows it, only nudged part of the way toward the sample's lightness.
+    // Recolouring it all the way makes it look painted.
+    const n = sure.length || 1
+    const mine = [skin(theirs)[0], tint[0] / n, tint[1] / n]
+    const its = [skin(samples)[0], tint[2] / n, tint[3] / n]
+    const shift = [(1 - TOWARD) * (mine[0] - its[0]), mine[1] - its[1], mine[2] - its[2]]
+    if (!cell) tone = [...its, ...shift]
+    // How surely a colour is skin: how near it is to that face's own skin. Tells skin from hair, a beard, brows, eyes,
+    // lips, clothes and paper.
+    const skinny = (lab: Float32Array, i: number, ref: number[]) => unit((SKIN - Math.hypot((lab[i * 3] - ref[0]) / 2, lab[i * 3 + 1] - ref[1], lab[i * 3 + 2] - ref[2])) / 8)
+    // Under a beard the neck is in shade: the sample's bare neck right under a dark chin shows as a pale strip.
+    const chinPx = Array.from({ length: N }, (_, i) => i).filter((i) => jaw[i] > 0.5 && real[i] && i > (chinY - 0.12 * C) * W)
+    const bearded = unit((mine[0] - 8 - chinPx.reduce((t, i) => t + face[i * 3], 0) / (chinPx.length || 1)) / 15)
+    const shade = 24 * bearded
+    // A beard runs right to their jaw line with a clean edge: faded out like skin, it smears into the sample's jaw.
+    // (Told by patch, not px by px: lighter hairs in it would let the sample's skin through as streaks. Only under a
+    // dark chin: on a bare face, hair falling beside the cheek would count.)
+    const below = Math.round(pt(sm, 2)[1]) * W
+    const beard = blur(Float32Array.from({ length: N }, (_, i) => (i > below && jaw[i] && real[i] ? (1 - skinny(face, i, mine)) * unit((mine[0] - 8 - face[i * 3]) / 10) : 0)), 3)
+    for (let i = below; i < N; i++) m[i] = Math.max(m[i], jaw[i] * real[i] * Math.min(1, 2 * bearded * beard[i]))
+    // An open mouth: their own lips around it, and inside them the sample's mouth (teeth, tongue), toned below.
+    if (mouth) for (let i = 0; i < N; i++) if (mouth.lips[i] || mouth.inner[i]) m[i] = Math.max(m[i], mouth.lips[i] * real[i]) * (1 - mouth.inner[i])
+    // The light on a face: its skin's colour spread wide, with everything that is not skin left out (so a beard or a
+    // dark brow does not read as shadow). `lab` over `w` (how much each px counts) as [L, a, b, how much skin is near].
+    const light = (lab: Float32Array, w: Float32Array) => [...[0, 1, 2].map((c) => blur(w.map((v, i) => v * lab[i * 3 + c]), LIGHT)), blur(Float32Array.from(w), LIGHT)]
+    const lit = light(face, m.map((v, i) => v * skinny(face, i, mine)))
+    const lamp = light(base, m.map((_, i) => skinny(base, i, its)))
     // The sample's own skin around their face (ears, neck, the forehead's edge) turned to their skin's tone, so face
-    // and surroundings read as one person. Skin is told from hair, clothes and paper by how near its colour is to the
-    // sample's skin; its own light and shade stay.
-    const n = tint[4] || 1
-    const [sa, sb, shift] = [tint[2] / n, tint[3] / n, [mine + nudge - its, (tint[0] - tint[2]) / n, (tint[1] - tint[3]) / n]]
+    // and surroundings read as one person; its own light and shade stay. The inside of an open mouth goes part of the
+    // way with it.
     for (let i = 0; i < N; i++) {
       if (m[i] > 0.99) continue
-      const [L, a, b] = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
-      const w = Math.min(1, Math.max(0, (SKIN - Math.hypot((L - its) / 2, a - sa, b - sb)) / 8))
+      // (Right under the chin the neck counts as skin more readily: lit from above, it is paler than the face.)
+      const band = (1 - jaw[i]) * unit(1 - Math.abs(i / W - chinY - 0.05 * C) / (0.2 * C))
+      const pale = band && unit((18 - Math.hypot((base[i * 3] - its[0]) / 5, base[i * 3 + 1] - its[1], base[i * 3 + 2] - its[2])) / 5)
+      const w = Math.max(skinny(base, i, its), pale, mouth ? 0.6 * mouth.inner[i] : 0)
       if (!w) continue
-      const rgb = toRgb(Math.min(100, Math.max(0, L + w * shift[0])), a + w * shift[1], b + w * shift[2])
+      // (Skin in shadow, under the hair's edge, takes less of the colour: the full change there turns it red.)
+      const dim = w * Math.min(1, base[i * 3] / its[0])
+      const rgb = toRgb(Math.min(100, Math.max(0, base[i * 3] + w * shift[0] - w * shade * band)), base[i * 3 + 1] + dim * shift[1], base[i * 3 + 2] + dim * shift[2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] = rgb[c]
     }
-    // A light sharpening (unsharp mask) makes up for the one resampling.
-    const soft = blur(Float32Array.from({ length: N }, (_, i) => face[i * 3]), 1)
+    // Paper where the sample's hair was: the box's own top left corner, tiled back and forth.
+    // ponytail: takes that corner for bare paper, true of every sample so far; pick the patch per design if one is not.
+    if (gone) {
+      const [tw, th] = [48, 32]
+      const tile = (v: number, size: number) => 4 + ((v %= 2 * size) < size ? v : 2 * size - 1 - v)
+      const paper = px.data.slice(0, (th + 4) * W * 4)
+      for (let y = 0, i = 0; y < H; y++)
+        for (let x = 0; x < W; x++, i++) {
+          const e = gone[i] * up(y)
+          if (e) for (let c = 0; c < 3; c++) px.data[i * 4 + c] += e * (paper[(tile(y, th) * W + tile(x, tw)) * 4 + c] - px.data[i * 4 + c])
+        }
+    }
+    // Their face as fine as the sample's: a phone photo is far crisper than a frame of the video, and a crisp face on
+    // a soft head shows as pasted on. Fine detail is turned down (or up, for a small photo) to the sample's.
+    const fine = (lab: Float32Array) => {
+      const soft = blur(Float32Array.from({ length: N }, (_, i) => lab[i * 3]), 2)
+      return [soft, Math.sqrt(sure.reduce((t, i) => t + (lab[i * 3] - soft[i]) ** 2, 0) / n)] as const
+    }
+    const [soft, grain] = fine(face)
+    const crisp = Math.min(1 + SHARP, Math.max(FINE, fine(base)[1] / (grain || 1)))
+    // Their face under the sample's light: the photo's own light and shade (a lamp to one side, a colour cast) is
+    // taken off and the sample's put on, around their skin's own tone, so nothing changes across the face's edge.
     for (let i = 0; i < N; i++) {
       if (!m[i]) continue
-      const L = face[i * 3] + SHARP * (face[i * 3] - soft[i])
-      const rgb = toRgb(Math.min(100, Math.max(0, L + nudge)), face[i * 3 + 1], face[i * 3 + 2])
+      const known = Math.min(1, lit[3][i] / 0.05, lamp[3][i] / 0.05)
+      // Colour is relit only on skin: a beard or a lip under the sample's skin's colour would turn grey.
+      const on = [known, known * skinny(face, i, mine), known * skinny(face, i, mine)]
+      const lab = [0, 1, 2].map((c) => face[i * 3 + c] + shift[c] + (1 - on[c]) * (its[c] - mine[c]) + (on[c] && on[c] * (lamp[c][i] / lamp[3][i] - lit[c][i] / lit[3][i])))
+      lab[0] += (crisp - 1) * (face[i * 3] - soft[i])
+      const rgb = toRgb(Math.min(100, Math.max(0, lab[0])), lab[1], lab[2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] += m[i] * (rgb[c] - px.data[i * 4 + c])
     }
     oc.putImageData(px, cell * W, 0)
-  })
-  // A real mouth cannot be opened from a photo of a closed one, so the open-mouthed box shows their smile instead.
-  oc.drawImage(out, SMILE * W, 0, W, H, OPEN * W, 0, W, H)
+  }
   // small: their face is fewer px across in the photo than the card shows it, so it will look soft.
-  return { url: out.toDataURL('image/jpeg', 0.92), small: at.w < FACE.cheek / 2 }
+  return { url: out.toDataURL('image/jpeg', 0.92), small: at.w < FACE.cheek / 2, own: head, whole, tone }
 }
 
 // Part of `img` (x, y, w, h, off its edges is left transparent), scaled by `scale`.
