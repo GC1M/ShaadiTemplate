@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Mail, Plus, 
 import { createContext, useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { track } from '../analytics'
 import { Wordmark } from '../Hero'
-import { api, editKey, editLink, lean, liveLink, SITE_DRAFT } from './api'
+import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT } from './api'
 import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
@@ -21,7 +21,11 @@ import { tag } from '../utm'
 // right in an iframe (/websites/preview, HostedSite.tsx), so its full-screen sections behave as on a phone.
 // A new site's draft is kept in localStorage until it is published, and after, so this browser can keep editing.
 
-type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string }
+// key: the edit key, set once the site is published (so "published" throughout). pending: the key a first publish
+// sends, made and saved before the request, so a publish whose reply was lost is sent again with it and gets its own
+// site back (create in worker/src/index.ts). updated: the server's stamp of the copy this draft started from, sent
+// with each save so an older copy can't overwrite a newer one from another device.
+type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number }
 // by: 'couple' for a reply the couple noted themselves (it came by phone or WhatsApp).
 type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
@@ -204,6 +208,19 @@ async function shrink(file: File, alt: string): Promise<Photo> {
 
 // For a draft too big to store: without the photos not yet published, so the words survive a reload.
 const unsent = (k: string, v: any) => (k === 'gallery' ? v.filter((p: Photo) => !p.src.startsWith('data:')) : typeof v?.src === 'string' && v.src.startsWith('data:') ? undefined : v)
+function saveDraft(draft: Draft) {
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify(draft, lean))
+  } catch {
+    try {
+      localStorage.setItem(DRAFT, JSON.stringify(draft, unsent))
+    } catch {
+      /* storage is off; the draft lasts as long as this page */
+    }
+  }
+}
+// An edit key, made as the server makes them: 24 random bytes as hex.
+const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 export default function SiteEditor() {
   const linked = location.pathname.match(/^\/w\/([a-z0-9-]+)\/edit/)?.[1] // opened from an edit link
@@ -243,15 +260,7 @@ export default function SiteEditor() {
       clearTimeout(t)
       removeEventListener('pagehide', save)
       savedKey.current = draft.key
-      try {
-        localStorage.setItem(DRAFT, JSON.stringify(draft, lean))
-      } catch {
-        try {
-          localStorage.setItem(DRAFT, JSON.stringify(draft, unsent))
-        } catch {
-          /* storage is off; the draft lasts as long as this page */
-        }
-      }
+      saveDraft(draft)
     }
     const t = setTimeout(save, draft.key !== savedKey.current ? 0 : 400)
     addEventListener('pagehide', save)
@@ -379,13 +388,14 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     const t = setTimeout(
       () =>
         api(`sites/${draft.slug}`).then(
-          () => live && taken(),
+          // With a publish already sent (pending), the site found may be its own: publishing again tells (200 or 409).
+          () => live && (draft.pending ? setSlugState('') : taken()),
           (e: { status?: number }) => live && (e.status === 404 ? setSlugState('free') : e.status === 410 ? taken() : setSlugState('')),
         ),
       500,
     )
     return () => ((live = false), clearTimeout(t))
-  }, [draft.slug, draft.key, draft.slugTouched])
+  }, [draft.slug, draft.key, draft.slugTouched, draft.pending])
   // How to reach the couple and how they found us, asked with a first publish (all optional, see Reach).
   const [reach, setReach] = useState({ email: '', phone: '', marketing: false, heard: '' })
   // What a first publish stops for once (see publish): sample words guests would read as the couple's, and no way
@@ -398,6 +408,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   ]
   const [justPublished, setJustPublished] = useState(false)
   const [saved, setSaved] = useState(false)
+  // A save refused because another device saved since (409): the message offers a reload to that newer copy.
+  const [stale, setStale] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   // Up to the links, once they are on the page (a scroll started before that is cut short as the page grows).
   useEffect(() => {
@@ -423,16 +435,23 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     }
     setBusy(true)
     setError('')
+    setStale(false)
     setSaved(false)
     const body = { slug: draft.slug, look: draft.look, content: prep(c) }
     try {
       if (draft.key) {
-        const s = await api<SiteData>(`sites/${draft.slug}`, { method: 'PUT', key: draft.key, body })
+        const s = await api<SiteData & { updated: number }>(`sites/${draft.slug}`, { method: 'PUT', key: draft.key, body: { ...body, updated: draft.updated } })
         setKept(new Set(s.content.events.map((e) => e.date)))
-        setDraft((d) => ({ ...d, content: stored(d.content, s.content) }))
+        setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated }))
         setSaved(true)
         setDirty(false)
       } else {
+        // The key is made here and saved with the draft before anything is sent (see Draft).
+        const pending = draft.pending ?? newKey()
+        if (!draft.pending) {
+          setDraft((d) => ({ ...d, pending }))
+          saveDraft({ ...draft, pending })
+        }
         // The reply carries the stored content: uploaded photos now have addresses, so the next save doesn't send them again.
         const { heard, ...contact } = reach
         let source = ''
@@ -441,14 +460,19 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         } catch {
           /* storage blocked */
         }
-        const r = await api<SiteData & { key: string }>('sites', { method: 'POST', body: { ...body, contact, source, heard } })
+        const r = await api<SiteData & { key: string; updated: number }>('sites', { method: 'POST', body: { ...body, key: pending, contact, source, heard } })
         setKept(new Set(r.content.events.map((e) => e.date)))
-        setDraft((d) => ({ ...d, content: stored(d.content, r.content), key: r.key }))
+        setDraft((d) => ({ ...d, content: stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
         setDirty(false)
         setJustPublished(true)
         track('site_publish', { design: draft.look, contact: !!(contact.email || contact.phone), heard })
       }
     } catch (err) {
+      const status = (err as { status?: number }).status
+      // A first publish refused with 409: the address is someone else's, so this key made nothing and a new one is made
+      // next time. A save refused with 409: another device saved since.
+      if (status === 409 && !draft.key) setDraft((d) => ({ ...d, pending: undefined }))
+      setStale(status === 409 && !!draft.key)
       setError((err as Error).message)
     } finally {
       setBusy(false)
@@ -545,7 +569,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
               <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
-              {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} />}
+              {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
             </section>
 
             {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} />}
@@ -903,6 +927,14 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     Start a new website instead
                   </Ask>
                   <Ask
+                    className="text-[13px] text-wine underline underline-offset-2 pointer-coarse:min-h-11"
+                    question="Forget this website on this device? It stays live. Keep your edit link: it is the only way back to it."
+                    yes="Forget it here"
+                    onYes={() => (forgetKey(draft.slug), restart())}
+                  >
+                    Forget this site on this device
+                  </Ask>
+                  <Ask
                     className="text-[13px] text-maroon underline underline-offset-2 pointer-coarse:min-h-11"
                     question="Delete your website for good? Its photos, replies and blessings go too. This cannot be undone."
                     yes="Delete it for good"
@@ -928,6 +960,12 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         {(error || saved) && (
           <p role="alert" className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-md px-4 py-3 text-[15px] shadow-xl ${error ? 'bg-maroon text-rose' : 'bg-paper text-wine ring-1 ring-zari'}`}>
             <span className="flex-1">{error || 'Saved. Your website is up to date.'}</span>
+            {error && stale && (
+              // Unsaved words are lost on reload, so the couple chooses: Close keeps this page to copy them first.
+              <button type="button" onClick={() => location.reload()} className="font-medium underline underline-offset-2 pointer-coarse:min-h-11">
+                Reload
+              </button>
+            )}
             <button type="button" onClick={() => (setError(''), setSaved(false))} className="underline underline-offset-2 pointer-coarse:min-h-11">
               Close
             </button>
@@ -1397,7 +1435,7 @@ function GuestPasses({ live, events }: { live: string; events: { id: string; nam
 }
 
 // The live link and the secret edit link, shown big right after publishing and small after that.
-function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved: boolean }) {
+function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; unsaved: boolean; onKey: (key: string) => void }) {
   const live = liveLink(draft.slug)
   const edit = editLink(draft.slug, draft.key!)
   const [note, setNote] = useState('')
@@ -1503,6 +1541,23 @@ function Live({ draft, fresh, unsaved }: { draft: Draft; fresh: boolean; unsaved
             <Copy className="size-4" aria-hidden /> Copy
           </button>
         </div>
+        {/* For a link that went somewhere it shouldn't (a forwarded email, a shared phone). */}
+        <Ask
+          className="mt-2 text-[13px] text-wine underline underline-offset-2 pointer-coarse:min-h-11"
+          question="Make a new edit link? The old one stops working everywhere, on every phone and in every message it was sent in."
+          yes="Make a new link"
+          onYes={async () => {
+            try {
+              const r = await api<{ key: string; sent: boolean }>(`sites/${draft.slug}/key`, { method: 'POST', key: draft.key })
+              onKey(r.key)
+              setNote(r.sent ? 'Your new edit link is above, and we emailed it to you. The old one no longer works.' : 'Your new edit link is above. Save it now: the old one no longer works.')
+            } catch (err) {
+              setNote((err as Error).message)
+            }
+          }}
+        >
+          Make a new edit link (the old one stops working)
+        </Ask>
       </div>
       <Contact slug={draft.slug} edit={draft.key!} />
       {lookById(draft.look)?.bespoke === 'vicenights' && <GuestPasses live={live} events={draft.content.events.map((e, i) => ({ id: links[i], name: e.name })).filter((e) => e.name)} />}
