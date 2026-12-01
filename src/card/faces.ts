@@ -8,7 +8,8 @@ import { FACE } from './designs'
 // is then bent to the sample's own points, lit and toned like the sample's skin, and blended in. Only the library and
 // the two models are downloaded (from jsDelivr and Google, Apache 2.0), once, about 15 MB, when a family first adds a
 // photo. No free face swap network is licensed for a public website (inswapper and SimSwap are research only), so
-// this is done with geometry and colour alone.
+// this is done with geometry, light and colour alone: the photo's own light and shade is taken off the face and the
+// sample's put on, and its fine detail is matched to the sample's, so the face sits on the head as the sample's did.
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODELS = 'https://storage.googleapis.com/mediapipe-models'
@@ -109,17 +110,24 @@ function blur(a: Float32Array, r: number) {
 // How far the family's own features stay where they are on their face rather than moving onto the sample's (0: the
 // sample's face shape with their skin, 1: their shape, which no longer follows the sample's expressions well).
 const OWN = 0.7
-// The boxes in a design's face row (scripts/faces.py): the still, the print art, then smiling, winking, open-mouthed.
+// The boxes in a design's face row (scripts/faces.py): the still, the print art, then smiling, winking, open-mouthed
+// (there the sample's own open mouth stays, toned to their skin: the row's "may" leaves it out).
 const [SMILE, WINK, OPEN] = [2, 3, 4]
+const WIDE = 0.35
 // The eyelids' points.
 const LIDS = new Set([33, 160, 159, 158, 133, 153, 145, 144, 362, 385, 386, 387, 263, 373, 374, 380])
 // Each point's pull falls off past about this many px (squared) of the FACE box.
 const NEAR = (FACE.cheek / 45) ** 2
+// The most their fine detail is turned up by, when the photo is softer than the sample.
 const SHARP = 0.5
 // How far their skin's lightness moves toward the sample's (0: as photographed, 1: as light as the sample).
 const TOWARD = 0.3
 // How far (in Lab) a colour may be from the sample's skin and still count as skin, to be toned like theirs.
 const SKIN = 22
+// How wide (px of the FACE box) a face's light and shade is read: wider than any feature, narrower than the face.
+const LIGHT = Math.round(FACE.cheek / 12)
+// The least of their fine detail that is kept, however soft the sample is.
+const FINE = 0.45
 
 // sRGB (0 to 255) to CIE Lab and back: lightness apart from colour, so a face can be made as light as the sample's
 // skin without its own hue changing.
@@ -188,14 +196,27 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
     const may = bc.getImageData(cell * W, H, W, H).data
     // Where each of their points goes: the sample's point for this expression, moved a little toward where theirs sits
     // on the sample's resting face (the first box), except along the outline, which stays the sample's.
-    // On the wink (box 3) the eyelids follow the sample's all the way, so the eye shuts.
-    const to = sm.map((v, i) => v + (i < OVAL.length * 2 || (cell === WINK && LIDS.has(MARKS[i >> 1])) ? 0 : OWN * (um[i] - marks[0][i])))
+    // On the wink (box 3) the eyelids follow the sample's all the way, so the eye shuts. On the open mouth the sample's
+    // eyes are wide with surprise: theirs open only part of the way (WIDE), as an eye pulled wide is all iris.
+    const to = sm.map((v, i) => {
+      const lid = LIDS.has(MARKS[i >> 1])
+      if (cell === OPEN && lid) v = marks[SMILE][i] + WIDE * (v - marks[SMILE][i])
+      return v + (i < OVAL.length * 2 || (cell === WINK && lid) ? 0 : OWN * (um[i] - marks[0][i]))
+    })
+    const pt = (m: number[], id: number) => [m[MARKS.indexOf(id) * 2], m[MARKS.indexOf(id) * 2 + 1]]
+    // An eye the sample has shut stays the sample's own (toned to their skin below): an open eye squeezed shut never
+    // looks closed, and a closed lid is only skin and lashes. `shut` is that eye's middle and half its width.
+    const eyes = [[33, 133, 159, 145], [362, 263, 386, 374]].map(([a, b, up, low]) => ({ x: (pt(sm, a)[0] + pt(sm, b)[0]) / 2, y: (pt(sm, a)[1] + pt(sm, b)[1]) / 2, r: Math.abs(pt(sm, b)[0] - pt(sm, a)[0]) / 2, gap: pt(sm, low)[1] - pt(sm, up)[1] }))
+    const shut = cell === WINK ? eyes.sort((a, b) => a.gap - b.gap)[0] : null
     const face = new Float32Array(N * 3) // their face here, in Lab
+    const base = new Float32Array(N * 3) // the sample's, in Lab
     const m = new Float32Array(N)
+    for (let i = 0; i < N; i++) base.set(toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2]), i * 3)
     // Skin for sure on both faces: the nose and upper cheeks, from under the eyes to above the lip.
-    const [from, till] = [Math.max(sm[MARKS.indexOf(145) * 2 + 1], sm[MARKS.indexOf(374) * 2 + 1]) + 0.04 * FACE.cheek, sm[MARKS.indexOf(0) * 2 + 1] - 0.04 * FACE.cheek]
+    const [from, till] = [Math.max(pt(sm, 145)[1], pt(sm, 374)[1]) + 0.04 * FACE.cheek, pt(sm, 0)[1] - 0.04 * FACE.cheek]
     const [theirs, samples]: number[][] = [[], []]
-    const tint = [0, 0, 0, 0, 0] // the colour (a, b) of their skin and the sample's there, summed, and how many px
+    const sure: number[] = []
+    const tint = [0, 0, 0, 0] // the colour (a, b) of their skin and the sample's there, summed
     for (let y = 0, i = 0; y < H; y++)
       for (let x = 0; x < W; x++, i++) {
         if (!may[i * 4]) continue
@@ -217,46 +238,64 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
         const mix = (c: number) => (own[o + c] * (1 - fu) + own[o + 4 + c] * fu) * (1 - fv) + (own[o + row + c] * (1 - fu) + own[o + row + 4 + c] * fu) * fv
         face.set(toLab(mix(0), mix(1), mix(2)), i * 3)
         m[i] = (may[i * 4] / 255) * (mix(3) / 255)
+        if (shut) m[i] *= Math.min(1, Math.max(0, (Math.hypot((x - shut.x) / (1.5 * shut.r), (y - shut.y) / (0.95 * shut.r)) - 0.7) / 0.3))
         if (m[i] > 0.9 && y > from && y < till) {
+          sure.push(i)
           theirs.push(face[i * 3])
-          const lab = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
-          samples.push(lab[0])
-          tint[0] += face[i * 3 + 1]
-          tint[1] += face[i * 3 + 2]
-          tint[2] += lab[1]
-          tint[3] += lab[2]
-          tint[4]++
+          samples.push(base[i * 3])
+          for (let c = 0; c < 2; c++) {
+            tint[c] += face[i * 3 + 1 + c]
+            tint[2 + c] += base[i * 3 + 1 + c]
+          }
         }
       }
-    // Their own skin as the photo shows it (its colour, light and shade, pores), only nudged part of the way toward the
-    // sample's lightness so it sits with the sample's ears and neck. Recolouring or flattening it makes it look painted.
-    const [mine, its] = [skin(theirs)[0], skin(samples)[0]]
-    const nudge = TOWARD * (its - mine)
+    // Their own skin colour as the photo shows it, only nudged part of the way toward the sample's lightness.
+    // Recolouring it all the way makes it look painted.
+    const n = sure.length || 1
+    const mine = [skin(theirs)[0], tint[0] / n, tint[1] / n]
+    const its = [skin(samples)[0], tint[2] / n, tint[3] / n]
+    const shift = [(1 - TOWARD) * (mine[0] - its[0]), mine[1] - its[1], mine[2] - its[2]]
+    // How surely a colour is skin: how near it is to that face's own skin. Tells skin from hair, a beard, brows, eyes,
+    // lips, clothes and paper.
+    const skinny = (lab: Float32Array, i: number, ref: number[]) => Math.min(1, Math.max(0, (SKIN - Math.hypot((lab[i * 3] - ref[0]) / 2, lab[i * 3 + 1] - ref[1], lab[i * 3 + 2] - ref[2])) / 8))
+    // The light on a face: its skin's colour spread wide, with everything that is not skin left out (so a beard or a
+    // dark brow does not read as shadow). `lab` over `w` (how much each px counts) as [L, a, b, how much skin is near].
+    const light = (lab: Float32Array, w: Float32Array) => [...[0, 1, 2].map((c) => blur(w.map((v, i) => v * lab[i * 3 + c]), LIGHT)), blur(Float32Array.from(w), LIGHT)]
+    const lit = light(face, m.map((v, i) => v * skinny(face, i, mine)))
+    const lamp = light(base, m.map((_, i) => skinny(base, i, its)))
     // The sample's own skin around their face (ears, neck, the forehead's edge) turned to their skin's tone, so face
-    // and surroundings read as one person. Skin is told from hair, clothes and paper by how near its colour is to the
-    // sample's skin; its own light and shade stay.
-    const n = tint[4] || 1
-    const [sa, sb, shift] = [tint[2] / n, tint[3] / n, [mine + nudge - its, (tint[0] - tint[2]) / n, (tint[1] - tint[3]) / n]]
+    // and surroundings read as one person; its own light and shade stay.
     for (let i = 0; i < N; i++) {
       if (m[i] > 0.99) continue
-      const [L, a, b] = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
-      const w = Math.min(1, Math.max(0, (SKIN - Math.hypot((L - its) / 2, a - sa, b - sb)) / 8))
+      const w = skinny(base, i, its)
       if (!w) continue
-      const rgb = toRgb(Math.min(100, Math.max(0, L + w * shift[0])), a + w * shift[1], b + w * shift[2])
+      // (Skin in shadow, under the hair's edge, takes less of the colour: the full change there turns it red.)
+      const dim = w * Math.min(1, base[i * 3] / its[0])
+      const rgb = toRgb(Math.min(100, Math.max(0, base[i * 3] + w * shift[0])), base[i * 3 + 1] + dim * shift[1], base[i * 3 + 2] + dim * shift[2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] = rgb[c]
     }
-    // A light sharpening (unsharp mask) makes up for the one resampling.
-    const soft = blur(Float32Array.from({ length: N }, (_, i) => face[i * 3]), 1)
+    // Their face as fine as the sample's: a phone photo is far crisper than a frame of the video, and a crisp face on
+    // a soft head shows as pasted on. Fine detail is turned down (or up, for a small photo) to the sample's.
+    const fine = (lab: Float32Array) => {
+      const soft = blur(Float32Array.from({ length: N }, (_, i) => lab[i * 3]), 2)
+      return [soft, Math.sqrt(sure.reduce((t, i) => t + (lab[i * 3] - soft[i]) ** 2, 0) / n)] as const
+    }
+    const [soft, grain] = fine(face)
+    const crisp = Math.min(1 + SHARP, Math.max(FINE, fine(base)[1] / (grain || 1)))
+    // Their face under the sample's light: the photo's own light and shade (a lamp to one side, a colour cast) is
+    // taken off and the sample's put on, around their skin's own tone, so nothing changes across the face's edge.
     for (let i = 0; i < N; i++) {
       if (!m[i]) continue
-      const L = face[i * 3] + SHARP * (face[i * 3] - soft[i])
-      const rgb = toRgb(Math.min(100, Math.max(0, L + nudge)), face[i * 3 + 1], face[i * 3 + 2])
+      const known = Math.min(1, lit[3][i] / 0.05, lamp[3][i] / 0.05)
+      // Colour is relit only on skin: a beard or a lip under the sample's skin's colour would turn grey.
+      const tone = [known, known * skinny(face, i, mine), known * skinny(face, i, mine)]
+      const lab = [0, 1, 2].map((c) => face[i * 3 + c] + shift[c] + (1 - tone[c]) * (its[c] - mine[c]) + (tone[c] && tone[c] * (lamp[c][i] / lamp[3][i] - lit[c][i] / lit[3][i])))
+      lab[0] += (crisp - 1) * (face[i * 3] - soft[i])
+      const rgb = toRgb(Math.min(100, Math.max(0, lab[0])), lab[1], lab[2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] += m[i] * (rgb[c] - px.data[i * 4 + c])
     }
     oc.putImageData(px, cell * W, 0)
   })
-  // A real mouth cannot be opened from a photo of a closed one, so the open-mouthed box shows their smile instead.
-  oc.drawImage(out, SMILE * W, 0, W, H, OPEN * W, 0, W, H)
   // small: their face is fewer px across in the photo than the card shows it, so it will look soft.
   return { url: out.toDataURL('image/jpeg', 0.92), small: at.w < FACE.cheek / 2 }
 }
