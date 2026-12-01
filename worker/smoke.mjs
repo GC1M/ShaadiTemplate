@@ -204,6 +204,33 @@ const stale = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content
 assert.equal(stale.status, 200)
 assert.equal(stale.data.content.photos.hero, undefined)
 
+// Photos sent one at a time ahead of a save: only with the key, only images, and stored for the next save to use. One the
+// save leaves out is deleted by it.
+const upload = (src, k = key) => call('POST', `/api/sites/${slug}/photos`, { src }, k)
+assert.equal((await upload(JPEG, 'wrong')).status, 403)
+assert.equal((await upload('data:text/html;base64,PGI+aGk8L2I+')).status, 400)
+assert.equal((await upload('https://evil.example/x.jpg')).status, 400)
+const sent = await Promise.all([upload(JPEG), upload(JPEG)])
+assert.deepEqual(sent.map((r) => r.status), [201, 201], JSON.stringify(sent.map((r) => r.data)))
+const [cover, spare] = sent.map((r) => r.data.src)
+assert.match(cover, new RegExp(`/api/photo/${slug}/[a-f0-9]{16}\\.jpg$`))
+assert.equal((await fetch(cover)).status, 200)
+assert.equal(r2Count(slug), ifLocal(2))
+const withCover = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: { ...noPhotos, photos: { hero: { src: cover, alt: 'cover' }, gallery: [] } }, updated: stale.data.updated }, key)
+assert.equal(withCover.status, 200, JSON.stringify(withCover.data))
+assert.equal(withCover.data.content.photos.hero.src, cover)
+assert.equal((await fetch(spare)).status, 404) // sent, but the save didn't use it
+assert.equal(r2Count(slug), ifLocal(1))
+// At most three times 16 in the folder: past that, new uploads wait (unused ones over an hour old would make room).
+const filled = await Promise.all(Array.from({ length: 47 }, () => upload(JPEG).then((r) => r.status)))
+assert.deepEqual([...new Set(filled)], [201])
+assert.equal((await upload(JPEG)).status, 429)
+// The next save clears what it doesn't use, and uploads work again.
+const cleared = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: withCover.data.content, updated: withCover.data.updated }, key)
+assert.equal(cleared.status, 200)
+assert.equal(r2Count(slug), ifLocal(1))
+assert.equal((await upload(JPEG)).status, 201)
+
 // Guests.
 assert.equal((await call('POST', `/api/sites/${slug}/blessings`, { name: 'Meera', text: 'Much love!' })).status, 201)
 assert.equal((await call('POST', `/api/sites/${slug}/blessings`, { name: 'Troll', text: 'you are shit' })).status, 400)
