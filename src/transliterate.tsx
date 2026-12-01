@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react'
+import { track } from './analytics'
 import type { Lang } from './types'
 
 // Phonetic typing: "krupa" -> "કૃપા". Uses Google Input Tools (the engine behind Gboard's
@@ -6,13 +7,30 @@ import type { Lang } from './types'
 // ponytail: unofficial endpoint; if it goes away, swap in @indic-transliteration/sanscript (rule-based).
 const cache = new Map<string, string[]>()
 
+// The endpoint failing (blocked, changed or gone) leaves the Latin text in place without a word, so it is reported to
+// analytics: once per page, so one broken visit is one event and not one per keystroke, and not while offline.
+let reported = false
+const failed = (reason: string, lang: Lang) => {
+  if (reported || !navigator.onLine) return
+  reported = true
+  track('transliterate_failed', { reason: reason.slice(0, 80), lang })
+}
+
 async function suggest(word: string, lang: Lang): Promise<string[]> {
   const key = `${lang}:${word.toLowerCase()}`
   const hit = cache.get(key)
   if (hit) return hit
   const url = `https://inputtools.google.com/request?text=${encodeURIComponent(word)}&itc=${lang}-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8`
-  const res = await fetch(url)
-  const json = await res.json()
+  let json: any
+  try {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    json = await res.json()
+  } catch (e) {
+    failed(String(e), lang)
+    throw e
+  }
+  if (json?.[0] !== 'SUCCESS') failed(`answer ${JSON.stringify(json?.[0])}`, lang)
   const list: string[] = json?.[0] === 'SUCCESS' ? (json[1]?.[0]?.[1] ?? []) : []
   cache.set(key, list)
   return list
@@ -74,7 +92,7 @@ export function TransliterateInput({ value, onChange, lang, enabled = true, mult
     const t = setTimeout(() => {
       suggest(word, lang)
         .then((list) => !stale && (setSugg({ word, list: rank(list, word) }), setActive(0)))
-        .catch(() => {}) // offline: the Latin text simply stays
+        .catch(() => {}) // the Latin text simply stays; suggest() reports the failure
     }, 120)
     return () => {
       stale = true
