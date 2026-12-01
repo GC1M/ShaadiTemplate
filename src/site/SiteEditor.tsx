@@ -1698,6 +1698,12 @@ function Replies({ slug, edit, events }: { slug: string; edit: string; events: C
   const remove = async (id: number) => {
     await api(`sites/${slug}/blessings/${id}`, { method: 'DELETE', key: edit }).then(() => setBlessings((b) => b.filter((x) => x.id !== id)), () => {})
   }
+  // A shown reply stands for the guest's earlier ones too (same browser or same name): all go, or an older one would
+  // take its place in the list and the download.
+  const removeReply = async (r: Rsvp) => {
+    const ids = rsvps.filter((x) => x.id === r.id || (r.guest && x.guest === r.guest) || x.name.toLowerCase() === r.name.toLowerCase()).map((x) => x.id)
+    await Promise.all(ids.map((id) => api(`sites/${slug}/rsvps/${id}`, { method: 'DELETE', key: edit }))).then(() => setRsvps((x) => (x ?? []).filter((y) => !ids.includes(y.id))), () => {})
+  }
   return (
     <section className="space-y-5">
       <h2 className="border-b border-zari/40 pb-3 font-display text-2xl">Guest replies</h2>
@@ -1714,10 +1720,15 @@ function Replies({ slug, edit, events }: { slug: string; edit: string; events: C
         <Details summary="See every reply">
           <ul className="divide-y divide-wine/10">
             {latest.map((r) => (
-              <li key={r.id} className="py-3 text-[15px]">
-                <span className="font-medium">{r.name}</span> · {r.events.length ? `${r.party} for ${r.events.map(eventName).join(', ')}` : "can't come"}
-                {r.by === 'couple' && <span className="text-ink/55"> · by phone</span>}
-                {r.note && <span className="block text-ink/65">{r.note}</span>}
+              <li key={r.id} className="flex items-start justify-between gap-3 py-3 text-[15px]">
+                <span>
+                  <span className="font-medium">{r.name}</span> · {r.events.length ? `${r.party} for ${r.events.map(eventName).join(', ')}` : "can't come"}
+                  {r.by === 'couple' && <span className="text-ink/55"> · by phone</span>}
+                  {r.note && <span className="block text-ink/65">{r.note}</span>}
+                </span>
+                <Ask className={small} question={`Remove ${r.name}'s reply from your list?`} yes="Remove" onYes={() => removeReply(r)}>
+                  Remove
+                </Ask>
               </li>
             ))}
           </ul>
@@ -1754,8 +1765,9 @@ function PhoneReply({ slug, edit, events, onAdd }: { slug: string; edit: string;
     if (!f.name.trim()) return setState("Add the guest's name.")
     setState('saving')
     try {
-      const r = await api<Omit<Rsvp, 'id' | 'at'>>(`sites/${slug}/rsvps`, { method: 'POST', key: edit, body: { name: f.name, side: 'both', events: f.coming ? f.picks : [], party: f.party, note: f.note } })
-      onAdd({ ...r, id: -Date.now(), at: Date.now() })
+      const r = await api<Omit<Rsvp, 'id' | 'at'> & { id?: number }>(`sites/${slug}/rsvps`, { method: 'POST', key: edit, body: { name: f.name, side: 'both', events: f.coming ? f.picks : [], party: f.party, note: f.note } })
+      // The stored row's id, so Remove works before a reload (a Worker from before RSVP removal sends none).
+      onAdd({ ...r, id: r.id ?? -Date.now(), at: Date.now() })
       setF(blank)
       setState(`Added ${r.name}.`)
       track('rsvp_by_couple', { coming: f.coming })

@@ -2,15 +2,20 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { deflateRawSync } from 'node:zlib'
 
 const API = process.argv[2] ?? 'http://localhost:8787'
-const call = async (method, path, body, key) => {
-  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) }, body: body && JSON.stringify(body) })
+// ip: the address the Worker sees (CF-Connecting-IP; wrangler dev passes it through, Cloudflare sets it itself), so
+// rate limit checks start from a fresh network each run.
+const call = async (method, path, body, key, ip) => {
+  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
   return { status: res.status, data: res.headers.get('Content-Type')?.includes('json') ? await res.json() : await res.arrayBuffer() }
 }
 // A 1x1 JPEG.
 const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='
 const slug = `smoke-${Date.now().toString(36)}`
+const byte = () => Math.floor(Math.random() * 256)
+const anIp = () => `10.${byte()}.${byte()}.${byte()}`
 const SOON = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10) // event dates may be at most a year ahead
 const content = {
   couple: ['Asha', 'Dev'],
@@ -52,6 +57,15 @@ const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: '
 assert.equal(zoned.data.content.zone, 'America/Chicago', JSON.stringify(zoned.data))
 assert.equal((await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' } }, streams.data.key)).data.content.zone, undefined)
 assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefined, streams.data.key)).status, 200)
+// Fields are checked as strings: RegExp.test(["organza"]) is true, so an array once passed for a string.
+assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)
+// Directions keep an http(s) link or plain address text; any other scheme is dropped, however it is hidden.
+const maps = ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', 'javascript:alert(1)', ' java\tscript:alert(1)', '\u0001JavaScript:alert(1)', 'data:text/html,hi', '\u00a0javascript:alert(1)', '\ufeffjavascript:alert(1)']
+const mapped = await call('POST', '/api/sites', { slug: `maps-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: maps.map((map) => ({ ...content.events[0], map, id: ['x'], time: ['18:00'], photo: { src: JPEG, pos: ['30% 70%'] } })) } })
+assert.equal(mapped.status, 201, JSON.stringify(mapped.data))
+assert.deepEqual(mapped.data.content.events.map((e) => e.map), ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', undefined, undefined, undefined, undefined, undefined, undefined])
+assert.deepEqual(mapped.data.content.events.map((e) => [e.id, e.time, e.photo.pos])[0], [undefined, '', 'center'])
+assert.equal((await call('DELETE', `/api/sites/maps-${slug.slice(-6)}`, undefined, mapped.data.key)).status, 200)
 
 const made = await call('POST', '/api/sites', { slug, look: 'rajwada', content })
 assert.equal(made.status, 201, JSON.stringify(made.data))
@@ -116,6 +130,14 @@ assert.equal(stale.data.content.photos.hero, undefined)
 // Guests.
 assert.equal((await call('POST', `/api/sites/${slug}/blessings`, { name: 'Meera', text: 'Much love!' })).status, 201)
 assert.equal((await call('POST', `/api/sites/${slug}/blessings`, { name: 'Troll', text: 'you are shit' })).status, 400)
+// A body is measured as it arrives: 50 KB with no Content-Length (a chunked upload) is refused like any other.
+const chunked = await fetch(`${API}/api/sites/${slug}/blessings`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  duplex: 'half',
+  body: new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(JSON.stringify({ name: 'Big', text: 'Hi', pad: 'a'.repeat(50_000) }))), c.close()) }),
+})
+assert.equal(chunked.status, 413)
 const list = await call('GET', `/api/sites/${slug}/blessings`)
 assert.equal(list.data.length, 1)
 assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Ravi', side: 'a', events: ['e0'], party: 3, note: 'veg' })).status, 201)
@@ -128,11 +150,31 @@ assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Masi', sid
 const byPhone = await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Masi', side: 'b', events: ['e0'], party: 12, note: 'called', guest: 'g-faked123' }, key)
 assert.equal(byPhone.status, 201, JSON.stringify(byPhone.data))
 assert.deepEqual([byPhone.data.by, byPhone.data.party, byPhone.data.guest], ['couple', 12, ''])
+assert.ok(byPhone.data.id > 0) // so the editor can remove it before a reload
 assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Big', side: 'a', events: ['e0'], party: 12 })).data.party, 8) // a guest still gets 8 at most
+// The couple can remove a junk reply; nobody else can.
+const junk = (await call('GET', `/api/sites/${slug}/rsvps`, undefined, key)).data.find((r) => r.name === 'Big')
+assert.equal((await call('DELETE', `/api/sites/${slug}/rsvps/${junk.id}`)).status, 403)
+assert.equal((await call('DELETE', `/api/sites/${slug}/rsvps/${junk.id}`, undefined, 'wrong')).status, 403)
+assert.equal((await call('DELETE', `/api/sites/${slug}/rsvps/${junk.id}`, undefined, key)).status, 200)
+assert.equal((await call('GET', `/api/sites/${slug}/rsvps`, undefined, key)).data.some((r) => r.name === 'Big'), false)
 assert.equal((await call('DELETE', `/api/sites/${slug}/blessings/${list.data[0].id}`, undefined, key)).status, 200)
 assert.equal((await call('GET', `/api/sites/${slug}/blessings`)).data.length, 0)
 assert.equal((await call('POST', `/api/sites/${slug}/blessings`, { name: 'Asha', text: 'Two people who really deserve each other. May Maa Durga and Ganesh ji bless you.' })).status, 201)
-assert.equal((await call('POST', `/api/sites/${slug}/report`, { reason: 'spam' })).status, 201)
+assert.equal((await call('POST', `/api/sites/${slug}/report`, { reason: 'spam' }, undefined, anIp())).status, 201) // 5 a day per network
+// An IPv6 network counts by its first 64 bits (one home connection has 2^64 addresses): 5 reports a day from the
+// whole /64, written with and without the :: shorthand; the next /64 has its own.
+const net = (Math.floor(Math.random() * 0xfff0) + 1).toString(16)
+const reportFrom = (ip) => call('POST', `/api/sites/${slug}/report`, { reason: 'spam' }, undefined, ip).then((r) => r.status)
+const v6 = [`2001:${net}::1`, `2001:${net}::2`, `2001:${net}:0:0:5::`, `2001:${net}:0:0:ffff:1::`, `2001:${net}:0000:0::9`]
+assert.deepEqual(await Promise.all(v6.map(reportFrom)), [201, 201, 201, 201, 201])
+assert.equal(await reportFrom(`2001:${net}:0:0:abcd::7`), 429)
+assert.equal(await reportFrom(`2001:${(parseInt(net, 16) + 1).toString(16)}::1`), 201)
+// Limits count this request too, so parallel posts can't all slip under them: 40 blessings at once from one network
+// leave 30 (30 an hour).
+const burstIp = anIp()
+const blessed = await Promise.all(Array.from({ length: 40 }, (_, i) => call('POST', `/api/sites/${slug}/blessings`, { name: `Guest ${i}`, text: 'Blessings' }, undefined, burstIp).then((r) => r.status)))
+assert.equal(blessed.filter((st) => st === 201).length, Math.min(30, blessed.length), String(blessed))
 
 // Contact: owner only, checked, and removed with the site (kept only with the news box ticked).
 assert.equal((await call('GET', `/api/sites/${slug}/contact`)).status, 403)
@@ -148,6 +190,12 @@ assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { email: '', phone
 assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: '', phone: '', marketing: false })
 assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { email: 'asha@example.com' }, key)).data.tried, true) // cleared and re-added: still counted, below the cap
 assert.equal((await call('GET', '/api/sites/no-such-site')).status, 404)
+// 10 sites at once from one network make 5 (5 a day per network).
+const siteIp = anIp()
+const many = await Promise.all(Array.from({ length: 10 }, (_, i) => call('POST', '/api/sites', { slug: `many-${i}-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent }, undefined, siteIp)))
+assert.equal(many.filter((r) => r.status === 201).length, 5, JSON.stringify(many.map((r) => r.status)))
+assert.ok(many.every((r) => r.status === 201 || r.status === 429))
+for (const r of many) if (r.status === 201) assert.equal((await call('DELETE', `/api/sites/${r.data.slug}`, undefined, r.data.key)).status, 200)
 assert.equal((await call('DELETE', `/api/sites/${slug}`, undefined, 'wrong')).status, 403)
 assert.equal((await call('DELETE', `/api/sites/${slug}`, undefined, key)).status, 200)
 assert.equal((await call('GET', `/api/sites/${slug}`)).status, 404)
@@ -160,6 +208,24 @@ assert.equal((await call('POST', '/api/cards/contact', { email: 'a@example.com',
 const card = await call('POST', '/api/cards/contact', { email: `News-${slug}@Example.com`, marketing: true, template: 'sandhya-kankotri', draft: 'x<a href=evil>' })
 assert.equal(card.status, 201, JSON.stringify(card.data))
 assert.equal(card.data.sent, false) // bad draft code: nothing mailed
+assert.equal(card.data.tried, false)
+// A real draft reaches mail() (tried; sent stays false locally, without RESEND_API_KEY).
+const invite = { version: 2, templateId: 'sandhya-kankotri', pages: [{ texts: { names: 'Asha & Dev' } }] }
+const draftOf = (json) => `z${deflateRawSync(json).toString('base64url')}`
+const cardFrom = (email, draft) => call('POST', '/api/cards/contact', { email, template: 'sandhya-kankotri', draft }, undefined, anIp())
+assert.equal((await cardFrom(`draft-${slug}@example.com`, draftOf(JSON.stringify(invite)))).data.tried, true)
+// A deflate bomb: a real draft padded with 29 MB of spaces packs into under 40,000 characters. It is dropped
+// without being inflated whole.
+const bomb = draftOf(JSON.stringify(invite).slice(0, -1) + ' '.repeat(29e6) + '}')
+assert.ok(bomb.length < 40_000, String(bomb.length))
+const bombed = await cardFrom(`bomb-${slug}@example.com`, bomb)
+// 30 tries at once for one address send its link at most 5 times (5 a day per address).
+const burst = await Promise.all(Array.from({ length: 30 }, () => cardFrom(`burst-${slug}@example.com`, draftOf(JSON.stringify(invite)))))
+assert.ok(burst.every((r) => r.status === 201), JSON.stringify(burst.map((r) => r.status)))
+const burstTried = burst.filter((r) => r.data.tried).length
+assert.ok(burstTried >= 1 && burstTried <= 5, `${burstTried} links sent`)
+assert.equal(bombed.status, 201, JSON.stringify(bombed.data))
+assert.deepEqual([bombed.data.tried, bombed.data.sent], [false, false])
 
 // Unsubscribing: a link sealed with UNSUB_SECRET (worker/.dev.vars locally, see README.md) turns news off for that
 // address in both tables (the card contact above has the same address); a made-up or altered link, or a GET, changes nothing.
@@ -189,6 +255,23 @@ assert.equal(oneClick.status, 200)
 if (/localhost|127\.0\.0\.1/.test(API)) {
   const rows = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT marketing FROM card_contacts WHERE email = '${news}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
   assert.deepEqual(rows, [{ marketing: 0 }])
+  // A nightly email that keeps failing (here every one: no RESEND_API_KEY) is counted, and after 3 nights that
+  // contact is skipped, so it stops taking a place and the day's quota from other couples.
+  const fails = await call('POST', '/api/sites', { slug: `fails-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, contact: { email: `fails-${slug}@example.com` } })
+  assert.equal(fails.status, 201, JSON.stringify(fails.data))
+  assert.equal((await call('POST', `/api/sites/fails-${slug.slice(-6)}/blessings`, { name: 'Meera', text: 'Much love!' }, undefined, anIp())).status, 201)
+  const failCount = () => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT mail_fails FROM contacts WHERE slug = 'fails-${slug.slice(-6)}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results[0].mail_fails
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  for (const want of [1, 2, 3]) {
+    assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+    let got = failCount()
+    for (let i = 0; i < 10 && got !== want; i++) await sleep(300), (got = failCount())
+    assert.equal(got, want)
+  }
+  assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+  await sleep(2000) // the run is given time to (wrongly) count a fourth failure
+  assert.equal(failCount(), 3)
+  assert.equal((await call('DELETE', `/api/sites/fails-${slug.slice(-6)}`, undefined, fails.data.key)).status, 200)
 }
 assert.equal((await call('DELETE', `/api/sites/news-${slug.slice(-6)}`, undefined, kept.data.key)).status, 200)
 
