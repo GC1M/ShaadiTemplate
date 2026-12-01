@@ -7,10 +7,13 @@ import trSafar from './tr/safar-save-the-date'
 import trKamalJhoola from './tr/kamal-jhoola-save-the-date'
 import trPeeliGaadi from './tr/peeli-gaadi-save-the-date'
 import trLalLehenga from './tr/lal-lehenga-save-the-date'
+import { faces as sheharFaces } from './faces/shehar-sketch'
 
 // Six animated English save-the-date cards, each the owner's own video: the editor's preview plays the video with
 // its words taken out and types the words back in on cue (Motion video, motion.ts), so every word stays editable and
-// translatable. Downloads, print and gallery previews are the video's last frame with the words typed on it.
+// translatable. Image and print downloads and gallery previews are the video's last frame with the words typed on it;
+// the video download plays it all, with the video's own music (music.m4a, its original soundtrack; Lal Lehenga's
+// original is silent, so it has none).
 
 const BASE = import.meta.env.BASE_URL
 type Page = NonNullable<Design['pages']>[number]
@@ -23,7 +26,7 @@ const page = (folder: string, top: number, bottom: number, print: [number, numbe
   bottom,
   head: 'lang',
   size: 1,
-  motion: { video: src(folder, '1.mp4'), ...motion },
+  motion: { video: src(folder, '1.mp4'), music: src(folder, 'music.m4a'), ...motion },
   ...more,
 })
 const art = (folder: string, widths: Record<string, number>, lettered: Record<string, Partial<Ornaments[string]>> = {}): Ornaments =>
@@ -70,7 +73,8 @@ export const designs: Design[] = [
           { box: [60, 240, 420, 80], at: [1.13, 4.3] },
           { box: [60, 240, 420, 40], at: [4.63, 6.13] },
         ],
-      }, { lead: { box: [248, 76, 48, 92] }, gap: 0.3, print: { src: src('shehar-sketch', '1-print.jpg'), top: 100, bottom: 471, lead: { box: [250, 11, 44, 83] } } }),
+        faces: sheharFaces.video,
+      }, { faces: sheharFaces, lead: { box: [248, 76, 48, 92] }, gap: 0.3, print: { src: src('shehar-sketch', '1-print.jpg'), top: 100, bottom: 471, lead: { box: [250, 11, 44, 83] } } }),
     ],
   },
   {
@@ -127,7 +131,7 @@ export const designs: Design[] = [
     // The lettered Save the Date with its swirls (typed words in its place once they change or in another language).
     ornaments: art('lal-lehenga', { title: 9 }, { title: { lang: 'en', stack: true } }),
     pages: [
-      page('lal-lehenga', 720, 0, [596, 0], { lead: 0.9, start: [0.44, 0.64, 0.92] }, {
+      page('lal-lehenga', 720, 0, [596, 0], { lead: 0.9, start: [0.44, 0.64, 0.92], music: undefined }, {
         lead: { box: [82.5, 71, 375, 261.5] },
         gap: 0.4,
         // The tagline runs almost edge to edge.

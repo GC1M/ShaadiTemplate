@@ -68,6 +68,12 @@ export interface Invite {
   // A QR code on the last page pointing at this link (the couple's wedding website or one function's link). Off when
   // undefined; '' while the family has ticked it but not typed the link yet.
   qr?: string
+  // Music for an animated card's video: undefined plays the design's own (if it has one), 'off' none, else a YouTube
+  // link (it can't go in the video file, so Send adds the link to the message).
+  music?: string
+  // The family's own heads on a design whose couple are photo heads (designs.tsx Faces), by person (0 the bride, 1 the
+  // groom): a cut-out PNG data URL in a FACE box. Kept in this browser only, like photos.
+  faces?: Record<number, string>
 }
 
 // x, y: object-position in % (which part of the photo the frame shows); zoom: 1 fills the frame, up to 3.

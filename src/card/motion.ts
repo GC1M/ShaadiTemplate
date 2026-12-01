@@ -1,7 +1,9 @@
-// Animated cards (copied from video invitations) play in the editor's live preview only: downloads and gallery
-// thumbnails stay still. Each line of text types in letter by letter, one after another, while the page's final
+// Animated cards (copied from video invitations) play in the editor's live preview and in the video download
+// (video.ts); image and PDF downloads and gallery thumbnails stay still. Each line of text types in letter by letter, one after another, while the page's final
 // artwork fades or grows in over its base layer, as the source video does. It replays whenever the page scrolls back
 // into view, and not at all for visitors who ask for reduced motion.
+
+import type { Faces } from './designs'
 
 export type Motion = {
   base?: string // the page before its animated parts appear (the couple, the plants)
@@ -13,6 +15,8 @@ export type Motion = {
   // lead: seconds in when the lead box (a monogram in its frame) appears.
   // start may also list a time for each block of words in turn.
   video?: string
+  music?: string // the design's own soundtrack (AAC .m4a), the video download's default music
+  faces?: Faces['video'] // where the family's own faces go through the video (Card.tsx draws them, designs.tsx Faces)
   start?: number | number[]
   pace?: number[] // ms per letter for each block in turn, where the video letters it slower than usual
   lead?: number
@@ -62,8 +66,23 @@ function typeLine(el: HTMLElement, at: number, rows?: number[], pace = MS_PER_CH
 
 export function play(root: HTMLElement, m: Motion) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const all = build(root, m)
+  if (m.video) playVideo(root, all)
+  else all.forEach((a) => a.play())
+}
+
+// Sets up every animation of the page, paused at its start, and returns them. The video download (video.ts) steps
+// them through frame by frame; play() runs them.
+export function build(root: HTMLElement, m: Motion) {
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
-  if (m.video) return playVideo(root, m)
+  if (m.video) buildVideo(root, m)
+  else buildPlain(root, m)
+  const all = root.getAnimations({ subtree: true })
+  all.forEach((a) => a.pause())
+  return all
+}
+
+function buildPlain(root: HTMLElement, m: Motion) {
   let at = 0
   if (m.iris) {
     root.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 900, easing: 'ease-in', fill: 'backwards' })
@@ -97,9 +116,7 @@ export function stop(root: HTMLElement) {
   runs.set(root, (runs.get(root) ?? 0) + 1)
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
 }
-function playVideo(root: HTMLElement, m: Motion) {
-  const v = root.querySelector('video')
-  if (!v) return
+function buildVideo(root: HTMLElement, m: Motion) {
   const ms = (s = 0) => s * 1000
   const lead = root.querySelector<HTMLElement>('[data-lead]')
   lead?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: ms(m.lead), fill: 'backwards' })
@@ -122,6 +139,19 @@ function playVideo(root: HTMLElement, m: Motion) {
     const go = c.wipe ? Math.max(400, b - shown - 300) : 500
     el.animate(c.wipe ? [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: from }] : [{ opacity: 1 }, { opacity: 0 }], { duration: go, delay: b - go })
   }
+  // The family's own faces follow the sample's through the video, relative to the still (its last sample), and fade in
+  // with the couple.
+  const k = root.offsetWidth / 540
+  for (const el of root.querySelectorAll<HTMLElement>('[data-face]')) {
+    const f = m.faces
+    if (!f) break
+    const i = Number(el.dataset.face)
+    const [x, y, w, a] = f.track.at(-1)![i]
+    // Stepwise, as the source video's own poses switch.
+    const frames = f.track.map((t) => ({ easing: 'step-end', transform: `translate(${(t[i][0] - x) * k}px, ${(t[i][1] - y) * k}px) rotate(${t[i][3] - a}deg) scale(${t[i][2] / w})` }))
+    el.animate(frames, { duration: ((f.track.length - 1) * 1000) / f.fps })
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: f.fade[0], duration: f.fade[1], easing: 'ease-out', fill: 'backwards' })
+  }
   const starts = Array.isArray(m.start) ? m.start : [m.start ?? 0]
   let at = 0
   root.querySelectorAll<HTMLElement>('[data-text] [data-field$=".body"]').forEach((block, k) => {
@@ -130,8 +160,11 @@ function playVideo(root: HTMLElement, m: Motion) {
     at = starts[k] !== undefined ? ms(starts[k]) : at
     for (const l of block.querySelectorAll<HTMLElement>('span[style*="display: block"]')) at = typeLine(l, at, undefined, m.pace?.[k])
   })
-  const all = root.getAnimations({ subtree: true })
-  all.forEach((a) => a.pause())
+}
+
+function playVideo(root: HTMLElement, all: Animation[]) {
+  const v = root.querySelector('video')
+  if (!v) return all.forEach((a) => a.finish())
   const run = (runs.get(root) ?? 0) + 1
   runs.set(root, run)
   // The words follow the video's own clock every frame, so they stay on cue when it stalls to load on a slow phone;

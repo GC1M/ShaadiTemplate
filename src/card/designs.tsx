@@ -14,6 +14,24 @@ import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
 
+// A face on the artwork: [x, y, width, tilt], the midpoint of the eyes and the cheek-to-cheek width in px (story px, or
+// the print art's own 540 x 756 px), tilt in degrees.
+export type FacePos = [number, number, number, number]
+// The box a family member's cut-out head comes in (card/faces.ts cuts it): FACE.w x FACE.h px, eyes level at FACE.eye,
+// cheek to cheek FACE.cheek px.
+export const FACE = { w: 400, h: 500, eye: [200, 210], cheek: 140 } as const
+// A page whose couple are photo heads the family can swap for their own (card/faces.ts), bride first, then groom.
+// still and print: where each sample face sits on the still page and on its print art. clean: per person, the art with
+// that sample's hair and upper face painted out ([src, x, y, w, h] in the same px), laid under their photo so no sample
+// hair shows around it. video: each face's track through the page's video (`fps` samples a second; its last sample is
+// the still) and the couple's fade in, [delay, duration] ms.
+export type Faces = {
+  still: FacePos[]
+  print: FacePos[]
+  clean: { story: [string, number, number, number, number][]; print: [string, number, number, number, number][] }
+  video?: { fps: number; fade: [number, number]; track: FacePos[][] }
+}
+
 export interface Design {
   id: string
   sky: string // CSS background of the whole card
@@ -60,6 +78,8 @@ export interface Design {
     x?: [number, number]
     cols?: number
     photo?: { box: [number, number, number, number]; src: string; fade?: boolean }
+    // faces: the couple's faces, which the family can swap for their own photos (Faces).
+    faces?: Faces
     // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
     plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.

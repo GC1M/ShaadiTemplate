@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator'
 import { LANGS } from '../i18n'
 import { samplePages, templateById, type Template } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
-import { DESIGNS, type Design, type Ornaments } from './designs'
+import { DESIGNS, FACE, type Design, type Ornaments } from './designs'
 import { Emblem, Flourish } from './motifs'
 import { play, stop } from './motion'
 
@@ -397,7 +397,8 @@ export function titleHidden(invite: Invite, page: Page) {
   return own.head === 'lang' ? invite.lang === t.lang || !!t.tr?.[invite.lang] : true
 }
 
-// animate: the editor's live preview, where a page copied from a video invitation plays (never in downloads).
+// animate: the editor's live preview, where an animated page plays, and the video download (video.ts), which steps
+// through it frame by frame. Image and PDF downloads stay still.
 // credit: the editor's preview and downloads show the "shaaditemplate.com" line (Invite.credit); the
 // gallery does not.
 export function CardPage({ invite, page, animate, credit }: { invite: Invite; page: Page; animate?: boolean; credit?: boolean }) {
@@ -502,7 +503,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   }, [page, base, invite.scale, invite.lang, invite.templateId, invite.format, own, !!qr, !!motion])
 
   return (
-    <div ref={root} className="relative overflow-hidden" style={{ width: w, height: h, background: d.sky, color: d.colors.text, fontFamily: x.f.body, letterSpacing: d.tracking, textShadow: d.press, '--names': x.f.names, '--script': d.type?.script ? `${d.type.script}em` : undefined, '--script-lh': d.type?.script ? 0.5 : undefined } as CSSProperties}>
+    <div ref={root} data-motion={motion ? JSON.stringify(motion) : undefined} className="relative overflow-hidden" style={{ width: w, height: h, background: d.sky, color: d.colors.text, fontFamily: x.f.body, letterSpacing: d.tracking, textShadow: d.press, '--names': x.f.names, '--script': d.type?.script ? `${d.type.script}em` : undefined, '--script-lh': d.type?.script ? 0.5 : undefined } as CSSProperties}>
       {/* Painted art is an <img>, not a CSS background: Safari's export drops a url() background's size and colour, so pages came out black. */}
       {motion && <img src={motion.base} alt="" className="absolute inset-0 size-full object-cover" />}
       {art && !photo && <img src={art.src} alt="" data-art={motion ? '' : undefined} className="absolute inset-0 size-full object-cover" />}
@@ -517,6 +518,22 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           <img src={art!.src} alt="" className="absolute inset-0 size-full object-cover" />
         </>
       )}
+      {/* The family's own heads (designs.tsx Faces), each over the art with that sample's hair painted out. Wrapped, so the
+          video download keeps them with the words over the video (video.ts), and moved through the video by motion.ts. */}
+      {lang?.faces &&
+        invite.faces &&
+        lang.faces[art !== lang ? 'print' : 'still'].map(([x, y, fw, tilt], i) => {
+          const src = invite.faces?.[i]
+          if (!src) return null
+          const [clean, cx, cy, cw, ch] = lang.faces!.clean[art !== lang ? 'print' : 'story'][i]
+          const s = (fw / FACE.cheek) * k
+          return (
+            <div key={i} data-face={i} className="absolute" style={{ left: x * k, top: y * k - crop, transformOrigin: '0 0' }}>
+              <img src={clean} alt="" className="absolute max-w-none" style={{ left: (cx - x) * k, top: (cy - y) * k, width: cw * k, height: ch * k }} />
+              <img src={src} alt="" className="absolute max-w-none" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px` }} />
+            </div>
+          )
+        })}
       {!art && (
         <>
           {d.Overlay && <d.Overlay h={(h * 540) / w} />}
