@@ -497,7 +497,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       if (status === 409 && !key) setDraft((d) => ({ ...d, pending: undefined }))
       setStale(status === 409 && !!key)
       // Published just now, but a photo or the save after it failed: the site is live, and Save changes sends the rest.
-      setError(key && !draft.key ? `Your website is live, but some photos are not on it yet. ${(err as Error).message}` : (err as Error).message)
+      const live = key && !draft.key && (unsentIn(body.content).length ? 'Your website is live, but some photos are not on it yet.' : 'Your website is live, but your photos are not saved on it yet.')
+      setError(live ? `${live} ${(err as Error).message}` : (err as Error).message)
       // How often a publish or save fails, and how many new photos were still unsent when it did. No status means the
       // request never got an answer.
       track('site_publish_failed', {

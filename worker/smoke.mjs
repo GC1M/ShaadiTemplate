@@ -221,8 +221,8 @@ assert.equal(withCover.status, 200, JSON.stringify(withCover.data))
 assert.equal(withCover.data.content.photos.hero.src, cover)
 assert.equal((await fetch(spare)).status, 404) // sent, but the save didn't use it
 assert.equal(r2Count(slug), ifLocal(1))
-// At most twice 16 in the folder: past that, new uploads wait (unused ones over an hour old would make room).
-const filled = await Promise.all(Array.from({ length: 31 }, () => upload(JPEG).then((r) => r.status)))
+// At most three times 16 in the folder: past that, new uploads wait (unused ones over an hour old would make room).
+const filled = await Promise.all(Array.from({ length: 47 }, () => upload(JPEG).then((r) => r.status)))
 assert.deepEqual([...new Set(filled)], [201])
 assert.equal((await upload(JPEG)).status, 429)
 // The next save clears what it doesn't use, and uploads work again.

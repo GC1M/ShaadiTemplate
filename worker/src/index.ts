@@ -646,16 +646,20 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
 }
 
 // One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the
-// site. Until then they count toward a cap of twice MAX_PHOTOS in the folder, so an edit key can't fill R2; at the cap,
-// unused photos over an hour old (left by a save that never finished) go first, so the couple is never stuck.
+// site. Until then they count toward a cap of three times MAX_PHOTOS in the folder (the site's own, one full save that
+// never finished, and a full save after it), so an edit key can't fill R2; at the cap, unused photos over an hour old
+// go first.
+// ponytail: the cap is counted before the upload, so uploads sent at the same moment can pass it together (one batch
+// over at most). Serialize per site (a Durable Object) if that is ever abused.
+const PHOTO_CAP = 3 * MAX_PHOTOS
 async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   const s = await owner(req, env, slug)
   const b = await body(req, MAX_PHOTO_BODY)
   if (typeof b?.src !== 'string' || !DATA_URL.test(b.src)) fail(400, 'That photo could not be read. Try a JPEG or PNG.')
   const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects
-  if (listed.length >= 2 * MAX_PHOTOS) {
+  if (listed.length >= PHOTO_CAP) {
     const old = listed.filter((o) => !s.data.includes(o.key) && o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
-    if (listed.length - old.length >= 2 * MAX_PHOTOS) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
+    if (listed.length - old.length >= PHOTO_CAP) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
     await env.PHOTOS.delete(old)
   }
   const p = { src: b.src, small: b.src, alt: '', pos: 'center' }
