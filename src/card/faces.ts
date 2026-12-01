@@ -112,6 +112,10 @@ const OWN = 0.35
 // Each point's pull falls off past about this many px (squared) of the FACE box.
 const NEAR = (FACE.cheek / 45) ** 2
 const SHARP = 0.5
+// How far their skin's lightness moves toward the sample's (0: as photographed, 1: as light as the sample).
+const TOWARD = 0.3
+// How far (in Lab) a colour may be from the sample's skin and still count as skin, to be toned like theirs.
+const SKIN = 22
 
 // sRGB (0 to 255) to CIE Lab and back: lightness apart from colour, so a face can be made as light as the sample's
 // skin without its own hue changing.
@@ -219,19 +223,29 @@ export async function swapFace(file: File, sprite: string, marks: number[][]) {
           tint[4]++
         }
       }
-    // As light as the sample's skin, with as much light and shade, and in its colour: lightness is moved and stretched
-    // to the sample's and the colour shifted to it, so the face matches the sample's own ears and neck around it.
-    // Never a plain brightening, which washes a face out.
-    const [[mine, spread], [its, itsSpread]] = [skin(theirs), skin(samples)]
-    const stretch = Math.min(1.4, Math.max(0.7, itsSpread / spread))
+    // Their own skin as the photo shows it (its colour, light and shade, pores), only nudged part of the way toward the
+    // sample's lightness so it sits with the sample's ears and neck. Recolouring or flattening it makes it look painted.
+    const [mine, its] = [skin(theirs)[0], skin(samples)[0]]
+    const nudge = TOWARD * (its - mine)
+    // The sample's own skin around their face (ears, neck, the forehead's edge) turned to their skin's tone, so face
+    // and surroundings read as one person. Skin is told from hair, clothes and paper by how near its colour is to the
+    // sample's skin; its own light and shade stay.
+    const n = tint[4] || 1
+    const [sa, sb, shift] = [tint[2] / n, tint[3] / n, [mine + nudge - its, (tint[0] - tint[2]) / n, (tint[1] - tint[3]) / n]]
+    for (let i = 0; i < N; i++) {
+      if (m[i] > 0.99) continue
+      const [L, a, b] = toLab(px.data[i * 4], px.data[i * 4 + 1], px.data[i * 4 + 2])
+      const w = Math.min(1, Math.max(0, (SKIN - Math.hypot((L - its) / 2, a - sa, b - sb)) / 8))
+      if (!w) continue
+      const rgb = toRgb(Math.min(100, Math.max(0, L + w * shift[0])), a + w * shift[1], b + w * shift[2])
+      for (let c = 0; c < 3; c++) px.data[i * 4 + c] = rgb[c]
+    }
     // A light sharpening (unsharp mask) makes up for the one resampling.
     const soft = blur(Float32Array.from({ length: N }, (_, i) => face[i * 3]), 1)
     for (let i = 0; i < N; i++) {
       if (!m[i]) continue
       const L = face[i * 3] + SHARP * (face[i * 3] - soft[i])
-      const lit = Math.min(100, Math.max(0, its + (L - mine) * stretch))
-      // Their skin's colour moved to the sample's (its ears and neck stay), so the face reads as one skin with them.
-      const rgb = toRgb(lit, face[i * 3 + 1] + (tint[2] - tint[0]) / (tint[4] || 1), face[i * 3 + 2] + (tint[3] - tint[1]) / (tint[4] || 1))
+      const rgb = toRgb(Math.min(100, Math.max(0, L + nudge)), face[i * 3 + 1], face[i * 3 + 2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] += m[i] * (rgb[c] - px.data[i * 4 + c])
     }
     oc.putImageData(px, cell * W, 0)
