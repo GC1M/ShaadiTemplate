@@ -9,6 +9,7 @@ import { templates as batchK } from './card/designs-k'
 import { templates as batchL } from './card/designs-l'
 import { templates as batchM } from './card/designs-m'
 import { templates as batchN } from './card/designs-n'
+import { templates as batchO } from './card/designs-o'
 import { fromPlain, toPlain } from './card/plain'
 import { formatDate } from './dates'
 import { SITE_DRAFT } from './site/api'
@@ -35,7 +36,7 @@ export interface Template {
   tr?: Partial<Record<Lang, { title: string; sections: Pick<Section, 'heading' | 'body'>[] }[]>>
 }
 
-export const TEMPLATES: Template[] = [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN]
+export const TEMPLATES: Template[] = [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO]
 
 // Designs retired in the luxury restyle, mapped to the nearest live card (same event, then the same god or
 // sacred symbol, then language), so a saved draft or an old #template/ link keeps its occasion.

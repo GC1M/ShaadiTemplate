@@ -9,6 +9,7 @@ import { designs as batchK } from './designs-k'
 import { designs as batchL } from './designs-l'
 import { designs as batchM } from './designs-m'
 import { designs as batchN } from './designs-n'
+import { designs as batchO } from './designs-o'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -21,7 +22,9 @@ export interface Design {
   script?: Partial<Record<Lang, { title: string; body: string }>> // replaces the app-wide face for a script
   tracking?: string // letter-spacing for body text
   // Type sizes in em, where a design departs from the defaults (body .88, heading 1.05, names 1.95, RSVP heading .95).
-  type?: { body?: number; heading?: number; names?: number; rsvpHeading?: number; plainDate?: boolean; lists?: 'left' | 'right'; grow?: number; title?: number }
+  // script: size of ~words~ set inside a line (a script "the" between capitals); faceTracking: letter-spacing of
+  // blocks in the title face (Section face).
+  type?: { body?: number; heading?: number; names?: number; rsvpHeading?: number; plainDate?: boolean; lists?: 'left' | 'right'; grow?: number; title?: number; script?: number; faceTracking?: string }
   // Cover pieces a design draws in its own artwork instead (its hero replaces the small emblem and the flourish rule).
   cover?: { emblem?: false; flourish?: false }
   chip?: string // background of {{words}} in text (a boxed date)
@@ -57,7 +60,8 @@ export interface Design {
     x?: [number, number]
     cols?: number
     photo?: { box: [number, number, number, number]; src: string; fade?: boolean }
-    plain?: { src: string; top: number }
+    // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
+    plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.
     print?: { src: string; top: number; bottom: number; x?: [number, number]; spread?: boolean; lead?: { box: [number, number, number, number] } }
     // lead: the first section in its own box [x, y, w, h] in story px (a title inside a painted frame), centred and fitted alone.
@@ -72,10 +76,12 @@ type Box = { top: number; bottom: number; x: number }
 // Cut-outs for [[name]] in text, w in em. lang: the cut-out carries words painted in that language, so in any other
 // language it is swapped for plain (the same piece without the words, if there is one) and the words typed after the
 // | in [[name|words]] are shown instead: over the plain piece, or under or above it (at).
-export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at?: 'below' | 'above' }
+// ink: words written over the piece in this colour, in the text's own weight and without a shadow (a date in a heart).
+// stack: typed words standing in for the lettering go one word to a line, as the painted ones are stacked.
+export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at?: 'below' | 'above'; ink?: string; stack?: boolean }
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO].map((d) => [d.id, d]),
 )
 

@@ -4,10 +4,23 @@
 // into view, and not at all for visitors who ask for reduced motion.
 
 export type Motion = {
-  base: string // the page before its animated parts appear (the couple, the plants)
-  art: 'fade' | 'grow'
+  base?: string // the page before its animated parts appear (the couple, the plants)
+  art?: 'fade' | 'grow'
   iris?: boolean // the page opens out of a circle
   rows?: number[] // a lettered cut-out's line breaks in % of its height, so it types line by line too
+  // A page copied whole from a video plays that video, with its words taken out, under the typed words. It plays once
+  // and stops on its last frame, which is the page's artwork. start: seconds in when the first line starts typing;
+  // lead: seconds in when the lead box (a monogram in its frame) appears.
+  // start may also list a time for each block of words in turn.
+  video?: string
+  start?: number | number[]
+  pace?: number[] // ms per letter for each block in turn, where the video letters it slower than usual
+  lead?: number
+  // Words the video shows only for a while (an opening line, a monogram that fades away): the page's first sections
+  // after the lead, one per entry, each typed into its own box [x, y, w, h] in story px at at[0] s and gone by at[1] s.
+  // Stills and downloads leave them out, as the video's last frame does. turn: the box is rotated (degrees) and fades
+  // in instead of typing; wipe: it goes by wiping away from the top down instead of fading.
+  intro?: { box: [number, number, number, number]; at: [number, number]; turn?: number; wipe?: boolean }[]
 }
 
 const MS_PER_CHAR = 55
@@ -18,7 +31,7 @@ const upTo = (rows: number[], r: number, x: number) => {
   return `polygon(0 0, 100% 0, 100% ${a}%, ${x}% ${a}%, ${x}% ${b}%, 0 ${b}%)`
 }
 
-function typeLine(el: HTMLElement, at: number, rows?: number[]) {
+function typeLine(el: HTMLElement, at: number, rows?: number[], pace = MS_PER_CHAR) {
   const img = el.querySelector('img')
   if (img && rows) {
     const frames = rows.slice(0, -1).flatMap((_, r) => [upTo(rows, r, 0), upTo(rows, r, 100)])
@@ -36,8 +49,9 @@ function typeLine(el: HTMLElement, at: number, rows?: number[]) {
   if (!box.width || !ink.width) return at
   const left = Math.max(0, ((ink.left - box.left) / box.width) * 100)
   const right = Math.max(0, ((box.right - ink.right) / box.width) * 100)
-  const ms = Math.max(300, text.length * MS_PER_CHAR)
-  el.animate([{ clipPath: `inset(-30% ${100 - left}% -30% 0)` }, { clipPath: `inset(-30% ${right}% -30% 0)` }], {
+  const ms = Math.max(300, text.length * pace)
+  // Wholly hidden before it starts: a script letter's swash can reach left of the measured words.
+  el.animate([{ clipPath: 'inset(-30% 100% -30% 0)' }, { clipPath: `inset(-30% ${100 - left}% -30% 0)`, offset: 0.001 }, { clipPath: `inset(-30% ${right}% -30% 0)` }], {
     duration: ms,
     delay: at,
     easing: `steps(${text.length})`,
@@ -49,6 +63,7 @@ function typeLine(el: HTMLElement, at: number, rows?: number[]) {
 export function play(root: HTMLElement, m: Motion) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+  if (m.video) return playVideo(root, m)
   let at = 0
   if (m.iris) {
     root.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 900, easing: 'ease-in', fill: 'backwards' })
@@ -70,4 +85,70 @@ export function play(root: HTMLElement, m: Motion) {
   // Every line of every section, in reading order.
   const lines = root.querySelectorAll<HTMLElement>('[data-text] span[style*="display: block"]')
   for (const l of lines) at = typeLine(l, at, m.rows)
+}
+
+// A page copied whole from a video. Every animation is set up paused and starts with the video's first real frame, so
+// the words keep time with it however slowly it loads; if the browser refuses to play it, the still page shows with
+// all its words.
+const runs = new WeakMap<HTMLElement, number>() // the latest playVideo per page, so an older one stops syncing
+
+// The page stops animating (it changed shape or language, or left the screen): its words show whole at once.
+export function stop(root: HTMLElement) {
+  runs.set(root, (runs.get(root) ?? 0) + 1)
+  root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+}
+function playVideo(root: HTMLElement, m: Motion) {
+  const v = root.querySelector('video')
+  if (!v) return
+  const ms = (s = 0) => s * 1000
+  const lead = root.querySelector<HTMLElement>('[data-lead]')
+  lead?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: ms(m.lead), fill: 'backwards' })
+  for (const el of root.querySelectorAll<HTMLElement>('[data-intro]')) {
+    const c = m.intro?.[Number(el.dataset.intro)]
+    if (!c) continue
+    const [a, b] = c.at.map(ms)
+    let shown = a
+    if (c.turn) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: a, fill: 'backwards' })
+    for (const l of c.turn ? [] : el.querySelectorAll<HTMLElement>('span[style*="display: block"]')) {
+      // A painted monogram draws in from the left over most of its time; typed words type.
+      const img = l.textContent?.trim() ? null : l.querySelector('img')
+      if (!img) shown = typeLine(l, shown)
+      else img.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: Math.min(2000, (b - a) * 0.8), delay: a, easing: 'ease-in-out', fill: 'backwards' })
+    }
+    // The box is hidden by its own style and shown only for its stretch of the video.
+    el.animate([{ visibility: 'visible' }, { visibility: 'visible' }], { duration: b - a, delay: a })
+    // A wipe runs down the screen: on a box turned a quarter, that is from its left or right edge.
+    const from = c.turn === 90 ? 'inset(0 0 0 100%)' : c.turn === -90 ? 'inset(0 100% 0 0)' : 'inset(100% 0 0 0)'
+    const go = c.wipe ? Math.max(400, b - shown - 300) : 500
+    el.animate(c.wipe ? [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: from }] : [{ opacity: 1 }, { opacity: 0 }], { duration: go, delay: b - go })
+  }
+  const starts = Array.isArray(m.start) ? m.start : [m.start ?? 0]
+  let at = 0
+  root.querySelectorAll<HTMLElement>('[data-text] [data-field$=".body"]').forEach((block, k) => {
+    // A block with its own time starts then, as in the video (overlapping the block above if need be); one without
+    // follows the block above.
+    at = starts[k] !== undefined ? ms(starts[k]) : at
+    for (const l of block.querySelectorAll<HTMLElement>('span[style*="display: block"]')) at = typeLine(l, at, undefined, m.pace?.[k])
+  })
+  const all = root.getAnimations({ subtree: true })
+  all.forEach((a) => a.pause())
+  const run = (runs.get(root) ?? 0) + 1
+  runs.set(root, run)
+  // The words follow the video's own clock every frame, so they stay on cue when it stalls to load on a slow phone;
+  // once it ends, anything still typing finishes on its own.
+  const sync = () => {
+    if (runs.get(root) !== run || !v.isConnected) return
+    // (play() on an animation already past its end would rewind it, so only the unfinished ones.)
+    if (v.ended) return all.forEach((a) => Number(a.currentTime) < Number(a.effect?.getComputedTiming().endTime) && a.play())
+    all.forEach((a) => (a.currentTime = v.currentTime * 1000))
+    requestAnimationFrame(sync)
+  }
+  v.style.opacity = '0'
+  v.currentTime = 0
+  v.onplaying = () => {
+    v.onplaying = null
+    v.style.opacity = '1'
+    sync()
+  }
+  v.play().catch(() => all.forEach((a) => a.finish()))
 }
