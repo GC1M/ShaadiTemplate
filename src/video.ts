@@ -1,0 +1,107 @@
+import { getFontEmbedCSS, toCanvas } from 'html-to-image'
+import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
+import { build, type Motion } from './card/motion'
+
+// The video download of an animated card: every page in turn as an MP4, each animated page playing as it does in the
+// editor's preview, then holding its finished frame; a still page just holds. Made in the browser frame by frame
+// (WebCodecs), so it needs Chrome, Edge, Safari 16.4+ or a recent Firefox. A PDF cannot animate in any common viewer,
+// so print stays still.
+
+const FPS = 30
+const HOLD = 3 // seconds each page's finished frame stays on screen
+const W = 720 // story pages (540 x 960) come out 720 x 1280, the size of the source videos
+const H = 1280
+const NOTICE = 'Card design copyright ShaadiTemplate (shaaditemplate.com). Made free at https://shaaditemplate.com'
+
+export const canMakeVideo = () => typeof VideoEncoder !== 'undefined'
+
+// Each direct child of `container` wraps one story-shaped card page rendered with `animate` (its motion in data-motion).
+// music: an .m4a (AAC) whose sound is copied into the video as it is, cut at the video's end.
+// progress(done, total): frames made so far.
+export async function buildMp4(container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
+  const codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H })
+  if (!codec) throw new Error('no H.264 video encoder in this browser')
+  await document.fonts.ready
+  const fontEmbedCSS = await getFontEmbedCSS(container)
+  const pages = Array.from(container.children, (c) => c.firstElementChild as HTMLElement)
+
+  // Set every page up first, so the total length (for progress) is known.
+  const plans = await Promise.all(
+    pages.map(async (page) => {
+      const motion: Motion | undefined = page.dataset.motion ? JSON.parse(page.dataset.motion) : undefined
+      const anims = motion ? build(page, motion) : []
+      const end = Math.max(0, ...anims.map((a) => Number(a.effect?.getComputedTiming().endTime) || 0)) / 1000
+      const track = motion?.video ? await new Input({ source: new UrlSource(motion.video), formats: ALL_FORMATS }).getPrimaryVideoTrack() : null
+      const length = Math.max(end, track ? await track.computeDuration() : 0) + HOLD
+      return { page, anims, track, frames: Math.round(length * FPS) }
+    }),
+  )
+  const total = plans.reduce((n, p) => n + p.frames, 0)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')!
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
+  const source = new CanvasSource(canvas, { codec, bitrate: QUALITY_HIGH })
+  output.addVideoTrack(source, { frameRate: FPS })
+  output.setMetadataTags({ title: baseName, comment: NOTICE })
+  const sound = music ? await new Input({ source: new UrlSource(music), formats: ALL_FORMATS }).getPrimaryAudioTrack() : null
+  const audio = sound?.codec ? new EncodedAudioPacketSource(sound.codec) : null
+  if (audio) output.addAudioTrack(audio)
+  await output.start()
+  // Fed alongside the frames, so the file's sound and pictures stay interleaved.
+  const fed = (async () => {
+    if (!audio || !sound) return
+    const decoderConfig = (await sound.getDecoderConfig())!
+    let first = true
+    for await (const p of new EncodedPacketSink(sound).packets()) {
+      if (p.timestamp >= total / FPS) break
+      await audio.add(p, first ? { decoderConfig } : undefined)
+      first = false
+    }
+    audio.close()
+  })()
+
+  let done = 0
+  for (const { page, anims, track, frames } of plans) {
+    // On a video page the video is drawn straight from its file, and only the words over it are captured from the page
+    // (transparent, without the page's own artwork and video underneath).
+    const shot = () =>
+      toCanvas(page, {
+        pixelRatio: W / page.offsetWidth,
+        fontEmbedCSS,
+        ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO)$/.test(n.tagName)), style: { background: 'transparent' } }),
+      })
+    await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
+    const video = track && new CanvasSink(track, { width: W, height: H, fit: 'cover' }).canvasesAtTimestamps(Array.from({ length: frames }, (_, i) => i / FPS))
+    // The last few captures, by their animated styles: a face that steps between two poses or expressions reuses both.
+    const seen = new Map<string, HTMLCanvasElement>()
+    for (let i = 0; i < frames; i++) {
+      anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
+      // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
+      const now = anims
+        .map((a) => {
+          const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
+          return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
+        })
+        .join('|')
+      let layer = seen.get(now)
+      if (!layer) {
+        layer = await shot()
+        seen.set(now, layer)
+        if (seen.size > 8) seen.delete(seen.keys().next().value!)
+      }
+      ctx.clearRect(0, 0, W, H)
+      const frame = video && (await video.next()).value
+      if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
+      ctx.drawImage(layer, 0, 0, W, H)
+      await source.add(done / FPS, 1 / FPS)
+      progress?.(++done, total)
+    }
+    anims.forEach((a) => a.finish())
+  }
+  await fed
+  await output.finalize()
+  return new File([(output.target as BufferTarget).buffer!], `${baseName}.mp4`, { type: 'video/mp4' })
+}

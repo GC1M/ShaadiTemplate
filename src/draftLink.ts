@@ -1,8 +1,8 @@
 import type { Invite } from './types'
 import { tag } from './utm'
 
-// A card draft as a link, so a family can start on one device and finish on another: the invite without its photos,
-// deflated into the address's fragment (#draft=...), which browsers never send to a server. Photos stay behind; they
+// A card draft as a link, so a family can start on one device and finish on another: the invite without its photos and
+// cut-out faces, deflated into the address's fragment (#draft=...), which browsers never send to a server. Photos stay behind; they
 // would make the link far too long to send. "z" marks deflated text, "j" plain JSON from a browser without
 // CompressionStream.
 const b64 = (bytes: Uint8Array) => {
@@ -14,7 +14,7 @@ const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 const pipe = async (bytes: Uint8Array, t: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(t)).arrayBuffer())
 
 export async function draftLink(invite: Invite) {
-  const { photos: _photos, ...rest } = invite
+  const { photos: _photos, faces: _faces, ...rest } = invite
   const json = new TextEncoder().encode(JSON.stringify(rest))
   const z = typeof CompressionStream === 'function'
   return `${tag(`${location.origin}/`, 'whatsapp', 'share', 'draft_link')}#draft=${z ? 'z' : 'j'}${b64(z ? await pipe(json, new CompressionStream('deflate-raw')) : json)}`

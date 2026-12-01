@@ -14,6 +14,26 @@ import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
 
+// A face on the artwork: [x, y, width, tilt, box], the midpoint of the eyes and the cheek-to-cheek width in px (story
+// px, or the print art's own 540 x 756 px), tilt in degrees, and which of the sample's FACE boxes it shows (0 if left out).
+export type FacePos = [number, number, number, number, number?]
+// The box a face is kept in (card/faces.ts): FACE.w x FACE.h px, upright, eyes level at FACE.eye, cheek to cheek
+// FACE.cheek px.
+export const FACE = { w: 360, h: 450, eye: [180, 188], cheek: 210 } as const
+// A page whose couple are photo heads the family can swap their own faces onto (card/faces.ts), bride first, then groom.
+// still and print: where each sample face sits on the still page and on its print art. sample: per person, the
+// sample's face in a row of FACE boxes (the still, the print art, then each expression in the video), with where a
+// face may go under each; marks: a JSON file of every box's points (faces.ts MARKS). video: each face through the
+// page's video, [frame, bride, groom] at every frame it moves or changes expression, `fps` frames a second, and the
+// couple's fade in, [delay, duration] ms. All of it is measured by scripts/faces.py.
+export type Faces = {
+  still: FacePos[]
+  print: FacePos[]
+  sample: string[]
+  marks: string
+  video?: { fps: number; fade: [number, number]; track: [number, FacePos, FacePos][] }
+}
+
 export interface Design {
   id: string
   sky: string // CSS background of the whole card
@@ -60,6 +80,8 @@ export interface Design {
     x?: [number, number]
     cols?: number
     photo?: { box: [number, number, number, number]; src: string; fade?: boolean }
+    // faces: the couple's faces, which the family can swap for their own photos (Faces).
+    faces?: Faces
     // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
     plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.

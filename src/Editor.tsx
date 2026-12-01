@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { createPortal, flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
@@ -16,6 +16,7 @@ import { IN_APP as inApp, track } from './analytics'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
+import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -71,10 +72,14 @@ const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5
 
 export default function Editor({ invite, setInvite, onBack, replaced, onReplaced }: Props) {
   const t = templateById(invite.templateId)
+  // The design's own soundtrack, the video download's music unless the family picks another (invite.music).
+  const ownMusic = DESIGNS[t.design].pages?.find((p) => p.motion?.music)?.motion?.music
+  // A YouTube song can't go inside the video file: Send carries its link instead.
+  const songLink = invite.music && youTubeClip(invite.music) ? invite.music : ''
   const [current, setCurrent] = useState(invite.pages[0]?.id)
   const [zoom, setZoom] = useState<'fit' | '100'>('fit')
   const [phonetic, setPhonetic] = useState(true)
-  const [busy, setBusy] = useState<'' | 'png' | 'pdf' | 'share'>('')
+  const [busy, setBusy] = useState<'' | 'png' | 'pdf' | 'share' | 'video'>('')
   const [toast, setToast] = useState('')
   // After a download, a small panel says where the file went and what to do next.
   // photos: the images went through the share menu (iPhone). ready: made, waiting for a tap to open the share menu.
@@ -87,7 +92,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     made.current = null
   }, [invite])
   const shareFiles = (files: File[], text: boolean) =>
-    navigator.share({ files, title: 'Wedding invitation', ...(credit && text && { text: `Made free at ${creditLink('share')}` }) }).then(
+    navigator.share({ files, title: 'Wedding invitation', ...(text && (credit || songLink) && { text: [songLink && `Our song: ${songLink}`, credit && `Made free at ${creditLink('share')}`].filter(Boolean).join('\n') }) }).then(
       () => 'done' as const,
       (e) => {
         if (e.name === 'AbortError') return 'cancel' as const
@@ -167,6 +172,29 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     } catch {
       setToast('Could not read that photo. Please try a JPEG or PNG.')
     }
+  }
+  // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
+  const faceSlots = artPages?.[artIndex]?.faces
+  const [cutting, setCutting] = useState(-1)
+  const pickFace = async (i: number, file?: File) => {
+    if (!file) return
+    setCutting(i)
+    try {
+      const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
+      const { url, small } = await swapFace(file, faceSlots!.sample[i], marks[i])
+      set({ faces: { ...invite.faces, [i]: url } })
+      if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
+      track('face_upload', { template: invite.templateId })
+    } catch (e) {
+      track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
+      setToast(String(e).includes('no-face') ? 'Could not find a face in that photo. Try a clear photo looking at the camera.' : 'Could not read that photo. Check your connection and try again.')
+    } finally {
+      setCutting(-1)
+    }
+  }
+  const resetFace = (i: number) => {
+    const { [i]: _gone, ...rest } = invite.faces ?? {}
+    set({ faces: rest })
   }
   const resetPhoto = () => {
     const { [artIndex]: _gone, ...rest } = invite.photos ?? {}
@@ -289,12 +317,13 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   // Renders every page off-screen at full size in this shape, then captures them.
   const [exportFormat, setExportFormat] = useState<Format | null>(null)
-  const run = async (kind: 'png' | 'pdf' | 'share') => {
+  const run = async (kind: 'png' | 'pdf' | 'share' | 'video') => {
     setBusy(kind)
     if (kind !== 'share') setSaved('')
     track('export_start', { kind, template: invite.templateId, inapp: inApp })
-    // The PDF is for printing, so it always comes out 5x7 in, even from a card shaped for phones.
-    const format = kind === 'pdf' ? 'print' : invite.format
+    // The PDF is for printing, so it always comes out 5x7 in, even from a card shaped for phones. The video is for
+    // phones, so it is always 9:16 (only that shape animates).
+    const format = kind === 'pdf' ? 'print' : kind === 'video' ? 'story' : invite.format
     // Mount the off-screen pages (and run their auto-fit layout effects) before capturing.
     flushSync(() => setExportFormat(format))
     try {
@@ -304,15 +333,18 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         save(await m.buildPdf(el, format, `${slug}-invitation`, credit ? creditLink('pdf') : undefined, step))
         setSaved('pdf')
       } else {
-        const files = await m.buildPngs(el, format, `${slug}-invitation`, step)
+        const files =
+          kind === 'video'
+            ? [await (await import('./video')).buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`))]
+            : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
         if ((kind === 'share' || ios) && navigator.canShare?.({ files })) {
           const r = await shareFiles(files, kind === 'share')
           // Safari opens the share menu only soon after a tap, and a long card can take longer than that to make: the
           // panel then offers a button that shares the finished files at once.
           // Closing the menu without saving leaves the same button, so the made files are one tap away.
-          if (r === 'blocked' || (r === 'cancel' && kind === 'png')) setSaved('ready')
-          else if (r === 'done' && kind === 'png') setSaved('photos')
+          if (r === 'blocked' || (r === 'cancel' && kind !== 'share')) setSaved('ready')
+          else if (r === 'done' && kind !== 'share') setSaved('photos')
         } else {
           files.forEach(save)
           setSaved('png')
@@ -348,10 +380,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Before every download, a skippable ask for an email (and, optionally, a WhatsApp number): the family gets a link to
   // the card as it is now by email, and we can reach them. The last answer in this browser is filled in, so a repeat
   // download is one tap and sends a fresh link with the latest edits. Never blocks the download.
-  const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share'>('')
+  const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share' | 'video'>('')
   const [mailed, setMailed] = useState<'' | 'sent' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
-  const download = (kind: 'png' | 'pdf' | 'share') => (API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind))
+  const download = (kind: 'png' | 'pdf' | 'share' | 'video') => (API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind))
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
     const kind = ask
     setAsk('')
@@ -380,6 +412,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
   const canShare = typeof navigator !== 'undefined' && !!navigator.share
+  // Any design with an animated page (now or added later) offers its video, where the browser can make one.
+  const animated = !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion) && typeof VideoEncoder !== 'undefined'
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
 
@@ -397,7 +431,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <Wordmark />
           </a>
           <div className="ml-auto flex gap-2">
-            <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
+            {animated && (
+              <button onClick={() => download('video')} disabled={!!busy} className={`${btn} zari-button text-wine-deep`}>
+                {busy === 'video' ? <Loader2 className="size-4 animate-spin" /> : <Clapperboard className="size-4" />}
+                <span>
+                  <span className="hidden sm:inline">Download</span> Video
+                </span>
+              </button>
+            )}
+            <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
               {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
               <span className="sm:hidden">Save</span>
               <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}</span>
@@ -481,6 +523,28 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     </div>
                     <p className="text-[13px] text-ink/55">Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
                   </div>
+                </div>
+              )}
+              {faceSlots && (
+                <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face.</p>
+                  {(['Bride', 'Groom'] as const).map((who, i) => (
+                    <div key={who} className="flex flex-wrap items-center gap-3">
+                      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
+                        {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[12%] -left-[6%] h-[140%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
+                      </span>
+                      <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
+                        {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
+                        <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0]), (e.target.value = ''))} />
+                      </label>
+                      {invite.faces?.[i] && (
+                        <button onClick={() => resetFace(i)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
+                          Use sample
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <p className="text-[13px] text-ink/55">The face is found and fitted on this device. Your photos are not uploaded anywhere. The first photo takes a few seconds while the face tools load.</p>
                 </div>
               )}
               {head && (
@@ -582,6 +646,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   />
                 </Control>
               </div>
+              {animated && <CardMusic value={invite.music} own={ownMusic} onChange={(music) => set({ music })} />}
               {/* The credit is on unless the family unticks it; the card shows it exactly as the download will. Kept with
                   the card settings, last in the form, rather than beside the card. */}
               <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink/65 pointer-coarse:min-h-11">
@@ -703,7 +768,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         <div ref={exportRef} aria-hidden className="pointer-events-none fixed top-0" style={{ left: -100000 }}>
           {invite.pages.map((p) => (
             <div key={p.id}>
-              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={credit} />
+              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={credit} animate={busy === 'video'} />
             </div>
           ))}
         </div>
@@ -738,7 +803,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <X className="size-4" />
           </button>
           <p className="flex items-center gap-2 font-medium text-ink">
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-wine text-rose"><Check className="size-3.5" aria-hidden /></span> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-wine text-rose"><Check className="size-3.5" aria-hidden /></span> {saved === 'pdf' ? 'Your PDF is saved' : saved === 'ready' ? 'Your card is ready' : saved === 'photos' ? 'Done' : made.current?.[0]?.type === 'video/mp4' ? 'Your video is saved' : invite.pages.length > 1 ? 'Your images are saved' : 'Your image is saved'}
           </p>
           {saved === 'ready' ? (
             <>
@@ -1146,4 +1211,79 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
       </form>
     </div>
   )
+}
+
+// Music for an animated card's video, as on a website: the design's own soundtrack (put inside the video file), none,
+// a ready-picked film song or any song from YouTube. YouTube doesn't let its songs be copied into a file, so with one
+// the video saves silent and Send adds the song's link to the message. Each choice can be heard here first.
+function CardMusic({ value, own, onChange }: { value?: string; own?: string; onChange: (v: string | undefined) => void }) {
+  const [yt, setYt] = useState(!!value && value !== 'off' && !SONGS.some((s) => s.link === value))
+  const [hearing, setHearing] = useState('')
+  const audio = useRef<HTMLAudioElement>(null)
+  const choice = yt ? 'youtube' : (value ?? (own ? 'own' : 'off'))
+  const clip = yt && value ? youTubeClip(value) : undefined
+  const pick = (v: string) => {
+    setYt(v === 'youtube')
+    onChange(v === 'own' ? undefined : v === 'youtube' ? 'off' : v)
+    setHearing('')
+    audio.current?.pause()
+  }
+  const hear = (id: string) => {
+    audio.current?.pause()
+    if (hearing === id) return setHearing('')
+    setHearing(id)
+    if (id === 'own') audio.current?.play().catch(() => setHearing(''))
+  }
+  const row = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-2 ring-1 transition'
+  const ring = (on: boolean) => (on ? 'bg-paper ring-wine/40' : 'ring-wine/10 hover:ring-wine/25')
+  const toggle = (id: string, label: string) => (
+    <button type="button" onClick={() => hear(id)} aria-label={`${hearing === id ? 'Pause' : 'Play'} ${label}`} className="grid size-9 shrink-0 place-items-center rounded-full text-wine ring-1 ring-wine/20 hover:bg-wine/5 pointer-coarse:size-11">
+      <svg viewBox="0 0 16 16" className="size-3.5" fill="currentColor" aria-hidden>
+        {hearing === id ? <path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" /> : <path d="M4.5 2.2v11.6L13.5 8z" />}
+      </svg>
+    </button>
+  )
+  const radio = (v: string, label: string, hearAs?: string) => (
+    <div key={v} className={`${row} ${ring(choice === v)}`}>
+      <label className="flex flex-1 cursor-pointer items-center gap-3 text-[15px] text-ink/85">
+        <input type="radio" name="card-music" checked={choice === v} onChange={() => pick(v)} className="size-4 accent-wine" />
+        {label}
+      </label>
+      {hearAs && toggle(hearAs, label)}
+    </div>
+  )
+  const heardSong = hearing && hearing !== 'own' ? youTubeClip(hearing) : undefined
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1 text-[13px] text-ink/65">Music in the video</legend>
+      {own && <audio ref={audio} src={own} onEnded={() => setHearing('')} />}
+      {own && radio('own', 'The design’s own music', 'own')}
+      {radio('off', 'No music')}
+      {SONGS.map((s) => radio(s.link, s.name, s.link))}
+      {radio('youtube', 'A song of your choice from YouTube')}
+      {yt && (
+        <label className="block pl-6">
+          <span className="text-[13px] text-ink/65">YouTube link</span>
+          <input type="url" inputMode="url" value={value === 'off' ? '' : (value ?? '')} onChange={(e) => onChange(e.target.value.trim() || 'off')} placeholder="https://youtu.be/…" maxLength={200} className={inputCls} />
+          {value && value !== 'off' && !clip && <span className="mt-1 block text-[13px] text-wine">That doesn’t look like a YouTube video link. Copy it from Share on the video.</span>}
+          {clip && <span className="mt-2 inline-block">{toggle(value!, 'this song')}</span>}
+        </label>
+      )}
+      {heardSong && <Heard key={hearing} {...heardSong} />}
+      <p className="text-[13px] text-ink/55">
+        {choice === 'own'
+          ? 'Goes inside the video you download, in time with the card.'
+          : choice === 'off'
+            ? 'The video downloads silent.'
+            : 'YouTube doesn’t allow its songs inside a downloaded video, so the video saves silent and Send adds the song’s link to your message. To play it over the card, add the song when you post it to WhatsApp Status or Instagram.'}
+      </p>
+    </fieldset>
+  )
+}
+
+// A YouTube song heard before choosing it, in an out-of-sight player, as in the website editor.
+function Heard({ id, start, end }: { id: string; start: number; end?: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  useClipPlayer(box, id, start, end, { autoplay: true })
+  return <div ref={box} aria-hidden className="pointer-events-none fixed bottom-0 left-0 -z-10 size-[200px] opacity-0" />
 }
