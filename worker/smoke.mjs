@@ -60,10 +60,10 @@ assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefi
 // Fields are checked as strings: RegExp.test(["organza"]) is true, so an array once passed for a string.
 assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)
 // Directions keep an http(s) link or plain address text; any other scheme is dropped, however it is hidden.
-const maps = ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', 'javascript:alert(1)', ' java\tscript:alert(1)', '\u0001JavaScript:alert(1)', 'data:text/html,hi']
+const maps = ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', 'javascript:alert(1)', ' java\tscript:alert(1)', '\u0001JavaScript:alert(1)', 'data:text/html,hi', '\u00a0javascript:alert(1)', '\ufeffjavascript:alert(1)']
 const mapped = await call('POST', '/api/sites', { slug: `maps-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: maps.map((map) => ({ ...content.events[0], map, id: ['x'], time: ['18:00'], photo: { src: JPEG, pos: ['30% 70%'] } })) } })
 assert.equal(mapped.status, 201, JSON.stringify(mapped.data))
-assert.deepEqual(mapped.data.content.events.map((e) => e.map), ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', undefined, undefined, undefined, undefined])
+assert.deepEqual(mapped.data.content.events.map((e) => e.map), ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', undefined, undefined, undefined, undefined, undefined, undefined])
 assert.deepEqual(mapped.data.content.events.map((e) => [e.id, e.time, e.photo.pos])[0], [undefined, '', 'center'])
 assert.equal((await call('DELETE', `/api/sites/maps-${slug.slice(-6)}`, undefined, mapped.data.key)).status, 200)
 

@@ -404,11 +404,12 @@ const zoneOf = (v: unknown) => {
 }
 // Directions: an http(s) link or plain address text (the site turns that into a Maps search). Any other scheme
 // (javascript:, data:) is dropped, read the way a browser reads an href: tabs and newlines anywhere and control
-// characters or spaces in front are ignored, so "java\tscript:" is still javascript:.
+// characters or spaces in front are ignored, so "java\tscript:" is still javascript:. The check reads the value as
+// stored (after str() trims it), so a leading no-break space can't hide the scheme and then be trimmed away.
 const mapOf = (v: unknown) => {
-  if (typeof v !== 'string') return undefined
-  const scheme = v.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+/, '').match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase()
-  return !scheme || scheme === 'http' || scheme === 'https' ? str(v, 500) : undefined
+  const s = str(v, 500)
+  const scheme = s.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+/, '').match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase()
+  return typeof v === 'string' && (!scheme || scheme === 'http' || scheme === 'https') ? s : undefined
 }
 const DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/
 
