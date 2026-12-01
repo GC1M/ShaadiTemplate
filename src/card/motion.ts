@@ -3,7 +3,7 @@
 // artwork fades or grows in over its base layer, as the source video does. It replays whenever the page scrolls back
 // into view, and not at all for visitors who ask for reduced motion.
 
-import type { Faces } from './designs'
+import type { FacePos, Faces } from './designs'
 
 export type Motion = {
   base?: string // the page before its animated parts appear (the couple, the plants)
@@ -16,7 +16,7 @@ export type Motion = {
   // start may also list a time for each block of words in turn.
   video?: string
   music?: string // the design's own soundtrack (AAC .m4a), the video download's default music
-  faces?: Faces['video'] // where the family's own faces go through the video (Card.tsx draws them, designs.tsx Faces)
+  faces?: Faces['video'] & Pick<Faces, 'still'> // where the family's own faces go through the video (Card.tsx draws them, designs.tsx Faces)
   start?: number | number[]
   pace?: number[] // ms per letter for each block in turn, where the video letters it slower than usual
   lead?: number
@@ -139,17 +139,19 @@ function buildVideo(root: HTMLElement, m: Motion) {
     const go = c.wipe ? Math.max(400, b - shown - 300) : 500
     el.animate(c.wipe ? [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: from }] : [{ opacity: 1 }, { opacity: 0 }], { duration: go, delay: b - go })
   }
-  // The family's own faces follow the sample's through the video, relative to the still (its last sample), and fade in
-  // with the couple.
+  // The family's own faces follow the sample's through the video, in place and in expression (which box of their row
+  // shows), relative to the still, and fade in with the couple. Stepwise, as the source video's own poses switch.
   const k = root.offsetWidth / 540
   for (const el of root.querySelectorAll<HTMLElement>('[data-face]')) {
     const f = m.faces
     if (!f) break
     const i = Number(el.dataset.face)
-    const [x, y, w, a] = f.track.at(-1)![i]
-    // Stepwise, as the source video's own poses switch.
-    const frames = f.track.map((t) => ({ easing: 'step-end', transform: `translate(${(t[i][0] - x) * k}px, ${(t[i][1] - y) * k}px) rotate(${t[i][3] - a}deg) scale(${t[i][2] / w})` }))
-    el.animate(frames, { duration: ((f.track.length - 1) * 1000) / f.fps })
+    const [x, y, w, a] = f.still[i]
+    const frames = f.track.at(-1)![0]
+    const at = f.track.map((t) => ({ offset: t[0] / frames, easing: 'step-end', pos: t[i + 1] as FacePos }))
+    const timing = { duration: (frames * 1000) / f.fps }
+    el.animate(at.map(({ pos: p, ...t }) => ({ ...t, transform: `translate(${(p[0] - x) * k}px, ${(p[1] - y) * k}px) rotate(${p[3] - a}deg) scale(${p[2] / w})` })), timing)
+    el.querySelector('img')!.animate(at.map(({ pos: p, ...t }) => ({ ...t, left: `${-(p[4] ?? 0) * 100}%` })), timing)
     el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: f.fade[0], duration: f.fade[1], easing: 'ease-out', fill: 'backwards' })
   }
   const starts = Array.isArray(m.start) ? m.start : [m.start ?? 0]

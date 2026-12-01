@@ -14,22 +14,24 @@ import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
 
-// A face on the artwork: [x, y, width, tilt], the midpoint of the eyes and the cheek-to-cheek width in px (story px, or
-// the print art's own 540 x 756 px), tilt in degrees.
-export type FacePos = [number, number, number, number]
-// The box a family member's cut-out head comes in (card/faces.ts cuts it): FACE.w x FACE.h px, eyes level at FACE.eye,
-// cheek to cheek FACE.cheek px.
-export const FACE = { w: 400, h: 500, eye: [200, 210], cheek: 140 } as const
-// A page whose couple are photo heads the family can swap for their own (card/faces.ts), bride first, then groom.
-// still and print: where each sample face sits on the still page and on its print art. clean: per person, the art with
-// that sample's hair and upper face painted out ([src, x, y, w, h] in the same px), laid under their photo so no sample
-// hair shows around it. video: each face's track through the page's video (`fps` samples a second; its last sample is
-// the still) and the couple's fade in, [delay, duration] ms.
+// A face on the artwork: [x, y, width, tilt, box], the midpoint of the eyes and the cheek-to-cheek width in px (story
+// px, or the print art's own 540 x 756 px), tilt in degrees, and which of the sample's FACE boxes it shows (0 if left out).
+export type FacePos = [number, number, number, number, number?]
+// The box a face is kept in (card/faces.ts): FACE.w x FACE.h px, upright, eyes level at FACE.eye, cheek to cheek
+// FACE.cheek px.
+export const FACE = { w: 360, h: 450, eye: [180, 188], cheek: 210 } as const
+// A page whose couple are photo heads the family can swap their own faces onto (card/faces.ts), bride first, then groom.
+// still and print: where each sample face sits on the still page and on its print art. sample: per person, the
+// sample's face in a row of FACE boxes (the still, the print art, then each expression in the video), with where a
+// face may go under each; marks: a JSON file of every box's points (faces.ts MARKS). video: each face through the
+// page's video, [frame, bride, groom] at every frame it moves or changes expression, `fps` frames a second, and the
+// couple's fade in, [delay, duration] ms. All of it is measured by scripts/faces.py.
 export type Faces = {
   still: FacePos[]
   print: FacePos[]
-  clean: { story: [string, number, number, number, number][]; print: [string, number, number, number, number][] }
-  video?: { fps: number; fade: [number, number]; track: FacePos[][] }
+  sample: string[]
+  marks: string
+  video?: { fps: number; fade: [number, number]; track: [number, FacePos, FacePos][] }
 }
 
 export interface Design {

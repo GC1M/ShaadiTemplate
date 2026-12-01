@@ -518,19 +518,20 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           <img src={art!.src} alt="" className="absolute inset-0 size-full object-cover" />
         </>
       )}
-      {/* The family's own heads (designs.tsx Faces), each over the art with that sample's hair painted out. Wrapped, so the
-          video download keeps them with the words over the video (video.ts), and moved through the video by motion.ts. */}
+      {/* The family's own faces on the sample couple (card/faces.ts): each a row of FACE boxes, one showing at a time, set
+          over the sample's face and faded out toward the box's edge. Wrapped, so the video download keeps them with
+          the words over the video (video.ts), and moved through the video by motion.ts. */}
       {lang?.faces &&
         invite.faces &&
-        lang.faces[art !== lang ? 'print' : 'still'].map(([x, y, fw, tilt], i) => {
+        lang.faces[art !== lang ? 'print' : 'still'].map(([x, y, fw, tilt, box = 0], i) => {
           const src = invite.faces?.[i]
           if (!src) return null
-          const [clean, cx, cy, cw, ch] = lang.faces!.clean[art !== lang ? 'print' : 'story'][i]
           const s = (fw / FACE.cheek) * k
           return (
             <div key={i} data-face={i} className="absolute" style={{ left: x * k, top: y * k - crop, transformOrigin: '0 0' }}>
-              <img src={clean} alt="" className="absolute max-w-none" style={{ left: (cx - x) * k, top: (cy - y) * k, width: cw * k, height: ch * k }} />
-              <img src={src} alt="" className="absolute max-w-none" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px` }} />
+              <div className="absolute overflow-hidden" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px`, maskImage: 'radial-gradient(closest-side, #000 80%, transparent)' }}>
+                <img src={src} alt="" className="absolute top-0 h-full max-w-none" style={{ left: `${-box * 100}%` }} />
+              </div>
             </div>
           )
         })}

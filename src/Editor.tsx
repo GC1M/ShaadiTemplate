@@ -173,15 +173,17 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       setToast('Could not read that photo. Please try a JPEG or PNG.')
     }
   }
-  // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, cut out in this browser (card/faces.ts).
+  // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
   const faceSlots = artPages?.[artIndex]?.faces
   const [cutting, setCutting] = useState(-1)
   const pickFace = async (i: number, file?: File) => {
     if (!file) return
     setCutting(i)
     try {
-      const url = await (await import('./card/faces')).cutHead(file)
+      const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
+      const { url, small } = await swapFace(file, faceSlots!.sample[i], marks[i])
       set({ faces: { ...invite.faces, [i]: url } })
+      if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
       track('face_upload', { template: invite.templateId })
     } catch (e) {
       track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
@@ -525,11 +527,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear photo of each of you looking at the camera, with your hair showing.</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face.</p>
                   {(['Bride', 'Groom'] as const).map((who, i) => (
                     <div key={who} className="flex flex-wrap items-center gap-3">
-                      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
-                        {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="size-full object-cover object-[50%_30%] scale-150" /> : <span className="text-[12px] text-ink/50">Sample</span>}
+                      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
+                        {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[12%] -left-[6%] h-[140%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
                       </span>
                       <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
@@ -542,7 +544,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                       )}
                     </div>
                   ))}
-                  <p className="text-[13px] text-ink/55">The face is found and cut out on this device. Your photos are not uploaded anywhere. The first photo takes a few seconds while the face tools load.</p>
+                  <p className="text-[13px] text-ink/55">The face is found and fitted on this device. Your photos are not uploaded anywhere. The first photo takes a few seconds while the face tools load.</p>
                 </div>
               )}
               {head && (

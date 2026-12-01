@@ -75,7 +75,7 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
       })
     await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
     const video = track && new CanvasSink(track, { width: W, height: H, fit: 'cover' }).canvasesAtTimestamps(Array.from({ length: frames }, (_, i) => i / FPS))
-    // The last few captures, by their animated styles: a face that steps between two poses reuses both.
+    // The last few captures, by their animated styles: a face that steps between two poses or expressions reuses both.
     const seen = new Map<string, HTMLCanvasElement>()
     for (let i = 0; i < frames; i++) {
       anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
@@ -83,7 +83,7 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
       const now = anims
         .map((a) => {
           const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
-          return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform].join()
+          return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
         })
         .join('|')
       let layer = seen.get(now)

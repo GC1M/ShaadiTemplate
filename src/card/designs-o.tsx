@@ -73,7 +73,7 @@ export const designs: Design[] = [
           { box: [60, 240, 420, 80], at: [1.13, 4.3] },
           { box: [60, 240, 420, 40], at: [4.63, 6.13] },
         ],
-        faces: sheharFaces.video,
+        faces: { ...sheharFaces.video!, still: sheharFaces.still },
       }, { faces: sheharFaces, lead: { box: [248, 76, 48, 92] }, gap: 0.3, print: { src: src('shehar-sketch', '1-print.jpg'), top: 100, bottom: 471, lead: { box: [250, 11, 44, 83] } } }),
     ],
   },

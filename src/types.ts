@@ -71,8 +71,8 @@ export interface Invite {
   // Music for an animated card's video: undefined plays the design's own (if it has one), 'off' none, else a YouTube
   // link (it can't go in the video file, so Send adds the link to the message).
   music?: string
-  // The family's own heads on a design whose couple are photo heads (designs.tsx Faces), by person (0 the bride, 1 the
-  // groom): a cut-out PNG data URL in a FACE box. Kept in this browser only, like photos.
+  // The family's own faces on a design whose couple are photo heads (designs.tsx Faces), by person (0 the bride, 1 the
+  // groom): a JPEG data URL, the sample's row of FACE boxes with their face on each. Kept in this browser only, like photos.
   faces?: Record<number, string>
 }
 
