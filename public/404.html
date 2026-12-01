@@ -22,7 +22,9 @@ if (/^\/w\/[a-z0-9-]+(\/edit)?\/?$/i.test(location.pathname)) {
       sessionStorage.setItem('sitekey:' + path.split('/')[2], key)
       key = ''
     } catch (e) {}
-  location.replace('/#' + path + (key ? '?k=' + key : pass))
+  // An edit link opens on the editor preview's copy of the app (vite.config.ts sitePages), which loads no AdSense, so
+  // no ad script runs on the page that holds the key. land() in src/siteRoutes.ts moves it to /w/<slug>/edit.
+  location.replace((/\/edit$/.test(path) ? '/websites/preview/#' : '/#') + path + (key ? '?k=' + key : pass))
 }
 </script>
 <title>Page not found · ShaadiTemplate</title>
