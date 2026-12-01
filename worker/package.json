@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply shaaditemplate-sites --local && wrangler dev",
     "deploy": "wrangler d1 migrations apply shaaditemplate-sites --remote && wrangler deploy",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "check": "tsc -p ."
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261121.1",
+    "typescript": "^7.0.2",
     "wrangler": "^4.166.0"
   }
 }

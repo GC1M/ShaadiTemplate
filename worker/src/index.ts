@@ -9,12 +9,13 @@
 //   POST   /api/sites/:slug/blessings    {name, text}
 //   DELETE /api/sites/:slug/blessings/:id (Bearer key)
 //   GET    /api/sites/:slug/rsvps        (Bearer key)           -> [{id, at, name, side, events, party, note}]
-//   POST   /api/sites/:slug/rsvps        {name, side, events, party, note}
+//   POST   /api/sites/:slug/rsvps        {name, side, events, party, note} -> {id, ...}
 //   POST   /api/sites/:slug/rsvps        (Bearer key) {name, side, events, party, note}  a reply the couple got by phone
+//   DELETE /api/sites/:slug/rsvps/:id    (Bearer key)
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
-//   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, sent}; an email gets the card's draft link
+//   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, tried, sent}; an email gets the card's draft link
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
 //   GET    /api/stats                                           -> {sites} live (not hidden) sites, for the home page
@@ -112,31 +113,39 @@ async function expire(env: Env) {
   if (results.length) console.log(`expired ${results.length} sites`)
 }
 
+// Records a nightly email's outcome: a sent one runs `done` and clears the failures, a failed one counts (mail_fails
+// in migrations/0006_mail_fails.sql), so an address that keeps failing is skipped after 3 nights instead of starving
+// the couples behind it.
+async function nightly(env: Env, slug: string, sent: boolean, done: string, ...args: unknown[]) {
+  if (sent) await env.DB.prepare(`UPDATE contacts SET ${done}, mail_fails = 0 WHERE slug = ?`).bind(...args, slug).run()
+  else await env.DB.prepare('UPDATE contacts SET mail_fails = mail_fails + 1 WHERE slug = ?').bind(slug).run()
+}
+
 // Emails couples whose site goes within REMIND_DAYS, once.
-// ponytail: 10 reminders and 30 reply notes a run stay under the free plan's 50 outside requests; the rest go the next day.
+// ponytail: 10 reminders and 30 reply notes a run stay under the free plan's 50 outside requests; the rest go the next
+// day, those waiting longest first.
 async function remind(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT c.slug, c.email, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND s.hidden = 0 AND ${LAST} < ? LIMIT 10`,
+    `SELECT c.slug, c.email, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND ${LAST} < ? ORDER BY c.notified LIMIT 10`,
   )
     .bind(daysAgo(KEEP_DAYS - REMIND_DAYS))
     .all<{ slug: string; email: string; last: string }>()
   for (const r of results) {
     const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} will be deleted on ${deleteDay(r.last)}, ${KEEP_DAYS} days after your last function, with its photos, guest replies and blessings.\n\nTo keep your guest list, open your secret edit link (it is in the first email we sent you) and press "Download replies".\n\nThank you for celebrating with ShaadiTemplate. Congratulations again!`
-    if (await mail(env, r.email, 'Your wedding website will be deleted soon', text)) await env.DB.prepare('UPDATE contacts SET reminded = 1 WHERE slug = ?').bind(r.slug).run()
+    await nightly(env, r.slug, await mail(env, r.email, 'Your wedding website will be deleted soon', text), 'reminded = 1')
   }
 }
 
 // Emails couples a note of guests' replies and blessings since the last note. Runs once a day.
 async function digest(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.slug, c.email, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND s.hidden = 0) WHERE r > 0 OR b > 0 LIMIT 30`,
+    `SELECT * FROM (SELECT c.slug, c.email, c.notified, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
   ).all<{ slug: string; email: string; r: number; b: number }>()
   const now = Date.now()
   for (const n of results) {
     const what = [n.r && plural(n.r, 'new reply', 'new replies'), n.b && plural(n.b, 'new blessing', 'new blessings')].filter(Boolean).join(' and ')
     const text = `Your wedding website has ${what} since our last note.\n\nOpen your secret edit link (it is in the first email we sent you) to see who is coming and download the list.\n\nYour website: ${env.SITE_URL}/w/${n.slug}`
-    if (await mail(env, n.email, `${what[0].toUpperCase()}${what.slice(1)} on your wedding website`, text))
-      await env.DB.prepare('UPDATE contacts SET notified = ? WHERE slug = ?').bind(now, n.slug).run()
+    await nightly(env, n.slug, await mail(env, n.email, `${what[0].toUpperCase()}${what.slice(1)} on your wedding website`, text), 'notified = ?', now)
   }
 }
 
@@ -223,6 +232,11 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json(results.map((r) => ({ id: r.id, at: r.at, ...JSON.parse(r.data) })))
   }
   if (sub === 'rsvps' && m === 'POST') return rsvp(req, env, slug)
+  if (sub === 'rsvps' && m === 'DELETE' && id) {
+    await owner(req, env, slug)
+    await env.DB.prepare('DELETE FROM rsvps WHERE slug = ? AND id = ?').bind(slug, Number(id)).run()
+    return json({ ok: true })
+  }
   if (sub === 'report' && m === 'POST') return report(req, env, slug)
   if (sub === 'contact' && m === 'GET') {
     await owner(req, env, slug)
@@ -240,7 +254,19 @@ const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', ne
 // The visitor's country as Cloudflare sees it (two letters, '' when unknown), for prices and shop links in emails.
 const countryOf = (req: Request) => (req.headers.get('CF-IPCountry') ?? '').toUpperCase()
 
-const ipOf = (req: Request, env: Env) => sha256(`${env.IP_SALT ?? ''}:${req.headers.get('CF-Connecting-IP') ?? 'local'}`)
+// The network an address belongs to, for rate limits. IPv6 counts by its first 64 bits: one home connection gets a
+// whole /64 (2^64 addresses), so the full address would give every try a fresh limit. "::" is expanded first, so
+// 2001:db8::1 and 2001:db8:0:0:5:: are one network. IPv4 (and IPv4 written inside IPv6) is kept whole.
+const networkOf = (ip: string) => {
+  if (!ip.includes(':') || ip.includes('.')) return ip
+  const [head, tail] = ip.split('::').map((p) => (p ? p.split(':') : []))
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head
+  return groups
+    .slice(0, 4)
+    .map((g) => parseInt(g, 16).toString(16))
+    .join(':')
+}
+const ipOf = (req: Request, env: Env) => sha256(`${env.IP_SALT ?? ''}:${networkOf(req.headers.get('CF-Connecting-IP') ?? 'local')}`)
 
 // Unsubscribe links carry the email sealed with AES-GCM under UNSUB_SECRET: the address can't be read from the link,
 // and a link can't be made or altered for anyone else's (the tag check fails).
@@ -283,9 +309,36 @@ async function unsubscribe(req: Request, env: Env, url: URL) {
   return json({ ok: true })
 }
 
-async function body(req: Request): Promise<any> {
-  if (Number(req.headers.get('Content-Length') ?? 0) > MAX_BODY) fail(413, 'That is too much to send at once. Use smaller photos.')
-  return req.json().catch(() => fail(400, 'Could not read the request.'))
+// Reads a stream to the end, or stops and returns null as soon as it passes max bytes, so a big upload or a small
+// deflated bomb never sits whole in the Worker's 128 MB.
+async function readUpTo(stream: ReadableStream<Uint8Array>, max: number) {
+  const reader = stream.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return new Uint8Array(await new Blob(parts).arrayBuffer())
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel()
+      return null
+    }
+    parts.push(value)
+  }
+}
+
+// The request's JSON, at most max bytes. The bytes are counted as they arrive: a client can leave Content-Length out
+// (a chunked upload), so the header alone proves nothing. Only publishing and editing (photos) get MAX_BODY.
+async function body(req: Request, max = 10_000): Promise<any> {
+  const tooBig = () => fail(413, max === MAX_BODY ? 'That is too much to send at once. Use smaller photos.' : 'That is too much to send at once.')
+  if (Number(req.headers.get('Content-Length') ?? 0) > max) tooBig()
+  const bytes = req.body ? await readUpTo(req.body, max) : new Uint8Array()
+  if (!bytes) return tooBig()
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    return fail(400, 'Could not read the request.')
+  }
 }
 
 async function count(env: Env, sql: string, ...args: unknown[]) {
@@ -349,6 +402,14 @@ const zoneOf = (v: unknown) => {
     return undefined
   }
 }
+// Directions: an http(s) link or plain address text (the site turns that into a Maps search). Any other scheme
+// (javascript:, data:) is dropped, read the way a browser reads an href: tabs and newlines anywhere and control
+// characters or spaces in front are ignored, so "java\tscript:" is still javascript:.
+const mapOf = (v: unknown) => {
+  if (typeof v !== 'string') return undefined
+  const scheme = v.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+/, '').match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase()
+  return !scheme || scheme === 'http' || scheme === 'https' ? str(v, 500) : undefined
+}
 const DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/
 
 // Background music: one of the built-in tracks (src/site/music.tsx) or a YouTube video, kept as a plain youtu.be
@@ -378,7 +439,7 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
   const photo = (v: any): Photo | undefined => {
     const src = v?.src
     if (typeof src !== 'string' || !(DATA_URL.test(src) || ownPhoto(src))) return undefined
-    const p = { src, small: src, alt: str(v.alt, 200), pos: /^\d{1,3}% \d{1,3}%$/.test(v.pos) ? v.pos : 'center' }
+    const p = { src, small: src, alt: str(v.alt, 200), pos: typeof v.pos === 'string' && /^\d{1,3}% \d{1,3}%$/.test(v.pos) ? v.pos : 'center' }
     photos.push(p)
     return p
   }
@@ -415,14 +476,14 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     zone: zoneOf(c.zone),
     story: arr(c.story, 6, (s) => ({ year: str(s?.year, 12), title: str(s?.title, 80), body: str(s?.body, 400), photo: photo(s?.photo) })),
     events: arr(c.events, 8, (e) => ({
-      id: /^[a-z0-9]{1,8}$/.test(e?.id) ? e.id : undefined,
+      id: typeof e?.id === 'string' && /^[a-z0-9]{1,8}$/.test(e.id) ? e.id : undefined,
       name: str(e?.name, 60),
       date: realDate(e?.date) ? e.date : '',
-      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(e?.time) ? e.time : '',
+      time: typeof e?.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : '',
       where: str(e?.where, 120),
       note: str(e?.note, 300),
       // Blank is kept (no directions); a site saved before this field has none and links its venue instead.
-      map: typeof e?.map === 'string' ? str(e.map, 500) : undefined,
+      map: mapOf(e?.map),
       // A livestream for guests who can't come: an https link only, so no script or other scheme reaches a guest's tap.
       live: /^https:\/\/\S+$/i.test(str(e?.live, 500)) ? str(e.live, 500) : undefined,
       photo: photo(e?.photo),
@@ -478,33 +539,44 @@ async function storePhotos(env: Env, slug: string, origin: string, photos: Photo
   return new Set(photos.map((p) => p.src.slice(prefix.length)))
 }
 
+// RegExp.test turns its argument into a string, so ["organza"] would pass: every check on sent fields asks typeof first.
 const LOOK = /^[a-z0-9-]{2,30}$/
+const isLook = (v: unknown) => typeof v === 'string' && LOOK.test(v)
 
 async function create(req: Request, env: Env, origin: string) {
-  const b = await body(req)
+  const b = await body(req, MAX_BODY)
   const problem = slugProblem(b?.slug)
   if (problem) fail(400, problem)
-  if (!LOOK.test(b.look)) fail(400, 'Pick a design.')
+  if (!isLook(b.look)) fail(400, 'Pick a design.')
   if (await env.DB.prepare('SELECT 1 FROM sites WHERE slug = ?').bind(b.slug).first()) fail(409, 'That address is taken. Try another.')
   const ip = await ipOf(req, env)
   // ponytail: 5 new sites a day per IP; a shared office or college IP could hit it. Raise it if couples write in.
-  if ((await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE ip = ? AND created > ?', ip, Date.now() - DAY)) >= 5)
-    fail(429, 'You have published several sites today. Please try again tomorrow, or edit the one you made.')
+  // Checked here so a blocked publish uploads nothing, and again inside the insert, where publishes sent at once can't
+  // all see the old count.
+  const busy = () => fail(429, 'You have published several sites today. Please try again tomorrow, or edit the one you made.')
+  if ((await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE ip = ? AND created > ?', ip, Date.now() - DAY)) >= 5) busy()
   // Checked before anything is stored, so a mistyped email stops the publish rather than losing the contact.
   const reach = contactOf(b.contact)
   const { content, photos } = clean(b.content, () => false)
   const saved = await storePhotos(env, b.slug, origin, photos)
   const key = hex(crypto.getRandomValues(new Uint8Array(24)).buffer as ArrayBuffer)
   const now = Date.now()
+  let added = 0
   try {
-    await env.DB.prepare('INSERT INTO sites (slug, data, key_hash, ip, created, updated, source, heard) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(b.slug, JSON.stringify({ look: b.look, content }), await sha256(key), ip, now, now, str(b.source, 60), str(b.heard, 30))
-      .run()
+    added = (
+      await env.DB.prepare('INSERT INTO sites (slug, data, key_hash, ip, created, updated, source, heard) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM sites WHERE ip = ? AND created > ?) < 5')
+        .bind(b.slug, JSON.stringify({ look: b.look, content }), await sha256(key), ip, now, now, str(b.source, 60), str(b.heard, 30), ip, now - DAY)
+        .run()
+    ).meta.changes
   } catch (e) {
     // Lost a race for the same slug (or a database hiccup): take this request's photos back out either way.
     if (saved.size) await env.PHOTOS.delete([...saved])
     if (!String(e).includes('UNIQUE')) throw e
     fail(409, 'That address is taken. Try another.')
+  }
+  if (!added) {
+    if (saved.size) await env.PHOTOS.delete([...saved])
+    busy()
   }
   // The site is already stored: a failed contact save or email must not turn the publish into an error (a retry would
   // find the address taken). The couple can add it again from the "Your website is live" panel.
@@ -515,8 +587,8 @@ async function create(req: Request, env: Env, origin: string) {
 
 async function update(req: Request, env: Env, slug: string, origin: string) {
   const s = await owner(req, env, slug)
-  const b = await body(req)
-  if (!LOOK.test(b?.look)) fail(400, 'Pick a design.')
+  const b = await body(req, MAX_BODY)
+  if (!isLook(b?.look)) fail(400, 'Pick a design.')
   const saved = new Set<string>((JSON.parse(s.data).content?.events ?? []).map((e: { date: string }) => e.date))
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
@@ -547,12 +619,14 @@ async function bless(req: Request, env: Env, slug: string) {
   if (!name || !text) fail(400, 'Add your name and a few words before you post.')
   if (isAbusive(`${name} ${text}`)) fail(400, 'Please keep your blessing kind.')
   const ip = await ipOf(req, env)
-  // ponytail: 30 an hour per network per site. Guests at the venue share Wi-Fi or a carrier's address, so 5 blocked
-  // real guests; per-browser limits would need a token.
-  if ((await count(env, 'SELECT COUNT(*) AS n FROM blessings WHERE slug = ? AND ip = ? AND at > ?', slug, ip, Date.now() - HOUR)) >= 30)
-    fail(429, 'You have posted several blessings already. Please try again later.')
   const at = Date.now()
-  const r = await env.DB.prepare('INSERT INTO blessings (slug, name, text, ip, at) VALUES (?, ?, ?, ?, ?)').bind(slug, name, text, ip, at).run()
+  // ponytail: 30 an hour per network per site. Guests at the venue share Wi-Fi or a carrier's address, so 5 blocked
+  // real guests; per-browser limits would need a token. The count is inside the insert (one statement), so posts sent
+  // at once can't all see the old count.
+  const r = await env.DB.prepare('INSERT INTO blessings (slug, name, text, ip, at) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM blessings WHERE slug = ? AND ip = ? AND at > ?) < 30')
+    .bind(slug, name, text, ip, at, slug, ip, at - HOUR)
+    .run()
+  if (!r.meta.changes) fail(429, 'You have posted several blessings already. Please try again later.')
   return json({ id: r.meta.last_row_id, name, text, at }, 201)
 }
 
@@ -575,10 +649,13 @@ async function rsvp(req: Request, env: Env, slug: string) {
   }
   if (!r.name) fail(400, couple ? "Add the guest's name." : 'Add your name so the families know who is coming.')
   const ip = await ipOf(req, env)
-  if (!couple && (await count(env, 'SELECT COUNT(*) AS n FROM rsvps WHERE slug = ? AND ip = ? AND at > ?', slug, ip, Date.now() - HOUR)) >= 20)
-    fail(429, 'Too many replies from here. Please try again later.')
-  await env.DB.prepare('INSERT INTO rsvps (slug, data, ip, at) VALUES (?, ?, ?, ?)').bind(slug, JSON.stringify(r), ip, Date.now()).run()
-  return json(r, 201)
+  const at = Date.now()
+  // 20 an hour per network for guests, counted inside the insert (see bless); none for the couple.
+  const done = await env.DB.prepare('INSERT INTO rsvps (slug, data, ip, at) SELECT ?, ?, ?, ? WHERE ? OR (SELECT COUNT(*) FROM rsvps WHERE slug = ? AND ip = ? AND at > ?) < 20')
+    .bind(slug, JSON.stringify(r), ip, at, couple ? 1 : 0, slug, ip, at - HOUR)
+    .run()
+  if (!done.meta.changes) fail(429, 'Too many replies from here. Please try again later.')
+  return json({ id: done.meta.last_row_id, ...r }, 201)
 }
 
 async function report(req: Request, env: Env, slug: string) {
@@ -587,8 +664,12 @@ async function report(req: Request, env: Env, slug: string) {
   const reason = str(b?.reason, 500)
   if (!reason) fail(400, 'Tell us what is wrong with this site.')
   const ip = await ipOf(req, env)
-  if ((await count(env, 'SELECT COUNT(*) AS n FROM reports WHERE ip = ? AND at > ?', ip, Date.now() - DAY)) >= 5) fail(429, 'Thank you, we already have your reports.')
-  await env.DB.prepare('INSERT INTO reports (slug, reason, ip, at) VALUES (?, ?, ?, ?)').bind(slug, reason, ip, Date.now()).run()
+  const at = Date.now()
+  // 5 a day per network, counted inside the insert (see bless).
+  const done = await env.DB.prepare('INSERT INTO reports (slug, reason, ip, at) SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM reports WHERE ip = ? AND at > ?) < 5')
+    .bind(slug, reason, ip, at, ip, at - DAY)
+    .run()
+  if (!done.meta.changes) fail(429, 'Thank you, we already have your reports.')
   return json({ ok: true }, 201)
 }
 
@@ -613,11 +694,13 @@ async function expireCards(env: Env) {
 const MAX_CARD_MAILS = 40
 
 // A draft code as the editor makes it (src/draftLink.ts): deflated or plain JSON of a version 2 invite. Anything else is
-// not mailed, so the endpoint can't carry arbitrary text in our link.
+// not mailed, so the endpoint can't carry arbitrary text in our link. A deflated code is inflated to 200 KB at most: 40,000
+// characters of deflated spaces would inflate to about 29 MB.
 async function isDraft(code: string) {
   try {
     const bytes = Uint8Array.from(atob(code.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-    const raw = code[0] === 'z' ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : bytes
+    const raw = code[0] === 'z' ? await readUpTo(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')), 200_000) : bytes
+    if (!raw) return false
     const inv = JSON.parse(new TextDecoder().decode(raw))
     return inv?.version === 2 && typeof inv.templateId === 'string' && /^[a-z0-9-]{1,60}$/.test(inv.templateId) && Array.isArray(inv.pages) && inv.pages.length > 0 && inv.pages.length <= 20
   } catch {
@@ -629,7 +712,7 @@ async function isDraft(code: string) {
 // draft link (src/draftLink.ts) so they can keep editing on any device; the link is built here from the draft code alone, so this
 // can only ever mail a link to our own site. The draft (the card's words) is mailed and not stored.
 async function cardContact(req: Request, env: Env) {
-  const b = await body(req)
+  const b = await body(req, 50_000)
   const { email, phone, marketing } = contactOf(b)
   if (!email) fail(400, 'Add your email to get the link.')
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,40}$/.test(b.template) ? b.template : ''
@@ -638,19 +721,29 @@ async function cardContact(req: Request, env: Env) {
   // ponytail: 20 an hour per network, 5 links a day per address and MAX_CARD_MAILS a day in all. Someone rotating
   // networks can still send a few links to strangers (each only a real card draft on our site); add Turnstile if
   // that shows up in the sent counts.
-  if ((await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE ip = ? AND at > ?', ip, Date.now() - HOUR)) >= 20)
-    fail(429, 'Too many tries. Please try again later.')
-  const mailed = email ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, Date.now() - DAY) : 0
-  const today = email && draft ? await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', Date.now() - DAY) : 0
+  // The row goes in first (the network limit counted inside the insert) and the other limits count it too, so tries
+  // sent at once can't all see the old counts.
+  const now = Date.now()
+  const row = await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) SELECT ?, ?, ?, ?, ?, ?, 0 WHERE (SELECT COUNT(*) FROM card_contacts WHERE ip = ? AND at > ?) < 20')
+    .bind(email, phone, marketing ? 1 : 0, template, ip, now, ip, now - HOUR)
+    .run()
+  if (!row.meta.changes) fail(429, 'Too many tries. Please try again later.')
+  const id = row.meta.last_row_id
+  // tried: this request holds one of today's sends (as in saveContact), so a local run without RESEND_API_KEY can
+  // still tell. The day's send is taken in one statement (sent = 1 only while fewer than MAX_CARD_MAILS are), and
+  // handed back if the email fails.
+  let tried = false
   let sent = false
-  if (email && draft && mailed < 5 && today < MAX_CARD_MAILS && (await isDraft(draft))) {
+  if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, now - DAY)) <= 5 && (await isDraft(draft))) {
+    const held = await env.DB.prepare('UPDATE card_contacts SET sent = 1 WHERE id = ? AND (SELECT COUNT(*) FROM card_contacts WHERE sent = 1 AND at > ?) < ?').bind(id, now - DAY, MAX_CARD_MAILS).run()
+    tried = held.meta.changes === 1
+  }
+  if (tried) {
     const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req))
     sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
+    if (!sent) await env.DB.prepare('UPDATE card_contacts SET sent = 0 WHERE id = ?').bind(id).run()
   }
-  await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(email, phone, marketing ? 1 : 0, template, ip, Date.now(), sent ? 1 : 0)
-    .run()
-  return json({ ok: true, sent }, 201)
+  return json({ ok: true, tried, sent }, 201)
 }
 
 type Reach = { email: string; phone: string; marketing: boolean }
@@ -675,12 +768,15 @@ async function saveContact(env: Env, slug: string, key: string, { email, phone, 
     .bind(slug, email, phone, (email || phone) && marketing ? 1 : 0, now, now)
     .run()
   let sent = false
-  const tried = !!email && email !== old?.email && (old?.sent ?? 0) < MAX_SENT
+  // One of the site's MAX_SENT emails is taken before sending (one statement, so saves sent at once can't all pass)
+  // and handed back if the email fails.
+  const tried =
+    !!email && email !== old?.email && (old?.sent ?? 0) < MAX_SENT && (await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ? AND sent < ?').bind(slug, MAX_SENT).run()).meta.changes === 1
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
     const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country)
     sent = await mail(env, email, 'Your wedding website edit link', m.text, m.html)
-    if (sent) await env.DB.prepare('UPDATE contacts SET sent = sent + 1 WHERE slug = ?').bind(slug).run()
+    if (!sent) await env.DB.prepare('UPDATE contacts SET sent = sent - 1 WHERE slug = ?').bind(slug).run()
   }
   return { tried, sent }
 }
