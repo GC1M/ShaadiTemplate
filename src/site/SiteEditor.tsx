@@ -474,6 +474,15 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       if (status === 409 && !draft.key) setDraft((d) => ({ ...d, pending: undefined }))
       setStale(status === 409 && !!draft.key)
       setError((err as Error).message)
+      // How often a publish or save fails, and whether new photos ride along (they all go in this one request, so a
+      // dropped connection sends them all again). No status means the request never got an answer.
+      track('site_publish_failed', {
+        design: draft.look,
+        first: !draft.key,
+        status: status ?? 0,
+        photos: [...photosIn(body.content)].filter((src) => src.startsWith('data:')).length,
+        error: String((err as Error).message).slice(0, 100),
+      })
     } finally {
       setBusy(false)
     }

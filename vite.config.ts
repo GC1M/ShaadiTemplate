@@ -140,4 +140,8 @@ function sitePages(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), prerenderHero(), sitePages()],
+  // Vite writes files under 4 kB into the CSS as base64. For fonts those are the small subsets (Cyrillic, symbols)
+  // almost no visitor's text uses, and every visitor then downloaded them inside the page's stylesheet. As files, a
+  // browser fetches a subset only when the page has a letter from it.
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
 })

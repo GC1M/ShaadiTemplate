@@ -1,6 +1,8 @@
 import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Faces the wedding websites use too. Card-only faces are imported in App.tsx, so guests don't load them.
+// Faces the wedding website pages and the shared shell use. The card-only faces load with the card app (App.tsx),
+// so a wedding guest's page doesn't carry their @font-face rules.
+// Latin faces
 import '@fontsource/cinzel/500.css'
 import '@fontsource/cinzel/700.css'
 import '@fontsource/cormorant-garamond/300.css'
@@ -18,6 +20,9 @@ import '@fontsource/bodoni-moda/700-italic.css'
 import '@fontsource/anton/400.css'
 import '@fontsource/jost/400.css'
 import '@fontsource/jost/500.css'
+import '@fontsource/mulish/400.css'
+import '@fontsource/mulish/600.css'
+import '@fontsource/engagement/400.css'
 // One body + one display face per Indian script; unicode-range keeps unused subsets from loading.
 import '@fontsource/tiro-devanagari-hindi/400.css'
 import '@fontsource/noto-serif-gujarati/400.css'
@@ -25,7 +30,7 @@ import '@fontsource/noto-serif-gujarati/700.css'
 import '@fontsource/tiro-gurmukhi/400.css'
 import '@fontsource/tiro-tamil/400.css'
 import '@fontsource/amiri/400.css'
-// Display faces for the luxury set (designs-h).
+// Display faces shared with the luxury set (designs-h).
 import '@fontsource/rozha-one/400.css'
 import '@fontsource/gloock/400.css'
 import './index.css'
