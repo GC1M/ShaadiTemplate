@@ -41,6 +41,7 @@ function content(d: Design, preview: boolean) {
     // Only the couple's own photo: never the sample couple, nor the place photo standing in for theirs.
     photo: d.hero === COUPLE || Object.values(SHOTS).includes(d.hero) ? '' : d.hero.small,
     hide: d.hide ?? [],
+    style: d.style ?? {},
     // The editor's preview never starts music on its own.
     preview,
   }

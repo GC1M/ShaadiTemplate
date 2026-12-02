@@ -631,6 +631,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 </select>
               </label>
               <MusicField theme={lookById(draft.look)?.demo.music === THEME ? draft.look : undefined} value={c.music} onChange={(music) => up(() => ({ music }))} songs={c.songs} onSongs={(songs) => up(() => ({ songs: songs.length ? songs : undefined }))} onSample={() => frame.current?.contentWindow?.postMessage(PAUSE, location.origin)} />
+              <StyleField look={lookById(draft.look) ?? LOOKS[0]} value={c.style} onChange={(style) => up(() => ({ style: style.size || style.text || style.accent ? style : undefined }))} />
               {draft.key ? (
                 <p className="text-[15px] text-ink/75">
                   Your address: <strong className="font-medium">shaaditemplate.com/w/{draft.slug}</strong>
@@ -1949,3 +1950,80 @@ const Details = ({ summary, children }: { summary: string; children: ReactNode }
     {children}
   </details>
 )
+
+// Text size and colours over the design's own, on every design. A colour hard to read on the design's background
+// gets a warning.
+const PRESETS = [
+  [100, 'Normal'],
+  [115, 'Large'],
+  [130, 'Larger'],
+] as const
+function StyleField({ look, value = {}, onChange }: { look: Look; value?: Content['style']; onChange: (v: NonNullable<Content['style']>) => void }) {
+  const t = look.theme
+  const size = value.size ?? 100
+  const [typed, setTyped] = useState(String(size))
+  useEffect(() => setTyped(String(size)), [size])
+  const resize = (n: number) => onChange({ ...value, size: n === 100 ? undefined : n })
+  const colour = (k: 'text' | 'accent', label: string, min: number) => {
+    const v = value[k] ?? t[k]
+    return (
+      <div>
+        <label className="flex min-h-11 items-center gap-3 text-[15px]">
+          <input type="color" value={v} onChange={(e) => onChange({ ...value, [k]: e.target.value })} className="h-9 w-12 cursor-pointer rounded border border-wine/20 bg-paper" />
+          {label}
+          {value[k] && (
+            <button type="button" onClick={() => onChange({ ...value, [k]: undefined })} className="text-[13px] text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+              Use the design’s
+            </button>
+          )}
+        </label>
+        {value[k] && contrast(v, t.bg) < min && <p className="text-[13px] text-wine">This may be hard to read on the design’s background.</p>}
+      </div>
+    )
+  }
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-[13px] text-ink/65">Text size and colours</legend>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented<string>
+          label="Text size"
+          value={String(PRESETS.find(([n]) => n === size)?.[0] ?? '')}
+          onChange={(n) => resize(Number(n))}
+          options={PRESETS.map(([n, label]) => ({ id: String(n), label }))}
+        />
+        <label className="flex items-center gap-2 text-[15px]">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={80}
+            max={160}
+            step={5}
+            value={typed}
+            aria-label="Text size in percent"
+            onChange={(e) => {
+              setTyped(e.target.value)
+              const n = Math.round(Number(e.target.value))
+              if (n >= 80 && n <= 160) resize(n)
+            }}
+            onBlur={() => setTyped(String(size))}
+            className={`${inputCls} mt-0 w-20`}
+          />
+          %
+        </label>
+      </div>
+      <p className="text-[13px] text-ink/60">Any size from 80% to 160% of the design’s.</p>
+      {colour('text', 'Text colour', 4.5)}
+      {colour('accent', 'Accent colour (headings, buttons, gold details)', 3)}
+    </fieldset>
+  )
+}
+
+// WCAG contrast ratio of two #rrggbb colours.
+function contrast(a: string, b: string) {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
