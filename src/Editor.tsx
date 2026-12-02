@@ -13,6 +13,7 @@ import { fromPlain, toPlain } from './card/plain'
 import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, type Lang, type Page, type Photo, type SectionsPage } from './types'
 import { ScaledCard, Segmented, useSplit } from './ui'
 import { IN_APP as inApp, track } from './analytics'
+import { openPhoto } from './photo'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
@@ -170,28 +171,46 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       setFit({ ...PHOTO_FIT, y: 30, src: url })
       track('photo_upload', { template: invite.templateId })
     } catch {
-      setToast('Could not read that photo. Please try a JPEG or PNG.')
+      setToast('This phone could not open that photo (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.')
     }
   }
   // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
   const faceSlots = artPages?.[artIndex]?.faces
-  // The photo last picked for each person (this visit only), and whether their own hair is on the card from it.
-  const [picked, setPicked] = useState<Record<number, { file: File; own: boolean }>>({})
+  // The photo last picked for each person (this visit only), whether their own hair is on the card from it, and their
+  // open-mouthed photo for the surprised face in the video, if they added one.
+  const [picked, setPicked] = useState<Record<number, { file: File; own: boolean; surprised?: File }>>({})
   const [cutting, setCutting] = useState(-1)
   // hair: their own hair or headwear (true) or the sample's (false); left out, their own when the photo shows it whole.
-  const pickFace = async (i: number, file?: File, hair?: boolean) => {
+  const pickFace = async (i: number, file?: File, hair?: boolean, surprised?: File) => {
     if (!file) return
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair)
+      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised)
       set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
-      setPicked((p) => ({ ...p, [i]: { file, own } }))
-      if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
-      track('face_upload', { template: invite.templateId })
+      setPicked((p) => ({ ...p, [i]: { file, own, surprised } }))
+      if (turned) setToast('That face is turned to one side, so it may look stretched. A photo looking straight at the camera fits best.')
+      else if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
+      track('face_upload', { template: invite.templateId, surprised: surprised ? 1 : 0 })
     } catch (e) {
-      track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
-      setToast(String(e).includes('no-face') ? 'Could not find a face in that photo. Try a clear photo looking at the camera.' : 'Could not read that photo. Check your connection and try again.')
+      const why = String(e)
+      // (A surprised photo's errors start "surprised-": the toast and the event are about that photo.)
+      const bad = why.includes('surprised-') && surprised ? surprised : file
+      const that = bad === surprised ? 'that surprised photo' : 'that photo'
+      track('face_failed', { template: invite.templateId, error: why.slice(0, 100), type: bad.type || bad.name.split('.').pop() || '?', mb: Math.round(bad.size / 1e6) })
+      setToast(
+        why.includes('surprised-turned')
+          ? 'The face in that surprised photo is turned away. Please use one looking straight at the camera.'
+          : why.includes('surprised-cut')
+            ? "That surprised photo cuts off the top of your head. Use one that shows your whole head, or switch to the sample's hair."
+            : why.includes('no-face')
+              ? `Could not find a face in ${that}. Try a clear photo looking at the camera.`
+              : why.includes('many-faces')
+                ? `${that[0].toUpperCase()}${that.slice(1)} has more than one face. Please use a photo of just this person.`
+                : why.includes('unreadable-photo') || why.includes('no-canvas')
+                  ? `This phone could not open ${that} (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.`
+                  : 'Something went wrong with that photo. Please try again, or try another photo.',
+      )
     } finally {
       setCutting(-1)
     }
@@ -532,7 +551,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too.</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
                   {(['Bride', 'Groom'] as const).map((who, i) => (
                     <div key={who} className="flex flex-wrap items-center gap-3">
                       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
@@ -540,15 +559,21 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                       </span>
                       <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
-                        <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0]), (e.target.value = ''))} />
+                        <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0], undefined, picked[i]?.surprised), (e.target.value = ''))} />
                       </label>
                       {invite.faces?.[i] && picked[i] && (
-                        <button onClick={() => pickFace(i, picked[i].file, !picked[i].own)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
+                        <button onClick={() => pickFace(i, picked[i].file, !picked[i].own, picked[i].surprised)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
                           {picked[i].own ? "Use the sample's hair" : 'Use my own hair'}
                         </button>
                       )}
+                      {invite.faces?.[i] && picked[i] && (
+                        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
+                          {picked[i].surprised ? 'Change surprised photo' : 'Add a surprised photo'}
+                          <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (e.target.files?.[0] && pickFace(i, picked[i].file, picked[i].own, e.target.files[0]), (e.target.value = ''))} />
+                        </label>
+                      )}
                       {invite.faces?.[i] && (
-                        <button onClick={() => resetFace(i)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
+                        <button onClick={() => resetFace(i)} disabled={cutting >= 0} className="disabled:opacity-50 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
                           Use sample
                         </button>
                       )}
@@ -1116,14 +1141,7 @@ function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsP
 
 // Photos are kept in the saved draft (localStorage), so they are scaled down to a phone-card size first.
 async function shrinkPhoto(file: File) {
-  const img = await createImageBitmap(file)
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(img.width * k)
-  c.height = Math.round(img.height * k)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-  img.close()
-  return c.toDataURL('image/jpeg', 0.85)
+  return (await openPhoto(file, 1600)).toDataURL('image/jpeg', 0.85)
 }
 
 // The photo window as it looks on the card (artwork on top), at a small size. Dragging pans the photo; the slider zooms.

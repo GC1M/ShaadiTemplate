@@ -16,6 +16,16 @@ const NOTICE = 'Card design copyright ShaadiTemplate (shaaditemplate.com). Made 
 
 export const canMakeVideo = () => typeof VideoEncoder !== 'undefined'
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// A phone takes the video decoder back from a page that is not on screen (iPhone Safari: "Decoder failure"), so each
+// frame waits while the family is in another app, and the decoder is started again if it fails anyway. (The encoder is
+// not: it carries the video so far, so a failure there still ends the download.)
+const shown = async () => {
+  while (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }))
+}
+// A blank picture in place of an image that could not be fetched, so one lost image does not break a whole capture.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
 // Each direct child of `container` wraps one story-shaped card page rendered with `animate` (its motion in data-motion).
 // music: an .m4a (AAC) whose sound is copied into the video as it is, cut at the video's end.
 // progress(done, total): frames made so far.
@@ -68,44 +78,74 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
   for (const { page, anims, track, frames } of plans) {
     // On a video page the video is drawn straight from its file, and only the words over it are captured from the page
     // (transparent, without the page's own artwork and video underneath).
-    const shot = () =>
-      toCanvas(page, {
+    // (A capture that fails or comes back empty, as Chrome's does now and then on an image it cannot draw, is made
+    // once more after a moment.)
+    const capture = async () => {
+      const c = await toCanvas(page, {
         pixelRatio: W / page.offsetWidth,
         fontEmbedCSS,
+        imagePlaceholder: BLANK,
         ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO|CANVAS)$/.test(n.tagName)), style: { background: 'transparent' } }),
       })
+      if (!c.width || !c.height) throw new Error('empty capture')
+      return c
+    }
+    const shot = () => capture().catch(() => wait(500).then(capture))
     await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
-    const video = track && new CanvasSink(track, { width: W, height: H, fit: 'cover' }).canvasesAtTimestamps(Array.from({ length: frames }, (_, i) => i / FPS))
+    // The video's frames, read again from where it stopped when the decoder fails (twice at most).
+    type Frames = AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null>
+    let video: Frames | null = null
+    let fails = 0
+    const frameAt = async (i: number) => {
+      if (!track) return null
+      for (;;) {
+        try {
+          video ??= new CanvasSink(track, { width: W, height: H, fit: 'cover', poolSize: 2 }).canvasesAtTimestamps(Array.from({ length: frames - i }, (_, j) => (i + j) / FPS))
+          return (await video.next()).value ?? null
+        } catch (e) {
+          video = null
+          if (++fails > 2) throw e
+          await wait(500)
+          await shown()
+        }
+      }
+    }
     // The last few captures, by their animated styles: a face that steps between two poses or expressions reuses both.
     const seen = new Map<string, HTMLCanvasElement>()
-    for (let i = 0; i < frames; i++) {
-      anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
-      // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
-      const now = anims
-        .map((a) => {
-          const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
-          return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
-        })
-        .join('|')
-      let layer = seen.get(now)
-      if (!layer) {
-        layer = await shot()
-        seen.set(now, layer)
-        if (seen.size > 8) seen.delete(seen.keys().next().value!)
-      }
-      ctx.clearRect(0, 0, W, H)
-      const frame = video && (await video.next()).value
-      if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
-      // With the family's faces on the couple, the sample's hands, arms and necks in this frame take their skin tones
-      // (card/skin.ts; Card.tsx keeps each one's box and tone on its own layer, which is left out of the capture).
-      if (frame)
-        for (const el of page.querySelectorAll<HTMLElement>(':scope > canvas[data-skin]')) {
-          const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
-          ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
+    // (The page's decoder is let go when it is done or fails, before the next page's starts: an iPhone has few.)
+    try {
+      for (let i = 0; i < frames; i++) {
+        await shown()
+        anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
+        // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
+        const now = anims
+          .map((a) => {
+            const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
+            return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
+          })
+          .join('|')
+        let layer = seen.get(now)
+        if (!layer) {
+          layer = await shot()
+          seen.set(now, layer)
+          if (seen.size > 8) seen.delete(seen.keys().next().value!)
         }
-      ctx.drawImage(layer, 0, 0, W, H)
-      await source.add(done / FPS, 1 / FPS)
-      progress?.(++done, total)
+        ctx.clearRect(0, 0, W, H)
+        const frame = await frameAt(i)
+        if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
+        // With the family's faces on the couple, the sample's hands, arms and necks in this frame take their skin tones
+        // (card/skin.ts; Card.tsx keeps each one's box and tone on its own layer, which is left out of the capture).
+        if (frame)
+          for (const el of page.querySelectorAll<HTMLElement>(':scope > canvas[data-skin]')) {
+            const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
+            ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
+          }
+        ctx.drawImage(layer, 0, 0, W, H)
+        await source.add(done / FPS, 1 / FPS)
+        progress?.(++done, total)
+      }
+    } finally {
+      await (video as Frames | null)?.return(null)
     }
     anims.forEach((a) => a.finish())
   }

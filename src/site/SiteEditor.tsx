@@ -15,6 +15,7 @@ import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
+import { openPhoto } from '../photo'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
 // edits a published one (the secret link from publishing; App.tsx keeps the key and takes it off the address). The form is on the left, and the live site on the
@@ -189,23 +190,16 @@ const withoutUnsent = (c: Content): Content => JSON.parse(JSON.stringify(c, (_, 
 let shrinking = 0 // photos still being shrunk: publish() waits for them
 async function shrink(file: File, alt: string): Promise<Photo> {
   shrinking++
-  const c = document.createElement('canvas')
+  let c: HTMLCanvasElement | undefined
   try {
-    const bmp = await createImageBitmap(file)
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
-    c.width = Math.round(bmp.width * scale)
-    c.height = Math.round(bmp.height * scale)
-    const ctx = c.getContext('2d')
-    if (!ctx) throw new Error('no canvas')
-    ctx.drawImage(bmp, 0, 0, c.width, c.height)
-    bmp.close()
+    c = await openPhoto(file, 1600)
     let q = 0.82
     let src = c.toDataURL('image/jpeg', q)
     while (src.length * 0.75 > 1_000_000 && q > 0.4) src = c.toDataURL('image/jpeg', (q -= 0.15))
     if (!src.startsWith('data:image/jpeg')) throw new Error('no image')
     return { src, small: src, alt, pos: 'center' }
   } finally {
-    c.width = c.height = 0
+    if (c) c.width = c.height = 0
     shrinking--
   }
 }
@@ -861,7 +855,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                               for (const f of files) added.push(await shrink(f, names)) // one at a time: each is ~200 MB decoded on a phone
                               up((c) => ({ photos: { ...c.photos, gallery: [...c.photos.gallery, ...added] } }))
                             } catch {
-                              setError('One of those photos could not be opened. Try a JPEG or PNG.')
+                              setError('One of those photos could not be opened (it may be a HEIC or a very large photo). Take a screenshot of it and add the screenshot.')
                             }
                           }}
                         />
@@ -1391,7 +1385,7 @@ function PhotoPick({ label, photo, onChange, alt, full, onError }: { label: stri
             onChange={async (e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
-              if (f) shrink(f, alt).then(onChange, () => onError('That photo could not be opened. Try a JPEG or PNG.'))
+              if (f) shrink(f, alt).then(onChange, () => onError('That photo could not be opened (it may be a HEIC or a very large photo). Take a screenshot of it and add the screenshot.'))
             }}
           />
         </label>
