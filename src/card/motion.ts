@@ -1,7 +1,7 @@
 // Animated cards (copied from video invitations) play in the editor's live preview and in the video download
 // (video.ts); image and PDF downloads and gallery thumbnails stay still. Each line of text types in letter by letter, one after another, while the page's final
 // artwork fades or grows in over its base layer, as the source video does. It replays whenever the page scrolls back
-// into view, and not at all for visitors who ask for reduced motion.
+// into view (a video page only once its video has ended), and not at all for visitors who ask for reduced motion.
 
 import type { FacePos, Faces } from './designs'
 
@@ -66,9 +66,8 @@ function typeLine(el: HTMLElement, at: number, rows?: number[], pace = MS_PER_CH
 
 export function play(root: HTMLElement, m: Motion) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const all = build(root, m)
-  if (m.video) playVideo(root, all)
-  else all.forEach((a) => a.play())
+  if (m.video) playVideo(root, m)
+  else build(root, m).forEach((a) => a.play())
 }
 
 // Sets up every animation of the page, paused at its start, and returns them. The video download (video.ts) steps
@@ -106,15 +105,22 @@ function buildPlain(root: HTMLElement, m: Motion) {
   for (const l of lines) at = typeLine(l, at, m.rows)
 }
 
-// A page copied whole from a video. Every animation is set up paused and starts with the video's first real frame, so
-// the words keep time with it however slowly it loads; if the browser refuses to play it, the still page shows with
-// all its words.
+// A page copied whole from a video. Every animation starts with the video's first real frame, so the words keep time
+// with it however slowly it loads. Until then, and if the browser refuses to play it, the still page shows whole, with
+// the family's own faces (hiding them early showed the sample couple's faces in the still art instead).
 const runs = new WeakMap<HTMLElement, number>() // the latest playVideo per page, so an older one stops syncing
+const live = new WeakMap<HTMLElement, number>() // the run still going on each page, until stop()
 
-// The page stops animating (it changed shape or language, or left the screen): its words show whole at once.
+// The page stops animating (it changed shape or language, its video was refused, or it left the screen): the still
+// page shows whole at once, and its video stops, so the faces never sit still over a couple still moving.
 export function stop(root: HTMLElement) {
   runs.set(root, (runs.get(root) ?? 0) + 1)
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+  const v = root.querySelector('video')
+  if (v) {
+    v.pause()
+    v.style.opacity = '0'
+  }
 }
 function buildVideo(root: HTMLElement, m: Motion) {
   const ms = (s = 0) => s * 1000
@@ -164,26 +170,40 @@ function buildVideo(root: HTMLElement, m: Motion) {
   })
 }
 
-function playVideo(root: HTMLElement, all: Animation[]) {
+function playVideo(root: HTMLElement, m: Motion) {
   const v = root.querySelector('video')
-  if (!v) return all.forEach((a) => a.finish())
-  const run = (runs.get(root) ?? 0) + 1
+  if (!v) return stop(root)
+  // Scrolled back into view before it ended (a phone pauses it off screen): carry on, never restart it mid-way, or
+  // the faces would drop out and fade in again on every scroll.
+  // A refusal only counts while its run is the latest, and never an AbortError: that is a pause (ours below, or a
+  // phone's off screen), not a refusal, and treating it as one would restart the video on the next scroll.
+  const now = runs.get(root)
+  const refused = (run?: number) => (e: unknown) => (e as Error)?.name !== 'AbortError' && runs.get(root) === run && stop(root)
+  if (live.has(root) && live.get(root) === now && !v.ended) return void v.play().catch(refused(now))
+  const run = (now ?? 0) + 1
   runs.set(root, run)
-  // The words follow the video's own clock every frame, so they stay on cue when it stalls to load on a slow phone;
-  // once it ends, anything still typing finishes on its own.
-  const sync = () => {
-    if (runs.get(root) !== run || !v.isConnected) return
-    // (play() on an animation already past its end would rewind it, so only the unfinished ones.)
-    if (v.ended) return all.forEach((a) => Number(a.currentTime) < Number(a.effect?.getComputedTiming().endTime) && a.play())
-    all.forEach((a) => (a.currentTime = v.currentTime * 1000))
-    requestAnimationFrame(sync)
-  }
+  live.set(root, run)
+  root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
   v.style.opacity = '0'
+  // Paused first, so a restart of a video still playing (a new language mid-way) fires 'playing' again.
+  v.pause()
   v.currentTime = 0
   v.onplaying = () => {
     v.onplaying = null
+    if (runs.get(root) !== run) return
+    const all = build(root, m)
     v.style.opacity = '1'
+    // The words follow the video's own clock every frame, so they stay on cue when it stalls to load on a slow phone;
+    // once it ends, anything still typing finishes on its own.
+    const sync = () => {
+      if (runs.get(root) !== run || !v.isConnected) return
+      // (play() on an animation already past its end would rewind it, so only the unfinished ones.)
+      if (v.ended) return all.forEach((a) => Number(a.currentTime) < Number(a.effect?.getComputedTiming().endTime) && a.play())
+      all.forEach((a) => (a.currentTime = v.currentTime * 1000))
+      requestAnimationFrame(sync)
+    }
     sync()
   }
-  v.play().catch(() => all.forEach((a) => a.finish()))
+  v.play().catch(refused(run))
 }
+
