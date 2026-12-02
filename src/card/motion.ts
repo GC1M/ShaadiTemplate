@@ -169,12 +169,16 @@ function playVideo(root: HTMLElement, m: Motion) {
   if (!v) return stop(root)
   // Scrolled back into view before it ended (a phone pauses it off screen): carry on, never restart it mid-way, or
   // the faces would drop out and fade in again on every scroll.
-  if (live.get(root) === runs.get(root) && !v.ended) return void v.play().catch(() => still(root, v))
-  const run = (runs.get(root) ?? 0) + 1
+  // (A refusal only counts while its run is the latest: pausing below rejects an older run's play() too.)
+  const now = runs.get(root)
+  if (live.has(root) && live.get(root) === now && !v.ended) return void v.play().catch(() => runs.get(root) === now && still(root, v))
+  const run = (now ?? 0) + 1
   runs.set(root, run)
   live.set(root, run)
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
   v.style.opacity = '0'
+  // Paused first, so a restart of a video still playing (a new language mid-way) fires 'playing' again.
+  v.pause()
   v.currentTime = 0
   v.onplaying = () => {
     v.onplaying = null
@@ -192,7 +196,7 @@ function playVideo(root: HTMLElement, m: Motion) {
     }
     sync()
   }
-  v.play().catch(() => still(root, v))
+  v.play().catch(() => runs.get(root) === run && still(root, v))
 }
 
 // Refused: the still page, whole.
