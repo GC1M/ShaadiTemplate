@@ -178,6 +178,10 @@ const stored = (mine: Content, server: Content): Content => ({
 
 const photosIn = (c: Content) =>
   new Set([c.photos.hero, c.photos.venue, ...c.photos.gallery, ...c.story.map((s) => s.photo), ...c.events.map((e) => e.photo), ...(c.meet ?? []).map((m) => m.photo)].filter((p): p is Photo => !!p).map((p) => p.src))
+// Photos not yet sent (data URLs), which publish() sends one at a time; swap() points every use of one at its address.
+const unsentIn = (c: Content) => [...photosIn(c)].filter((src) => src.startsWith('data:'))
+const swap = (c: Content, from: string, to: string): Content => JSON.parse(JSON.stringify(c), (_, v) => (v?.src === from ? { ...v, src: to, small: to } : v))
+const withoutUnsent = (c: Content): Content => JSON.parse(JSON.stringify(c, (_, v) => (typeof v?.src === 'string' && v.src.startsWith('data:') ? undefined : v)))
 
 // Phone photos are large; shrink each to 1600px JPEG under ~1 MB before it goes anywhere (16 of them fit one save).
 // iPhones cap canvas memory, so the decoded photo and the canvas are let go as soon as the JPEG exists, and a canvas
@@ -367,6 +371,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   const names = c.couple.filter(Boolean).join(' and ') || 'Your names'
 
   const [busy, setBusy] = useState(false)
+  // What the publish button says while photos go up one at a time ("Adding photo 2 of 5").
+  const [sending, setSending] = useState('')
   const [error, setError] = useState('')
   // A published site's edits live only on this page until saved (a reload opens the saved copy), so leaving asks first.
   const [dirty, setDirty] = useState(false)
@@ -438,21 +444,17 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     setStale(false)
     setSaved(false)
     const body = { slug: draft.slug, look: draft.look, content: prep(c) }
+    // Set by a first publish below, so its photos and save go to the site it just made.
+    let { key, updated } = draft
     try {
-      if (draft.key) {
-        const s = await api<SiteData & { updated: number }>(`sites/${draft.slug}`, { method: 'PUT', key: draft.key, body: { ...body, updated: draft.updated } })
-        setKept(new Set(s.content.events.map((e) => e.date)))
-        setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated }))
-        setSaved(true)
-        setDirty(false)
-      } else {
+      if (!key) {
         // The key is made here and saved with the draft before anything is sent (see Draft).
         const pending = draft.pending ?? newKey()
         if (!draft.pending) {
           setDraft((d) => ({ ...d, pending }))
           saveDraft({ ...draft, pending })
         }
-        // The reply carries the stored content: uploaded photos now have addresses, so the next save doesn't send them again.
+        // Only the words go with a first publish; its new photos follow one at a time, below.
         const { heard, ...contact } = reach
         let source = ''
         try {
@@ -460,22 +462,55 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         } catch {
           /* storage blocked */
         }
-        const r = await api<SiteData & { key: string; updated: number }>('sites', { method: 'POST', body: { ...body, key: pending, contact, source, heard } })
+        const r = await api<SiteData & { key: string; updated: number }>('sites', { method: 'POST', body: { ...body, content: withoutUnsent(body.content), key: pending, contact, source, heard } })
+        ;({ key, updated } = r)
+        const more = unsentIn(body.content).length > 0
         setKept(new Set(r.content.events.map((e) => e.date)))
-        setDraft((d) => ({ ...d, content: stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
-        setDirty(false)
+        setDraft((d) => ({ ...d, content: more ? d.content : stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
         setJustPublished(true)
         track('site_publish', { design: draft.look, contact: !!(contact.email || contact.phone), heard })
+        if (!more) return setDirty(false)
       }
+      // New photos go one request each, and each is swapped into the draft as it lands: a dropped connection on a phone
+      // loses one photo's upload, and the next try sends only the ones still missing.
+      const unsent = unsentIn(body.content)
+      for (const [i, src] of unsent.entries()) {
+        setSending(`Adding photo ${i + 1} of ${unsent.length}`)
+        const sent = await api<{ src: string }>(`sites/${draft.slug}/photos`, { method: 'POST', key, body: { src } }).catch((e: Error & { status?: number }) => {
+          if (e.status === 404) return null // a Worker from before /photos: the save below carries the rest
+          throw e
+        })
+        if (!sent) break
+        body.content = swap(body.content, src, sent.src)
+        setDraft((d) => ({ ...d, content: swap(d.content, src, sent.src) }))
+      }
+      setSending('')
+      const s = await api<SiteData & { updated: number }>(`sites/${draft.slug}`, { method: 'PUT', key, body: { ...body, updated } })
+      setKept(new Set(s.content.events.map((e) => e.date)))
+      setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated }))
+      if (draft.key) setSaved(true)
+      setDirty(false)
     } catch (err) {
       const status = (err as { status?: number }).status
       // A first publish refused with 409: the address is someone else's, so this key made nothing and a new one is made
       // next time. A save refused with 409: another device saved since.
-      if (status === 409 && !draft.key) setDraft((d) => ({ ...d, pending: undefined }))
-      setStale(status === 409 && !!draft.key)
-      setError((err as Error).message)
+      if (status === 409 && !key) setDraft((d) => ({ ...d, pending: undefined }))
+      setStale(status === 409 && !!key)
+      // Published just now, but a photo or the save after it failed: the site is live, and Save changes sends the rest.
+      const live = key && !draft.key && (unsentIn(body.content).length ? 'Your website is live, but some photos are not on it yet.' : 'Your website is live, but your photos are not saved on it yet.')
+      setError(live ? `${live} ${(err as Error).message}` : (err as Error).message)
+      // How often a publish or save fails, and how many new photos were still unsent when it did. No status means the
+      // request never got an answer.
+      track('site_publish_failed', {
+        design: draft.look,
+        first: !draft.key,
+        status: status ?? 0,
+        photos: unsentIn(body.content).length,
+        error: String((err as Error).message).slice(0, 100),
+      })
     } finally {
       setBusy(false)
+      setSending('')
     }
   }
 
@@ -547,7 +582,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </button>
             <button type="submit" form="site-form" disabled={busy} className={`${btn} zari-button text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {draft.key ? 'Save changes' : 'Publish free'}
+              {sending || (draft.key ? 'Save changes' : 'Publish free')}
             </button>
           </div>
         </div>
@@ -903,7 +938,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               )}
               <button type="submit" disabled={busy} className={`${btn} zari-button px-6 text-wine-deep`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free'}
+                {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free')}
               </button>
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}

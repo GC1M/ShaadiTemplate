@@ -40,6 +40,9 @@ jobs:
       - run: node scripts/unique-check.mjs
       # Fails when tagging a shared link (src/utm.ts) would break its query or its #draft= fragment.
       - run: node scripts/utm-check.mjs
+      # Fails when a value copied between the app, static pages, themed sites and the Worker drifts (host check,
+      # analytics IDs, rupee countries, days a website is kept).
+      - run: node scripts/constants-check.mjs
       # Type-checks (tsc -b) and builds exactly as the Pages deploy does.
       - run: npm run build
 
