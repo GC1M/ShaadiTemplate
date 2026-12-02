@@ -341,7 +341,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   // Renders every page off-screen at full size in this shape, then captures them.
   const [exportFormat, setExportFormat] = useState<Format | null>(null)
+  // One download at a time: a second tap before the buttons grey out would unmount the first one's off-screen pages.
+  const running = useRef(false)
   const run = async (kind: 'png' | 'pdf' | 'share' | 'video') => {
+    if (running.current) return
+    running.current = true
     setBusy(kind)
     if (kind !== 'share') setSaved('')
     track('export_start', { kind, template: invite.templateId, inapp: inApp })
@@ -350,18 +354,24 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     const format = kind === 'pdf' ? 'print' : kind === 'video' ? 'story' : invite.format
     // Mount the off-screen pages (and run their auto-fit layout effects) before capturing.
     flushSync(() => setExportFormat(format))
+    // Taken before any wait: the off-screen pages are mounted now, and stay until this run's finally.
+    const el = exportRef.current!
     try {
-      const m = await import('./pdf')
-      const el = exportRef.current!
+      // A file from before a new release is gone: main.tsx reloads onto the new release and these come back empty.
+      const [m, v] = await Promise.all([import('./pdf'), kind === 'video' ? import('./video') : null])
+      if (!m || (kind === 'video' && !v)) return
       if (kind === 'pdf') {
         save(await m.buildPdf(el, format, `${slug}-invitation`, credit ? creditLink('pdf') : undefined, step))
         setSaved('pdf')
+        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
       } else {
         const files =
           kind === 'video'
-            ? [await (await import('./video')).buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`))]
+            ? [await v!.buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`))]
             : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
+        // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
+        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
         if ((kind === 'share' || ios) && navigator.canShare?.({ files })) {
           const r = await shareFiles(files, kind === 'share')
           // Safari opens the share menu only soon after a tap, and a long card can take longer than that to make: the
@@ -374,7 +384,6 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           setSaved('png')
         }
       }
-      track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
     } catch (e) {
       console.error(e)
       track('export_failed', { kind, format, template: invite.templateId, error: String(e).slice(0, 150) })
@@ -383,6 +392,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       setBusy('')
       setProgress('')
       setExportFormat(null)
+      running.current = false
     }
   }
 
@@ -991,7 +1001,8 @@ function save(file: File) {
   a.href = URL.createObjectURL(file)
   a.download = file.name
   a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  // Some browsers (Samsung Internet, app browsers) read a big video well after the tap, so the file is kept a minute.
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
 
 const iconBtn = 'inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-full bg-paper text-ink/80 ring-1 ring-wine/15 hover:text-wine hover:ring-wine/40 disabled:opacity-30'
