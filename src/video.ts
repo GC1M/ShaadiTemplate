@@ -53,9 +53,9 @@ export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unkn
 
 // undo: what to let go of when this try ends, done or failed.
 async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
-  // A file that will not load (the phone lost its signal) fails after a few tries instead of waiting forever.
+  // A file that will not load (the phone lost its signal) fails after about 8 seconds of tries instead of waiting forever.
   const open = (url: string) => {
-    const input = new Input({ source: new UrlSource(url, { getRetryDelay: (n) => (n > 3 ? null : 1) }), formats: ALL_FORMATS })
+    const input = new Input({ source: new UrlSource(url, { getRetryDelay: (n) => (n > 5 ? null : Math.min(2 ** (n - 2), 8)) }), formats: ALL_FORMATS })
     undo.push(() => input.dispose())
     return input
   }
@@ -122,7 +122,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
       return c
     }
     const shot = () => capture().catch(() => wait(500).then(shown).then(capture))
-    await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
+    await shot().catch(() => {}) // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
     // The video's frames, read again from where it stopped when the decoder fails (twice at most).
     type Frames = AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null>
     let video: Frames | null = null
