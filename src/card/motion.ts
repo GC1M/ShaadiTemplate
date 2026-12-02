@@ -111,10 +111,16 @@ function buildPlain(root: HTMLElement, m: Motion) {
 const runs = new WeakMap<HTMLElement, number>() // the latest playVideo per page, so an older one stops syncing
 const live = new WeakMap<HTMLElement, number>() // the run still going on each page, until stop()
 
-// The page stops animating (it changed shape or language, or left the screen): its words show whole at once.
+// The page stops animating (it changed shape or language, its video was refused, or it left the screen): the still
+// page shows whole at once, and its video stops, so the faces never sit still over a couple still moving.
 export function stop(root: HTMLElement) {
   runs.set(root, (runs.get(root) ?? 0) + 1)
   root.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+  const v = root.querySelector('video')
+  if (v) {
+    v.pause()
+    v.style.opacity = '0'
+  }
 }
 function buildVideo(root: HTMLElement, m: Motion) {
   const ms = (s = 0) => s * 1000
@@ -169,9 +175,11 @@ function playVideo(root: HTMLElement, m: Motion) {
   if (!v) return stop(root)
   // Scrolled back into view before it ended (a phone pauses it off screen): carry on, never restart it mid-way, or
   // the faces would drop out and fade in again on every scroll.
-  // (A refusal only counts while its run is the latest: pausing below rejects an older run's play() too.)
+  // A refusal only counts while its run is the latest, and never an AbortError: that is a pause (ours below, or a
+  // phone's off screen), not a refusal, and treating it as one would restart the video on the next scroll.
   const now = runs.get(root)
-  if (live.has(root) && live.get(root) === now && !v.ended) return void v.play().catch(() => runs.get(root) === now && still(root, v))
+  const refused = (run?: number) => (e: unknown) => (e as Error)?.name !== 'AbortError' && runs.get(root) === run && stop(root)
+  if (live.has(root) && live.get(root) === now && !v.ended) return void v.play().catch(refused(now))
   const run = (now ?? 0) + 1
   runs.set(root, run)
   live.set(root, run)
@@ -196,11 +204,6 @@ function playVideo(root: HTMLElement, m: Motion) {
     }
     sync()
   }
-  v.play().catch(() => runs.get(root) === run && still(root, v))
+  v.play().catch(refused(run))
 }
 
-// Refused: the still page, whole.
-function still(root: HTMLElement, v: HTMLVideoElement) {
-  stop(root)
-  v.style.opacity = '0'
-}
