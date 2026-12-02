@@ -6,6 +6,19 @@ import type { Format } from './types'
 const RATIO: Record<Format, number> = { story: 2, print: 4 }
 const PAGE_MM: Record<Format, [number, number]> = { story: [90, 160], print: [127, 177.8] }
 
+// html-to-image never settles when a browser cannot decode the page's picture (Safari, a large painted artwork), so a
+// capture that takes this long on screen counts as failed and is tried again. (While the family is in another app the
+// browser pauses drawing, so that time does not count.)
+export const timed = <T>(p: Promise<T>) =>
+  Promise.race([
+    p,
+    (async (): Promise<never> => {
+      do await new Promise((r) => setTimeout(r, 20000))
+      while (document.hidden)
+      throw new Error('capture timed out')
+    })(),
+  ])
+
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
 
 // Each direct child of `container` is one full-size card page.
@@ -21,19 +34,20 @@ async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jp
   // A canvas too big for the phone's memory comes back empty ("data:,") instead of failing, so a short result counts
   // as a failure too.
   const shot = async (el: HTMLElement, r: number) => {
-    const url = kind === 'png' ? await toPng(el, { pixelRatio: r, fontEmbedCSS }) : await toJpeg(el, { pixelRatio: r, quality: 0.92, fontEmbedCSS })
+    // Safari (every iOS browser) draws a page's first capture before its fonts and painted artwork are decoded at that
+    // size, so the page came out black. A throwaway pass at the same size fixes it (and may fail on its own).
+    if (webkit) await timed(toJpeg(el, { pixelRatio: r, fontEmbedCSS })).catch(() => {})
+    const url = await timed(kind === 'png' ? toPng(el, { pixelRatio: r, fontEmbedCSS }) : toJpeg(el, { pixelRatio: r, quality: 0.92, fontEmbedCSS }))
     if (url.length < 1000) throw new Error(`empty page at ${r}x`)
     return url
   }
   const out: string[] = []
   for (const [i, el] of pages.entries()) {
     progress?.(i + 1, pages.length)
-    // Safari (every iOS browser) draws a page's first capture before its fonts and painted artwork
-    // are decoded at that size, so the page came out black. A throwaway pass at the same size fixes it.
-    if (webkit) await toJpeg(el, { pixelRatio, fontEmbedCSS })
     // Low-memory Android phones failed on long kankotris (van-utsav, 7 pages): one more try a size down keeps the
-    // download (print at 2x is still about 180 DPI at 5x7 in).
-    out.push(await shot(el, pixelRatio).catch(() => shot(el, Math.max(1.5, pixelRatio - 1))))
+    // download (print at 2x is still about 180 DPI at 5x7 in). Phones in app browsers (Instagram, WhatsApp) can fail at
+    // 1.5x too, so a last try at 1x still gives the family their card.
+    out.push(await shot(el, pixelRatio).catch(() => shot(el, Math.max(1.5, pixelRatio - 1))).catch(() => shot(el, 1)))
   }
   return out
 }

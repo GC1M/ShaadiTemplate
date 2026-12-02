@@ -2,6 +2,7 @@ import { getFontEmbedCSS, toCanvas } from 'html-to-image'
 import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
 import { build, type Motion } from './card/motion'
 import { retone } from './card/skin'
+import { timed } from './pdf'
 
 // The video download of an animated card: every page in turn as an MP4, each animated page playing as it does in the
 // editor's preview, then holding its finished frame; a still page just holds. Made in the browser frame by frame
@@ -29,7 +30,35 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 // Each direct child of `container` wraps one story-shaped card page rendered with `animate` (its motion in data-motion).
 // music: an .m4a (AAC) whose sound is copied into the video as it is, cut at the video's end.
 // progress(done, total): frames made so far.
-export async function buildMp4(container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
+// A phone also takes the encoder back from a page in another app ("The object is in an invalid state"). The encoder
+// holds the video so far, so the whole video is made once more, from the start, when the page is back on screen.
+export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unknown, ...infer A] ? A : never) {
+  // Each try lets go of its files, decoders and encoder when it ends, so a failed one does not hold the phone's few.
+  const attempt = async () => {
+    const undo: (() => unknown)[] = []
+    try {
+      return await makeMp4(undo, ...args)
+    } finally {
+      undo.forEach((f) => f())
+    }
+  }
+  try {
+    return await attempt()
+  } catch (e) {
+    if (!(e instanceof DOMException) || !/InvalidState|Encoding/.test(e.name)) throw e
+    await shown()
+    return attempt()
+  }
+}
+
+// undo: what to let go of when this try ends, done or failed.
+async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
+  // A file that will not load (the phone lost its signal) fails after a few tries instead of waiting forever.
+  const open = (url: string) => {
+    const input = new Input({ source: new UrlSource(url, { getRetryDelay: (n) => (n > 3 ? null : 1) }), formats: ALL_FORMATS })
+    undo.push(() => input.dispose())
+    return input
+  }
   const codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H })
   if (!codec) throw new Error('no H.264 video encoder in this browser')
   await document.fonts.ready
@@ -42,7 +71,7 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
       const motion: Motion | undefined = page.dataset.motion ? JSON.parse(page.dataset.motion) : undefined
       const anims = motion ? build(page, motion) : []
       const end = Math.max(0, ...anims.map((a) => Number(a.effect?.getComputedTiming().endTime) || 0)) / 1000
-      const track = motion?.video ? await new Input({ source: new UrlSource(motion.video), formats: ALL_FORMATS }).getPrimaryVideoTrack() : null
+      const track = motion?.video ? await open(motion.video).getPrimaryVideoTrack() : null
       const length = Math.max(end, track ? await track.computeDuration() : 0) + HOLD
       return { page, anims, track, frames: Math.round(length * FPS) }
     }),
@@ -57,7 +86,8 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
   const source = new CanvasSource(canvas, { codec, bitrate: QUALITY_HIGH })
   output.addVideoTrack(source, { frameRate: FPS })
   output.setMetadataTags({ title: baseName, comment: NOTICE })
-  const sound = music ? await new Input({ source: new UrlSource(music), formats: ALL_FORMATS }).getPrimaryAudioTrack() : null
+  undo.push(() => output.state !== 'finalized' && output.cancel())
+  const sound = music ? await open(music).getPrimaryAudioTrack() : null
   const audio = sound?.codec ? new EncodedAudioPacketSource(sound.codec) : null
   if (audio) output.addAudioTrack(audio)
   await output.start()
@@ -73,6 +103,7 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
     }
     audio.close()
   })()
+  fed.catch(() => {}) // a failure here is thrown by the `await fed` below; a frame failure first leaves it unawaited
 
   let done = 0
   for (const { page, anims, track, frames } of plans) {
@@ -81,16 +112,16 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
     // (A capture that fails or comes back empty, as Chrome's does now and then on an image it cannot draw, is made
     // once more after a moment.)
     const capture = async () => {
-      const c = await toCanvas(page, {
+      const c = await timed(toCanvas(page, {
         pixelRatio: W / page.offsetWidth,
         fontEmbedCSS,
         imagePlaceholder: BLANK,
         ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO|CANVAS)$/.test(n.tagName)), style: { background: 'transparent' } }),
-      })
+      }))
       if (!c.width || !c.height) throw new Error('empty capture')
       return c
     }
-    const shot = () => capture().catch(() => wait(500).then(capture))
+    const shot = () => capture().catch(() => wait(500).then(shown).then(capture))
     await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
     // The video's frames, read again from where it stopped when the decoder fails (twice at most).
     type Frames = AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null>
@@ -128,7 +159,12 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
         if (!layer) {
           layer = await shot()
           seen.set(now, layer)
-          if (seen.size > 8) seen.delete(seen.keys().next().value!)
+          if (seen.size > 8) {
+            // Safari frees a canvas's memory late, and has little for all of them: a dropped one is emptied now.
+            const old = seen.keys().next().value!
+            seen.get(old)!.width = 0
+            seen.delete(old)
+          }
         }
         ctx.clearRect(0, 0, W, H)
         const frame = await frameAt(i)
