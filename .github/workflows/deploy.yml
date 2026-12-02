@@ -28,7 +28,7 @@ jobs:
       # Base / (the site is at the domain root): the website pages are served from /websites/..., where relative asset paths would break.
       - run: npm run build
       # Invisible watermark on the artwork and a small mark on card previews, in dist/ only (scripts/protect.py).
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       # Exact versions (the ones the 1 December 2026 deploys ran with), so a new release can't change what runs here.
