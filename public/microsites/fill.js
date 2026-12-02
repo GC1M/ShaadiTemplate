@@ -127,8 +127,37 @@
     })
     apply(document.body, data)
     if (data.couple) document.title = data.couple.join(' & ')
+    restyle(data.style || {})
     document.dispatchEvent(new CustomEvent('microsite:content', { detail: data }))
   }
+  // The couple's text size and colours (SiteEditor.tsx StyleField). Colours go into the page's own variables for its
+  // text and its accent; the size multiplies the size every piece of words is drawn at (pages mix px, rem and vw, so
+  // no one root size would do), measured afresh on each fill and each resize.
+  var VARS = {
+    nightcall: [['--text'], ['--glow', '--red']],
+    forgeheart: [['--body', '--ivory'], ['--gold']],
+    vicenights: [['--sand', '--sand-2'], ['--mango', '--flamingo']],
+    webline: [['--ink'], ['--red']],
+  }[location.pathname.split('/')[2]] || [[], []]
+  var scaled = [], style = {}, again
+  function restyle(st) {
+    style = st
+    ;[st.text, st.accent].forEach(function (c, i) {
+      VARS[i].forEach(function (v) { if (c) root.style.setProperty(v, c); else root.style.removeProperty(v) })
+    })
+    scaled.forEach(function (el) { el.style.removeProperty('font-size') })
+    scaled = []
+    var k = (st.size || 100) / 100
+    if (k === 1) return
+    // Not words the page sizes itself (Forge Heart shrinks long names to fit their line, .fit).
+    var els = [].filter.call(document.body.querySelectorAll('*'), function (el) {
+      return !el.style.fontSize && !el.closest('.fit') && [].some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim() })
+    })
+    var sizes = els.map(function (el) { return parseFloat(getComputedStyle(el).fontSize) })
+    els.forEach(function (el, i) { el.style.fontSize = sizes[i] * k + 'px' })
+    scaled = els
+  }
+  addEventListener('resize', function () { clearTimeout(again); again = setTimeout(function () { if (style.size) restyle(style) }, 200) })
   // In the editor's preview, a click on the page's words goes up to the editor, which puts the cursor in the box they
   // come from (src/site/boxes.ts boxAt).
   document.addEventListener('click', function (e) {
