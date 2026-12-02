@@ -175,28 +175,31 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }
   // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
   const faceSlots = artPages?.[artIndex]?.faces
-  // The photo last picked for each person (this visit only), and whether their own hair is on the card from it.
-  const [picked, setPicked] = useState<Record<number, { file: File; own: boolean }>>({})
+  // The photo last picked for each person (this visit only), whether their own hair is on the card from it, and their
+  // open-mouthed photo for the surprised face in the video, if they added one.
+  const [picked, setPicked] = useState<Record<number, { file: File; own: boolean; surprised?: File }>>({})
   const [cutting, setCutting] = useState(-1)
   // hair: their own hair or headwear (true) or the sample's (false); left out, their own when the photo shows it whole.
-  const pickFace = async (i: number, file?: File, hair?: boolean) => {
+  const pickFace = async (i: number, file?: File, hair?: boolean, surprised?: File) => {
     if (!file) return
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair)
+      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised)
       set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
-      setPicked((p) => ({ ...p, [i]: { file, own } }))
+      setPicked((p) => ({ ...p, [i]: { file, own, surprised } }))
       if (turned) setToast('That face is turned to one side, so it may look stretched. A photo looking straight at the camera fits best.')
       else if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
-      track('face_upload', { template: invite.templateId })
+      track('face_upload', { template: invite.templateId, surprised: surprised ? 1 : 0 })
     } catch (e) {
       track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
       const why = String(e)
       setToast(
         why.includes('no-face')
           ? 'Could not find a face in that photo. Try a clear photo looking at the camera.'
-          : why.includes('many-faces')
+          : why.includes('surprised-turned')
+            ? 'The face in that surprised photo is turned away. Please use one looking straight at the camera.'
+            : why.includes('many-faces')
             ? 'That photo has more than one face. Please use a photo of just this person.'
             : 'Could not read that photo. Check your connection and try again.',
       )
@@ -540,7 +543,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               )}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too.</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
                   {(['Bride', 'Groom'] as const).map((who, i) => (
                     <div key={who} className="flex flex-wrap items-center gap-3">
                       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
@@ -551,9 +554,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                         <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0]), (e.target.value = ''))} />
                       </label>
                       {invite.faces?.[i] && picked[i] && (
-                        <button onClick={() => pickFace(i, picked[i].file, !picked[i].own)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
+                        <button onClick={() => pickFace(i, picked[i].file, !picked[i].own, picked[i].surprised)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
                           {picked[i].own ? "Use the sample's hair" : 'Use my own hair'}
                         </button>
+                      )}
+                      {invite.faces?.[i] && picked[i] && (
+                        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
+                          {picked[i].surprised ? 'Change surprised photo' : 'Add a surprised photo'}
+                          <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (e.target.files?.[0] && pickFace(i, picked[i].file, picked[i].own, e.target.files[0]), (e.target.value = ''))} />
+                        </label>
                       )}
                       {invite.faces?.[i] && (
                         <button onClick={() => resetFace(i)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">

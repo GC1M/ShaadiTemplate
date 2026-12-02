@@ -248,13 +248,9 @@ function spline(to: number[], from: number[]) {
   }
 }
 
-// A photo (a File from the picker) to the family member's head on the sample's: `sprite` is the sample's faces
-// (designs.tsx Faces sample: each expression in a FACE box side by side, and under each where a face may go, white),
-// `marks` each one's MARKS. hair: true for their own hair or headwear, false for the sample's; left out, their own
-// whenever the photo shows their whole head. Gives the same row of FACE boxes with the family's face on every one, as
-// a JPEG data URL (`url`), whether their own hair is on it (`own`) and whether the photo shows it whole (`whole`), and
-// `tone` for the sample's skin on the rest of the card (skin.ts retone). Throws 'no-face' when no face is found.
-export async function swapFace(file: File, sprite: string, marks: number[][], hair?: boolean) {
+// One photo for swapFace: the face in it (throws 'no-face', or 'many-faces' for a couple's photo), its px, how sure
+// the segmenters are of their hair and their whole person at each px, and whether it shows their whole head.
+async function read(file: File) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const s = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height))
   const photo = canvas(Math.round(bitmap.width * s), Math.round(bitmap.height * s))
@@ -313,6 +309,27 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     return n / (all || 1)
   })
   const whole = off < f.w * 0.1 && Math.min(...fall) < 0.15
+  const um = cellMarks(f)
+  // A FACE box point to the photo's own px, so the photo is sampled once, straight from its full detail.
+  const [k, cos, sin] = [f.w / FACE.cheek, Math.cos(f.ang), Math.sin(f.ang)]
+  return { at, f, turned, iw, ih, own, fringe, body, whole, um, k, cos, sin }
+}
+
+// A photo (a File from the picker) to the family member's head on the sample's: `sprite` is the sample's faces
+// (designs.tsx Faces sample: each expression in a FACE box side by side, and under each where a face may go, white),
+// `marks` each one's MARKS. hair: true for their own hair or headwear, false for the sample's; left out, their own
+// whenever the photo shows their whole head. Gives the same row of FACE boxes with the family's face on every one, as
+// a JPEG data URL (`url`), whether their own hair is on it (`own`) and whether the photo shows it whole (`whole`), and
+// `tone` for the sample's skin on the rest of the card (skin.ts retone). surprised: a photo of them with their mouth
+// open, for the open-mouthed box. Throws 'no-face' when no face is found.
+export async function swapFace(file: File, sprite: string, marks: number[][], hair?: boolean, surprised?: File) {
+  const main = await read(file)
+  // A second photo of them with their mouth open, for the open-mouthed box: their own open mouth and wide eyes, where
+  // one photo can only have the sample's mouth inside their lips.
+  const alt = surprised ? await read(surprised) : null
+  // (Turned away, its face cannot be bent onto the sample's straight-on one without tearing.)
+  if (alt && alt.turned > 0.7) throw new Error('surprised-turned')
+  const { at, turned, whole } = main
   const sample = new Image()
   sample.src = sprite
   await sample.decode()
@@ -339,9 +356,6 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     return n / (all || 1)
   })) > 0.3
   const head = hair ?? (whole && !flowing)
-  const um = cellMarks(f)
-  // A FACE box point to the photo's own px, so the photo is sampled once, straight from its full detail.
-  const [k, cos, sin] = [f.w / FACE.cheek, Math.cos(f.ang), Math.sin(f.ang)]
 
   const out = canvas(sample.naturalWidth, H)
   const oc = out.getContext('2d', { willReadFrequently: true })!
@@ -351,7 +365,13 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
   const pt = (m: number[], id: number) => [m[MARKS.indexOf(id) * 2], m[MARKS.indexOf(id) * 2 + 1]]
   const [LIPS, MOUTH] = [MARKS.indexOf(61) * 2, MARKS.indexOf(78) * 2] // the lips' outer points start here, then the inner ones to MOUTH + 16
   let tone: number[] = []
+  let skin0: number[] = [] // their skin as the first photo shows it
   for (const [cell, sm] of marks.entries()) {
+    // The open-mouthed box from their open-mouthed photo when there is one: its points are theirs as they are, measured
+    // from this box's sample, not moved from their resting face.
+    const pic = cell === OPEN && alt ? alt : main
+    const { f, iw, ih, own, fringe, body, um, k, cos, sin } = pic
+    const ref = pic === alt ? sm : marks[0]
     // Where each of their points goes: their own point, moved as the sample's moves for this expression (from the
     // sample's resting face, the first box). With the sample's hair, along the outline only the jaw and chin move (from
     // under the eyes down), so the head keeps the sample's top and takes their own jaw line.
@@ -359,17 +379,18 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     // eyes are wide with surprise: theirs open only part of the way (WIDE), as an eye pulled wide is all iris; and the
     // lips' inner edge is the sample's, as the mouth inside it is.
     const to = sm.map((v, i) => {
-      const theirs = um[i] - marks[0][i]
+      const theirs = um[i] - ref[i]
       // With their own hair the whole outline is theirs, as the head on top of it is: the sample's top kept under their
       // hair stretches their temples out to it.
       if (i < edge && head) return v + OWN * theirs
       if (i < edge) {
         // (Each side of the jaw moves as the two sides do on average: a head turned a little would bend it lopsided.)
         const twin = (edge - (i & ~1)) % edge | (i & 1)
-        const both = (theirs + (i & 1 ? 1 : -1) * (um[twin] - marks[0][twin])) / 2
+        const both = (theirs + (i & 1 ? 1 : -1) * (um[twin] - ref[twin])) / 2
         return v + Math.max(-REACH, Math.min(REACH, JAW * both)) * unit((sm[i | 1] - FACE.eye[1] - 0.1 * C) / (0.3 * C))
       }
       const lid = LIDS.has(MARKS[i >> 1])
+      if (pic === alt) return v + theirs
       if (cell === OPEN && lid) v = marks[SMILE][i] + WIDE * (v - marks[SMILE][i])
       return v + ((cell === WINK && lid) || (cell === OPEN && i >= MOUTH && i < MOUTH + 16) ? 0 : OWN * theirs)
     })
@@ -379,6 +400,13 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     for (let i = 0; i < N; i++) flat.data[i * 4 + 3] = mask[i * 4]
     const px = bend(flat, sm.slice(0, edge), to.slice(0, edge))
     const may = Float32Array.from({ length: N }, (_, i) => px.data[i * 4 + 3] / 255)
+    // (The sample's row leaves its open mouth out of where a face may go; their own open mouth goes there.)
+    if (pic === alt) {
+      const lips = to.slice(LIPS, MOUTH)
+      const mid = [0, 1].map((a) => lips.reduce((t, v, i) => t + (i % 2 === a ? v : 0), 0) / (lips.length / 2))
+      const ours = inside(lips.map((v, i) => mid[i % 2] + (v - mid[i % 2]) * 1.3), 3)
+      for (let i = 0; i < N; i++) may[i] = Math.max(may[i], ours[i])
+    }
     for (let i = 0; i < N; i++) px.data[i * 4 + 3] = 255
     // With their own hair, the sample's whole head goes, hair and ears too (a little past its edge, so no dark rim stays):
     // wherever their head is smaller, the paper shows, not a second pair of ears.
@@ -404,7 +432,7 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     const near = inside(grow(8), 3)
     const lips = to.slice(LIPS, MOUTH)
     const mid = [0, 1].map((a) => lips.reduce((t, v, i) => t + (i % 2 === a ? v : 0), 0) / (lips.length / 2))
-    const mouth = cell === OPEN ? { lips: inside(lips.map((v, i) => mid[i % 2] + (v - mid[i % 2]) * 1.5), 3), inner: inside(to.slice(MOUTH, MOUTH + 16), 1) } : null
+    const mouth = cell === OPEN && pic !== alt ? { lips: inside(lips.map((v, i) => mid[i % 2] + (v - mid[i % 2]) * 1.5), 3), inner: inside(to.slice(MOUTH, MOUTH + 16), 1) } : null
     // An eye the sample has shut stays the sample's own (toned to their skin below): an open eye squeezed shut never
     // looks closed, and a closed lid is only skin and lashes. `shut` is that eye's middle and half its width, and `lid`
     // how far up the sample's lid is kept (no higher than their brow, or a second brow comes along).
@@ -457,7 +485,18 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     // Their own skin colour as the photo shows it, only nudged part of the way toward the sample's lightness.
     // Recolouring it all the way makes it look painted.
     const n = sure.length || 1
-    const mine = [skin(theirs)[0], tint[0] / n, tint[1] / n]
+    let mine = [skin(theirs)[0], tint[0] / n, tint[1] / n]
+    if (!cell) skin0 = mine
+    // Their open-mouthed photo's skin in the first one's colours, so the face does not change colour as the video plays.
+    // (Only the skin: hair, a beard or lips taking the skin's change turn red on a black and white photo.)
+    if (pic === alt) {
+      for (let i = 0; i < N; i++) {
+        if (!m[i]) continue
+        const w = unit((SKIN - Math.hypot((face[i * 3] - mine[0]) / 2, face[i * 3 + 1] - mine[1], face[i * 3 + 2] - mine[2])) / 8)
+        for (let c = 0; c < 3; c++) face[i * 3 + c] += w * (skin0[c] - mine[c])
+      }
+      mine = skin0
+    }
     const its = [skin(samples)[0], tint[2] / n, tint[3] / n]
     const shift = [(1 - TOWARD) * (mine[0] - its[0]), mine[1] - its[1], mine[2] - its[2]]
     if (!cell) tone = [...its, ...shift]
