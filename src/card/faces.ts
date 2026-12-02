@@ -323,7 +323,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
   const main = await read(file)
   // A second photo of them with their mouth open, for the open-mouthed box: their own open mouth and wide eyes, where
   // one photo can only have the sample's mouth inside their lips.
-  const alt = surprised ? await read(surprised) : null
+  // (Its errors say which photo they are about.)
+  const alt = surprised ? await read(surprised).catch((e) => Promise.reject(new Error(`surprised-${e.message}`))) : null
   // (Turned away, its face cannot be bent onto the sample's straight-on one without tearing.)
   if (alt && alt.turned > 0.7) throw new Error('surprised-turned')
   const { at, turned, whole } = main
@@ -353,6 +354,9 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     return n / (all || 1)
   })) > 0.3
   const head = hair ?? (whole && !flowing)
+  // With their own hair on, the sample's head is painted out, so a surprised photo that cuts off the top of theirs
+  // would leave that frame bald.
+  if (alt && head && !flowing && !alt.whole) throw new Error('surprised-cut')
 
   const out = canvas(sample.naturalWidth, H)
   const oc = out.getContext('2d', { willReadFrequently: true })!
@@ -555,7 +559,9 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
         // (Next to nothing known is nothing: the blur's running sums drift a little, and that over a near-zero weight
         // turns a patch black.)
         const [a, b] = [unit((tight[3][i] - 0.005) / 0.045), unit((wide[3][i] - 0.002) / 0.02)]
-        for (let c = 0; c < 3; c++) at[i * 3 + c] = (a && (a * tight[c][i]) / tight[3][i]) + (b && ((1 - a) * wide[c][i]) / wide[3][i])
+        // (With no wide reading, the narrow one counts in full: as a part it would read as shade.)
+        const t = b ? a : a && 1
+        for (let c = 0; c < 3; c++) at[i * 3 + c] = (t && (t * tight[c][i]) / tight[3][i]) + (b && ((1 - t) * wide[c][i]) / wide[3][i])
         sure[i] = Math.max(a, b)
       }
       return [at, sure] as const

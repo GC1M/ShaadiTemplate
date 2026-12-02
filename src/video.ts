@@ -17,8 +17,9 @@ const NOTICE = 'Card design copyright ShaadiTemplate (shaaditemplate.com). Made 
 export const canMakeVideo = () => typeof VideoEncoder !== 'undefined'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-// A phone takes the video decoder and encoder back from a page that is not on screen (iPhone Safari: "Decoder
-// failure"), so the work waits while the family is in another app and carries on when they come back.
+// A phone takes the video decoder back from a page that is not on screen (iPhone Safari: "Decoder failure"), so each
+// frame waits while the family is in another app, and the decoder is started again if it fails anyway. (The encoder is
+// not: it carries the video so far, so a failure there still ends the download.)
 const shown = async () => {
   while (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }))
 }
@@ -92,7 +93,8 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
     const shot = () => capture().catch(() => wait(500).then(capture))
     await shot() // Safari draws a page's first capture before its fonts and artwork are decoded (see pdf.ts)
     // The video's frames, read again from where it stopped when the decoder fails (twice at most).
-    let video: AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null> | null = null
+    type Frames = AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas } | null>
+    let video: Frames | null = null
     let fails = 0
     const frameAt = async (i: number) => {
       if (!track) return null
@@ -110,35 +112,40 @@ export async function buildMp4(container: HTMLElement, baseName: string, music?:
     }
     // The last few captures, by their animated styles: a face that steps between two poses or expressions reuses both.
     const seen = new Map<string, HTMLCanvasElement>()
-    for (let i = 0; i < frames; i++) {
-      await shown()
-      anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
-      // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
-      const now = anims
-        .map((a) => {
-          const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
-          return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
-        })
-        .join('|')
-      let layer = seen.get(now)
-      if (!layer) {
-        layer = await shot()
-        seen.set(now, layer)
-        if (seen.size > 8) seen.delete(seen.keys().next().value!)
-      }
-      ctx.clearRect(0, 0, W, H)
-      const frame = await frameAt(i)
-      if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
-      // With the family's faces on the couple, the sample's hands, arms and necks in this frame take their skin tones
-      // (card/skin.ts; Card.tsx keeps each one's box and tone on its own layer, which is left out of the capture).
-      if (frame)
-        for (const el of page.querySelectorAll<HTMLElement>(':scope > canvas[data-skin]')) {
-          const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
-          ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
+    // (The page's decoder is let go when it is done or fails, before the next page's starts: an iPhone has few.)
+    try {
+      for (let i = 0; i < frames; i++) {
+        await shown()
+        anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
+        // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
+        const now = anims
+          .map((a) => {
+            const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
+            return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
+          })
+          .join('|')
+        let layer = seen.get(now)
+        if (!layer) {
+          layer = await shot()
+          seen.set(now, layer)
+          if (seen.size > 8) seen.delete(seen.keys().next().value!)
         }
-      ctx.drawImage(layer, 0, 0, W, H)
-      await source.add(done / FPS, 1 / FPS)
-      progress?.(++done, total)
+        ctx.clearRect(0, 0, W, H)
+        const frame = await frameAt(i)
+        if (frame) ctx.drawImage(frame.canvas, 0, 0, W, H)
+        // With the family's faces on the couple, the sample's hands, arms and necks in this frame take their skin tones
+        // (card/skin.ts; Card.tsx keeps each one's box and tone on its own layer, which is left out of the capture).
+        if (frame)
+          for (const el of page.querySelectorAll<HTMLElement>(':scope > canvas[data-skin]')) {
+            const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
+            ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
+          }
+        ctx.drawImage(layer, 0, 0, W, H)
+        await source.add(done / FPS, 1 / FPS)
+        progress?.(++done, total)
+      }
+    } finally {
+      await (video as Frames | null)?.return(null)
     }
     anims.forEach((a) => a.finish())
   }

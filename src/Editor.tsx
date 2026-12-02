@@ -193,18 +193,23 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       else if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
       track('face_upload', { template: invite.templateId, surprised: surprised ? 1 : 0 })
     } catch (e) {
-      track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100), type: file.type || file.name.split('.').pop() || '?', mb: Math.round(file.size / 1e6) })
       const why = String(e)
+      // (A surprised photo's errors start "surprised-": the toast and the event are about that photo.)
+      const bad = why.includes('surprised-') && surprised ? surprised : file
+      const that = bad === surprised ? 'that surprised photo' : 'that photo'
+      track('face_failed', { template: invite.templateId, error: why.slice(0, 100), type: bad.type || bad.name.split('.').pop() || '?', mb: Math.round(bad.size / 1e6) })
       setToast(
-        why.includes('no-face')
-          ? 'Could not find a face in that photo. Try a clear photo looking at the camera.'
-          : why.includes('surprised-turned')
-            ? 'The face in that surprised photo is turned away. Please use one looking straight at the camera.'
-            : why.includes('many-faces')
-            ? 'That photo has more than one face. Please use a photo of just this person.'
-            : why.includes('unreadable-photo') || why.includes('no-canvas')
-            ? 'This phone could not open that photo (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.'
-            : 'Something went wrong with that photo. Please try again, or try another photo.',
+        why.includes('surprised-turned')
+          ? 'The face in that surprised photo is turned away. Please use one looking straight at the camera.'
+          : why.includes('surprised-cut')
+            ? "That surprised photo cuts off the top of your head. Use one that shows your whole head, or switch to the sample's hair."
+            : why.includes('no-face')
+              ? `Could not find a face in ${that}. Try a clear photo looking at the camera.`
+              : why.includes('many-faces')
+                ? `${that[0].toUpperCase()}${that.slice(1)} has more than one face. Please use a photo of just this person.`
+                : why.includes('unreadable-photo') || why.includes('no-canvas')
+                  ? `This phone could not open ${that} (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.`
+                  : 'Something went wrong with that photo. Please try again, or try another photo.',
       )
     } finally {
       setCutting(-1)
@@ -554,7 +559,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                       </span>
                       <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
-                        <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0]), (e.target.value = ''))} />
+                        <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0], undefined, picked[i]?.surprised), (e.target.value = ''))} />
                       </label>
                       {invite.faces?.[i] && picked[i] && (
                         <button onClick={() => pickFace(i, picked[i].file, !picked[i].own, picked[i].surprised)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
@@ -568,7 +573,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                         </label>
                       )}
                       {invite.faces?.[i] && (
-                        <button onClick={() => resetFace(i)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
+                        <button onClick={() => resetFace(i)} disabled={cutting >= 0} className="disabled:opacity-50 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
                           Use sample
                         </button>
                       )}
