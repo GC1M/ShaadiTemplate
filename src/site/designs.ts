@@ -78,6 +78,9 @@ export type Content = {
   // Sections the couple turned off. Only the ones a design draws whatever the couple writes; the rest go away
   // when left blank. date: the save-the-date countdown; gallery: Aangan's gallery (it falls back to the cover photo).
   hide?: ('rsvp' | 'blessings' | 'date' | 'gallery')[]
+  // The couple's own text size (a percent of the design's, 80 to 160) and colours (#rrggbb), over the design's theme.
+  // None: the design's own.
+  style?: { size?: number; text?: string; accent?: string }
   notes: string[]
   // Both optional: events in different places give each event its own directions instead.
   city: string
@@ -767,6 +770,7 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
   return {
     ...rest,
     ...c,
+    theme: { ...rest.theme, ...(c.style?.text && { text: c.style.text }), ...(c.style?.accent && { accent: c.style.accent }) },
     // A blank family is named after its side, so the RSVP never offers an empty choice; no venue yet shows the city.
     families: c.families.map((f, i) => f.trim() || `${c.couple[i]}’s family`) as [string, string],
     venue: c.venue.trim() || c.city,

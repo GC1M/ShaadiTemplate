@@ -879,7 +879,15 @@ export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?:
 const Themed = lazy(() => import('./bespoke/Themed'))
 const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed }
 
+// The couple's text size scales every rem on the page (most of the site's type; sizes tied to the screen width move
+// less). The themed websites scale their own text (public/microsites/fill.js).
 export function Site(p: SiteProps) {
+  const size = p.d.style?.size
+  useEffect(() => {
+    if (!size) return
+    document.documentElement.style.fontSize = `${size}%`
+    return () => void (document.documentElement.style.fontSize = '')
+  }, [size])
   const Bespoke = p.d.bespoke && BESPOKE[p.d.bespoke]
   if (!Bespoke) return <Shared {...p} />
   return (

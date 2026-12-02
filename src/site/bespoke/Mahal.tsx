@@ -502,7 +502,7 @@ export default function Mahal({ d, mode, slug }: SiteProps) {
   const links = [['invite', 'Invitation'], ...(d.events.length ? [['events', 'Events']] : []), ...(hasCouple ? [['story', 'Story']] : []), ...(hasThings ? [['things', d.venue ? 'Venue' : 'Details']] : []), ...(d.hide?.includes('rsvp') ? [] : [['rsvp', 'RSVP']])]
 
   return (
-    <div ref={root} className="ov mh" style={themeVars(d)}>
+    <div ref={root} className="ov mh" style={{ ...themeVars(d), '--mh-deep': d.style?.text, '--mh-gold-text': d.style?.accent, '--mh-gold': d.style?.accent } as CSSProperties}>
       <SiteNav d={d} mode={mode} links={links} show className="mh-nav" namesClass="mh-nav-names" />
       <Music music={d.music} demo={mode === 'demo'} />
 

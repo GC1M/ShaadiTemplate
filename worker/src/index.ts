@@ -484,6 +484,13 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       const xs = arr(c.hide, 4, String).filter((x) => ['rsvp', 'blessings', 'date', 'gallery'].includes(x))
       return xs.length ? [...new Set(xs)] : undefined
     })(),
+    // Text size and colours: hex colours only, so nothing but a colour reaches the page's CSS.
+    style: (() => {
+      const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined)
+      const size = c.style?.size
+      const st = { size: Number.isInteger(size) && size >= 80 && size <= 160 && size !== 100 ? (size as number) : undefined, text: hex(c.style?.text), accent: hex(c.style?.accent) }
+      return st.size || st.text || st.accent ? st : undefined
+    })(),
     notes: arr(c.notes, 20, (x) => str(x, 300)).filter(Boolean),
     city: str(c.city, 60),
     venue: str(c.venue, 160),
