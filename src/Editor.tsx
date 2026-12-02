@@ -184,14 +184,22 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair)
+      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair)
       set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
       setPicked((p) => ({ ...p, [i]: { file, own } }))
-      if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
+      if (turned) setToast('That face is turned to one side, so it may look stretched. A photo looking straight at the camera fits best.')
+      else if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
       track('face_upload', { template: invite.templateId })
     } catch (e) {
       track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
-      setToast(String(e).includes('no-face') ? 'Could not find a face in that photo. Try a clear photo looking at the camera.' : 'Could not read that photo. Check your connection and try again.')
+      const why = String(e)
+      setToast(
+        why.includes('no-face')
+          ? 'Could not find a face in that photo. Try a clear photo looking at the camera.'
+          : why.includes('many-faces')
+            ? 'That photo has more than one face. Please use a photo of just this person.'
+            : 'Could not read that photo. Check your connection and try again.',
+      )
     } finally {
       setCutting(-1)
     }
