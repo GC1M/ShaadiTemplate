@@ -389,16 +389,26 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     }
     // Their head down to the lips, fading out by the chin: below it the sample's neck (and long hair) carries on into
     // the body the card draws.
-    const [noseY, lipY, chinY] = [pt(to, 2)[1], pt(sm, 0)[1], to[edge / 2 + 1]]
+    // (All three are theirs: a sample's lip above their nose, as on a face tipped down, would cut off all of it above.)
+    const [noseY, lipY, chinY] = [pt(to, 2)[1], Math.max(pt(to, 0)[1], pt(to, 2)[1] + 0.05 * C), to[edge / 2 + 1]]
     const up = (y: number) => unit((chinY + 0.04 * C - y) / (chinY - lipY))
     const jaw = inside(to.slice(0, edge), 1)
-    const outline = inside(to.slice(0, edge), 4)
+    // Their outline with a soft edge that falls inside it, so the blur fades their skin out rather than bringing in a
+    // rim of the photo's background past it.
+    const ring = to.slice(0, edge)
+    const [ox, oy] = [0, 1].map((a) => ring.reduce((t, v, i) => t + (i % 2 === a ? v : 0), 0) / (edge / 2))
+    const grow = (px: number) => ring.map((v, i) => { const [c, d] = i % 2 ? [oy, v - oy] : [ox, v - ox]; return c + d * (1 + px / Math.abs(d || 1)) })
+    const outline = inside(grow(-3), 3)
+    // (And a little past it, where the sample's head stays when the rest goes: paper right against their cheek shows as
+    // a pale ring between it and their hair or turban.)
+    const near = inside(grow(8), 3)
     const lips = to.slice(LIPS, MOUTH)
     const mid = [0, 1].map((a) => lips.reduce((t, v, i) => t + (i % 2 === a ? v : 0), 0) / (lips.length / 2))
     const mouth = cell === OPEN ? { lips: inside(lips.map((v, i) => mid[i % 2] + (v - mid[i % 2]) * 1.5), 3), inner: inside(to.slice(MOUTH, MOUTH + 16), 1) } : null
     // An eye the sample has shut stays the sample's own (toned to their skin below): an open eye squeezed shut never
-    // looks closed, and a closed lid is only skin and lashes. `shut` is that eye's middle and half its width.
-    const eyes = [[33, 133, 159, 145], [362, 263, 386, 374]].map(([a, b, top, low]) => ({ x: (pt(sm, a)[0] + pt(sm, b)[0]) / 2, y: (pt(sm, a)[1] + pt(sm, b)[1]) / 2, r: Math.abs(pt(sm, b)[0] - pt(sm, a)[0]) / 2, gap: pt(sm, low)[1] - pt(sm, top)[1] }))
+    // looks closed, and a closed lid is only skin and lashes. `shut` is that eye's middle and half its width, and `lid`
+    // how far up the sample's lid is kept (no higher than their brow, or a second brow comes along).
+    const eyes = [[33, 133, 159, 145, 105], [362, 263, 386, 374, 334]].map(([a, b, top, low, brow]) => ({ x: (pt(sm, a)[0] + pt(sm, b)[0]) / 2, y: (pt(sm, a)[1] + pt(sm, b)[1]) / 2, r: Math.abs(pt(sm, b)[0] - pt(sm, a)[0]) / 2, gap: pt(sm, low)[1] - pt(sm, top)[1], lid: Math.min(0.95, (pt(to, top)[1] - pt(to, brow)[1]) / (Math.abs(pt(sm, b)[0] - pt(sm, a)[0]) / 2)) }))
     const shut = cell === WINK ? eyes.sort((a, b) => a.gap - b.gap)[0] : null
     const warp = spline(to, um)
     const face = new Float32Array(N * 3) // their face here, in Lab
@@ -431,9 +441,9 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
         const skinned = may[i] * real[i] * outline[i] * (head ? 1 : 1 - mix(fringe, 1, 0) / 255)
         // (No wider than a head with a turban or a veil on it: someone standing close must not come along.)
         // (Below the ears only their hair and jaw: their collar and shoulders beside the chin are not the sample's.)
-        const side = Math.max(jaw[i], mix(fringe, 1, 0) / 255, unit((noseY - y) / (lipY - noseY)))
+        const side = Math.max(outline[i], mix(fringe, 1, 0) / 255, unit((noseY - y) / (lipY - noseY)))
         m[i] = Math.max(skinned, head ? real[i] * unit((mix(body, 1, 0) / 255 - 0.5) / 0.35) * up(y) * side * unit((1.3 * C - Math.abs(x - FACE.eye[0])) / (0.12 * C)) : 0)
-        if (shut) m[i] *= unit((Math.hypot((x - shut.x) / (1.5 * shut.r), (y - shut.y) / (0.95 * shut.r)) - 0.7) / 0.3)
+        if (shut) m[i] *= unit((Math.hypot((x - shut.x) / (1.5 * shut.r), (y - shut.y) / (shut.lid * shut.r)) - 0.7) / 0.3)
         if (skinned > 0.9 && y > from && y < till) {
           sure.push(i)
           theirs.push(face[i * 3])
@@ -463,7 +473,7 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     // dark chin: on a bare face, hair falling beside the cheek would count.)
     const below = Math.round(pt(sm, 2)[1]) * W
     const beard = blur(Float32Array.from({ length: N }, (_, i) => (i > below && jaw[i] && real[i] ? (1 - skinny(face, i, mine)) * unit((mine[0] - 8 - face[i * 3]) / 10) : 0)), 3)
-    for (let i = below; i < N; i++) m[i] = Math.max(m[i], jaw[i] * real[i] * Math.min(1, 2 * bearded * beard[i]))
+    for (let i = below; i < N; i++) m[i] = Math.max(m[i], outline[i] * real[i] * Math.min(1, 2 * bearded * beard[i]))
     // An open mouth: their own lips around it, and inside them the sample's mouth (teeth, tongue), toned below.
     if (mouth) for (let i = 0; i < N; i++) if (mouth.lips[i] || mouth.inner[i]) m[i] = Math.max(m[i], mouth.lips[i] * real[i]) * (1 - mouth.inner[i])
     // The light on a face: its skin's colour spread wide, with everything that is not skin left out (so a beard or a
@@ -496,7 +506,7 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
       const paper = px.data.slice(0, (th + 4) * W * 4)
       for (let y = 0, i = 0; y < H; y++)
         for (let x = 0; x < W; x++, i++) {
-          const e = gone[i] * unit((chinY - y) / (chinY - lipY)) * (1 - jaw[i])
+          const e = gone[i] * unit((chinY - y) / (chinY - lipY)) * (1 - near[i])
           if (e) for (let c = 0; c < 3; c++) px.data[i * 4 + c] += e * (paper[(tile(y, th) * W + tile(x, tw)) * 4 + c] - px.data[i * 4 + c])
         }
     }
@@ -512,7 +522,9 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     // taken off and the sample's put on, around their skin's own tone, so nothing changes across the face's edge.
     for (let i = 0; i < N; i++) {
       if (!m[i]) continue
-      const known = Math.min(1, lit[3][i] / 0.05, lamp[3][i] / 0.05)
+      // (Next to nothing known is nothing: the blur's running sums drift a little, and that over a near-zero weight
+      // turns a patch black.)
+      const known = unit((Math.min(lit[3][i], lamp[3][i]) - 0.005) / 0.045)
       // Colour is relit only on skin: a beard or a lip under the sample's skin's colour would turn grey.
       const on = [known, known * skinny(face, i, mine), known * skinny(face, i, mine)]
       const lab = [0, 1, 2].map((c) => face[i * 3 + c] + shift[c] + (1 - on[c]) * (its[c] - mine[c]) + (on[c] && on[c] * (lamp[c][i] / lamp[3][i] - lit[c][i] / lit[3][i])))
