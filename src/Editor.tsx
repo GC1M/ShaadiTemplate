@@ -13,6 +13,7 @@ import { fromPlain, toPlain } from './card/plain'
 import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, type Lang, type Page, type Photo, type SectionsPage } from './types'
 import { ScaledCard, Segmented, useSplit } from './ui'
 import { IN_APP as inApp, track } from './analytics'
+import { openPhoto } from './photo'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
@@ -170,7 +171,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       setFit({ ...PHOTO_FIT, y: 30, src: url })
       track('photo_upload', { template: invite.templateId })
     } catch {
-      setToast('Could not read that photo. Please try a JPEG or PNG.')
+      setToast('This phone could not open that photo (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.')
     }
   }
   // Designs whose couple are photo heads (Shehar Sketch): the family's own faces, put on the couple's in this browser (card/faces.ts).
@@ -192,7 +193,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       else if (small) setToast('That face is small in the photo, so it may look soft on the card. A closer photo will be sharper.')
       track('face_upload', { template: invite.templateId, surprised: surprised ? 1 : 0 })
     } catch (e) {
-      track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100) })
+      track('face_failed', { template: invite.templateId, error: String(e).slice(0, 100), type: file.type || file.name.split('.').pop() || '?', mb: Math.round(file.size / 1e6) })
       const why = String(e)
       setToast(
         why.includes('no-face')
@@ -201,7 +202,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             ? 'The face in that surprised photo is turned away. Please use one looking straight at the camera.'
             : why.includes('many-faces')
             ? 'That photo has more than one face. Please use a photo of just this person.'
-            : 'Could not read that photo. Check your connection and try again.',
+            : why.includes('unreadable-photo') || why.includes('no-canvas')
+            ? 'This phone could not open that photo (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.'
+            : 'Something went wrong with that photo. Please try again, or try another photo.',
       )
     } finally {
       setCutting(-1)
@@ -1133,14 +1136,7 @@ function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsP
 
 // Photos are kept in the saved draft (localStorage), so they are scaled down to a phone-card size first.
 async function shrinkPhoto(file: File) {
-  const img = await createImageBitmap(file)
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(img.width * k)
-  c.height = Math.round(img.height * k)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-  img.close()
-  return c.toDataURL('image/jpeg', 0.85)
+  return (await openPhoto(file, 1600)).toDataURL('image/jpeg', 0.85)
 }
 
 // The photo window as it looks on the card (artwork on top), at a small size. Dragging pans the photo; the slider zooms.
