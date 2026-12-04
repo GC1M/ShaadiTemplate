@@ -357,8 +357,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     // Taken before any wait: the off-screen pages are mounted now, and stay until this run's finally.
     const el = exportRef.current!
     try {
-      // A file from before a new release is gone: main.tsx reloads onto the new release and these come back empty.
-      const [m, v] = await Promise.all([import('./pdf'), kind === 'video' ? import('./video') : null])
+      // A file from before a new release is gone: main.tsx reloads onto the new release and these come back empty. A page
+      // kept open (or restored by the phone) since then gets a failed import instead, and reloads here.
+      const fresh = <T,>(p: Promise<T>) =>
+        p.catch((e) => {
+          if (!navigator.onLine || !/dynamically imported module|Importing a module|error loading dynamically/i.test(String(e))) throw e
+          location.reload()
+          return null
+        })
+      const [m, v] = await Promise.all([fresh(import('./pdf')), kind === 'video' ? fresh(import('./video')) : null])
       if (!m || (kind === 'video' && !v)) return
       if (kind === 'pdf') {
         save(await m.buildPdf(el, format, `${slug}-invitation`, credit ? creditLink('pdf') : undefined, step))
@@ -386,6 +393,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       }
     } catch (e) {
       console.error(e)
+      // The family left the editor before it finished (its off-screen pages went with it): not a failure.
+      if (!el.isConnected) return track('export_left', { kind, template: invite.templateId })
       track('export_failed', { kind, format, template: invite.templateId, error: String(e).slice(0, 150) })
       setToast('Could not create the file. Please try again.')
     } finally {
