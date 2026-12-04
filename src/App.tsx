@@ -395,6 +395,14 @@ const ORDER = [
   'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
+// Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
+// until one group runs out. Paid designs keep their rank order; free ones go by opens, most opened in row 1.
+const withFreeEveryRow = (ts: Template[]) => {
+  const sorted = [...ts].sort((a, b) => rank(a) - rank(b))
+  const paid = sorted.filter((t) => t.id in PAID)
+  const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // stable: ties keep rank order
+  return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
+}
 
 function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[] }) {
   // The filters live in this page's history entry: back from a card brings them back, while the logo (a new entry)
@@ -407,7 +415,7 @@ function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang)
   const [elapsed] = useState(() => performance.now())
   // Every design can be made in every language, so the language filter picks the card's language instead of hiding designs.
   const bySymbol = TEMPLATES.filter((t) => symbol === 'all' || t.symbol === symbol || !!t.also?.includes(symbol))
-  const shown = bySymbol.filter((t) => event === 'all' || t.event === event).sort((a, b) => rank(a) - rank(b))
+  const shown = withFreeEveryRow(bySymbol.filter((t) => event === 'all' || t.event === event))
   const count = (e: EventType | 'all') => bySymbol.filter((t) => e === 'all' || t.event === e).length
   const filtered = lang !== 'all' || symbol !== 'all' || event !== 'all'
   // The home page opens on the first eight (ORDER); every card stays in the page for crawlers.
