@@ -33,7 +33,7 @@ Run step 5 again after changing anything in `worker/`.
 
 ## Couples' contact details and emails
 
-The card editor also asks before each download (filled in with the last answer), for an email and, optionally, a WhatsApp number (`POST /api/cards/contact`, table `card_contacts`). The email gets a link to keep editing the card (at most 5 a day per address, 20 tries an hour per connection); the card's words are mailed, never stored.
+The card editor also asks before each download (filled in with the last answer), for an email and, optionally, a WhatsApp number (`POST /api/cards/contact`, table `card_contacts`). The email gets a link to keep editing the card (at most 5 a day per address, 20 tries an hour per connection, 40 a day in all); the card's words are mailed, not stored. A link that can't go out at once (the day's 40 used up, or the send failed) waits in `card_contacts.draft` for one try in the 3 am run, then is cleared (never kept past 3 days).
 
 After publishing, the editor asks (optionally) for an email and a WhatsApp number, with a separate unticked box for news of new designs. They land in the `contacts` table. An email gets:
 

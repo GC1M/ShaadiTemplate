@@ -101,7 +101,7 @@ export default {
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
 async function daily(env: Env) {
-  for (const job of [remind, digest, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
+  for (const job of [remind, digest, cardQueue, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
@@ -394,6 +394,8 @@ const isAbusive = (text: string) => {
 }
 const slugProblem = (slug: unknown) => {
   if (typeof slug !== 'string' || slug.length < 4 || slug.length > 40 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return 'Use 4 to 40 lowercase letters, numbers and single hyphens.'
+  // A pasted link (often the venue's map link) slugged into https-maps-app-goo-gl-...: the address is the couple's name.
+  if (/^(https?|www)-/.test(slug)) return 'That looks like a link. Use your names, like priya-rahul.'
   if (RESERVED.has(slug)) return 'That address is taken. Try another.'
   if (isAbusive(slug)) return 'Please choose a different address.'
   return ''
@@ -790,7 +792,27 @@ async function expireCards(env: Env) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM card_contacts WHERE marketing = 0 AND at < ?').bind(Date.now() - 365 * DAY),
     env.DB.prepare('DELETE FROM unsubscribes WHERE at < ?').bind(Date.now() - 365 * DAY),
+    // A queued card link (0009_card_queue.sql) is never kept past 3 days, even if no night had room to send it.
+    env.DB.prepare("UPDATE card_contacts SET draft = '' WHERE draft != '' AND at < ?").bind(Date.now() - 3 * DAY),
   ])
+}
+
+// Card links that waited for room (cardContact): each is tried once, oldest first, with what is left of the day's
+// MAX_CARD_MAILS after the night's other emails, and its draft is cleared either way. A sent one counts from now
+// (at moves to the send time), so today's own requests see it in the day's count.
+async function cardQueue(env: Env) {
+  const now = Date.now()
+  const room = MAX_CARD_MAILS - (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', now - DAY))
+  if (room <= 0) return
+  const { results } = await env.DB.prepare("SELECT id, email, template, draft, country FROM card_contacts WHERE draft != '' ORDER BY at LIMIT ?")
+    .bind(room)
+    .all<{ id: number; email: string; template: string; draft: string; country: string }>()
+  for (const r of results) {
+    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${r.draft}`, r.template, r.country)
+    const sent = await mail(env, r.email, 'Your card is saved: open it to keep editing', m.text, m.html)
+    await env.DB.prepare(`UPDATE card_contacts SET draft = ''${sent ? ', sent = 1, at = ?' : ''} WHERE id = ?`).bind(...(sent ? [now] : []), r.id).run()
+  }
+  if (results.length) console.log(`card queue: ${results.length} tried`)
 }
 
 // Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Resend's free
@@ -814,7 +836,8 @@ async function isDraft(code: string) {
 
 // A family making a card leaves an email (and optionally a WhatsApp number) before downloading. The email gets the
 // draft link (src/draftLink.ts) so they can keep editing on any device; the link is built here from the draft code alone, so this
-// can only ever mail a link to our own site. The draft (the card's words) is mailed and not stored.
+// can only ever mail a link to our own site. The draft (the card's words) is mailed and not stored, unless the day's
+// emails are used up or the send fails: then it waits (queued) for one try in the nightly run (cardQueue), at most 3 days.
 async function cardContact(req: Request, env: Env) {
   const b = await body(req, 50_000)
   const { email, phone, marketing } = contactOf(b)
@@ -838,16 +861,24 @@ async function cardContact(req: Request, env: Env) {
   // handed back if the email fails.
   let tried = false
   let sent = false
+  let queued = false
   if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, now - DAY)) <= 5 && (await isDraft(draft))) {
     const held = await env.DB.prepare('UPDATE card_contacts SET sent = 1 WHERE id = ? AND (SELECT COUNT(*) FROM card_contacts WHERE sent = 1 AND at > ?) < ?').bind(id, now - DAY, MAX_CARD_MAILS).run()
     tried = held.meta.changes === 1
+    if (tried) {
+      const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req))
+      sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
+    }
+    // Not sent now (no room today, or the send failed): it waits for the nightly run. Only the address's latest card
+    // waits, so a family downloading five times gets one email, of their newest edits.
+    const older = env.DB.prepare("UPDATE card_contacts SET draft = '' WHERE email = ? AND id != ? AND draft != ''").bind(email, id)
+    if (sent) await older.run()
+    else {
+      await env.DB.batch([older, env.DB.prepare('UPDATE card_contacts SET sent = 0, draft = ?, country = ? WHERE id = ?').bind(draft, countryOf(req), id)])
+      queued = true
+    }
   }
-  if (tried) {
-    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req))
-    sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
-    if (!sent) await env.DB.prepare('UPDATE card_contacts SET sent = 0 WHERE id = ?').bind(id).run()
-  }
-  return json({ ok: true, tried, sent }, 201)
+  return json({ ok: true, tried, sent, queued }, 201)
 }
 
 type Reach = { email: string; phone: string; marketing: boolean }
