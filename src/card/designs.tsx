@@ -10,6 +10,7 @@ import { designs as batchL } from './designs-l'
 import { designs as batchM } from './designs-m'
 import { designs as batchN } from './designs-n'
 import { designs as batchO } from './designs-o'
+import { designs as batchP } from './designs-p'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -87,7 +88,7 @@ export interface Design {
     // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
     plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.
-    print?: { src: string; top: number; bottom: number; x?: [number, number]; spread?: boolean; lead?: { box: [number, number, number, number] } }
+    print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] } }
     // lead: the first section in its own box [x, y, w, h] in story px (a title inside a painted frame), centred and fitted alone.
     lead?: { box: [number, number, number, number] }
     // motion: the page plays like the video it was copied from, in the editor's preview (see motion.ts).
@@ -106,6 +107,6 @@ export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP].map((d) => [d.id, d]),
 )
 
