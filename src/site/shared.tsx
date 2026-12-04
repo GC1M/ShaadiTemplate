@@ -154,11 +154,14 @@ export function SeeAlso({ d }: { d: Design }) {
 
 export const photosOf = (d: Design) => [...new Set([d.hero, d.venuePhoto, ...(d.finale ? [d.finale] : []), ...(d.meet ?? []).map((m) => m.photo), d.rsvpPhoto, d.blessPhoto, ...d.gallery, ...d.story.map((s) => s.photo), ...d.events.map((e) => e.photo)])]
 
+// Only the sample photos still on the site: a couple's uploads carry no credit, and a hidden section's photo isn't shown.
 export function PhotoCredits({ d }: { d: Design }) {
-  const credited = photosOf(d).filter((p) => p.credit)
+  const hidden = new Set([...(d.hide?.includes('rsvp') ? [d.rsvpPhoto] : []), ...(d.hide?.includes('blessings') ? [d.blessPhoto] : []), ...(d.hide?.includes('gallery') ? d.gallery : [])])
+  const shown = new Set([d.hero, d.venuePhoto, ...(d.finale ? [d.finale] : []), ...(d.meet ?? []).map((m) => m.photo), ...d.story.map((s) => s.photo), ...d.events.map((e) => e.photo), ...(d.hide?.includes('gallery') ? [] : d.gallery)])
+  const credited = photosOf(d).filter((p) => p.credit && (shown.has(p) || !hidden.has(p)))
   if (!credited.length) return null
   return (
-    <p className="mx-auto mt-4 max-w-3xl">
+    <p className="mx-auto mt-3 max-w-2xl text-[2px] leading-snug opacity-60 sm:text-[4px]">
       Photographs from Wikimedia Commons, shown cropped and darkened:{' '}
       {credited.map(({ credit: c }, i) => (
         <span key={c!.file}>
