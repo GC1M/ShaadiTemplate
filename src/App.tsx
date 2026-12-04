@@ -34,12 +34,16 @@ import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
+import { PAID } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
 
 // Routes: #edit (the card editor) on the home page, the wedding website pages (siteRoutes.ts, loaded on demand to
 // keep this bundle small), else the gallery.
+// Back from paying for a download (Razorpay adds its ids to the address): straight to the card, where the editor asks
+// Razorpay and unlocks the download.
+if (new URLSearchParams(location.search).has('razorpay_payment_link_status')) history.replaceState(null, '', '/#edit')
 const isEditor = () => location.hash === '#edit'
 const isSite = () => sitePath(location.pathname)
 // Static template pages link to #template/<id> to open that design. Consumed once, so StrictMode's re-run is a no-op.
@@ -366,24 +370,29 @@ const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
 }
-const EVENT_TABS = [...EVENT_IDS].sort((a, b) => avgOpens(b) - avgOpens(a))
+// Paid designs (PAID in src/price.ts) go first in the gallery, and an event tab holding any of them goes before the
+// tabs without (see CLAUDE.md).
+const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
+const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
-// Gallery order: featured designs first, each group by OPENS, most opened first; ties keep the older order. Re-rank
+// Gallery order: paid designs first (PAID), then featured designs, each group by OPENS, most opened first; ties keep the older order. Re-rank
 // whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
 // 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
 // hindolo, siyaram-toran, marigold-arch, rani-damask and lal-gulab with none, then the new animated save the dates
 // (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
 // bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
 const ORDER = [
-  'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri', 'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
+  'van-utsav-kankotri', 'sandhya-kankotri',
+  'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
+  'garden-terrace-mehndi',
+  'raj-mahel-kankotri', 'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
   'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
-  'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
   'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',
   'patola-sagai', 'genda-haldi', 'mehndi-jaal', 'aaina-mahal', 'bagh-chhatri-chandla', 'harmandir-gold-leaf',
   'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
 ]
-const rank = (t: Template) => (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
+const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 
 function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[] }) {
   // The filters live in this page's history entry: back from a card brings them back, while the logo (a new entry)

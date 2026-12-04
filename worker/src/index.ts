@@ -25,6 +25,8 @@
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
+//   POST   /api/cards/pay                {template, kind} -> {id, url}: a Razorpay link for one paid card download (₹9 static, ₹19 video)
+//   POST   /api/cards/paid               {id, template, kind} -> {paid}: asks Razorpay whether that link was paid
 //   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, tried, sent}; an email gets the card's draft link
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
@@ -230,6 +232,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'reviews' && !slug && m === 'GET') return reviews(env)
   if (kind === 'reviews' && !slug && m === 'POST') return review(req, env)
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
+  if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
+  if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
   if (!slug && m === 'POST') return create(req, env, url.origin)
@@ -499,6 +503,51 @@ async function checkPremium(req: Request, env: Env, slug: string) {
   const paid = paidFor(await r.json<RzpLink>(), slug)
   if (paid) await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
   return json({ premium: paid })
+}
+
+// A paid card download (src/price.ts PAID): ₹9 for a static card (PDF, PNG, Send) and ₹19 for an animated card's MP4, in
+// rupees only (dollars go through WhatsApp until Razorpay takes international payments). The browser says which design
+// and kind; the amount is set here. Nothing is stored: the editor keeps the link id and asks checkCard when the family
+// comes back, and keeps the unlock in that browser.
+const CARD_PAISE: Record<string, number> = { static: 900, video: 1900 }
+const cardNote = (b: any) => {
+  const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
+  const kind = typeof b?.kind === 'string' && Object.hasOwn(CARD_PAISE, b.kind) ? b.kind : ''
+  return template && kind ? { template, kind } : fail(400, 'Choose a card to download.')
+}
+async function payCard(req: Request, env: Env) {
+  const note = cardNote(await body(req))
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  const from = req.headers.get('Origin') ?? ''
+  const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
+  const r = await rzp(env, 'payment_links', {
+    method: 'POST',
+    body: JSON.stringify({
+      amount: CARD_PAISE[note.kind],
+      currency: 'INR',
+      description: `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
+      reference_id: `c${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
+      notes: note,
+      callback_url: `${back}/`,
+      callback_method: 'get',
+    }),
+  }).catch((e) => (console.error(`card payment link: ${e}`), null))
+  if (!r || !r.ok) {
+    if (r) console.error(`card payment link ${r.status}: ${await r.text()}`)
+    return fail(502, 'Could not open the payment page. Please try again.')
+  }
+  const link = await r.json<{ id: string; short_url: string }>()
+  return json({ id: link.id, url: link.short_url })
+}
+async function checkCard(req: Request, env: Env) {
+  const b = await body(req)
+  const note = cardNote(b)
+  if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ paid: false })
+  const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
+  if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string } }>()
+  const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= CARD_PAISE[note.kind] && l.notes?.template === note.template && l.notes?.kind === note.kind
+  return json({ paid })
 }
 
 // The couple's own song (Premium): stored next to the photos and named in content.music by the next save. Songs no
