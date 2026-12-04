@@ -51,6 +51,8 @@ const MAX_BODY = 25_000_000
 const MAX_PHOTO_BODY = 2_100_000
 const HOUR = 36e5
 const DAY = 24 * HOUR
+// The chai tip's Razorpay Payment Page (src/Editor.tsx has the same link). Empty hides the tip.
+const CHAI_URL = 'https://rzp.io/rzp/2831rlG'
 // Days a site stays up after its last event. The editor says the same date (keepUntil in src/site/SiteEditor.tsx).
 const KEEP_DAYS = 30
 // The deletion reminder goes this many days before the site is deleted.
@@ -990,8 +992,8 @@ function richMail(site: string, m: Mail) {
       ? [['Envelopes and paper we recommend', `The A7 envelopes and heavy card paper we suggest for printing at home, on ${india ? 'Amazon India' : 'Amazon US'}.`, 'See the list', tag('guides/print-and-share-wedding-cards.html', 'shop') + '#printing-at-home'] as [string, string, string, string]]
       : []),
   ]
-  // A chai tip for India (UPI works only with Indian bank apps): a QR code (public/upi-chai.gif) and the ID, since mail apps drop upi:// links. src/Editor.tsx has the same ID.
-  const tip = india ? 'Liked it? Buy us a chai by UPI: shivamlalakiya151299@okhdfcbank' : ''
+  // A chai tip for India (until Razorpay approves international cards): our Razorpay Payment Page, same as CHAI_URL in src/Editor.tsx.
+  const tip = india && CHAI_URL ? `Liked it? Buy us a chai, ₹51 by UPI or card: ${CHAI_URL}` : ''
   const plainIntro = m.intro.replace(/<a href="([^"]+)"[^>]*>[^<]*<\/a>/g, '$1')
   const text = [
     `${m.title}. ${plainIntro}`,
@@ -1030,7 +1032,7 @@ ${offers
 </td></tr></table></td></tr>`,
   )
   .join('\n')}
-${tip ? `<tr><td align="center" style="padding:24px 28px 0;font-family:${sans};font-size:14px;line-height:1.5;color:#5a4448;"><p style="margin:0 0 10px;font-family:${serif};font-size:18px;color:#4a0e1c;">Liked it? Buy us a chai</p><img src="${site}/upi-chai.gif" width="160" height="160" alt="UPI QR code to pay ShaadiTemplate ₹51" style="display:block;margin:0 auto;border-radius:6px;"><p style="margin:8px 0 0;font-size:13px;color:#8a7478;">Scan with any UPI app, or pay to shivamlalakiya151299@okhdfcbank</p></td></tr>` : ''}
+${tip ? `<tr><td align="center" style="padding:24px 28px 0;font-family:${sans};font-size:14px;line-height:1.5;color:#5a4448;"><p style="margin:0 0 6px;font-family:${serif};font-size:18px;color:#4a0e1c;">Liked it? Buy us a chai</p><p style="margin:0;font-size:13px;color:#8a7478;"><a href="${CHAI_URL}" style="color:#4a0e1c;">Pay ₹51 by UPI or card</a></p></td></tr>` : ''}
 <tr><td style="padding:24px 28px 28px;font-family:${sans};font-size:12px;line-height:1.6;color:#8a7478;">
 <a href="https://www.instagram.com/shaaditemplate/" style="color:#4a0e1c;">Instagram</a> &middot; <a href="https://in.pinterest.com/shaaditemplate/" style="color:#4a0e1c;">Pinterest</a> &middot; <a href="${tag('templates/', 'all_designs')}" style="color:#4a0e1c;">All designs</a><br>
 Free Indian wedding invitations in your family’s language. You got this email because ${m.reason} on shaaditemplate.com. &copy; 2026 ShaadiTemplate.
