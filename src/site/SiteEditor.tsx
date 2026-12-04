@@ -380,6 +380,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   // Whether the address is free, asked a beat after typing stops ('' while unknown). A suggested address that is
   // taken gets a random tail instead, which is then checked in turn.
   const [slugState, setSlugState] = useState<'' | 'free' | 'taken'>('')
+  const [slugLink, setSlugLink] = useState(false)
   useEffect(() => {
     setSlugState('')
     if (draft.key || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.slug) || draft.slug.length < 4) return
@@ -643,7 +644,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     <span className="flex items-center bg-wine/5 px-3 text-[15px] text-ink/60">shaaditemplate.com/w/</span>
                     <input
                       value={draft.slug}
-                      onChange={(e) => setDraft((d) => ({ ...d, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''), slugTouched: true }))}
+                      onChange={(e) => {
+                        // A pasted link (often the venue's map link) would become https-maps-app-goo-gl-...: keep the
+                        // address as it was and say what goes here.
+                        const link = /^\s*(https?:|www\.)|:\/\//i.test(e.target.value)
+                        setSlugLink(link)
+                        if (!link) setDraft((d) => ({ ...d, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''), slugTouched: true }))
+                      }}
                       required
                       minLength={4}
                       maxLength={40}
@@ -654,8 +661,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   </span>
                   <span className="mt-1.5 block text-[13px] text-ink/55">
                     Lowercase letters, numbers and hyphens. You can't change it after publishing.{' '}
-                    <span aria-live="polite" className={slugState === 'taken' ? 'font-medium text-maroon' : 'font-medium text-wine'}>
-                      {slugState === 'free' ? 'This address is free.' : slugState === 'taken' ? 'This address is taken. Try another.' : ''}
+                    <span aria-live="polite" className={slugLink || slugState === 'taken' ? 'font-medium text-maroon' : 'font-medium text-wine'}>
+                      {slugLink ? 'That looks like a link. Use your names, like priya-rahul; add the venue map under each event.' : slugState === 'free' ? 'This address is free.' : slugState === 'taken' ? 'This address is taken. Try another.' : ''}
                     </span>
                   </span>
                 </label>

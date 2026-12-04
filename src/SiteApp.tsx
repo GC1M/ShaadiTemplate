@@ -32,7 +32,8 @@ export default function SiteApp() {
   useEffect(() => {
     scrollTo(0, 0)
     // Which design a visitor opened and which they began to make their own; SiteEditor.tsx sends site_publish.
-    const [, design, edit] = path.match(/^\/websites\/(?!preview)([\w-]+)(\/edit)?$/) ?? []
+    // Pages are served with a trailing slash (/websites/mahal/), so it is optional here.
+    const [, design, edit] = path.match(/^\/websites\/(?!preview\b)([\w-]+)(\/edit)?\/?$/) ?? []
     if (design) track(edit ? 'site_edit_start' : 'site_design_open', { design })
   }, [path])
   const Site = siteView(path)

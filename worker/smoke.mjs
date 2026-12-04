@@ -339,7 +339,9 @@ assert.equal(card.data.tried, false)
 const invite = { version: 2, templateId: 'sandhya-kankotri', pages: [{ texts: { names: 'Asha & Dev' } }] }
 const draftOf = (json) => `z${deflateRawSync(json).toString('base64url')}`
 const cardFrom = (email, draft) => call('POST', '/api/cards/contact', { email, template: 'sandhya-kankotri', draft }, undefined, anIp())
-assert.equal((await cardFrom(`draft-${slug}@example.com`, draftOf(JSON.stringify(invite)))).data.tried, true)
+const drafted = (await cardFrom(`draft-${slug}@example.com`, draftOf(JSON.stringify(invite)))).data
+assert.equal(drafted.tried, true)
+assert.equal(drafted.queued, true) // not sent locally, so it waits for the nightly run (cardQueue)
 // A deflate bomb: a real draft padded with 29 MB of spaces packs into under 40,000 characters. It is dropped
 // without being inflated whole.
 const bomb = draftOf(JSON.stringify(invite).slice(0, -1) + ' '.repeat(29e6) + '}')

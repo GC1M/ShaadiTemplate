@@ -424,7 +424,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // the card as it is now by email, and we can reach them. The last answer in this browser is filled in, so a repeat
   // download is one tap and sends a fresh link with the latest edits. Never blocks the download.
   const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share' | 'video'>('')
-  const [mailed, setMailed] = useState<'' | 'sent' | 'failed'>('')
+  const [mailed, setMailed] = useState<'' | 'sent' | 'queued' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => (API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind))
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
@@ -443,9 +443,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setMailed('')
     if (!form) return
     draftLink(invite)
-      .then((link) => api<{ sent: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, draft: link.split('#draft=')[1] } }))
+      .then((link) => api<{ sent: boolean; queued?: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, draft: link.split('#draft=')[1] } }))
       .then(
-        (r) => setMailed(r.sent ? 'sent' : 'failed'),
+        (r) => setMailed(r.sent ? 'sent' : r.queued ? 'queued' : 'failed'),
         (e) => {
           track('card_reach_failed', { error: String(e).slice(0, 100) })
           setMailed('failed')
@@ -954,6 +954,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               document.body,
             )}
           {mailed === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
+          {mailed === 'queued' && <p className="mt-2 text-ink/70">We'll email you a link to keep editing this card within a day.</p>}
           {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
           <a
             href="/websites/"

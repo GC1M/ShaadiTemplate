@@ -6,6 +6,7 @@ import { DESIGNS, designIntro, designPath, go, type Design, type WeddingEvent } 
 import type { Photo } from './photos'
 import { api, API } from './api'
 import { zoned } from '../dates'
+import { track } from '../analytics'
 
 // Shared pieces of the wedding websites. On a couple's published site (slug set) RSVPs and blessings go to the
 // sites API (worker/), so every guest sees the blessings. The demo designs and the editor preview keep them in
@@ -252,6 +253,17 @@ export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: strin
             <button type="button" onClick={() => setEditing(true)} className="ov-link mt-8">
               Change your reply
             </button>
+            {/* A guest who just replied is the warmest moment to ask: the footer's invite is seen by few (about 21
+                clicks from 1,000 guest views by 4 Dec 2026). Couples' sites only (slug), tagged with the design only. */}
+            {slug && (
+              <a
+                href={`/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=rsvp#templates`}
+                onClick={() => track('site_ref_click', { to: 'card', design: d.id, from: 'rsvp' })}
+                className="mt-10 text-sm text-(--ov-mogra)/75 underline underline-offset-4 hover:text-(--ov-mogra)"
+              >
+                Planning a wedding too? Make your invitation free
+              </a>
+            )}
           </div>
         ) : (
           <form onSubmit={submit} noValidate className="mt-14 space-y-10">
