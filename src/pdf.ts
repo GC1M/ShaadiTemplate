@@ -38,13 +38,17 @@ export async function fonts(container: HTMLElement) {
       for (const c of used) if (c >= lo && c <= hi) return true
       return false
     })
-  return (await getFontEmbedCSS(container))
+  const css = (await getFontEmbedCSS(container))
     .split(/(?=@font-face)/)
     .filter((face) => {
       const range = face.match(/unicode-range:\s*([^;}]+)/)?.[1]
       return !range || holds(range)
     })
     .join('')
+  // A font file that could not be read (a lost signal) is left as its address, which a capture cannot load, so the
+  // words would come out in the system's font with no error: fail instead, so the family can try again.
+  if (/url\((?!\s*["']?data:)/.test(css)) throw new Error('a font of this card could not be loaded')
+  return css
 }
 
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
