@@ -439,10 +439,25 @@ const rzp = (env: Env, path: string, init: RequestInit = {}) =>
     headers: { Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`, 'Content-Type': 'application/json' },
   })
 
+type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string } }
+// Paid in full, in rupees, for this site.
+const paidFor = (l: RzpLink, slug: string) => l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= PREMIUM_PAISE && l.notes?.slug === slug
+
 async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   if (s.premium) return json({ premium: true })
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
+  // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
+  if (/^plink_[A-Za-z0-9]+$/.test(s.paylink)) {
+    const old = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
+    const l = old?.ok ? await old.json<RzpLink>() : null
+    if (l && paidFor(l, slug)) {
+      await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
+      return json({ premium: true })
+    }
+    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url) return json({ url: l.short_url })
+  }
   // Back to the editor the couple paid from: our site, or a local copy while testing. The edit key stays in that
   // tab (sessionStorage), so the address carries none.
   const from = req.headers.get('Origin') ?? ''
@@ -481,8 +496,7 @@ async function checkPremium(req: Request, env: Env, slug: string) {
   if (!/^plink_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ premium: false })
   const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const l = await r.json<{ status: string; amount_paid: number; currency: string; notes?: { slug?: string } }>()
-  const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= PREMIUM_PAISE && l.notes?.slug === slug
+  const paid = paidFor(await r.json<RzpLink>(), slug)
   if (paid) await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
   return json({ premium: paid })
 }
@@ -491,7 +505,15 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 // save uses go with that save's clean-up (update), like photos.
 const SONG_URL = /^data:audio\/(mpeg|mp3|mp4|x-m4a|aac);base64,([A-Za-z0-9+/]+=*)$/
 async function addSong(req: Request, env: Env, slug: string, origin: string) {
-  premiumOnly(await owner(req, env, slug))
+  const s = await owner(req, env, slug)
+  premiumOnly(s)
+  // At most 2 songs waiting to be saved (a song no save uses goes with the next save); older unused ones make room.
+  const waiting = (await env.PHOTOS.list({ prefix: `${slug}/song-` })).objects.filter((o) => !s.data.includes(o.key))
+  if (waiting.length >= 2) {
+    const old = waiting.filter((o) => o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
+    if (waiting.length - old.length >= 2) fail(429, 'Too many songs are waiting to be saved. Save your changes, or try again in an hour.')
+    await env.PHOTOS.delete(old)
+  }
   const b = await body(req, Math.ceil((MAX_SONG_BYTES * 4) / 3) + 1000)
   const m = typeof b?.src === 'string' ? b.src.match(SONG_URL) : null
   if (!m) return fail(400, 'That song could not be read. Use an MP3 or M4A file.')
@@ -855,8 +877,8 @@ async function bless(req: Request, env: Env, slug: string) {
 const FOODS = ['veg', 'jain', 'satvik', 'nonveg']
 async function rsvp(req: Request, env: Env, slug: string) {
   const couple = req.headers.has('Authorization')
-  if (couple) await owner(req, env, slug)
-  else letIn(req, await site(env, slug))
+  const s = couple ? await owner(req, env, slug) : await site(env, slug)
+  if (!couple) letIn(req, s)
   const b = await body(req)
   const r = {
     name: str(b?.name, 60),
@@ -865,14 +887,14 @@ async function rsvp(req: Request, env: Env, slug: string) {
     party: Math.min(couple ? 50 : 8, Math.max(1, Math.round(Number(b?.party)) || 1)),
     // Of the party, how many are children, and what they eat (Premium sites ask; anything else is dropped).
     kids: 0,
-    food: FOODS.includes(b?.food) ? (b.food as string) : undefined,
+    food: s.premium && FOODS.includes(b?.food) ? (b.food as string) : undefined,
     note: str(b?.note, 200),
     // The guest's browser id, so the couple sees a changed reply replace the old one.
     guest: !couple && typeof b?.guest === 'string' && /^[a-z0-9-]{8,40}$/i.test(b.guest) ? b.guest : '',
     ...(couple && { by: 'couple' }),
   }
   if (!r.name) fail(400, couple ? "Add the guest's name." : 'Add your name so the families know who is coming.')
-  r.kids = Math.min(r.party - 1, Math.max(0, Math.round(Number(b?.kids)) || 0))
+  r.kids = s.premium ? Math.min(r.party - 1, Math.max(0, Math.round(Number(b?.kids)) || 0)) : 0
   const ip = await ipOf(req, env)
   const at = Date.now()
   // 20 an hour per network for guests, counted inside the insert (see bless); none for the couple.

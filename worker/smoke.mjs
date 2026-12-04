@@ -256,10 +256,9 @@ assert.equal(byPhone.status, 201, JSON.stringify(byPhone.data))
 assert.deepEqual([byPhone.data.by, byPhone.data.party, byPhone.data.guest], ['couple', 12, ''])
 assert.ok(byPhone.data.id > 0) // so the editor can remove it before a reload
 assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Big', side: 'a', events: ['e0'], party: 12 })).data.party, 8) // a guest still gets 8 at most
-// Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
-const fam = (await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' })).data
-assert.deepEqual([fam.kids, fam.food], [2, 'jain'])
-assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Odd', side: 'a', events: ['e0'], party: 2, food: 'pizza' })).data.food, undefined)
+// Children and food are Premium (caterer counts): a free site keeps neither.
+const free = (await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 2, food: 'jain' })).data
+assert.deepEqual([free.kids, free.food], [0, undefined])
 // The couple can remove a junk reply; nobody else can.
 const junk = (await call('GET', `/api/sites/${slug}/rsvps`, undefined, key)).data.find((r) => r.name === 'Big')
 assert.equal((await call('DELETE', `/api/sites/${slug}/rsvps/${junk.id}`)).status, 403)
@@ -424,6 +423,10 @@ if (local) {
   assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false })
   assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
+  // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
+  const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data
+  assert.deepEqual([fam.kids, fam.food], [2, 'jain'])
+  assert.equal((await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Odd', side: 'a', events: ['e0'], party: 2, food: 'pizza' }, undefined, anIp())).data.food, undefined)
   // The password and guest list: names tidied, blank ones dropped, a too-short password refused.
   assert.equal((await call('PUT', `/api/sites/${ps}/extras`, { pass: 'ab' }, pk)).status, 400)
   const ex = await call('PUT', `/api/sites/${ps}/extras`, { pass: 'sharma2027', guests: [{ name: ' Rohan   Shah ', skip: ['haldi'] }, { name: '' }] }, pk)

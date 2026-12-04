@@ -91,6 +91,12 @@ To switch Premium on by hand (a WhatsApp or PayPal payment), or off for a refund
 npx wrangler d1 execute shaaditemplate-sites --remote --command "UPDATE sites SET premium = 1 WHERE slug = 'the-slug'"
 ```
 
+For a refund, switch it off and forget the paid link too, or the editor's quiet payment check finds it still paid and switches Premium back on:
+
+```bash
+npx wrangler d1 execute shaaditemplate-sites --remote --command "UPDATE sites SET premium = 0, paylink = '' WHERE slug = 'the-slug'"
+```
+
 The editor shows it the next time the couple opens their edit link. Locally, use `--local` instead of `--remote`.
 
 Their own domain (₹999 or $49 the first year) is done by hand: buy it in the couple's names and forward it to `https://shaaditemplate.com/w/<slug>`.

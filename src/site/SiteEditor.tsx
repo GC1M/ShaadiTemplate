@@ -1668,9 +1668,16 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     if (!RUPEES) return void (location.href = whatsApp)
     setState('opening')
     try {
-      const { url } = await api<{ url: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
+      const r = await api<{ url?: string; premium?: boolean }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
+      // Already paid (an earlier link, another tab, or switched on by hand): Premium goes on here, no payment page.
+      if (r.premium || !r.url) {
+        popup.current?.close()
+        setDraft((d) => ({ ...d, premium: true }))
+        setState('on')
+        return void track('premium_on', { design: draft.look })
+      }
       keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
-      location.href = url
+      location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
       if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
@@ -1893,7 +1900,8 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   // A link per function (?events=haldi, read in HostedSite.tsx), for guests invited to only some of them. Hidden
   // while there are unsaved changes: a renamed function's link would not match the published site yet.
   const links = linkIds(draft.content.events)
-  const fns = draft.content.events.flatMap((e, i) => (e.name ? [{ name: e.name, url: `${live}?events=${links[i]}` }] : []))
+  // On a site with a password, the link carries it too (?p=), like each guest's own link.
+  const fns = draft.content.events.flatMap((e, i) => (e.name ? [{ name: e.name, url: `${live}?events=${links[i]}${draft.pass ? `&p=${encodeURIComponent(draft.pass)}` : ''}` }] : []))
   // On a phone, "Send on WhatsApp" opens the share sheet with the cover photo and the link as its caption, so guests see
   // the couple's photo (the link's own preview is the same for every site, public/404.html). The photo is fetched
   // ahead: the share must start inside the tap. Anywhere files can't be shared, the wa.me link sends the words only.
