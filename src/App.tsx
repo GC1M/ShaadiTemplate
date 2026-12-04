@@ -34,7 +34,7 @@ import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
-import { PAID } from './price'
+import { PAID, teamUnlock } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -44,6 +44,8 @@ const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.
 // Back from paying for a download (Razorpay adds its ids to the address): straight to the card, where the editor asks
 // Razorpay and unlocks the download.
 if (new URLSearchParams(location.search).has('razorpay_payment_link_status')) history.replaceState(null, '', '/#edit')
+// ?unlock=<key>: the team's free paid downloads (teamUnlock in src/price.ts).
+teamUnlock()
 const isEditor = () => location.hash === '#edit'
 const isSite = () => sitePath(location.pathname)
 // Static template pages link to #template/<id> to open that design. Consumed once, so StrictMode's re-run is a no-op.
@@ -570,6 +572,9 @@ function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang)
                   <div className="pointer-events-none relative w-full transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
                     {t.featured && (
                       <span className="zari-button absolute left-2 top-2 z-10 rounded-full px-2.5 py-1 text-xs font-medium text-wine-deep shadow">★ Featured</span>
+                    )}
+                    {!(t.id in PAID) && (
+                      <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow ring-2 ring-white">Free</span>
                     )}
                     <Preview t={t} />
                   </div>

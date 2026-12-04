@@ -3,6 +3,8 @@
 // worker's emails go by the same countries (richMail in worker/src/index.ts).
 // While developing, ?tz=Asia/Kolkata on any link (kept in localStorage.tz until another ?tz=) stands in for this
 // computer's zone, to try both prices. Production ignores both.
+import { api } from './site/api'
+
 const devZone = () => {
   try {
     if (!import.meta.env.DEV) return null
@@ -48,6 +50,23 @@ export const unlock = (id: string, k: PaidKind) => {
   } catch {
     /* storage off: the payment is asked again next time */
   }
+}
+// The team's free downloads: a link with ?unlock=<key> sends the key to the Worker (TEAM_UNLOCK) and, if it is right,
+// unlocks every paid design in this browser. The key is taken off the address first, so it is not kept in history or sent on.
+export function teamUnlock() {
+  const q = new URLSearchParams(location.search)
+  const key = q.get('unlock')
+  if (!key) return
+  q.delete('unlock')
+  history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
+  api<{ ok: boolean }>('cards/unlock', { method: 'POST', body: { key } }).then(
+    (r) => {
+      if (!r.ok) return alert('That unlock key is not right.')
+      for (const [id, k] of Object.entries(PAID)) unlock(id, k)
+      alert('Paid downloads are unlocked in this browser.')
+    },
+    () => alert('Could not check the unlock key just now. Please try again.'),
+  )
 }
 // The payment sent to Razorpay and not yet confirmed, kept to ask Razorpay about when the family comes back.
 export const PENDING = 'paying'

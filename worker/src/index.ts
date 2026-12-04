@@ -27,6 +27,7 @@
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
 //   POST   /api/cards/pay                {template, kind} -> {id, url}: a Razorpay link for one paid card download (₹9 static, ₹19 video)
 //   POST   /api/cards/paid               {id, template, kind} -> {paid}: asks Razorpay whether that link was paid
+//   POST   /api/cards/unlock             {key} -> {ok}: whether the key is the team's TEAM_UNLOCK (free paid downloads)
 //   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, tried, sent}; an email gets the card's draft link
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
@@ -54,6 +55,8 @@ interface Env {
   RAZORPAY_KEY_SECRET?: string
   // Only for local tests against a stand-in server; the real API otherwise.
   RAZORPAY_API?: string
+  // The team's key for ?unlock=<key> (teamUnlock). Without it that link does nothing.
+  TEAM_UNLOCK?: string
 }
 
 const MAX_PHOTOS = 16
@@ -234,6 +237,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
+  if (kind === 'cards' && slug === 'unlock' && !sub && m === 'POST') return teamUnlock(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
   if (!slug && m === 'POST') return create(req, env, url.origin)
@@ -538,6 +542,16 @@ async function payCard(req: Request, env: Env) {
   }
   const link = await r.json<{ id: string; short_url: string }>()
   return json({ id: link.id, url: link.short_url })
+}
+// The team's free downloads: the editor opens with ?unlock=<key> (src/price.ts teamUnlock) and sends the key here; if it
+// matches TEAM_UNLOCK (wrangler secret put TEAM_UNLOCK) the browser keeps every paid design unlocked. The downloads are
+// rendered in the browser, so this only tells it the key is right. Compared by digest so timing gives nothing away.
+async function teamUnlock(req: Request, env: Env) {
+  const b = await body(req)
+  if (!env.TEAM_UNLOCK || typeof b?.key !== 'string' || b.key.length > 200) return json({ ok: false })
+  const sha = async (v: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
+  const [a, c] = await Promise.all([sha(b.key), sha(env.TEAM_UNLOCK)])
+  return json({ ok: crypto.subtle.timingSafeEqual(a, c) })
 }
 async function checkCard(req: Request, env: Env) {
   const b = await body(req)
