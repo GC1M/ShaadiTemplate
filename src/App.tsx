@@ -382,10 +382,10 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 // (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
 // bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
 const ORDER = [
-  'van-utsav-kankotri', 'sandhya-kankotri',
+  'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri',
   'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
   'garden-terrace-mehndi',
-  'raj-mahel-kankotri', 'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
+  'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
   'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
   'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',

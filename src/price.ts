@@ -18,19 +18,18 @@ export const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhak
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
 // Designs that cost money to download: a static card (PDF, PNG and Send) is ₹9 or $4, the animated ones' MP4 ₹19 or
-// $9 (their PDF and PNG stay free). The gallery shows them first (see CLAUDE.md). The worker holds the same rupee
+// $9 (animated cards offer only the video). The gallery shows them first (see CLAUDE.md). The worker holds the same rupee
 // amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
 export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
 export const PAID: Record<string, PaidKind> = {
-  'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static',
+  'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video',
 }
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
-// What a download of this design costs: the paid kind it needs, or null when it is free (every other design, and an
-// animated design's PNG and PDF). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
+// What a download of this design costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
 export const owes = (id: string, download: 'png' | 'pdf' | 'share' | 'video'): PaidKind | null => {
   const k = PAID[id]
   return k && (k === 'video') === (download === 'video') && !unlocked(id, k) ? k : null
