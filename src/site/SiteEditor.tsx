@@ -1684,8 +1684,8 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   }
   const own = (
     <p className="text-[14px] text-ink/70">
-      Want your own address, <span className="font-medium text-ink">{domain}</span>? {DOMAIN_PRICE} for the first year, and we set it up.{' '}
-      <a href={askOnWhatsApp(`Hi! I'd like the address ${domain} for our wedding website ${live}`)} target="_blank" rel="noreferrer" onClick={() => track('premium_domain_click')} className="text-wine underline underline-offset-2">
+      Want your own web address? Something like <span className="font-medium text-ink">{domain}</span>, or any name you want, ending in .com, .in or another. {DOMAIN_PRICE} for the first year, and we set it up.{' '}
+      <a href={askOnWhatsApp(`Hi! I'd like my own web address for our wedding website ${live}, something like ${domain}.`)} target="_blank" rel="noreferrer" onClick={() => track('premium_domain_click')} className="text-wine underline underline-offset-2">
         Ask on WhatsApp
       </a>
     </p>
