@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { price, TZ } from './price'
+import { cardPrice, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -420,7 +420,39 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [ask, setAsk] = useState<'' | 'png' | 'pdf' | 'share' | 'video'>('')
   const [mailed, setMailed] = useState<'' | 'sent' | 'queued' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
-  const download = (kind: 'png' | 'pdf' | 'share' | 'video') => (API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind))
+  // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
+  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video' } | null>(null)
+  const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
+    const need = API ? owes(invite.templateId, kind) : null
+    if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
+    return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
+  }
+  // Back from Razorpay: ask it whether the payment went through, and unlock this download here if it did.
+  useEffect(() => {
+    let p: { id?: string; template?: string; kind?: PaidKind } | null = null
+    try {
+      p = JSON.parse(localStorage.getItem(PENDING) ?? 'null')
+    } catch {
+      /* no payment waiting */
+    }
+    if (!p?.id || !p.template || !p.kind) return
+    const { template, kind } = p
+    api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }).then(
+      (r) => {
+        if (!r.paid) return setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
+        unlock(template, kind)
+        try {
+          localStorage.removeItem(PENDING)
+        } catch {
+          /* storage off */
+        }
+        track('pay_done', { kind, template })
+        setToast('Payment received, thank you. Tap Download to get your card.')
+      },
+      () => setToast('Could not check your payment just now. Please open this card again in a minute.'),
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
     const kind = ask
     setAsk('')
@@ -452,6 +484,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Any design with an animated page (now or added later) offers its video, where the browser can make one.
   const animated = !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion) && typeof VideoEncoder !== 'undefined'
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
+  // What each download costs, shown on its button before the family taps it (empty once unlocked, or when free).
+  const cost = (k: 'png' | 'pdf' | 'share' | 'video') => {
+    const need = API ? owes(invite.templateId, k) : null
+    return need ? ` ${cardPrice(need)}` : ''
+  }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
 
   return (
@@ -472,25 +509,25 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               <button onClick={() => download('video')} disabled={!!busy} className={`${btn} zari-button text-wine-deep`}>
                 {busy === 'video' ? <Loader2 className="size-4 animate-spin" /> : <Clapperboard className="size-4" />}
                 <span>
-                  <span className="hidden sm:inline">Download</span> Video
+                  <span className="hidden sm:inline">Download</span> Video{cost('video')}
                 </span>
               </button>
             )}
             <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
               {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
-              <span className="sm:hidden">Save</span>
-              <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}</span>
+              <span className="sm:hidden">Save{cost('png')}</span>
+              <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png')}</span>
             </button>
             <button onClick={() => download('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
               {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
               <span>
-                <span className="hidden sm:inline">Print</span> PDF
+                <span className="hidden sm:inline">Print</span> PDF{cost('pdf')}
               </span>
             </button>
             {canShare && (
               <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
-                <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}</span>
+                <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}{cost('share')}</span>
               </button>
             )}
           </div>
@@ -844,6 +881,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} onClose={() => setPay(null)} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1181,6 +1219,52 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 // in with this browser's last answer. "Just download" skips it. The download starts either way. The news tick starts
 // ticked in the US (the same time-zone check as the Amazon store) and unticked elsewhere, and stays as the family left
 // it last time (public/privacy.html#cards says the same).
+// The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
+// neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
+function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: string; template: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const cost = cardPrice(need)
+  const what = need === 'video' ? 'video' : 'card'
+  const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
+  const go = async () => {
+    track('pay_click', { kind: need, template, rupees: RUPEES })
+    if (!RUPEES) return void (location.href = whatsApp)
+    setBusy(true)
+    setError('')
+    try {
+      const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
+      localStorage.setItem(PENDING, JSON.stringify({ id: r.id, template, kind: need }))
+      location.href = r.url
+    } catch (e) {
+      // Not set up yet (503): the WhatsApp way still works.
+      if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
+      setBusy(false)
+      setError((e as Error).message)
+    }
+  }
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="pay-title" className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
+        <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
+        <p className="mt-1 text-ink/70">
+          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then download as often as you like on this phone or computer.
+        </p>
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
+        {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" autoFocus onClick={go} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2.5 text-sm text-rose disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine-deep">
+            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? `Pay ${cost}` : `Ask on WhatsApp (${cost})`}
+          </button>
+          <button type="button" onClick={onClose} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+            Not now
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: string; marketing: boolean }) => void }) {
   const [form, setForm] = useState(() => {
     const empty = { email: '', phone: '', marketing: US }

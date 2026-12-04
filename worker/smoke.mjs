@@ -422,6 +422,14 @@ if (local) {
   assert.ok(pay.status === 503 || (pay.status === 200 && /^https:\/\//.test(pay.data.url)), JSON.stringify(pay))
   assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false })
   assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
+  // A paid card download (₹9 static, ₹19 video): a bad design or kind is refused, a link opens only with keys, and a
+  // made-up payment id is never reported paid.
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'Bad Name', kind: 'static' })).status, 400)
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'toString' })).status, 400)
+  const cardPay = await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static' })
+  assert.ok(cardPay.status === 503 || (cardPay.status === 200 && /^https:\/\//.test(cardPay.data.url) && /^plink_/.test(cardPay.data.id)), JSON.stringify(cardPay))
+  assert.deepEqual((await call('POST', '/api/cards/paid', { id: 'nope', template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
+  if (cardPay.status === 200) assert.deepEqual((await call('POST', '/api/cards/paid', { id: cardPay.data.id, template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
   // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
   const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data

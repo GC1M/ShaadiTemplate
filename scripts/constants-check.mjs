@@ -40,3 +40,9 @@ for (const f of [...walk('src'), ...walk('public')].filter((f) => /\.(tsx?|html|
     assert.equal(n, keep, `${f} says ${n} days, KEEP_DAYS is ${keep}`)
 
 console.log('Shared constants match across the app, static pages, themed sites and the Worker')
+
+// Card download prices: rupees in the app (CARD_PRICE in src/price.ts) and, in paise, in the Worker (CARD_PAISE), which sets the amount.
+for (const kind of ['static', 'video']) {
+  const app = one('src/price.ts', new RegExp(`${kind}: \\[(\\d+), \\d+\\]`))
+  assert.equal(Number(one('worker/src/index.ts', new RegExp(`${kind}: (\\d+)00[,\\s}]`))), Number(app), `${kind} card price differs between src/price.ts and worker/src/index.ts`)
+}
