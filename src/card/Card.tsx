@@ -130,7 +130,10 @@ function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: str
                 {part.slice(2, -2)}
               </span>
             ) : part.length > 2 && part.startsWith('~') && part.endsWith('~') ? (
-              <span key={j} style={{ color: accent, fontFamily: 'var(--names)', fontSize: 'var(--script, 1em)', lineHeight: 'var(--script-lh)' }}>
+              // The names font goes in a class, not the inline style: html-to-image picks the fonts to embed in a
+              // download from an element's inline font-family when it has one, and never resolves var(), so every
+              // PNG, PDF and video drew the names in the system's cursive (Gulabi Haveli's names overlapping).
+              <span key={j} className="[font-family:var(--names)]" style={{ color: accent, fontSize: 'var(--script, 1em)', lineHeight: 'var(--script-lh)' }}>
                 {part.slice(1, -1)}
               </span>
             ) : part.length > 2 && part.startsWith('*') && part.endsWith('*') ? (

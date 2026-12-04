@@ -427,30 +427,26 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
-  // Back from Razorpay: ask it whether the payment went through, and unlock this download here if it did.
+  // Back from Razorpay: ask it whether each payment started here went through, and unlock its download if it did.
+  // Every started payment is kept (a second Pay after a slow UPI one, or another design), so one finishing late is
+  // never lost to a newer link; one still unpaid after two days counts as given up.
   useEffect(() => {
-    let p: { id?: string; template?: string; kind?: PaidKind } | null = null
-    try {
-      p = JSON.parse(localStorage.getItem(PENDING) ?? 'null')
-    } catch {
-      /* no payment waiting */
-    }
-    if (!p?.id || !p.template || !p.kind) return
-    const { template, kind } = p
-    api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }).then(
-      (r) => {
-        if (!r.paid) return setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
+    const all = pending()
+      .map((p) => ({ ...p, at: p.at ?? Date.now() }))
+      .filter((p) => Date.now() - p.at < 2 * 86400000)
+    savePending(all)
+    if (!all.length) return
+    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }))).then((rs) => {
+      const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
+      for (const { template, kind } of paid) {
         unlock(template, kind)
-        try {
-          localStorage.removeItem(PENDING)
-        } catch {
-          /* storage off */
-        }
         track('pay_done', { kind, template })
-        setToast('Payment received, thank you. Tap Download to get your card.')
-      },
-      () => setToast('Could not check your payment just now. Please open this card again in a minute.'),
-    )
+      }
+      savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
+      if (paid.length) setToast('Payment received, thank you. Tap Download to get your card.')
+      else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
+      else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const answer = (form?: { email: string; phone: string; marketing: boolean }) => {
@@ -1219,6 +1215,25 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
   )
 }
 
+// The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
+type Pending = { id: string; template: string; kind: PaidKind; at?: number }
+function pending(): Pending[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
+    return (Array.isArray(v) ? v : [v]).filter((p) => p?.id && p.template && p.kind)
+  } catch {
+    return []
+  }
+}
+function savePending(all: Pending[]) {
+  try {
+    if (all.length) localStorage.setItem(PENDING, JSON.stringify(all))
+    else localStorage.removeItem(PENDING)
+  } catch {
+    /* storage off */
+  }
+}
+
 // Asked before each download: the email to send a link to keep editing the card (a WhatsApp number is optional), filled
 // in with this browser's last answer. "Just download" skips it. The download starts either way. The news tick starts
 // ticked in the US (the same time-zone check as the Amazon store) and unticked elsewhere, and stays as the family left
@@ -1227,6 +1242,12 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
 function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: string; template: string; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
+  // Back from Razorpay's page by the browser's Back button, the page comes back as it was left: Pay pressed.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => e.persisted && setBusy(false)
+    addEventListener('pageshow', back)
+    return () => removeEventListener('pageshow', back)
+  }, [])
   const [error, setError] = useState('')
   const cost = cardPrice(need)
   const what = need === 'video' ? 'video' : 'card'
@@ -1238,7 +1259,7 @@ function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: strin
     setError('')
     try {
       const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      localStorage.setItem(PENDING, JSON.stringify({ id: r.id, template, kind: need }))
+      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now() }])
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
