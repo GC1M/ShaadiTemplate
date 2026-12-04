@@ -87,7 +87,7 @@ assert.equal((await call('POST', '/api/sites', { ...withContact, contact: { emai
 assert.equal((await call('GET', `/api/sites/${withContact.slug}`)).status, 404)
 const meera = await call('POST', '/api/sites', { ...withContact, contact: { email: 'Meera@Example.com', phone: '', marketing: false } })
 assert.equal(meera.status, 201, JSON.stringify(meera.data))
-assert.equal(meera.data.sent, false) // no RESEND_API_KEY locally
+assert.equal(meera.data.sent, false) // no mail key locally
 assert.deepEqual((await call('GET', `/api/sites/${withContact.slug}/contact`, undefined, meera.data.key)).data, { email: 'meera@example.com', phone: '', marketing: false })
 assert.equal((await call('PUT', `/api/sites/${withContact.slug}/contact`, { email: 'meera@example.com', marketing: true }, meera.data.key)).status, 200)
 assert.equal((await call('DELETE', `/api/sites/${withContact.slug}`, undefined, meera.data.key)).status, 200)
@@ -313,7 +313,7 @@ assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { phone: '12' }, k
 const saved = await call('PUT', `/api/sites/${slug}/contact`, { email: 'Asha@Example.com', phone: '+91 98765 43210', marketing: true }, key)
 assert.equal(saved.status, 200, JSON.stringify(saved.data))
 assert.equal(saved.data.tried, true) // a new email address gets the edit link
-assert.equal(saved.data.sent, false) // no RESEND_API_KEY locally
+assert.equal(saved.data.sent, false) // no mail key locally
 assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: 'asha@example.com', phone: '+919876543210', marketing: true })
 assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { email: '', phone: '' }, key)).status, 200)
 assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: '', phone: '', marketing: false })
@@ -338,7 +338,7 @@ const card = await call('POST', '/api/cards/contact', { email: `News-${slug}@Exa
 assert.equal(card.status, 201, JSON.stringify(card.data))
 assert.equal(card.data.sent, false) // bad draft code: nothing mailed
 assert.equal(card.data.tried, false)
-// A real draft reaches mail() (tried; sent stays false locally, without RESEND_API_KEY).
+// A real draft reaches mail() (tried; sent stays false locally, without a mail key).
 const invite = { version: 2, templateId: 'sandhya-kankotri', pages: [{ texts: { names: 'Asha & Dev' } }] }
 const draftOf = (json) => `z${deflateRawSync(json).toString('base64url')}`
 const cardFrom = (email, draft) => call('POST', '/api/cards/contact', { email, template: 'sandhya-kankotri', draft }, undefined, anIp())
@@ -386,7 +386,7 @@ assert.equal(oneClick.status, 200)
 if (local) {
   const rows = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT marketing FROM card_contacts WHERE email = '${news}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
   assert.deepEqual(rows, [{ marketing: 0 }])
-  // A nightly email that keeps failing (here every one: no RESEND_API_KEY) is counted, and after 3 nights that
+  // A nightly email that keeps failing (here every one: no mail key) is counted, and after 3 nights that
   // contact is skipped, so it stops taking a place and the day's quota from other couples.
   const fails = await call('POST', '/api/sites', { slug: `fails-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, contact: { email: `fails-${slug}@example.com` } })
   assert.equal(fails.status, 201, JSON.stringify(fails.data))

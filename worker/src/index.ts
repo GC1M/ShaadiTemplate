@@ -42,8 +42,10 @@ interface Env {
   DB: D1Database
   PHOTOS: R2Bucket
   IP_SALT?: string
-  // Email goes out through Resend (worker/README.md). Without the key nothing is sent and contacts are only stored.
-  RESEND_API_KEY?: string
+  // Email goes out through Brevo, then Resend if Brevo refuses (worker/README.md). Without the key nothing is sent and contacts are only stored.
+  BREVO_API_KEY?: string
+  RESEND_API_KEY?: string // fallbacks when the one before refuses a send
+  MAILJET_API_KEY?: string // "apikey:secretkey"
   MAIL_FROM: string
   SITE_URL: string
   // This Worker's own address, for the one-click unsubscribe header of news emails.
@@ -187,29 +189,54 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 // news: a news email (new designs, offers), sent only to marketing = 1 contacts. It gets the one-click unsubscribe
 // headers mail apps show as "Unsubscribe"; its text must also carry the link: `await unsubscribeUrl(env, to)`.
 async function mail(env: Env, to: string, subject: string, text: string, html?: string, news = false) {
-  if (!env.RESEND_API_KEY) {
-    console.log(`mail not sent (no RESEND_API_KEY): ${subject}`)
+  if (!env.BREVO_API_KEY && !env.RESEND_API_KEY && !env.MAILJET_API_KEY) {
+    console.log(`mail not sent (no BREVO_API_KEY, RESEND_API_KEY or MAILJET_API_KEY): ${subject}`)
     return false
   }
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: env.MAIL_FROM,
-        to: [to],
-        subject,
-        text,
-        ...(html && { html }),
-        ...(news && { headers: { 'List-Unsubscribe': `<${env.API_URL}/api/unsubscribe?t=${await unsubToken(env, to)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }),
-      }),
-    })
-    if (!res.ok) console.error(`mail failed ${res.status}: ${await res.text()}`)
-    return res.ok
-  } catch (e) {
-    console.error(`mail failed: ${e}`)
-    return false
+  const headers = news && { 'List-Unsubscribe': `<${env.API_URL}/api/unsubscribe?t=${await unsubToken(env, to)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+  const from = /^(.*?)\s*<(.+)>$/.exec(env.MAIL_FROM)
+  // Brevo first (300 a day free), then Resend (100), then Mailjet (200) each time the one before refuses or is down. A key
+  // that is not set is skipped.
+  // ponytail: a reply lost after a provider accepted the mail sends a second copy through the next; harmless for our emails.
+  const providers: [string, string | undefined, string, Record<string, string>, object][] = [
+    ['brevo', env.BREVO_API_KEY, 'https://api.brevo.com/v3/smtp/email', { 'api-key': env.BREVO_API_KEY ?? '' }, {
+      sender: from ? { name: from[1], email: from[2] } : { email: env.MAIL_FROM },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      ...(html && { htmlContent: html }),
+      ...(headers && { headers }),
+    }],
+    ['resend', env.RESEND_API_KEY, 'https://api.resend.com/emails', { Authorization: `Bearer ${env.RESEND_API_KEY}` }, {
+      from: env.MAIL_FROM,
+      to: [to],
+      subject,
+      text,
+      ...(html && { html }),
+      ...(headers && { headers }),
+    }],
+    ['mailjet', env.MAILJET_API_KEY, 'https://api.mailjet.com/v3.1/send', { Authorization: `Basic ${btoa(env.MAILJET_API_KEY ?? '')}` }, {
+      Messages: [{
+        From: from ? { Name: from[1], Email: from[2] } : { Email: env.MAIL_FROM },
+        To: [{ Email: to }],
+        Subject: subject,
+        TextPart: text,
+        ...(html && { HTMLPart: html }),
+        ...(headers && { Headers: headers }),
+      }],
+    }],
+  ]
+  for (const [name, key, url, auth, body] of providers) {
+    if (!key) continue
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (res.ok) return true
+      console.error(`mail failed (${name}) ${res.status}: ${await res.text()}`)
+    } catch (e) {
+      console.error(`mail failed (${name}): ${e}`)
+    }
   }
+  return false
 }
 
 // Deletes a site, its photos, RSVPs, blessings and contact (kept only if they asked for news of new designs).
@@ -1058,9 +1085,9 @@ async function cardQueue(env: Env) {
   if (results.length) console.log(`card queue: ${results.length} tried`)
 }
 
-// Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Resend's free
-// plan allows 100 a day across every email we send.
-const MAX_CARD_MAILS = 40
+// Card-link emails the whole site may send in a day, so rotating addresses can't turn this into a mailer. Brevo's free
+// plan allows 300 a day (Resend's 100 and Mailjet's 200 more when the one before is out) across every email we send.
+const MAX_CARD_MAILS = 150
 
 // A draft code as the editor makes it (src/draftLink.ts): deflated or plain JSON of a version 2 invite. Anything else is
 // not mailed, so the endpoint can't carry arbitrary text in our link. A deflated code is inflated to 200 KB at most: 40,000
@@ -1099,7 +1126,7 @@ async function cardContact(req: Request, env: Env) {
     .run()
   if (!row.meta.changes) fail(429, 'Too many tries. Please try again later.')
   const id = row.meta.last_row_id
-  // tried: this request holds one of today's sends (as in saveContact), so a local run without RESEND_API_KEY can
+  // tried: this request holds one of today's sends (as in saveContact), so a local run without BREVO_API_KEY can
   // still tell. The day's send is taken in one statement (sent = 1 only while fewer than MAX_CARD_MAILS are), and
   // handed back if the email fails.
   let tried = false

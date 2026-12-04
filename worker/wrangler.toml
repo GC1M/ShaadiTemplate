@@ -5,7 +5,7 @@ name = "shaaditemplate-sites"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
-# Where emails point couples, and who they come from (the domain must be verified in Resend, see README.md).
+# Where emails point couples, and who they come from (the domain must be verified in Brevo, see README.md).
 [vars]
 SITE_URL = "https://shaaditemplate.com"
 API_URL = "https://shaaditemplate-sites.shaaditemplate-sites.workers.dev"
