@@ -43,11 +43,12 @@ After publishing, the editor asks (optionally) for an email and a WhatsApp numbe
 
 WhatsApp numbers are only stored; nothing sends to them yet. When a site is deleted its contact goes too, unless they ticked the news box.
 
-Email goes out through [Resend](https://resend.com) (free: 3,000 a month, 100 a day). One-time setup:
+Email goes out through [Brevo](https://www.brevo.com) (free: 300 a day). If Brevo refuses a send, the Worker tries [Resend](https://resend.com) (free: 100 a day, `RESEND_API_KEY`), then [Mailjet](https://www.mailjet.com) (free: 200 a day, `MAILJET_API_KEY` as `apikey:secretkey`); a provider whose key is not set is skipped, and any one alone works. One-time setup (Brevo; Resend works the same, with its own domain records and `npx wrangler secret put RESEND_API_KEY`):
 
-1. Create a Resend account, add the domain `shaaditemplate.com`, and add the DNS records it shows at the domain's DNS host. Wait until Resend says the domain is verified.
-2. Create an API key with "Sending access" and store it: `npx wrangler secret put RESEND_API_KEY`.
-3. The sender is `MAIL_FROM` in `wrangler.toml` (`hello@shaaditemplate.com`); change it if you like.
+1. Create a Brevo account, then Senders, Domains & Dedicated IPs: add the domain `shaaditemplate.com` and add the DNS records it shows (Brevo code, DKIM, DMARC) at the domain's DNS host. Wait until Brevo says the domain is authenticated.
+2. Add the sender `hello@shaaditemplate.com` under Senders and verify it.
+3. Create an API key (SMTP & API, API Keys) and store it: `npx wrangler secret put BREVO_API_KEY`.
+4. The sender is `MAIL_FROM` in `wrangler.toml` (`hello@shaaditemplate.com`); change it if you like.
 
 Until the key is set nothing is sent: contacts are still saved and the editor says the email could not be sent. People who asked for news:
 
