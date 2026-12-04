@@ -256,6 +256,9 @@ assert.equal(byPhone.status, 201, JSON.stringify(byPhone.data))
 assert.deepEqual([byPhone.data.by, byPhone.data.party, byPhone.data.guest], ['couple', 12, ''])
 assert.ok(byPhone.data.id > 0) // so the editor can remove it before a reload
 assert.equal((await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Big', side: 'a', events: ['e0'], party: 12 })).data.party, 8) // a guest still gets 8 at most
+// Children and food are Premium (caterer counts): a free site keeps neither.
+const free = (await call('POST', `/api/sites/${slug}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 2, food: 'jain' })).data
+assert.deepEqual([free.kids, free.food], [0, undefined])
 // The couple can remove a junk reply; nobody else can.
 const junk = (await call('GET', `/api/sites/${slug}/rsvps`, undefined, key)).data.find((r) => r.name === 'Big')
 assert.equal((await call('DELETE', `/api/sites/${slug}/rsvps/${junk.id}`)).status, 403)
@@ -402,5 +405,66 @@ if (local) {
   assert.equal((await call('DELETE', `/api/sites/fails-${slug.slice(-6)}`, undefined, fails.data.key)).status, 200)
 }
 assert.equal((await call('DELETE', `/api/sites/news-${slug.slice(-6)}`, undefined, kept.data.key)).status, 200)
+
+// Premium (migrations/0010_premium.sql), switched on by hand after the payment (README.md "Premium").
+if (local) {
+  const ps = `prem-${slug.slice(-6)}`
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const made = await call('POST', '/api/sites', { slug: ps, look: 'rajwada', content }, undefined, anIp())
+  assert.equal(made.status, 201, JSON.stringify(made.data))
+  const pk = made.data.key
+  assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, false)
+  assert.equal((await call('PUT', `/api/sites/${ps}/extras`, { pass: 'sharma2027', guests: [] }, pk)).status, 402)
+  assert.equal((await call('POST', `/api/sites/${ps}/song`, { src: 'data:audio/mpeg;base64,SUQz' }, pk)).status, 402)
+  // Paying: without Razorpay keys in .dev.vars the editor is told to use WhatsApp (503); with test keys
+  // (rzp_test_, never live ones here) a Razorpay test payment link comes back. Nothing is paid either way.
+  const pay = await call('POST', `/api/sites/${ps}/premium`, undefined, pk)
+  assert.ok(pay.status === 503 || (pay.status === 200 && /^https:\/\//.test(pay.data.url)), JSON.stringify(pay))
+  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false })
+  assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
+  sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
+  // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
+  const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data
+  assert.deepEqual([fam.kids, fam.food], [2, 'jain'])
+  assert.equal((await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Odd', side: 'a', events: ['e0'], party: 2, food: 'pizza' }, undefined, anIp())).data.food, undefined)
+  // The password and guest list: names tidied, blank ones dropped, a too-short password refused.
+  assert.equal((await call('PUT', `/api/sites/${ps}/extras`, { pass: 'ab' }, pk)).status, 400)
+  const ex = await call('PUT', `/api/sites/${ps}/extras`, { pass: 'sharma2027', guests: [{ name: ' Rohan   Shah ', skip: ['haldi'] }, { name: '' }] }, pk)
+  assert.deepEqual(ex.data, { pass: 'sharma2027', guests: [{ name: 'Rohan Shah', skip: ['haldi'] }] })
+  // Locked without the password: the site, its blessings and guests' forms.
+  assert.equal((await call('GET', `/api/sites/${ps}`)).status, 401)
+  assert.equal((await call('GET', `/api/sites/${ps}/blessings`)).status, 401)
+  assert.equal((await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Meera' }, undefined, anIp())).status, 401)
+  assert.equal((await call('POST', `/api/sites/${ps}/blessings`, { name: 'Meera', text: 'Love' }, undefined, anIp())).status, 401)
+  const opened = await fetch(`${API}/api/sites/${ps}`, { headers: { 'X-Site-Pass': 'sharma2027' } }).then((r) => r.json())
+  assert.equal(opened.premium, true)
+  assert.equal(opened.pass, undefined) // only the edit key reads the password and guest list
+  assert.equal((await fetch(`${API}/api/sites/${ps}`, { headers: { 'X-Site-Pass': 'wrong' } })).status, 401)
+  const mine = await call('GET', `/api/sites/${ps}`, undefined, pk)
+  assert.equal(mine.status, 200)
+  assert.equal(mine.data.pass, 'sharma2027')
+  assert.equal(mine.data.guests.length, 1)
+  // The couple's own song, served in parts (Safari plays audio only so).
+  const song = await call('POST', `/api/sites/${ps}/song`, { src: `data:audio/mpeg;base64,${Buffer.from('ID3 song').toString('base64')}` }, pk)
+  assert.equal(song.status, 201, JSON.stringify(song.data))
+  assert.match(song.data.src, /\/api\/photo\/prem-[a-z0-9]+\/song-[a-f0-9]{16}\.mp3$/)
+  const part = await fetch(song.data.src, { headers: { Range: 'bytes=0-2' } })
+  assert.equal(part.status, 206)
+  assert.equal(part.headers.get('Content-Range'), 'bytes 0-2/8')
+  assert.equal(await part.text(), 'ID3')
+  // A save with the song, a video, more than 8 gallery photos and a wedding long past (kept: Premium stays up).
+  const gallery = Array.from({ length: 10 }, (_, i) => ({ src: JPEG, alt: `g${i}` }))
+  const put = await call('PUT', `/api/sites/${ps}`, { look: 'rajwada', updated: mine.data.updated, content: { ...mine.data.content, music: song.data.src, video: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', events: [{ ...content.events[0], date: '2020-05-01' }], photos: { ...mine.data.content.photos, gallery } } }, pk)
+  assert.equal(put.status, 200, JSON.stringify(put.data))
+  assert.equal(put.data.content.photos.gallery.length, 10)
+  assert.equal(put.data.content.music, song.data.src)
+  assert.equal(put.data.content.video, 'https://youtu.be/dQw4w9WgXcQ')
+  assert.equal((await fetch(song.data.src)).status, 200) // the save's clean-up kept the song it uses
+  // The nightly deletion skips it.
+  assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+  await new Promise((r) => setTimeout(r, 1500))
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM sites WHERE slug = '${ps}'`)[0].n, 1)
+  assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
+}
 
 console.log(`ok: ${slug}`)

@@ -26,11 +26,25 @@ export function land() {
   const old = location.hash.match(/^#(\/[^?]*)(?:\?k=(.*)|(\?.*))?$/)
   if (old && (sitePath(old[1]) || old[1].startsWith('/ananya-arjun')))
     history.replaceState(null, '', (sitePath(old[1]).startsWith('/w/') ? old[1] : `${sitePath(old[1]) || '/websites'}/`) + (old[3] ?? '') + (old[2] ? `#${old[2]}` : ''))
+  // A guest's own link carries the site's password (?p=, SiteEditor.tsx). It moves into this tab's storage, where
+  // HostedSite.tsx reads it, and leaves the address before analytics (GA and Clarity) can record it.
+  const site = location.pathname.match(/^\/w\/([a-z0-9-]+)\/?$/)
+  const q = new URLSearchParams(location.search)
+  const pass = q.get('p')
+  if (site && pass !== null) {
+    try {
+      sessionStorage.setItem(`sitepass:${site[1]}`, pass)
+    } catch {
+      /* storage blocked: the guest types the password instead */
+    }
+    q.delete('p')
+    history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
+  }
   // The edit key (/w/<slug>/edit#<key>) leaves the address here, before analytics starts and reports it (see keepKey).
   const keyed = (location.pathname + location.hash).match(/^\/w\/([a-z0-9-]+)\/edit\/?#([a-f0-9]+)$/)
   if (!keyed) return
   keepKey(keyed[1], keyed[2])
-  history.replaceState(null, '', location.pathname)
+  history.replaceState(null, '', location.pathname + location.search)
 }
 
 export const siteView = (path: string) =>

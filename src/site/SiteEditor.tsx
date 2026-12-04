@@ -1,13 +1,13 @@
-import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Mail, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Lock, Mail, Plus, Trash2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { track } from '../analytics'
 import { Wordmark } from '../Hero'
-import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT } from './api'
+import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT, type Guest } from './api'
 import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
-import { useTitle } from './shared'
-import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, youTubeClip, clipLink, clock, unclock, useClipPlayer, type Track } from './music'
+import { FOODS, useTitle } from './shared'
+import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, youTubeId, clipLink, clock, unclock, useClipPlayer, type Track } from './music'
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
@@ -15,6 +15,7 @@ import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
+import { price, RUPEES } from '../price'
 import { openPhoto } from '../photo'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
@@ -26,13 +27,16 @@ import { openPhoto } from '../photo'
 // sends, made and saved before the request, so a publish whose reply was lost is sent again with it and gets its own
 // site back (create in worker/src/index.ts). updated: the server's stamp of the copy this draft started from, sent
 // with each save so an older copy can't overwrite a newer one from another device.
-type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number }
+// premium, pass, guests: a Premium site's own (read with the edit key; Premium below).
+type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; pass?: string; guests?: Guest[] }
 // by: 'couple' for a reply the couple noted themselves (it came by phone or WhatsApp).
-type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; note: string; guest?: string; by?: string }
+type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; kids?: number; food?: string; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
 
 const DRAFT = SITE_DRAFT
-const MAX_PHOTOS = 16
+// Photos across the site and in the gallery; Premium gets more (the worker checks the same).
+const maxPhotos = (premium?: boolean) => (premium ? 40 : 16)
+const maxGallery = (premium?: boolean) => (premium ? 24 : 8)
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
 const small = 'inline-flex items-center gap-1.5 rounded-full border border-wine/25 px-3 py-1.5 text-sm text-wine hover:bg-wine/5 pointer-coarse:min-h-11'
@@ -231,7 +235,8 @@ export default function SiteEditor() {
   useEffect(() => {
     const slug = linked ?? (local?.key ? local.slug : '')
     if (!slug || (linked && !key)) return
-    api<SiteData>(`sites/${slug}`).then(
+    // With the edit key: a Premium site's password and guest list come too, and a locked site opens.
+    api<SiteData>(`sites/${slug}`, { key: key || local!.key }).then(
       (s) => {
         if (!linked) history.replaceState(null, '', `/websites/${s.look}/edit/`)
         setDraft({ ...s, slug, key: key || local!.key })
@@ -391,7 +396,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         api(`sites/${draft.slug}`).then(
           // With a publish already sent (pending), the site found may be its own: publishing again tells (200 or 409).
           () => live && (draft.pending ? setSlugState('') : taken()),
-          (e: { status?: number }) => live && (e.status === 404 ? setSlugState('free') : e.status === 410 ? taken() : setSlugState('')),
+          (e: { status?: number }) => live && (e.status === 404 ? setSlugState('free') : e.status === 410 || e.status === 401 ? taken() : setSlugState('')),
         ),
       500,
     )
@@ -555,7 +560,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   }, [draft])
 
   const photoField = (label: string, photo: Photo | undefined, set: (p: Photo | undefined) => void, alt: string) => (
-    <PhotoPick label={label} photo={photo} onChange={set} alt={alt} full={count >= MAX_PHOTOS} onError={setError} />
+    <PhotoPick label={label} photo={photo} onChange={set} alt={alt} full={count >= maxPhotos(draft.premium)} onError={setError} />
   )
 
   return (
@@ -600,9 +605,10 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
               <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
+              {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}
             </section>
 
-            {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} />}
+            {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} premium={draft.premium} guests={draft.guests} />}
 
             {card && !draft.key && (
               <p role="status" className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40">
@@ -631,7 +637,18 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   ))}
                 </select>
               </label>
-              <MusicField theme={lookById(draft.look)?.demo.music === THEME ? draft.look : undefined} value={c.music} onChange={(music) => up(() => ({ music }))} songs={c.songs} onSongs={(songs) => up(() => ({ songs: songs.length ? songs : undefined }))} onSample={() => frame.current?.contentWindow?.postMessage(PAUSE, location.origin)} />
+              <MusicField theme={lookById(draft.look)?.demo.music === THEME ? draft.look : undefined} value={c.music} onChange={(music) => up(() => ({ music }))} songs={c.songs} onSongs={(songs) => up(() => ({ songs: songs.length ? songs : undefined }))} onSample={() => frame.current?.contentWindow?.postMessage(PAUSE, location.origin)} upload={draft.premium && draft.key ? (src) => api<{ src: string }>(`sites/${draft.slug}/song`, { method: 'POST', key: draft.key, body: { src } }).then((r) => r.src) : undefined} />
+              {draft.premium && (
+                <div>
+                  <Text label="Your video (optional, a YouTube link), shown near the end of your site" value={c.video ?? ''} onChange={(v) => up(() => ({ video: v.trim() || undefined }))} placeholder="https://youtu.be/…" maxLength={200} />
+                  {c.video && !youTubeId(c.video) && <p className="mt-1 text-[13px] text-wine">That doesn’t look like a YouTube video link. Copy it from Share on the video.</p>}
+                </div>
+              )}
+              {!draft.premium && (
+                <p className="text-[13px] text-ink/60">
+                  Want your own song file, or your pre-wedding film on the site? Both come with <PremiumLink live={!!draft.key}>Premium</PremiumLink>.
+                </p>
+              )}
               <StyleField look={lookById(draft.look) ?? LOOKS[0]} value={c.style} onChange={(style) => up(() => ({ style: style.size || style.text || style.accent ? style : undefined }))} />
               {draft.key ? (
                 <p className="text-[15px] text-ink/75">
@@ -826,14 +843,20 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-5">
               <Step n={4} title="Photos" />
               <p className="text-[15px] text-ink/70">
-                Up to {MAX_PHOTOS} photos across the site ({count} used), counting the ones on your events and story. Any you leave out show the design's own photo.
+                Up to {maxPhotos(draft.premium)} photos across the site ({count} used), counting the ones on your events and story. Any you leave out show the design's own photo.
+                {!draft.premium && count >= maxPhotos() && (
+                  <>
+                    {' '}
+                    Need more? <PremiumLink live={!!draft.key}>Premium allows 40</PremiumLink>.
+                  </>
+                )}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {photoField('Cover photo', c.photos.hero, photo('hero'), names)}
                 {photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
               </div>
               <div>
-                <span className="text-[13px] text-ink/65">Gallery (up to 8)</span>
+                <span className="text-[13px] text-ink/65">Gallery (up to {maxGallery(draft.premium)})</span>
                 <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4">
                   {c.photos.gallery.map((p, i) => (
                     <li key={p.src.slice(-40) + i} className="relative">
@@ -843,7 +866,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                       </button>
                     </li>
                   ))}
-                  {c.photos.gallery.length < 8 && count < MAX_PHOTOS && (
+                  {c.photos.gallery.length < maxGallery(draft.premium) && count < maxPhotos(draft.premium) && (
                     <li>
                       <label className="grid aspect-square w-full cursor-pointer place-items-center rounded-md border border-dashed border-wine/30 text-sm text-wine hover:bg-wine/5">
                         <span className="flex flex-col items-center gap-1">
@@ -855,7 +878,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                           multiple
                           className="sr-only"
                           onChange={async (e) => {
-                            const room = Math.min(8 - c.photos.gallery.length, MAX_PHOTOS - count)
+                            const room = Math.min(maxGallery(draft.premium) - c.photos.gallery.length, maxPhotos(draft.premium) - count)
                             const files = [...(e.target.files ?? [])].slice(0, room)
                             e.target.value = ''
                             try {
@@ -942,12 +965,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free')}
               </button>
+              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to remove our footer and give each guest their own link.</p>}
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}
                 <a href="/terms.html" className="underline underline-offset-2">
                   terms
                 </a>
-                . Your site can be seen by anyone with its link and is not listed by search engines, and it is deleted 30 days after your last function. See our{' '}
+                . Your site can be seen by anyone with its link{draft.pass ? ' and password' : ''} and is not listed by search engines{draft.premium ? '' : ', and it is deleted 30 days after your last function'}. See our{' '}
                 <a href="/privacy.html" className="underline underline-offset-2">
                   privacy policy
                 </a>
@@ -1074,9 +1098,24 @@ const Step = ({ n, title }: { n: number; title: string }) => (
 // A themed design (theme: its id) also offers its own soundtrack, first.
 // The couple's own YouTube loops, once named and added, join the list (kept with the site, so the edit link has them).
 type Mine = NonNullable<Content['songs']>
-function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: { value?: string; theme?: string; onChange: (v: string | undefined) => void; songs?: Mine; onSongs: (s: Mine) => void; onSample: () => void }) {
+// upload (Premium, once published): sends the couple's own song file (a data URL) and gives back its address.
+function MusicField({ value, theme, onChange, songs = [], onSongs, onSample, upload }: { value?: string; theme?: string; onChange: (v: string | undefined) => void; songs?: Mine; onSongs: (s: Mine) => void; onSample: () => void; upload?: (src: string) => Promise<string> }) {
   const all = [...SONGS.map((s) => ({ ...s, mine: false })), ...songs.map((s, i) => ({ id: `mine-${i}`, name: s.name, link: s.link, mine: true }))]
-  const [yt, setYt] = useState(!!value && !value.startsWith('track:') && value !== THEME && !all.some((s) => s.link === value))
+  const [yt, setYt] = useState(!!value && !value.startsWith('track:') && value !== THEME && !ownSong(value) && !all.some((s) => s.link === value))
+  const [sending, setSending] = useState('')
+  const sendSong = async (f: File | undefined) => {
+    if (!f || !upload) return
+    if (!/^audio\/(mpeg|mp3|mp4|x-m4a|aac)$/.test(f.type)) return setSending('Use an MP3 or M4A file.')
+    if (f.size > 8_000_000) return setSending('The song must be under 8 MB.')
+    setSending('Adding your song…')
+    try {
+      const src = await new Promise<string>((ok, no) => Object.assign(new FileReader(), { onload: (e: ProgressEvent<FileReader>) => ok(String(e.target!.result)), onerror: no }).readAsDataURL(f))
+      pick(await upload(src))
+      setSending('Added. Press Save changes to put it on your site.')
+    } catch (e) {
+      setSending(e instanceof Error ? e.message : 'Could not add the song. Please try again.')
+    }
+  }
   const [naming, setNaming] = useState<string | null>(null) // the name being typed, once Add is tapped
   // Saves the YouTube loop being chosen under the couple's name for it, and selects it in the list.
   const add = () => {
@@ -1174,6 +1213,22 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample }: {
           {toggle(playing === t.id, t.name, () => listen(t))}
         </div>
       ))}
+      {ownSong(value) && (
+        <label className={`${row} ${ring(true)}`}>
+          <input type="radio" name="music" checked readOnly className="size-4 accent-wine" />
+          Your own song (uploaded)
+        </label>
+      )}
+      {upload && (
+        <label className={`${row} ring-wine/10 hover:ring-wine/25`}>
+          <Plus className="size-4 text-wine" aria-hidden />
+          <span>
+            Upload your own song (MP3 or M4A, under 8 MB)
+            {sending && <span className="block text-[13px] text-wine">{sending}</span>}
+          </span>
+          <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" className="sr-only" onChange={(e) => (sendSong(e.target.files?.[0]), (e.target.value = ''))} />
+        </label>
+      )}
       <label className={`${row} ${ring(yt)}`}>
         <input type="radio" name="music" checked={yt} onChange={() => pick('youtube')} className="size-4 accent-wine" />
         A song of your choice from YouTube
@@ -1417,57 +1472,421 @@ const keepUntil = (events: Content['events']) => {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 // Some in-app browsers have no navigator.clipboard: that is a "select it yourself", not an error.
 const copy = (text: string, done: (s: string) => void) =>
   Promise.resolve()
     .then(() => navigator.clipboard.writeText(text))
     .then(() => done('Copied'), () => done('Select the link and copy it'))
 
-// Vice Nights: a link per guest that greets them by name, picks out the functions they are invited to and fills
-// in their RSVP (bespoke/Themed.tsx). Made here and copied; nothing is saved.
-// ponytail: the guest list lives only in this panel; keep it with the site's content if couples want it back later.
-function GuestPasses({ live, events }: { live: string; events: { id: string; name: string }[] }) {
-  const [names, setNames] = useState('')
-  const [left, setLeft] = useState<Record<string, string[]>>({}) // functions a guest is not invited to
+// A link per guest that greets them by name, picks out the functions they are invited to and fills in their RSVP
+// (bespoke/Themed.tsx on Vice Nights, WeddingSite.tsx Greeting on a Premium site). On Vice Nights it is made here and
+// copied, nothing saved. On a Premium site the list is saved with the site (onSave), so "not replied yet" can use it,
+// and each link carries the guest password (pass) so guests skip it.
+function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string; events: { id: string; name: string }[]; saved?: Guest[]; onSave?: (g: Guest[]) => Promise<void>; pass?: string }) {
+  const [names, setNames] = useState(() => (saved ?? []).map((g) => g.name).join('\n'))
+  const [left, setLeft] = useState<Record<string, string[]>>(() => Object.fromEntries((saved ?? []).map((g) => [g.name, g.skip]))) // functions a guest is not invited to
   const [note, setNote] = useState('')
   const guests = [...new Set(names.split('\n').map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 40)).filter(Boolean))]
   const link = (g: string) => {
     const on = events.filter((e) => !left[g]?.includes(e.id))
-    return `${live}?guest=${encodeURIComponent(g)}${on.length && on.length < events.length ? `&events=${on.map((e) => e.id).join(',')}` : ''}`
+    return `${live}?guest=${encodeURIComponent(g)}${on.length && on.length < events.length ? `&events=${on.map((e) => e.id).join(',')}` : ''}${pass ? `&p=${encodeURIComponent(pass)}` : ''}`
   }
   const toggle = (g: string, e: string) => setLeft((l) => ({ ...l, [g]: l[g]?.includes(e) ? l[g].filter((x) => x !== e) : [...(l[g] ?? []), e] }))
-  return (
-    <details className="rounded-md bg-paper/70 p-4 ring-1 ring-wine/10">
-      <summary className="cursor-pointer font-medium">Guest passes</summary>
-      <p className="mt-2 text-[14px] text-ink/70">A link for each guest: the site greets them by name, shows which functions they are invited to and fills in their RSVP.</p>
+  const save = () =>
+    onSave!(guests.map((name) => ({ name, skip: left[name] ?? [] }))).then(
+      () => setNote('Guest list saved.'),
+      (e: Error) => setNote(e.message),
+    )
+  const body = (
+    <>
       <label className="mt-3 block text-[14px]">
         Guest names, one per line
-        <textarea value={names} onChange={(e) => setNames(e.target.value)} rows={4} placeholder={'Rohan Shah\nPriya Nair'} className={inputCls} />
+        <textarea value={names} onChange={(e) => setNames(e.target.value)} rows={4} placeholder={onSave ? 'Patel Parivar\nSunita Masi\nRohan and Priya' : 'Rohan Shah\nPriya Nair'} className={inputCls} />
       </label>
-      <ul className="mt-3 space-y-4">
+      {onSave && (
+        <button type="button" onClick={save} className={`${btn} zari-button mt-3 text-wine-deep`}>
+          Save guest list
+        </button>
+      )}
+      {onSave && (
+        <p className="mt-2 text-[13px] text-ink/60" role="status">
+          {note}
+        </p>
+      )}
+      <ul className="mt-3 divide-y divide-wine/10">
         {guests.map((g) => (
-          <li key={g} className="space-y-2">
+          <li key={g} className="space-y-2 py-3">
             <p className="font-medium">{g}</p>
             <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
               <legend className="sr-only">Functions {g} is invited to</legend>
               {events.map((e) => (
                 <label key={e.id} className="inline-flex items-center gap-1.5">
-                  <input type="checkbox" checked={!left[g]?.includes(e.id)} onChange={() => toggle(g, e.id)} />
+                  <input type="checkbox" checked={!left[g]?.includes(e.id)} onChange={() => toggle(g, e.id)} className="accent-wine" />
                   {e.name}
                 </label>
               ))}
             </fieldset>
-            <button type="button" onClick={() => copy(link(g), (s) => setNote(`${g}: ${s}`))} className={small}>
-              <Copy className="size-4" aria-hidden /> Copy {g.split(' ')[0]}'s link
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {onSave && (
+                <a href={`https://wa.me/?text=${encodeURIComponent(`Dear ${g}, you are invited to our wedding. Your invitation: ${link(g)}`)}`} target="_blank" rel="noreferrer" className={small}>
+                  Send on WhatsApp
+                </a>
+              )}
+              <button type="button" onClick={() => copy(link(g), (s) => setNote(`${g}: ${s}`))} className={small}>
+                <Copy className="size-4" aria-hidden /> {onSave ? 'Copy link' : `Copy ${g.split(' ')[0]}'s link`}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[13px] text-ink/60" role="status">
-        {note}
-      </p>
+      {!onSave && (
+        <p className="mt-2 text-[13px] text-ink/60" role="status">
+          {note}
+        </p>
+      )}
+    </>
+  )
+  // Premium: always open, a section of the Premium card. Vice Nights: tucked away under the share links.
+  if (onSave)
+    return (
+      <div>
+        <h3 className="font-display text-xl leading-tight">A link for each guest</h3>
+        <p className="mt-2 text-[14px] text-ink/70">Your site greets them by name, shows only the functions they are invited to and fills in their reply. Untick a function to leave it out of their link.</p>
+        {body}
+      </div>
+    )
+  return (
+    <details className="rounded-md bg-paper/70 p-4 ring-1 ring-wine/10" open={!!saved?.length || undefined}>
+      <summary className="cursor-pointer font-medium">Guest passes</summary>
+      <p className="mt-2 text-[14px] text-ink/70">A link for each guest: the site greets them by name, shows which functions they are invited to and fills in their RSVP.</p>
+      {body}
     </details>
+  )
+}
+
+// Premium (₹49 or $9, one time) and the couple's own domain (₹999 or $49 the first year), in rupees in India and its
+// neighbours, dollars elsewhere (price.ts). Rupees: one tap opens a Razorpay payment page (UPI, card, netbanking) made
+// for this site, which sends the couple back here, and Premium switches on as soon as Razorpay confirms it
+// (payPremium and checkPremium in worker/src/index.ts). Dollars, or before the worker has Razorpay keys: WhatsApp, and
+// the owner switches it on by hand (worker/README.md "Premium"). The domain is set up by hand.
+const PREMIUM_PRICE = price('₹49', '$9')
+const DOMAIN_PRICE = price('₹999', '$49')
+const WHATSAPP = '13145272428' // the business WhatsApp (public/made-for-you.html)
+// Points at the Premium card, which shows once the site is live; before that it only says so.
+const PremiumLink = ({ live, children }: { live: boolean; children: ReactNode }) =>
+  live ? (
+    <a href="#premium" className="text-wine underline underline-offset-2">
+      {children}
+    </a>
+  ) : (
+    <>
+      {children} ({PREMIUM_PRICE}, after you publish)
+    </>
+  )
+// A free site's Premium controls show, locked: a tap opens the Premium popup (rendered by Premium below while the site
+// is free) to pay and unlock.
+const openPremium = (feature: string) => {
+  document.querySelector<HTMLDialogElement>('.premium-popup')?.showModal()
+  track('premium_locked_click', { feature })
+}
+const PremiumTag = () => (
+  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zari/20 px-2 py-0.5 text-[12px] font-medium text-wine">
+    <Lock className="size-3" aria-hidden /> Premium
+  </span>
+)
+// One locked control: its name and what it does, dimmed, with a faint copy of the box it unlocks (box).
+function Locked({ feature, title, children, box }: { feature: string; title: string; children: ReactNode; box?: ReactNode }) {
+  return (
+    <button type="button" onClick={() => openPremium(feature)} className="block w-full rounded-md px-3 py-3 text-left transition-colors hover:bg-zari/10 focus-visible:outline-2 focus-visible:outline-zari">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="font-medium text-ink/80">{title}</span>
+        <PremiumTag />
+      </span>
+      <span className="mt-0.5 block text-[13px] text-ink/60">{children}</span>
+      {box && <span className="mt-2 block rounded-md border border-wine/15 bg-wine/[0.03] px-3 py-2 text-[14px] text-ink/40">{box}</span>}
+    </button>
+  )
+}
+const askOnWhatsApp = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
+// The couple's names as a domain: Meera and Kabir -> meerawedskabir.com (the address when the names have no Latin letters).
+const domainFor = (couple: Content['couple'], slug: string) => {
+  const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const [a, b] = couple.map(bare)
+  return `${a && b ? `${a}weds${b}` : slug.replace(/-/g, '')}.com`
+}
+const PERKS = [
+  'No ShaadiTemplate box or "Made with" line at the foot of your site',
+  'A password, so only your guests can open it',
+  'A link for each guest that greets them by name and shows only their functions',
+  'A link for each function, for guests invited to only some of them',
+  'Headcount for each function, and who hasn’t replied yet',
+  'Counts for the caterer: adults, children and food choice (veg, Jain, no onion or garlic, non-veg) for each function',
+  'Updates on the wedding day, shown at the top of every guest’s site',
+  'Kept after the wedding as a memory, instead of deleted 30 days later',
+  '40 photos (24 in the gallery), your own song file and a video',
+]
+
+function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void; fresh: boolean; onCredit: (show: boolean) => void; onUpdate: (text: string) => void }) {
+  const live = liveLink(draft.slug)
+  const domain = domainFor(draft.content.couple, draft.slug)
+  const [pass, setPass] = useState(draft.pass ?? '')
+  const [note, setNote] = useState('')
+  // idle; opening: on the way to Razorpay; checking: asking whether it was paid; waiting: not paid (yet); on: just switched on.
+  const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on'>('idle')
+  const links = linkIds(draft.content.events)
+  const whatsApp = askOnWhatsApp(`Hi! I'd like Premium (${PREMIUM_PRICE}) for our wedding website ${live}`)
+  // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
+  // paid and closed the tab), and with a message when they come back from Razorpay or press "Check again".
+  const check = async (loud: boolean) => {
+    if (loud) setState('checking')
+    try {
+      const r = await api<{ premium: boolean }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      if (r.premium) {
+        setDraft((d) => ({ ...d, premium: true }))
+        setState('on')
+        track('premium_on', { design: draft.look })
+      } else if (loud) setState('waiting')
+    } catch (e) {
+      if (loud) (setState('waiting'), setNote((e as Error).message))
+    }
+  }
+  useEffect(() => {
+    if (draft.premium) return
+    const q = new URLSearchParams(location.search)
+    const back = q.has('razorpay_payment_link_status')
+    // Razorpay's ids leave the address straight away; the worker asks Razorpay itself.
+    if (back) history.replaceState(null, '', location.pathname)
+    // Back from paying: show the answer, not the top of the editor.
+    if (back) document.getElementById('premium')?.scrollIntoView({ block: 'start' })
+    check(back)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const pay = async () => {
+    track('premium_click', { design: draft.look, rupees: RUPEES })
+    setNote('')
+    if (!RUPEES) return void (location.href = whatsApp)
+    setState('opening')
+    try {
+      const r = await api<{ url?: string; premium?: boolean }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
+      // Already paid (an earlier link, another tab, or switched on by hand): Premium goes on here, no payment page.
+      if (r.premium || !r.url) {
+        popup.current?.close()
+        setDraft((d) => ({ ...d, premium: true }))
+        setState('on')
+        return void track('premium_on', { design: draft.look })
+      }
+      keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
+      location.href = r.url
+    } catch (e) {
+      // Not set up yet (503): the WhatsApp way still works.
+      if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
+      setState('idle')
+      setNote((e as Error).message)
+    }
+  }
+  const saveExtras = async (patch: { pass?: string; guests?: Guest[] }) => {
+    const r = await api<{ pass: string; guests: Guest[] }>(`sites/${draft.slug}/extras`, { method: 'PUT', key: draft.key, body: { pass: draft.pass ?? '', guests: draft.guests ?? [], ...patch } })
+    setDraft((d) => ({ ...d, ...r }))
+  }
+  const own = (
+    <p className="text-[14px] text-ink/70">
+      Want your own web address? Something like <span className="font-medium text-ink">{domain}</span>, or any name you want, ending in .com, .in or another. {DOMAIN_PRICE} for the first year, and we set it up.{' '}
+      <a href={askOnWhatsApp(`Hi! I'd like my own web address for our wedding website ${live}, something like ${domain}.`)} target="_blank" rel="noreferrer" onClick={() => track('premium_domain_click')} className="text-wine underline underline-offset-2">
+        Ask on WhatsApp
+      </a>
+    </p>
+  )
+  const busy = state === 'opening' || state === 'checking'
+  // Right after publishing, Premium is offered once in a popup (Esc, "Not now" or a tap outside closes it); the card
+  // below stays for later.
+  const popup = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!fresh || draft.premium) return
+    popup.current?.showModal()
+    track('premium_popup', { design: draft.look })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh])
+
+  if (!draft.premium)
+    return (
+      <section id="premium" aria-labelledby="premium-title" className="scroll-mt-32 rounded-md bg-paper p-5 ring-1 ring-zari">
+        <dialog ref={popup} aria-labelledby="premium-popup-title" onClick={(e) => e.target === e.currentTarget && popup.current?.close()} className="premium-popup m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-md bg-paper p-0 text-ink shadow-2xl backdrop:bg-wine-deep/70">
+          {/* Like the top of a printed card: their names in gold inside a double zari frame. */}
+          <div className="velvet p-3 text-center">
+            <div className="rounded-sm border border-zari/60 p-1">
+              <div className="rounded-sm border border-zari/30 px-4 pb-5 pt-6">
+                <p className="font-display text-[34px] leading-tight text-zari-light">{draft.content.couple.filter((n) => n.trim()).join(' & ') || 'Your wedding'}</p>
+                <p className="mt-1.5 text-[14px] text-rose/80">Your website is live</p>
+                <p className="mt-3 text-zari" aria-hidden>
+                  ✦
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="px-5 pb-4 pt-5">
+            <h2 id="premium-popup-title" className="font-display text-[26px] leading-tight">
+              Make it yours before guests see it
+            </h2>
+            <ul className="mt-3 space-y-2 text-[15px]">
+              {['No ShaadiTemplate footer on your site', 'A link for each guest, and for each function', 'Counts for the caterer: adults, children and food choice for each function'].map((p) => (
+                <li key={p} className="flex gap-2.5">
+                  <span className="text-gold" aria-hidden>
+                    ✦
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[14px] text-ink/65">Also: a guest password, wedding-day updates, 40 photos, your own song and video, and your site kept after the wedding.</p>
+            <button type="button" onClick={pay} disabled={busy} className={`${btn} zari-button mt-5 w-full py-3.5 text-[16px] text-wine-deep`}>
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${PREMIUM_PRICE}`}
+            </button>
+            <p className="mt-2 text-center text-[13px] text-ink/60">{RUPEES ? 'Pay once by UPI, card or netbanking. No subscription.' : 'Pay once. We send a card or PayPal link on WhatsApp.'}</p>
+            {note && (
+              <p role="alert" className="mt-2 text-center text-[14px] text-wine">
+                {note}
+              </p>
+            )}
+            <button type="button" onClick={() => (popup.current?.close(), track('premium_popup_later'))} className="mt-1 w-full py-2 text-[14px] text-ink/60 hover:text-ink pointer-coarse:min-h-11">
+              Not now, keep it free
+            </button>
+          </div>
+        </dialog>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="premium-title" className="font-display text-2xl leading-tight">
+            Make it fully yours
+          </h2>
+          <p className="shrink-0 font-display text-2xl text-wine">
+            {PREMIUM_PRICE}
+            <span className="ml-1.5 font-sans text-[13px] text-ink/60">one time</span>
+          </p>
+        </div>
+        {/* Just published: the best moment, and a password or guest links are best set before the link goes out. */}
+        <p className="mt-1.5 text-[15px] text-ink/75">
+          {fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept after the wedding.
+        </p>
+        <div className="mt-4" aria-live="polite">
+          {state === 'waiting' ? (
+            <div className="space-y-3 rounded-md bg-wine/5 p-4">
+              <p className="text-[15px]">{note || 'We haven’t seen your payment yet. If you paid, it can take a minute, so check again. If you didn’t finish, you can pay now.'}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => (setNote(''), check(true))} className={`${btn} zari-button text-wine-deep`}>
+                  Check again
+                </button>
+                <button type="button" onClick={pay} className={small}>
+                  Pay {PREMIUM_PRICE}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button type="button" onClick={pay} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `Get Premium for ${PREMIUM_PRICE}`}
+              </button>
+              <p className="mt-2 text-[13px] text-ink/60">
+                {RUPEES ? 'Pay by UPI, card or netbanking on Razorpay. Premium switches on as soon as you pay.' : 'We send you a card or PayPal link on WhatsApp, and switch Premium on as soon as you pay.'}
+              </p>
+              {note && (
+                <p role="alert" className="mt-2 text-[14px] text-wine">
+                  {note}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
+        <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
+          <Locked feature="guest_links" title="A link for each guest" box="Patel Parivar, Sunita Masi…">
+            Greets them by name and shows only the functions they are invited to.
+          </Locked>
+          <Locked feature="password" title="Guest password" box="For example sharma2027">
+            Only guests with the password can open your site.
+          </Locked>
+          <Locked feature="update" title="Wedding-day update" box="Baraat leaves at 4:30 from the hotel lobby">
+            A note at the top of your site, such as a change of time.
+          </Locked>
+          <Locked feature="footer" title="Hide the ShaadiTemplate footer">
+            Remove the “Made with ShaadiTemplate” line and box from your site.
+          </Locked>
+        </div>
+        <div className="mt-4">
+          <Details summary="Everything in Premium">
+            <ul className="space-y-1.5 py-2 text-[15px]">
+              {PERKS.map((p) => (
+                <li key={p} className="flex gap-2">
+                  <span className="text-zari" aria-hidden>
+                    ✦
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
+            <p className="pb-2 text-[13px] text-ink/60">
+              One payment, no subscription. Your site stays free without it.{' '}
+              <a href="/refund.html#premium" target="_blank" className="underline underline-offset-2">
+                Refunds
+              </a>
+            </p>
+          </Details>
+        </div>
+        <div className="mt-4">{own}</div>
+      </section>
+    )
+  const h3 = 'font-display text-xl leading-tight'
+  return (
+    <section id="premium" aria-labelledby="premium-title" className="scroll-mt-32 overflow-hidden rounded-md bg-paper ring-1 ring-zari">
+      {/* The one rich moment once paid: their names in gold on velvet, like the popup that sold it. */}
+      <div className="velvet p-2">
+        <div className="rounded-sm border border-zari/50 px-4 py-4 text-center">
+          <h2 id="premium-title" className="font-display text-[26px] leading-tight text-zari-light">
+            {state === 'on' ? 'Premium is on. Thank you!' : 'Premium'}
+          </h2>
+          <p className="mt-1 text-[14px] text-rose/80">{state === 'on' ? 'Your footer is gone and your site stays up after the wedding.' : 'Your site is fully yours. Set it up below.'}</p>
+        </div>
+      </div>
+      <div className="divide-y divide-zari/30 px-5 [&>*]:py-5">
+        <GuestPasses live={live} pass={draft.pass} saved={draft.guests ?? []} onSave={(guests) => saveExtras({ guests })} events={draft.content.events.map((e, i) => ({ id: links[i], name: e.name })).filter((e) => e.name)} />
+        <div className="space-y-2">
+          <h3 className={h3}>Guest password</h3>
+          <p className="text-[14px] text-ink/70">Optional. Guests type it once to open your site. Each guest’s own link opens it for them, so they never need it.</p>
+          <div className="flex gap-2">
+            <input value={pass} onChange={(e) => setPass(e.target.value)} maxLength={40} autoComplete="off" placeholder="For example sharma2027" aria-label="Guest password" className={inputCls.replace('mt-1.5 ', '')} />
+            <button type="button" onClick={() => saveExtras({ pass: pass.trim() }).then(() => setNote(pass.trim() ? 'Password saved. Share it with your invitation.' : draft.pass ? 'Password removed. Anyone with the link can open your site.' : ''), (e: Error) => setNote(e.message))} className={`${small} shrink-0`}>
+              Save
+            </button>
+          </div>
+          <p className="text-[13px] text-wine" aria-live="polite">
+            {note}
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h3 className={h3}>Wedding-day update</h3>
+          <Text label="A short note shown at the top of your site, such as a change of time or where to meet" value={draft.content.update ?? ''} onChange={onUpdate} maxLength={160} placeholder="Baraat leaves at 4:30 from the hotel lobby" />
+          <p className="text-[13px] text-ink/60">
+            Press Save changes, then{' '}
+            {draft.content.update?.trim() ? (
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${draft.content.update.trim()}\n${live}`)}`} target="_blank" rel="noreferrer" onClick={() => track('site_update_share')} className="text-wine underline underline-offset-2">
+                send it on WhatsApp
+              </a>
+            ) : (
+              'send it on WhatsApp'
+            )}
+            . Clear the box when it no longer applies.
+          </p>
+        </div>
+        <label className="flex items-start gap-2.5 text-[15px]">
+          <input type="checkbox" checked={!draft.content.credit} onChange={(e) => onCredit(!e.target.checked)} className="mt-1 size-4 accent-wine" />
+          <span>
+            Hide the ShaadiTemplate footer
+            <span className="block text-[13px] text-ink/60">Untick to show the “Made with ShaadiTemplate” line again. Press Save changes to update your site.</span>
+          </span>
+        </label>
+        {own}
+      </div>
+    </section>
   )
 }
 
@@ -1481,7 +1900,8 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   // A link per function (?events=haldi, read in HostedSite.tsx), for guests invited to only some of them. Hidden
   // while there are unsaved changes: a renamed function's link would not match the published site yet.
   const links = linkIds(draft.content.events)
-  const fns = draft.content.events.flatMap((e, i) => (e.name ? [{ name: e.name, url: `${live}?events=${links[i]}` }] : []))
+  // On a site with a password, the link carries it too (?p=), like each guest's own link.
+  const fns = draft.content.events.flatMap((e, i) => (e.name ? [{ name: e.name, url: `${live}?events=${links[i]}${draft.pass ? `&p=${encodeURIComponent(draft.pass)}` : ''}` }] : []))
   // On a phone, "Send on WhatsApp" opens the share sheet with the cover photo and the link as its caption, so guests see
   // the couple's photo (the link's own preview is the same for every site, public/404.html). The photo is fetched
   // ahead: the share must start inside the tap. Anywhere files can't be shared, the wa.me link sends the words only.
@@ -1542,6 +1962,15 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
           ) : (
             <>
               <span className="text-[13px] text-ink/65">Inviting someone to only some functions? Send them that function's own link. It opens this same site with only that function.</span>
+              {/* Free sites see the functions, not their links. ponytail: links already sent keep working (only() in
+                  HostedSite.tsx has no Premium check); the lock is in the editor only. */}
+              {!draft.premium ? (
+                <div className="-mx-3 mt-1">
+                  <Locked feature="function_links" title="A link for each function">
+                    {fns.map((f) => f.name).join(', ')}
+                  </Locked>
+                </div>
+              ) : (
               <ul className="mt-2 space-y-3">
                 {fns.map((f, i) => (
                   <li key={i}>
@@ -1558,6 +1987,7 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
                   </li>
                 ))}
               </ul>
+              )}
             </>
           )}
         </div>
@@ -1597,7 +2027,7 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
         </Ask>
       </div>
       <Contact slug={draft.slug} edit={draft.key!} />
-      {lookById(draft.look)?.bespoke === 'vicenights' && <GuestPasses live={live} events={draft.content.events.map((e, i) => ({ id: links[i], name: e.name })).filter((e) => e.name)} />}
+      {!draft.premium && lookById(draft.look)?.bespoke === 'vicenights' && <GuestPasses live={live} events={draft.content.events.map((e, i) => ({ id: links[i], name: e.name })).filter((e) => e.name)} />}
       {left.length > 0 && (
         <p className="rounded-md bg-wine/5 p-3 text-[14px] text-wine">
           Still the design's sample words: {left.join(', ')}. Change them below and press Save changes.
@@ -1621,7 +2051,9 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
           </p>
         </div>
       )}
-      {keepUntil(draft.content.events) && (
+      {draft.premium ? (
+        <p className="text-[13px] text-ink/65">With Premium your website stays up after the wedding, with its photos, replies and blessings.</p>
+      ) : keepUntil(draft.content.events) && (
         <p className="text-[13px] text-ink/65">
           Your website stays up until <span className="font-medium text-ink">{keepUntil(draft.content.events)}</span>, 30 days after your last function. Then it is deleted with its photos, replies and blessings, so download your guest replies before that.
         </p>
@@ -1772,8 +2204,9 @@ const zoneShort = (zone = IST) => {
   }
 }
 
-// Guests' replies and blessings, for the couple only (needs the edit key).
-function Replies({ slug, edit, events }: { slug: string; edit: string; events: Content['events'] }) {
+// Guests' replies and blessings, for the couple only (needs the edit key). Premium adds the headcount for each
+// function and, from the saved guest list, who hasn't replied yet.
+function Replies({ slug, edit, events, premium, guests = [] }: { slug: string; edit: string; events: Content['events']; premium?: boolean; guests?: Guest[] }) {
   const eventName = (id: string) => events.find((e, i) => (e.id ?? `e${i}`) === id)?.name || 'an event since removed'
   const [rsvps, setRsvps] = useState<Rsvp[] | null>(null)
   const [blessings, setBlessings] = useState<Blessing[]>([])
@@ -1802,11 +2235,67 @@ function Replies({ slug, edit, events }: { slug: string; edit: string; events: C
       <p className="text-[15px] text-ink/75">
         {latest.length ? `${latest.length} ${latest.length === 1 ? 'reply' : 'replies'}: ${plural(coming.reduce((n, r) => n + r.party, 0), 'guest')} coming, ${latest.length - coming.length} can't make it.` : 'No replies yet. Share your link with guests.'}
       </p>
-      <PhoneReply slug={slug} edit={edit} events={events} onAdd={(r) => setRsvps((x) => [r, ...(x ?? [])])} />
+      {premium && latest.length > 0 && (
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {events.map((e, i) => {
+            const id = e.id ?? `e${i}`
+            const c = plates(coming, id)
+            return (
+              <li key={id} className="rounded-md bg-paper/70 px-4 py-3 ring-1 ring-wine/10">
+                <span className="block text-[13px] text-ink/65">{e.name || `Event ${i + 1}`}</span>
+                <span className="font-display text-2xl">{c.total}</span> <span className="text-[14px] text-ink/65">{c.total === 1 ? 'guest' : 'guests'} coming</span>
+                {c.total > 0 && (
+                  <span className="mt-1 block text-[13px] text-ink/65">
+                    {c.kids > 0 && <span className="block">{`${plural(c.total - c.kids, 'adult')}, ${plural(c.kids, 'child', 'children')}`}</span>}
+                    <span className="block">{FOODS.filter(([f]) => c.food[f]).map(([f, label]) => `${label}: ${c.food[f]}`).concat(c.food[''] ? [`Food not said: ${c.food['']}`] : []).join(', ')}</span>
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {/* Matched by name, as guests type it (their link fills it in). ponytail: a guest who changes their name shows as not replied. */}
+      {premium &&
+        guests.length > 0 &&
+        (() => {
+          const replied = new Set(latest.map((r) => r.name.trim().toLowerCase()))
+          const waiting = guests.filter((g) => !replied.has(g.name.toLowerCase()))
+          return (
+            <p className="text-[15px] text-ink/75">
+              {waiting.length ? (
+                <>
+                  <span className="font-medium text-ink">Not replied yet ({waiting.length}):</span> {waiting.map((g) => g.name).join(', ')}
+                </>
+              ) : (
+                'Everyone on your guest list has replied.'
+              )}
+            </p>
+          )
+        })()}
+      {!premium && latest.length > 0 && (
+        <div className="-mx-3">
+          <Locked feature="headcount" title="Headcount for each function">
+            Adults, children and food choice for each function, and who hasn’t replied yet.
+          </Locked>
+        </div>
+      )}
+      <PhoneReply slug={slug} edit={edit} events={events} premium={premium} onAdd={(r) => setRsvps((x) => [r, ...(x ?? [])])} />
       {latest.length > 0 && (
-        <button type="button" onClick={() => download(slug, latest, eventName)} className={small}>
-          <Download className="size-4" aria-hidden /> Download replies
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {premium ? (
+            <button type="button" onClick={() => caterer(slug, coming, events)} className={small}>
+              <Download className="size-4" aria-hidden /> Counts for the caterer
+            </button>
+          ) : (
+            <button type="button" onClick={() => openPremium('caterer')} className={`${small} text-ink/70`}>
+              Counts for the caterer <PremiumTag />
+            </button>
+          )}
+          <button type="button" onClick={() => download(slug, latest, eventName)} className={small}>
+            <Download className="size-4" aria-hidden /> Download replies
+          </button>
+        </div>
       )}
       {latest.length > 0 && (
         <Details summary="See every reply">
@@ -1814,7 +2303,8 @@ function Replies({ slug, edit, events }: { slug: string; edit: string; events: C
             {latest.map((r) => (
               <li key={r.id} className="flex items-start justify-between gap-3 py-3 text-[15px]">
                 <span>
-                  <span className="font-medium">{r.name}</span> · {r.events.length ? `${r.party} for ${r.events.map(eventName).join(', ')}` : "can't come"}
+                  <span className="font-medium">{r.name}</span> · {r.events.length ? `${r.party}${r.kids ? ` (${plural(r.kids, 'child', 'children')})` : ''} for ${r.events.map(eventName).join(', ')}` : "can't come"}
+                  {r.food && <span className="text-ink/55"> · {FOODS.find(([f]) => f === r.food)?.[1]}</span>}
                   {r.by === 'couple' && <span className="text-ink/55"> · by phone</span>}
                   {r.note && <span className="block text-ink/65">{r.note}</span>}
                 </span>
@@ -1848,16 +2338,16 @@ function Replies({ slug, edit, events }: { slug: string; edit: string; events: C
 
 // A reply a guest gave by phone or WhatsApp, noted by the couple so the list and the download count everyone. The same
 // name again replaces the earlier reply (the list keeps each guest's latest), so a mistake is fixed by adding it again.
-function PhoneReply({ slug, edit, events, onAdd }: { slug: string; edit: string; events: Content['events']; onAdd: (r: Rsvp) => void }) {
+function PhoneReply({ slug, edit, events, premium, onAdd }: { slug: string; edit: string; events: Content['events']; premium?: boolean; onAdd: (r: Rsvp) => void }) {
   const ids = events.map((e, i) => e.id ?? `e${i}`)
-  const blank = { name: '', coming: true, party: 1, picks: ids, note: '' }
+  const blank = { name: '', coming: true, party: 1, kids: 0, food: '', picks: ids, note: '' }
   const [f, setF] = useState(blank)
   const [state, setState] = useState<'' | 'saving' | string>('')
   const save = async () => {
     if (!f.name.trim()) return setState("Add the guest's name.")
     setState('saving')
     try {
-      const r = await api<Omit<Rsvp, 'id' | 'at'> & { id?: number }>(`sites/${slug}/rsvps`, { method: 'POST', key: edit, body: { name: f.name, side: 'both', events: f.coming ? f.picks : [], party: f.party, note: f.note } })
+      const r = await api<Omit<Rsvp, 'id' | 'at'> & { id?: number }>(`sites/${slug}/rsvps`, { method: 'POST', key: edit, body: { name: f.name, side: 'both', events: f.coming ? f.picks : [], party: f.party, kids: f.kids, food: f.food, note: f.note } })
       // The stored row's id, so Remove works before a reload (a Worker from before RSVP removal sends none).
       onAdd({ ...r, id: r.id ?? -Date.now(), at: Date.now() })
       setF(blank)
@@ -1887,6 +2377,25 @@ function PhoneReply({ slug, edit, events, onAdd }: { slug: string; edit: string;
               <span className="text-[13px] text-ink/65">How many people</span>
               <input type="number" inputMode="numeric" min={1} max={50} value={f.party} onChange={(e) => setF((x) => ({ ...x, party: Math.min(50, Math.max(1, Number(e.target.value) || 1)) }))} className={`${inputCls} w-28`} />
             </label>
+            {premium && (
+              <div className="flex flex-wrap gap-4">
+                <label className="block">
+                  <span className="text-[13px] text-ink/65">Of them, children under 12</span>
+                  <input type="number" inputMode="numeric" min={0} max={49} value={f.kids} onChange={(e) => setF((x) => ({ ...x, kids: Math.min(x.party - 1, Math.max(0, Number(e.target.value) || 0)) }))} className={`${inputCls} w-28`} />
+                </label>
+                <label className="block">
+                  <span className="text-[13px] text-ink/65">Food</span>
+                  <select value={f.food} onChange={(e) => setF((x) => ({ ...x, food: e.target.value }))} className={`${inputCls} select-chevron pr-10`}>
+                    <option value="">Not said</option>
+                    {FOODS.map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {events.length > 1 && (
               <fieldset className="space-y-1">
                 <legend className="text-[13px] text-ink/65">Coming to</legend>
@@ -1936,19 +2445,48 @@ function Ask({ question, yes, onYes, className, children }: { question: string; 
   )
 }
 
-// Guest replies as a spreadsheet (CSV), to keep after the site is deleted.
-function download(slug: string, rows: Rsvp[], eventName: (id: string) => string) {
+// Plates for one function from the guests coming: everyone, the children among them, and people by food choice
+// ('' for a reply that didn't say). A reply's food choice counts for its whole party.
+function plates(coming: Rsvp[], id: string) {
+  const c = { total: 0, kids: 0, food: {} as Record<string, number> }
+  for (const r of coming.filter((r) => r.events.includes(id))) {
+    c.total += r.party
+    c.kids += r.kids ?? 0
+    c.food[r.food ?? ''] = (c.food[r.food ?? ''] ?? 0) + r.party
+  }
+  return c
+}
+
+// A spreadsheet (CSV) the couple saves or forwards: rows of cells, each guest's text made safe.
+function saveSheet(name: string, lines: (string | number)[][]) {
   // A guest's text starting like a formula (=, +, -, @) gets a leading apostrophe, so a spreadsheet never runs it.
   const cell = (v: string | number) => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
-  const lines = [
-    ['Name', 'Side', 'Coming to', 'Guests', 'Note', 'Replied on', 'Replied by'],
-    ...rows.map((r) => [r.name, r.side, r.events.map(eventName).join(', ') || "Can't come", r.events.length ? r.party : 0, r.note, new Date(r.at).toLocaleDateString('en-IN'), r.by === 'couple' ? 'Phone or WhatsApp' : 'Website']),
-  ]
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
-  a.download = `${slug}-guest-replies.csv`
+  a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000) // Safari reads the link after click() returns
+}
+
+// Guest replies as a spreadsheet (CSV), to keep after the site is deleted.
+function download(slug: string, rows: Rsvp[], eventName: (id: string) => string) {
+  const food = (f?: string) => FOODS.find(([v]) => v === f)?.[1] ?? ''
+  saveSheet(`${slug}-guest-replies.csv`, [
+    ['Name', 'Side', 'Coming to', 'Guests', 'Children', 'Food', 'Note', 'Replied on', 'Replied by'],
+    ...rows.map((r) => [r.name, r.side, r.events.map(eventName).join(', ') || "Can't come", r.events.length ? r.party : 0, r.events.length ? (r.kids ?? 0) : 0, food(r.food), r.note, new Date(r.at).toLocaleDateString('en-IN'), r.by === 'couple' ? 'Phone or WhatsApp' : 'Website']),
+  ])
+}
+
+// Premium: one row for each function, ready to forward to the caterer.
+function caterer(slug: string, coming: Rsvp[], events: Content['events']) {
+  saveSheet(`${slug}-caterer-counts.csv`, [
+    ['Function', 'Date', 'Adults', 'Children', 'Total', ...FOODS.map(([, label]) => label), 'Food not said'],
+    ...events.map((e, i) => {
+      const c = plates(coming, e.id ?? `e${i}`)
+      return [e.name || `Event ${i + 1}`, e.date, c.total - c.kids, c.kids, c.total, ...FOODS.map(([f]) => c.food[f] ?? 0), c.food[''] ?? 0]
+    }),
+  ])
+  track('caterer_sheet')
 }
 
 const Details = ({ summary, children }: { summary: string; children: ReactNode }) => (

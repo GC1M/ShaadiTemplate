@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
+import { api, setSitePass } from './api'
 import { linkIds, LOOKS, lookById, picked, toDesign, type Content } from './designs'
 import { useTitle } from './shared'
 import { Site } from './WeddingSite'
@@ -60,15 +60,74 @@ function Preview() {
   return data ? <Site key={run} d={draw(data)} mode="preview" /> : <div className="min-h-svh bg-[#0e0a0c]" />
 }
 
+// A Premium site's guest password: from a guest's own link (?p=, SiteEditor.tsx GuestList) or typed once, then kept
+// for the tab.
+const passKey = (slug: string) => `sitepass:${slug}`
+function storedPass(slug: string) {
+  const p = new URLSearchParams(location.search).get('p')
+  try {
+    return p ?? sessionStorage.getItem(passKey(slug)) ?? ''
+  } catch {
+    return p ?? ''
+  }
+}
+
+// A Premium per-guest link's name (?guest=), as plain text of at most 40 characters.
+const guestName = () => (new URLSearchParams(location.search).get('guest') ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40)
+
+function Locked({ wrong, onPass }: { wrong: boolean; onPass: (p: string) => void }) {
+  return (
+    <main className="velvet grid min-h-svh place-items-center px-6 text-center text-rose">
+      <div>
+      <h1 className="font-display text-4xl">Wedding website</h1>
+      <p className="mx-auto mt-4 max-w-[44ch] text-rose/75">This website has a password. The family shared it with the invitation.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          onPass(String(new FormData(e.currentTarget).get('pass')).trim())
+        }}
+        className="mx-auto mt-6 flex max-w-xs flex-col gap-3"
+      >
+        <label className="sr-only" htmlFor="site-pass">
+          Password
+        </label>
+        <input id="site-pass" name="pass" autoFocus autoComplete="off" required className="rounded-md border border-zari/50 bg-white/10 px-4 py-3 text-center text-rose placeholder:text-rose/50" placeholder="Password" />
+        {wrong && (
+          <span role="alert" className="text-sm text-zari">
+            That password is not right. Check it with the family.
+          </span>
+        )}
+        <button type="submit" className="rounded-full border border-zari px-6 py-3 text-zari hover:bg-zari/10">
+          Open the invitation
+        </button>
+      </form>
+      </div>
+    </main>
+  )
+}
+
 function Hosted({ slug }: { slug: string }) {
-  const [data, setData] = useState<SiteData | null>(null)
+  const [data, setData] = useState<(SiteData & { premium?: boolean }) | null>(null)
   const [error, setError] = useState<{ message: string; status?: number } | null>(null)
   const [tries, setTries] = useState(0)
+  const [pass, setPass] = useState(() => storedPass(slug))
   useEffect(() => {
     setError(null)
-    api<SiteData>(`sites/${slug}`).then(setData, (e: Error & { status?: number }) => setError({ message: e.message, status: e.status }))
-  }, [slug, tries])
+    setSitePass(pass)
+    api<SiteData & { premium?: boolean }>(`sites/${slug}`).then(
+      (d) => {
+        try {
+          if (pass) sessionStorage.setItem(passKey(slug), pass)
+        } catch {
+          /* kept in memory for this page */
+        }
+        setData(d)
+      },
+      (e: Error & { status?: number }) => setError({ message: e.message, status: e.status }),
+    )
+  }, [slug, tries, pass])
   useTitle(data ? `${data.content.couple.join(' & ')}: our wedding` : 'Wedding website')
+  if (error?.status === 401) return <Locked wrong={!!pass} onPass={(p) => (setPass(p), setTries((n) => n + 1))} />
   if (error)
     return (
       <Message title="Wedding website">
@@ -94,7 +153,8 @@ function Hosted({ slug }: { slug: string }) {
         <p className="animate-pulse tracking-wide">Opening the invitation…</p>
       </div>
     )
-  return <Site d={draw({ ...data, content: only(data.content) })} mode="hosted" slug={slug} />
+  const premium = !!data.premium
+  return <Site d={{ ...draw({ ...data, content: only(data.content) }), premium, guest: premium ? guestName() || undefined : undefined }} mode="hosted" slug={slug} />
 }
 
 export default function HostedSite() {

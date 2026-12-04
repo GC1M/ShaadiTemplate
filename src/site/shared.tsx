@@ -15,7 +15,15 @@ import { track } from '../analytics'
 /* ---------- local persistence ---------- */
 
 // guest: a random id kept with this browser's reply, so changing the reply (even the name) replaces it for the couple.
-type Rsvp = { name: string; side: string; events: string[]; party: number; note: string; guest?: string }
+// party: everyone coming, children included. kids and food: asked on Premium sites only, for the caterer's count.
+type Rsvp = { name: string; side: string; events: string[]; party: number; kids?: number; food?: string; note: string; guest?: string }
+// The food choices a Premium site's RSVP offers (worker/src/index.ts FOODS keeps the same ids), as the caterer counts them.
+export const FOODS: [string, string][] = [
+  ['veg', 'Veg'],
+  ['jain', 'Jain'],
+  ['satvik', 'No onion or garlic'],
+  ['nonveg', 'Non-veg'],
+]
 type Blessing = { name: string; text: string; at: number }
 const rsvpKey = (d: Design, slug?: string) => (slug ? `site:${slug}:rsvp` : `shaadidraft:${d.id}:rsvp`)
 const blessKey = (d: Design) => `shaadidraft:${d.id}:blessings`
@@ -190,13 +198,17 @@ function Knot() {
 
 // prefill: a guest pass's name and functions (bespoke/Themed.tsx), until the guest has replied. onDone: after a reply
 // is saved, instead of showing it here.
-export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: string; prefill?: { name: string; events: string[] }; onDone?: (r: Rsvp) => void }) {
+export function RsvpForm({ d, slug, prefill: pass, onDone }: { d: Design; slug?: string; prefill?: { name: string; events: string[] }; onDone?: (r: Rsvp) => void }) {
+  // A Premium per-guest link: its name, and the functions it shows (the link already left out the others).
+  const prefill = pass ?? (d.guest ? { name: d.guest, events: d.events.map((e) => e.id) } : undefined)
   const photo = d.rsvpPhoto
   const [saved, setSaved] = useState<Rsvp | null>(() => load<Rsvp | null>(rsvpKey(d, slug), null))
   const [editing, setEditing] = useState(!saved)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [party, setParty] = useState(saved?.party ?? 1)
+  // On a Premium site party counts the adults and kids the children; elsewhere party is everyone.
+  const [kids, setKids] = useState(saved?.kids ?? 0)
+  const [party, setParty] = useState((saved?.party ?? 1) - (d.premium ? kids : 0))
   // Coming or not is its own first choice, so nobody replies "coming to everything" by leaving the ticks alone.
   const [coming, setComing] = useState(saved ? saved.events.length > 0 : true)
   const [pickError, setPickError] = useState<{ at: 'side' | 'events'; msg: string } | null>(null)
@@ -214,7 +226,8 @@ export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: strin
     if (!f.get('side')) return setPickError({ at: 'side', msg: 'Choose whose side you are with.' })
     if (coming && !events.length) return setPickError({ at: 'events', msg: 'Tick the celebrations you’ll come to, or choose “Sorry, can’t make it”.' })
     const guest = saved?.guest ?? (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
-    const r: Rsvp = { name, side: String(f.get('side')), events, party, note: String(f.get('note')).trim(), guest }
+    const food = String(f.get('food') ?? '')
+    const r: Rsvp = { name, side: String(f.get('side')), events, party: d.premium ? party + kids : party, ...(d.premium && { kids, ...(food && { food }) }), note: String(f.get('note')).trim(), guest }
     if (slug) {
       setBusy(true)
       try {
@@ -255,7 +268,7 @@ export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: strin
             </button>
             {/* A guest who just replied is the warmest moment to ask: the footer's invite is seen by few (about 21
                 clicks from 1,000 guest views by 4 Dec 2026). Couples' sites only (slug), tagged with the design only. */}
-            {slug && (
+            {slug && (!d.premium || d.credit) && (
               <a
                 href={`/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=rsvp#templates`}
                 onClick={() => track('site_ref_click', { to: 'card', design: d.id, from: 'rsvp' })}
@@ -341,25 +354,26 @@ export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: strin
                 </span>
               )}
             </fieldset>
-            <div hidden={!coming}>
-              <span className="ov-label" id="party-l">
-                How many of you, including you?
-              </span>
-              <div className="mt-4 flex items-center gap-6" role="group" aria-labelledby="party-l">
-                <button type="button" aria-label="One fewer" onClick={() => setParty((n) => Math.max(1, n - 1))} className="ov-press ov-round">
-                  −
-                </button>
-                <span key={party} className="ov-display ov-tick w-10 text-center text-5xl" aria-live="polite">
-                  {party}
-                </span>
-                <button type="button" aria-label="One more" onClick={() => setParty((n) => Math.min(8, n + 1))} className="ov-press ov-round">
-                  +
-                </button>
-              </div>
+            <div hidden={!coming} className="space-y-8">
+              <Count id="party-l" label={d.premium ? 'Adults, including you' : 'How many of you, including you?'} n={party} min={1} max={8 - (d.premium ? kids : 0)} set={setParty} />
+              {d.premium && <Count id="kids-l" label="Children under 12" n={kids} min={0} max={8 - party} set={setKids} />}
+              {d.premium && (
+                <fieldset>
+                  <legend className="ov-label">Food for your group</legend>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {FOODS.map(([v, label]) => (
+                      <label key={v} className="ov-chip">
+                        <input type="radio" name="food" value={v} defaultChecked={saved?.food === v} className="sr-only" />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
             </div>
             <label className="block">
               <span className="ov-label">Anything the hosts should know?</span>
-              <input name="note" defaultValue={saved?.note} placeholder="Vegetarian, arriving the day before" className="ov-field" />
+              <input name="note" defaultValue={saved?.note} placeholder={d.premium ? 'Arriving the day before, one of us is diabetic' : 'Vegetarian, arriving the day before'} className="ov-field" />
             </label>
             <div className="text-center">
               <button type="submit" disabled={busy} className="ov-press ov-btn-gold">
@@ -370,6 +384,28 @@ export function RsvpForm({ d, slug, prefill, onDone }: { d: Design; slug?: strin
         )}
       </div>
     </section>
+  )
+}
+
+// A − n + counter for the RSVP's head counts.
+function Count({ id, label, n, min, max, set }: { id: string; label: string; n: number; min: number; max: number; set: (f: (n: number) => number) => void }) {
+  return (
+    <div>
+      <span className="ov-label" id={id}>
+        {label}
+      </span>
+      <div className="mt-4 flex items-center gap-6" role="group" aria-labelledby={id}>
+        <button type="button" aria-label="One fewer" onClick={() => set((x) => Math.max(min, x - 1))} className="ov-press ov-round">
+          −
+        </button>
+        <span key={n} className="ov-display ov-tick w-10 text-center text-5xl" aria-live="polite">
+          {n}
+        </span>
+        <button type="button" aria-label="One more" onClick={() => set((x) => Math.min(max, x + 1))} className="ov-press ov-round">
+          +
+        </button>
+      </div>
+    </div>
   )
 }
 

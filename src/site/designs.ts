@@ -75,6 +75,12 @@ export type Content = {
   music?: string
   // The couple's own YouTube songs, each a named loop they saved in the editor to pick from later.
   songs?: { name: string; link: string }[]
+  // Premium: a YouTube video (youtu.be link), shown at the foot of the site.
+  video?: string
+  // Premium: a line for the wedding day ("Baraat leaves at 4:30"), shown at the top of the site.
+  update?: string
+  // Premium: true shows the ShaadiTemplate footer anyway (the couple unticked "Hide the ShaadiTemplate footer").
+  credit?: true
   // Sections the couple turned off. Only the ones a design draws whatever the couple writes; the rest go away
   // when left blank. date: the save-the-date countdown; gallery: Aangan's gallery (it falls back to the cover photo).
   hide?: ('rsvp' | 'blessings' | 'date' | 'gallery')[]
@@ -110,6 +116,10 @@ export type Design = Omit<Look, 'demo'> &
     gallery: Photo[]
     rsvpPhoto: Photo
     blessPhoto: Photo
+    // A published Premium site (HostedSite.tsx): no ShaadiTemplate footer.
+    premium?: boolean
+    // The guest a Premium per-guest link was made for (?guest=), greeted by name and filled into the RSVP.
+    guest?: string
   }
 
 // A themed website's own theme music (THEMES in site/music.tsx), shaped like a track id so saved sites keep it
@@ -726,6 +736,13 @@ export const LOOKS: Look[] = [
     },
   },
 ]
+// The sample functions move with today: the first about four months out, the gaps between them kept. The worker
+// refuses dates more than a year ahead, so fixed sample dates would one day stop a couple publishing a sample as it is.
+for (const l of LOOKS) {
+  const first = Math.min(...l.demo.events.map((e) => Date.parse(e.date)))
+  const days = Math.round((Date.now() + 120 * 864e5 - first) / 864e5)
+  for (const e of l.demo.events) e.date = new Date(Date.parse(e.date) + days * 864e5).toISOString().slice(0, 10)
+}
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']

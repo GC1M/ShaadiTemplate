@@ -3,7 +3,12 @@
 //
 //   POST   /api/sites                    {slug, look, content, key?, contact?, source?, heard?} -> {slug, key, look, content, updated, sent}
 //                                        201 new; 200 when the same key made this site already (a publish sent again)
-//   GET    /api/sites/:slug                                     -> {look, content, updated}
+//   GET    /api/sites/:slug              (X-Site-Pass when locked) -> {look, content, updated, premium}; 401 {locked} without
+//                                        the password. With the edit key: also {pass, guests}, and never locked.
+//   PUT    /api/sites/:slug/extras       (Bearer key, Premium) {pass, guests} -> {pass, guests}
+//   POST   /api/sites/:slug/song         (Bearer key, Premium) {src} -> {src}; the couple's own song (an MP3 or M4A data URL)
+//   POST   /api/sites/:slug/premium      (Bearer key)           -> {url}: a Razorpay payment page for Premium (503 if not set up)
+//   POST   /api/sites/:slug/premium/check (Bearer key)          -> {premium}; switches Premium on once Razorpay says it was paid
 //   PUT    /api/sites/:slug              (Bearer key) {look, content, updated} -> {look, content, updated}; 409 if saved since
 //   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
 //                                        PUT to use. The editor sends photos this way, one at a time, so a weak signal
@@ -14,7 +19,7 @@
 //   POST   /api/sites/:slug/blessings    {name, text}
 //   DELETE /api/sites/:slug/blessings/:id (Bearer key)
 //   GET    /api/sites/:slug/rsvps        (Bearer key)           -> [{id, at, name, side, events, party, note}]
-//   POST   /api/sites/:slug/rsvps        {name, side, events, party, note} -> {id, ...}
+//   POST   /api/sites/:slug/rsvps        {name, side, events, party, kids?, food?, note} -> {id, ...}
 //   POST   /api/sites/:slug/rsvps        (Bearer key) {name, side, events, party, note}  a reply the couple got by phone
 //   DELETE /api/sites/:slug/rsvps/:id    (Bearer key)
 //   POST   /api/sites/:slug/report       {reason}
@@ -42,10 +47,21 @@ interface Env {
   API_URL: string
   // Seals the email inside unsubscribe links (unsubscribeUrl). Without it the links can't be made or opened.
   UNSUB_SECRET?: string
+  // Razorpay API keys, for Premium payment links (payPremium). Without them the editor asks on WhatsApp instead.
+  RAZORPAY_KEY_ID?: string
+  RAZORPAY_KEY_SECRET?: string
+  // Only for local tests against a stand-in server; the real API otherwise.
+  RAZORPAY_API?: string
 }
 
 const MAX_PHOTOS = 16
+// Premium sites (sites.premium, migrations/0010_premium.sql): more photos and gallery places. The editor says the same.
+const PREMIUM_PHOTOS = 40
+const GALLERY = 8
+const PREMIUM_GALLERY = 24
 const MAX_PHOTO_BYTES = 1_500_000
+// The couple's own song (Premium): about 8 minutes of a 128 kbps MP3.
+const MAX_SONG_BYTES = 8_000_000
 const MAX_BODY = 25_000_000
 // One photo sent on its own (addPhoto): MAX_PHOTO_BYTES as base64, plus the JSON around it.
 const MAX_PHOTO_BODY = 2_100_000
@@ -81,7 +97,7 @@ export default {
     // Open CORS: nothing rides on cookies, and editing needs the key in the Authorization header.
     const cors = { 'Access-Control-Allow-Origin': '*' }
     if (req.method === 'OPTIONS')
-      return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' } })
+      return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Site-Pass', 'Access-Control-Max-Age': '86400' } })
     let res: Response
     try {
       res = await route(req, env)
@@ -116,10 +132,10 @@ const deleteDay = (last: string) => {
 }
 
 // Deletes sites whose latest event date is more than KEEP_DAYS ago, and sites the owner marked as junk (hidden = 2,
-// see worker/junk.sql), with their photos.
+// see worker/junk.sql), with their photos. Premium sites stay after the wedding.
 // ponytail: 50 sites a run keeps one run well inside the Worker's limits; any left over go the next day.
 async function expire(env: Env) {
-  const { results } = await env.DB.prepare(`SELECT slug FROM sites s WHERE s.hidden = 2 OR ${LAST} < ? LIMIT 50`).bind(daysAgo(KEEP_DAYS)).all<{ slug: string }>()
+  const { results } = await env.DB.prepare(`SELECT slug FROM sites s WHERE s.hidden = 2 OR (s.premium = 0 AND ${LAST} < ?) LIMIT 50`).bind(daysAgo(KEEP_DAYS)).all<{ slug: string }>()
   for (const { slug } of results) await remove(env, slug)
   if (results.length) console.log(`expired ${results.length} sites`)
 }
@@ -137,7 +153,7 @@ async function nightly(env: Env, slug: string, sent: boolean, done: string, ...a
 // day, those waiting longest first.
 async function remind(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT c.slug, c.email, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND ${LAST} < ? ORDER BY c.notified LIMIT 10`,
+    `SELECT c.slug, c.email, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND s.premium = 0 AND ${LAST} < ? ORDER BY c.notified LIMIT 10`,
   )
     .bind(daysAgo(KEEP_DAYS - REMIND_DAYS))
     .all<{ slug: string; email: string; last: string }>()
@@ -209,7 +225,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const [api, kind, slug, sub, id] = url.pathname.split('/').filter(Boolean)
   const m = req.method
   if (api !== 'api') fail(404, 'Not found.')
-  if (kind === 'photo' && m === 'GET' && slug && sub) return photo(env, slug, sub)
+  if (kind === 'photo' && m === 'GET' && slug && sub) return photo(req, env, slug, sub)
   if (kind === 'stats' && m === 'GET' && !slug) return json({ sites: await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE hidden = 0') })
   if (kind === 'reviews' && !slug && m === 'GET') return reviews(env)
   if (kind === 'reviews' && !slug && m === 'POST') return review(req, env)
@@ -220,8 +236,14 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (!slug) fail(404, 'Not found.')
   if (!sub && m === 'GET') {
     const s = await site(env, slug)
-    return json({ ...JSON.parse(s.data), updated: s.updated })
+    const mine = await isOwner(req, s)
+    if (!mine) letIn(req, s)
+    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests) }) })
   }
+  if (sub === 'extras' && m === 'PUT') return extras(req, env, slug)
+  if (sub === 'song' && m === 'POST') return addSong(req, env, slug, url.origin)
+  if (sub === 'premium' && m === 'POST' && !id) return payPremium(req, env, slug)
+  if (sub === 'premium' && m === 'POST' && id === 'check') return checkPremium(req, env, slug)
   if (!sub && m === 'PUT') return update(req, env, slug, url.origin)
   if (!sub && m === 'DELETE') {
     await owner(req, env, slug)
@@ -229,7 +251,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json({ ok: true })
   }
   if (sub === 'blessings' && m === 'GET') {
-    await site(env, slug)
+    const s = await site(env, slug)
+    if (!(await isOwner(req, s))) letIn(req, s)
     const { results } = await env.DB.prepare('SELECT id, name, text, at FROM blessings WHERE slug = ? ORDER BY at DESC LIMIT 300').bind(slug).all()
     return json(results)
   }
@@ -364,18 +387,144 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
+type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string }
 async function site(env: Env, slug: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; updated: number }>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden) fail(410, 'This wedding website has been taken down.')
   return s!
 }
 
+const isOwner = async (req: Request, s: Site) => {
+  const key = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  return !!key && (await sha256(key)) === s.key_hash
+}
+
 async function owner(req: Request, env: Env, slug: string) {
   const s = await site(env, slug)
-  const key = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  if (!key || (await sha256(key)) !== s.key_hash) fail(403, 'This edit link is not right. Open the full link from your email.')
+  if (!(await isOwner(req, s))) fail(403, 'This edit link is not right. Open the full link from your email.')
   return s
+}
+
+// A site with a guest password (Premium) opens only with it, sent as X-Site-Pass. Its words, blessings and the
+// guest forms are behind it.
+// ponytail: no limit on wrong tries, so a short password can be guessed by brute force; the editor asks for 4+
+// characters. Photo and song links stay open (each has a random 16-character name nobody can guess).
+function letIn(req: Request, s: Site) {
+  if (s.pass && req.headers.get('X-Site-Pass') !== s.pass) fail(401, 'This wedding website has a password. Ask the family for it.')
+}
+
+const premiumOnly = (s: Site) => !s.premium && fail(402, 'This is part of Premium. Get Premium from your editor to use it.')
+
+// The guest password and guest list (Premium).
+async function extras(req: Request, env: Env, slug: string) {
+  const s = await owner(req, env, slug)
+  premiumOnly(s)
+  const b = await body(req, 50_000)
+  const pass = str(b?.pass, 40)
+  if (pass && pass.length < 4) fail(400, 'Use at least 4 letters or numbers for the password.')
+  const guests = arr(b?.guests, 300, (g) => ({ name: str(g?.name, 40).replace(/\s+/g, ' '), skip: arr(g?.skip, 8, (x) => str(x, 60)) })).filter((g) => g.name)
+  await env.DB.prepare('UPDATE sites SET pass = ?, guests = ? WHERE slug = ?').bind(pass, JSON.stringify(guests), slug).run()
+  return json({ pass, guests })
+}
+
+// Premium payment: a Razorpay Payment Link for this site (₹49, UPI, cards and netbanking on Razorpay's own page),
+// which sends the couple back to their editor; the editor then asks checkPremium, which asks Razorpay and switches
+// Premium on. The amount is set here, never by the browser. Rupees only: dollar prices go through WhatsApp until
+// Razorpay takes international payments.
+const PREMIUM_PAISE = 4900
+const rzp = (env: Env, path: string, init: RequestInit = {}) =>
+  fetch(`${env.RAZORPAY_API ?? 'https://api.razorpay.com'}/v1/${path}`, {
+    ...init,
+    headers: { Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`, 'Content-Type': 'application/json' },
+  })
+
+type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string } }
+// Paid in full, in rupees, for this site.
+const paidFor = (l: RzpLink, slug: string) => l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= PREMIUM_PAISE && l.notes?.slug === slug
+
+async function payPremium(req: Request, env: Env, slug: string) {
+  const s = await owner(req, env, slug)
+  if (s.premium) return json({ premium: true })
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
+  // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
+  if (/^plink_[A-Za-z0-9]+$/.test(s.paylink)) {
+    const old = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
+    const l = old?.ok ? await old.json<RzpLink>() : null
+    if (l && paidFor(l, slug)) {
+      await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
+      return json({ premium: true })
+    }
+    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url) return json({ url: l.short_url })
+  }
+  // Back to the editor the couple paid from: our site, or a local copy while testing. The edit key stays in that
+  // tab (sessionStorage), so the address carries none.
+  const from = req.headers.get('Origin') ?? ''
+  const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
+  // The email and WhatsApp number the couple gave for their edit link fill Razorpay's contact step, so they go
+  // straight to paying. Razorpay sends nothing itself (notify off); it only shows them.
+  const c = await env.DB.prepare('SELECT email, phone FROM contacts WHERE slug = ?').bind(slug).first<{ email: string; phone: string }>()
+  const phone = c?.phone.replace(/[^\d+]/g, '') ?? ''
+  const customer = { ...(c?.email && { email: c.email }), ...(/^\+?\d{10,15}$/.test(phone) && { contact: phone }) }
+  const r = await rzp(env, 'payment_links', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...(Object.keys(customer).length && { customer, notify: { sms: false, email: false } }),
+      amount: PREMIUM_PAISE,
+      currency: 'INR',
+      description: `Premium wedding website ${slug}`,
+      reference_id: `p${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
+      notes: { slug },
+      callback_url: `${back}/w/${slug}/edit`,
+      callback_method: 'get',
+    }),
+  }).catch((e) => (console.error(`payment link: ${e}`), null))
+  if (!r || !r.ok) {
+    if (r) console.error(`payment link ${r.status}: ${await r.text()}`)
+    return fail(502, 'Could not open the payment page. Please try again.')
+  }
+  const link = await r.json<{ id: string; short_url: string }>()
+  await env.DB.prepare('UPDATE sites SET paylink = ? WHERE slug = ?').bind(link.id, slug).run()
+  return json({ url: link.short_url })
+}
+
+// Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches Premium on.
+async function checkPremium(req: Request, env: Env, slug: string) {
+  const s = await owner(req, env, slug)
+  if (s.premium) return json({ premium: true })
+  if (!/^plink_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ premium: false })
+  const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
+  if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  const paid = paidFor(await r.json<RzpLink>(), slug)
+  if (paid) await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
+  return json({ premium: paid })
+}
+
+// The couple's own song (Premium): stored next to the photos and named in content.music by the next save. Songs no
+// save uses go with that save's clean-up (update), like photos.
+const SONG_URL = /^data:audio\/(mpeg|mp3|mp4|x-m4a|aac);base64,([A-Za-z0-9+/]+=*)$/
+async function addSong(req: Request, env: Env, slug: string, origin: string) {
+  const s = await owner(req, env, slug)
+  premiumOnly(s)
+  // At most 2 songs waiting to be saved (a song no save uses goes with the next save); older unused ones make room.
+  const waiting = (await env.PHOTOS.list({ prefix: `${slug}/song-` })).objects.filter((o) => !s.data.includes(o.key))
+  if (waiting.length >= 2) {
+    const old = waiting.filter((o) => o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
+    if (waiting.length - old.length >= 2) fail(429, 'Too many songs are waiting to be saved. Save your changes, or try again in an hour.')
+    await env.PHOTOS.delete(old)
+  }
+  const b = await body(req, Math.ceil((MAX_SONG_BYTES * 4) / 3) + 1000)
+  const m = typeof b?.src === 'string' ? b.src.match(SONG_URL) : null
+  if (!m) return fail(400, 'That song could not be read. Use an MP3 or M4A file.')
+  const bin = atob(m[2])
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  if (bytes.length > MAX_SONG_BYTES) fail(413, 'The song must be under 8 MB.')
+  const mp3 = m[1] === 'mpeg' || m[1] === 'mp3'
+  const key = `${slug}/song-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}.${mp3 ? 'mp3' : 'm4a'}`
+  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: mp3 ? 'audio/mpeg' : 'audio/mp4' } })
+  return json({ src: `${origin}/api/photo/${key}` }, 201)
 }
 
 /* ---------- abuse checks ---------- */
@@ -454,8 +603,8 @@ const music = (v: unknown) => {
 }
 
 // Keeps only the fields the site draws, trimmed to sane lengths. Photos must be new uploads (data URLs) or ones
-// already stored for this site; any other URL is dropped.
-function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>()) {
+// already stored for this site; any other URL is dropped. premium: the site's limits and extras (sites.premium).
+function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>(), premium = false) {
   const photos: Photo[] = []
   const photo = (v: any): Photo | undefined => {
     const src = v?.src
@@ -479,7 +628,14 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     invocation: str(c.invocation, 80) || undefined,
     note: str(c.note, 400) || undefined,
     stay: str(c.stay, 300) || undefined,
-    music: music(c.music),
+    // A Premium couple's own song (addSong), stored for this site.
+    music: premium && typeof c.music === 'string' && /\/song-[a-f0-9]{16}\.(mp3|m4a)$/.test(c.music) && ownPhoto(c.music) ? c.music : music(c.music),
+    // A Premium couple's YouTube video, shown at the foot of the site.
+    video: premium && typeof c.video === 'string' ? music(c.video)?.replace(/\?.*/, '') : undefined,
+    // A Premium couple who chose to keep the ShaadiTemplate footer.
+    credit: premium && c.credit === true ? true : undefined,
+    // A Premium couple's line for the wedding day, shown at the top of the site.
+    update: premium ? str(c.update, 160) || undefined : undefined,
     songs: (() => {
       const xs = arr(c.songs, 10, (s) => ({ name: str(s?.name, 60), link: music(s?.link) ?? '' })).filter((s) => s.name && s.link.startsWith('https://youtu.be/'))
       return xs.length ? xs : undefined
@@ -517,7 +673,7 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       photo: photo(e?.photo),
     })),
     mainEvent: Number.isInteger(c.mainEvent) && c.mainEvent >= 0 && c.mainEvent < 8 ? c.mainEvent : undefined,
-    photos: { hero: photo(c.photos?.hero), venue: photo(c.photos?.venue), gallery: arr(c.photos?.gallery, 8, photo).filter(Boolean) },
+    photos: { hero: photo(c.photos?.hero), venue: photo(c.photos?.venue), gallery: arr(c.photos?.gallery, premium ? PREMIUM_GALLERY : GALLERY, photo).filter(Boolean) },
   }
   if (!content.couple[0] || !content.couple[1]) fail(400, 'Add both of your names.')
   if (!content.events.length) fail(400, 'Add at least one event.')
@@ -529,11 +685,13 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
   // couples can still save their edits.
   const far = content.events.find((e) => e.date > new Date(Date.now() + MAX_AHEAD_DAYS * DAY).toISOString().slice(0, 10) && !saved.has(e.date))
   if (far) fail(400, `${far.name || 'One of your events'} is more than a year away. Check the year, or add it closer to the day.`)
-  // expire() would delete such a site the same night: most likely a mistyped year.
-  if (content.events.every((e) => e.date < new Date(Date.now() - KEEP_DAYS * DAY).toISOString().slice(0, 10)))
+  // expire() would delete such a site the same night: most likely a mistyped year. A Premium site is kept, so its
+  // couple can still edit it after the wedding.
+  if (!premium && content.events.every((e) => e.date < new Date(Date.now() - KEEP_DAYS * DAY).toISOString().slice(0, 10)))
     fail(400, `Your last event was more than ${KEEP_DAYS} days ago, so the site would be deleted tonight. Check the dates and the year.`)
   if (content.mainEvent !== undefined && content.mainEvent >= content.events.length) content.mainEvent = undefined
-  if (new Set(photos.map((p) => p.src)).size > MAX_PHOTOS) fail(400, `A site can have up to ${MAX_PHOTOS} photos.`)
+  const most = premium ? PREMIUM_PHOTOS : MAX_PHOTOS
+  if (new Set(photos.map((p) => p.src)).size > most) fail(400, `A site can have up to ${most} photos.`)
   return { content, photos }
 }
 
@@ -641,8 +799,9 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
   const prefix = `${origin}/api/photo/`
-  const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved)
+  const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
+  if (content.music?.startsWith(prefix)) keep.add(content.music.slice(prefix.length)) // the couple's own song
   const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond
   const r = await env.DB.prepare('UPDATE sites SET data = ?, updated = ? WHERE slug = ? AND updated = ?').bind(JSON.stringify({ look: b.look, content }), updated, slug, s.updated).run()
   if (!r.meta.changes) {
@@ -662,15 +821,15 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
 // go first.
 // ponytail: the cap is counted before the upload, so uploads sent at the same moment can pass it together (one batch
 // over at most). Serialize per site (a Durable Object) if that is ever abused.
-const PHOTO_CAP = 3 * MAX_PHOTOS
 async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   const s = await owner(req, env, slug)
+  const cap = 3 * (s.premium ? PREMIUM_PHOTOS : MAX_PHOTOS)
   const b = await body(req, MAX_PHOTO_BODY)
   if (typeof b?.src !== 'string' || !DATA_URL.test(b.src)) fail(400, 'That photo could not be read. Try a JPEG or PNG.')
   const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects
-  if (listed.length >= PHOTO_CAP) {
+  if (listed.length >= cap) {
     const old = listed.filter((o) => !s.data.includes(o.key) && o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
-    if (listed.length - old.length >= PHOTO_CAP) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
+    if (listed.length - old.length >= cap) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
     await env.PHOTOS.delete(old)
   }
   const p = { src: b.src, small: b.src, alt: '', pos: 'center' }
@@ -678,17 +837,23 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   return json({ src: p.src }, 201)
 }
 
-async function photo(env: Env, slug: string, file: string) {
+// A photo, or a couple's own song. Songs are asked for in parts (Range), and Safari plays audio only from a server
+// that answers those with 206.
+async function photo(req: Request, env: Env, slug: string, file: string) {
   await site(env, slug) // a deleted or taken-down site's photos go with it
-  const obj = await env.PHOTOS.get(`${slug}/${file}`)
+  const ranged = req.headers.has('Range')
+  const obj = await env.PHOTOS.get(`${slug}/${file}`, ranged ? { range: req.headers } : {})
   if (!obj) return fail(404, 'Not found.')
-  return new Response(obj.body, {
-    headers: { 'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' },
-  })
+  const headers: Record<string, string> = { 'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' }
+  const r = obj.range as { offset?: number; length?: number; suffix?: number } | undefined
+  if (!ranged || !r) return new Response(obj.body, { headers })
+  const start = r.suffix !== undefined ? obj.size - r.suffix : (r.offset ?? 0)
+  const end = start + (r.length ?? obj.size - start) - 1
+  return new Response(obj.body, { status: 206, headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${obj.size}` } })
 }
 
 async function bless(req: Request, env: Env, slug: string) {
-  await site(env, slug)
+  letIn(req, await site(env, slug))
   const b = await body(req)
   const name = str(b?.name, 60)
   const text = str(b?.text, 280)
@@ -708,22 +873,28 @@ async function bless(req: Request, env: Env, slug: string) {
 
 // A guest's reply from the site, or (with the edit key) one the couple got by phone or WhatsApp and noted themselves:
 // marked `by: 'couple'`, not rate limited, and allowed a bigger family than a guest may claim online.
+// The food choices a Premium site's RSVP offers (FOODS in src/site/shared.tsx).
+const FOODS = ['veg', 'jain', 'satvik', 'nonveg']
 async function rsvp(req: Request, env: Env, slug: string) {
   const couple = req.headers.has('Authorization')
-  if (couple) await owner(req, env, slug)
-  else await site(env, slug)
+  const s = couple ? await owner(req, env, slug) : await site(env, slug)
+  if (!couple) letIn(req, s)
   const b = await body(req)
   const r = {
     name: str(b?.name, 60),
     side: ['a', 'b', 'both'].includes(b?.side) ? b.side : 'both',
     events: arr(b?.events, 8, (x) => str(x, 8)),
     party: Math.min(couple ? 50 : 8, Math.max(1, Math.round(Number(b?.party)) || 1)),
+    // Of the party, how many are children, and what they eat (Premium sites ask; anything else is dropped).
+    kids: 0,
+    food: s.premium && FOODS.includes(b?.food) ? (b.food as string) : undefined,
     note: str(b?.note, 200),
     // The guest's browser id, so the couple sees a changed reply replace the old one.
     guest: !couple && typeof b?.guest === 'string' && /^[a-z0-9-]{8,40}$/i.test(b.guest) ? b.guest : '',
     ...(couple && { by: 'couple' }),
   }
   if (!r.name) fail(400, couple ? "Add the guest's name." : 'Add your name so the families know who is coming.')
+  r.kids = s.premium ? Math.min(r.party - 1, Math.max(0, Math.round(Number(b?.kids)) || 0)) : 0
   const ip = await ipOf(req, env)
   const at = Date.now()
   // 20 an hour per network for guests, counted inside the insert (see bless); none for the couple.
