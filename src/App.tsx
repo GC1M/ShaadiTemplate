@@ -396,11 +396,11 @@ const ORDER = [
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
-// until one group runs out. Both groups keep their rank order.
+// until one group runs out. Paid designs keep their rank order; free ones go by opens, most opened in row 1.
 const withFreeEveryRow = (ts: Template[]) => {
   const sorted = [...ts].sort((a, b) => rank(a) - rank(b))
   const paid = sorted.filter((t) => t.id in PAID)
-  const free = sorted.filter((t) => !(t.id in PAID))
+  const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // stable: ties keep rank order
   return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
 }
 
