@@ -811,7 +811,11 @@ export function SiteNav({ d, mode, links, show, className = '', namesClass = 'ov
 }
 
 // The foot of every design: other designs on a sample, the credit line, the report form on a published site, photo credits.
+// Published sites whose couple asked for no footer at all.
+const NO_FOOTER = new Set(['suyash-weds-shreya'])
+
 export function SiteFooter({ d, mode, slug }: SiteProps) {
+  if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return null
   return (
     <>
           {mode === 'demo' && (
