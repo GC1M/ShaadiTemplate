@@ -965,7 +965,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free')}
               </button>
-              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to remove our footer and give each guest their own link.</p>}
+              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}
                 <a href="/terms.html" className="underline underline-offset-2">
@@ -1572,6 +1572,7 @@ function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string;
 // the owner switches it on by hand (worker/README.md "Premium"). The domain is set up by hand.
 const PREMIUM_PRICE = price('₹49', '$9')
 const DOMAIN_PRICE = price('₹999', '$49')
+const GUIDE = '/guides/wedding-website-guide.html' // what is free and what Premium adds, in plain words
 const WHATSAPP = '13145272428' // the business WhatsApp (public/made-for-you.html)
 // Points at the Premium card, which shows once the site is live; before that it only says so.
 const PremiumLink = ({ live, children }: { live: boolean; children: ReactNode }) =>
@@ -1738,7 +1739,11 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[14px] text-ink/65">Also: a guest password, wedding-day updates, 40 photos, your own song and video, and your site kept after the wedding.</p>
+            <p className="mt-3 text-[14px] text-ink/65">Also: a guest password, wedding-day updates, 40 photos, your own song and video, and your site kept after the wedding.{' '}
+              <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'popup' })} className="text-wine underline underline-offset-2">
+                See how Premium works
+              </a>
+            </p>
             <button type="button" onClick={pay} disabled={busy} className={`${btn} zari-button mt-5 w-full py-3.5 text-[16px] text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${PREMIUM_PRICE}`}
@@ -1826,6 +1831,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </ul>
             <p className="pb-2 text-[13px] text-ink/60">
               One payment, no subscription. Your site stays free without it.{' '}
+              <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'card' })} className="underline underline-offset-2">
+                How it works
+              </a>
+              {' · '}
               <a href="/refund.html#premium" target="_blank" className="underline underline-offset-2">
                 Refunds
               </a>

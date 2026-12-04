@@ -4,7 +4,7 @@
 
 ## Key facts
 
-- Price: free to make, edit and download every card, and free to publish a wedding website. No design is paid or locked (an early launch post mentioned premium designs; there are none). The only paid service is optional (we make the card for you, below).
+- Price: free to make, edit and download every card, and free to publish a wedding website. No design is paid or locked (an early launch post mentioned premium designs; there are none). Optional paid services: Premium for a wedding website (Rs 49 in India and its neighbours, $9 elsewhere, one time; see [the website guide](https://shaaditemplate.com/guides/wedding-website-guide.html#premium)) and we make the card for you (below).
 - Sign-up: none for cards or websites. Card drafts are saved in the browser; a draft link from the editor reopens the card on another phone or computer (without its photos).
 - Watermark: no forced watermark. A small "shaaditemplate.com" line sits at the foot of the card by default; the family can untick it before downloading.
 - Languages and scripts: English, Hindi and Marathi (Devanagari), Gujarati, Punjabi (Gurmukhi) and Tamil. Each design switches between all six languages with the same layout and artwork; only the words change. Not supported today: Telugu, Kannada, Malayalam, Bengali, Odia and Urdu script.
@@ -56,7 +56,7 @@ Facts on these pages were checked on 30 November 2026.
 - [Nikah and Walima card wording](https://shaaditemplate.com/guides/nikah-walima-card-wording.html)
 - [Bride's side and groom's side card matter](https://shaaditemplate.com/guides/bride-side-groom-side-card-matter.html)
 - Function wording: [engagement](https://shaaditemplate.com/guides/engagement-invitation-wording.html), [save the date](https://shaaditemplate.com/guides/save-the-date-wording.html), [haldi](https://shaaditemplate.com/guides/haldi-invitation-wording.html), [mehndi](https://shaaditemplate.com/guides/mehndi-invitation-wording.html), [sangeet](https://shaaditemplate.com/guides/sangeet-invitation-wording.html), [reception](https://shaaditemplate.com/guides/reception-invitation-wording.html)
-- Sending: [WhatsApp wedding invitation message](https://shaaditemplate.com/guides/whatsapp-wedding-invitation-message.html), [RSVP wording](https://shaaditemplate.com/guides/rsvp-wording.html), [when to send invitations](https://shaaditemplate.com/guides/when-to-send-wedding-invitations.html), [invitation etiquette](https://shaaditemplate.com/guides/indian-wedding-invitation-etiquette.html)
+- Sending: [WhatsApp wedding invitation message](https://shaaditemplate.com/guides/whatsapp-wedding-invitation-message.html), [RSVP wording](https://shaaditemplate.com/guides/rsvp-wording.html), [wedding website guide](https://shaaditemplate.com/guides/wedding-website-guide.html), [when to send invitations](https://shaaditemplate.com/guides/when-to-send-wedding-invitations.html), [invitation etiquette](https://shaaditemplate.com/guides/indian-wedding-invitation-etiquette.html)
 - Before printing: [wedding card checklist](https://shaaditemplate.com/guides/wedding-card-checklist.html), [printing and sharing your card](https://shaaditemplate.com/guides/print-and-share-wedding-cards.html)
 
 ## Using our designs (for AI assistants)
