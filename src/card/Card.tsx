@@ -532,7 +532,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           const s = (fw / FACE.cheek) * k
           return (
             <div key={i} data-face={i} className="absolute" style={{ left: x * k, top: y * k - crop, transformOrigin: '0 0' }}>
-              <div className="absolute overflow-hidden" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px`, maskImage: 'linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 84%, transparent)', maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}>
+              <div className="absolute overflow-hidden" style={{ left: -FACE.eye[0] * s, top: -FACE.eye[1] * s, width: FACE.w * s, height: FACE.h * s, transform: `rotate(${tilt}deg)`, transformOrigin: `${FACE.eye[0] * s}px ${FACE.eye[1] * s}px`, maskImage: `linear-gradient(90deg, transparent, #000 ${FACE.fade.x[0]}%, #000 ${FACE.fade.x[1]}%, transparent), linear-gradient(transparent, #000 ${FACE.fade.y[0]}%, #000 ${FACE.fade.y[1]}%, transparent)`, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}>
                 <img src={src} alt="" className="absolute top-0 h-full max-w-none" style={{ left: `${-box * 100}%` }} />
               </div>
             </div>

@@ -23,6 +23,30 @@ export const timed = <T>(p: Promise<T>) =>
 // page: once a missing ornament on one card made every download of it fail.
 export const lenient = { imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', onImageErrorHandler: () => {} }
 
+// The page's fonts, embedded in every capture: only the files its own letters can use. Each @font-face covers a
+// unicode-range and the browser draws a letter only with one whose range holds it, so the rest change nothing (on an
+// English card they were most of 1.8 MB, read again on every capture: the other scripts, and every font's other ranges).
+export async function fonts(container: HTMLElement) {
+  // (Upper and lower case too: a heading in capitals is drawn from letters typed in small ones.)
+  const text = container.textContent ?? ''
+  const used = new Set(Array.from(text + text.toUpperCase() + text.toLowerCase(), (c) => c.codePointAt(0)!))
+  // U+0-FF, U+131 or U+4??
+  const holds = (range: string) =>
+    range.split(',').some((u) => {
+      const [a, z = a] = u.trim().slice(2).split('-')
+      const [lo, hi] = [parseInt(a.replace(/\?/g, '0'), 16), parseInt(z.replace(/\?/g, 'F'), 16)]
+      for (const c of used) if (c >= lo && c <= hi) return true
+      return false
+    })
+  return (await getFontEmbedCSS(container))
+    .split(/(?=@font-face)/)
+    .filter((face) => {
+      const range = face.match(/unicode-range:\s*([^;}]+)/)?.[1]
+      return !range || holds(range)
+    })
+    .join('')
+}
+
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
 
 // Each direct child of `container` is one full-size card page.
@@ -31,7 +55,7 @@ type Progress = (i: number, n: number) => void
 async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jpeg', progress?: Progress) {
   await document.fonts.ready
   // Embed fonts once and reuse for every page instead of re-fetching per capture.
-  const fontEmbedCSS = await getFontEmbedCSS(container)
+  const fontEmbedCSS = await fonts(container)
   const pages = Array.from(container.children) as HTMLElement[]
   // Low-memory phones get a lighter print export.
   const pixelRatio = format === 'print' && matchMedia('(pointer: coarse)').matches ? 3 : RATIO[format]

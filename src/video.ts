@@ -1,8 +1,9 @@
-import { getFontEmbedCSS, toCanvas } from 'html-to-image'
+import { toCanvas } from 'html-to-image'
 import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
+import { FACE } from './card/designs'
 import { build, type Motion } from './card/motion'
 import { retone } from './card/skin'
-import { lenient, timed } from './pdf'
+import { fonts, lenient, timed } from './pdf'
 
 // The video download of an animated card: every page in turn as an MP4, each animated page playing as it does in the
 // editor's preview, then holding its finished frame; a still page just holds. Made in the browser frame by frame
@@ -23,6 +24,52 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 // not: it carries the video so far, so a failure there still ends the download.)
 const shown = async () => {
   while (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }))
+}
+
+const matrix = (t: string) => new DOMMatrix(t === 'none' ? undefined : t)
+// One of the family's faces (Card.tsx [data-face]) drawn straight onto the frame, at its pose this frame: the box of their
+// row its picture shows, rotated about the eyes and faded at the edges, as the page lays it out. (Captured with the
+// words instead, each of its poses, some seventy in Shehar Sketch, was a whole new capture of the page.)
+function drawFace(ctx: CanvasRenderingContext2D, face: HTMLCanvasElement, el: HTMLElement, k: number) {
+  const box = el.firstElementChild as HTMLElement
+  const img = box.firstElementChild as HTMLImageElement
+  const [o, b] = [getComputedStyle(el), getComputedStyle(box)]
+  if (!img.naturalWidth || o.visibility === 'hidden' || !Number(o.opacity)) return
+  const [w, h] = [parseFloat(b.width), parseFloat(b.height)]
+  const [bx, by] = b.transformOrigin.split(' ').map(parseFloat)
+  const m = new DOMMatrix()
+    .scale(k)
+    .translate(parseFloat(o.left), parseFloat(o.top))
+    .multiply(matrix(o.transform)) // turned about its top left corner
+    .translate(parseFloat(b.left) + bx, parseFloat(b.top) + by)
+    .multiply(matrix(b.transform))
+    .translate(-bx, -by)
+  // Drawn once, at its place and size in the frame, as the page draws it (in a box drawn at its own size first, and
+  // then turned and scaled into place, it came out blurred), on a frame of its own where the fade can cut it.
+  const g = face.getContext('2d')!
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.clearRect(0, 0, face.width, face.height)
+  g.save()
+  g.setTransform(m)
+  g.beginPath()
+  g.rect(0, 0, w, h)
+  g.clip()
+  g.imageSmoothingQuality = 'high' // a face shown a third of its picture's size, scaled down as smoothly as the page does
+  g.drawImage(img, parseFloat(getComputedStyle(img).left), 0, (img.naturalWidth * h) / img.naturalHeight, h)
+  g.globalCompositeOperation = 'destination-in'
+  for (const [[from, to], x1, y1] of [[FACE.fade.x, w, 0], [FACE.fade.y, 0, h]] as const) {
+    const fade = g.createLinearGradient(0, 0, x1, y1)
+    fade.addColorStop(0, 'transparent')
+    fade.addColorStop(from / 100, '#000')
+    fade.addColorStop(to / 100, '#000')
+    fade.addColorStop(1, 'transparent')
+    g.fillStyle = fade
+    g.fillRect(0, 0, w, h)
+  }
+  g.restore()
+  ctx.globalAlpha = Number(o.opacity)
+  ctx.drawImage(face, 0, 0)
+  ctx.globalAlpha = 1
 }
 
 // Each direct child of `container` wraps one story-shaped card page rendered with `animate` (its motion in data-motion).
@@ -60,7 +107,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
   const codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H })
   if (!codec) throw new Error('no H.264 video encoder in this browser')
   await document.fonts.ready
-  const fontEmbedCSS = await getFontEmbedCSS(container)
+  const fontEmbedCSS = await fonts(container)
   const pages = Array.from(container.children, (c) => c.firstElementChild as HTMLElement)
 
   // Set every page up first, so the total length (for progress) is known.
@@ -80,6 +127,10 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')!
+  const face = document.createElement('canvas') // where each of the family's faces is drawn and faded (drawFace)
+  face.width = W
+  face.height = H
+  undo.push(() => (face.width = 0))
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
   const source = new CanvasSource(canvas, { codec, bitrate: QUALITY_HIGH })
   output.addVideoTrack(source, { frameRate: FPS })
@@ -106,7 +157,9 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
   let done = 0
   for (const { page, anims, track, frames } of plans) {
     // On a video page the video is drawn straight from its file, and only the words over it are captured from the page
-    // (transparent, without the page's own artwork and video underneath).
+    // (transparent, without the page's own artwork and video underneath, or the family's faces, drawn on their own).
+    const faces = track ? Array.from(page.querySelectorAll<HTMLElement>(':scope > [data-face]')) : []
+    await Promise.all(faces.map((f) => f.querySelector('img')!.decode().catch(() => {})))
     // (A capture that fails or comes back empty, as Chrome's does now and then on an image it cannot draw, is made
     // once more after a moment.)
     const capture = async () => {
@@ -114,7 +167,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
         pixelRatio: W / page.offsetWidth,
         fontEmbedCSS,
         ...lenient,
-        ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO|CANVAS)$/.test(n.tagName)), style: { background: 'transparent' } }),
+        ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && (/^(IMG|VIDEO|CANVAS)$/.test(n.tagName) || n.dataset?.face !== undefined)), style: { background: 'transparent' } }),
       }))
       if (!c.width || !c.height) throw new Error('empty capture')
       return c
@@ -148,6 +201,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
         anims.forEach((a) => (a.currentTime = (i * 1000) / FPS))
         // The words change only when a letter types or a box fades, so a capture is reused until the animated styles change.
         const now = anims
+          .filter((a) => !faces.some((f) => f.contains((a.effect as KeyframeEffect).target)))
           .map((a) => {
             const s = getComputedStyle((a.effect as KeyframeEffect).target as Element)
             return [s.clipPath, s.opacity, s.visibility, s.maskPosition, s.transform, s.left].join()
@@ -174,6 +228,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
             const [x, y, w, h, ...tone] = (JSON.parse(el.dataset.skin!) as number[]).map((n, i) => (i < 4 ? Math.round((n * W) / 540) : n))
             ctx.putImageData(retone(ctx.getImageData(x, y, w, h), tone), x, y)
           }
+        for (const f of faces) drawFace(ctx, face, f, W / page.offsetWidth)
         ctx.drawImage(layer, 0, 0, W, H)
         await source.add(done / FPS, 1 / FPS)
         progress?.(++done, total)
