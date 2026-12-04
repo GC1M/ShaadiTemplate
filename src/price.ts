@@ -39,7 +39,7 @@ export const owes = (id: string, download: 'png' | 'pdf' | 'share' | 'video'): P
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
 export function unlocked(id: string, k: PaidKind) {
   try {
-    return localStorage.getItem(slot(id, k)) === '1'
+    return localStorage.getItem('paid:team') === '1' || localStorage.getItem(slot(id, k)) === '1'
   } catch {
     return false
   }
@@ -62,7 +62,11 @@ export function teamUnlock() {
   api<{ ok: boolean }>('cards/unlock', { method: 'POST', body: { key } }).then(
     (r) => {
       if (!r.ok) return alert('That unlock key is not right.')
-      for (const [id, k] of Object.entries(PAID)) unlock(id, k)
+      try {
+        localStorage.setItem('paid:team', '1') // every paid design, including ones added later (unlocked)
+      } catch {
+        return alert('This browser blocks storage, so the unlock cannot be kept.')
+      }
       alert('Paid downloads are unlocked in this browser.')
     },
     () => alert('Could not check the unlock key just now. Please try again.'),

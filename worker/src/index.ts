@@ -549,9 +549,16 @@ async function payCard(req: Request, env: Env) {
 async function teamUnlock(req: Request, env: Env) {
   const b = await body(req)
   if (!env.TEAM_UNLOCK || typeof b?.key !== 'string' || b.key.length > 200) return json({ ok: false })
+  // 10 wrong keys an hour per network (unlock_tries, migrations/0013_unlock_tries.sql), so the key can't be guessed.
+  const ip = await ipOf(req, env)
+  const at = Date.now()
+  const tries = await env.DB.prepare('SELECT COUNT(*) AS n FROM unlock_tries WHERE ip = ? AND at > ?').bind(ip, at - HOUR).first<{ n: number }>()
+  if ((tries?.n ?? 0) >= 10) fail(429, 'Too many wrong keys. Please try again later.')
   const sha = async (v: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
   const [a, c] = await Promise.all([sha(b.key), sha(env.TEAM_UNLOCK)])
-  return json({ ok: crypto.subtle.timingSafeEqual(a, c) })
+  const ok = crypto.subtle.timingSafeEqual(a, c)
+  if (!ok) await env.DB.batch([env.DB.prepare('DELETE FROM unlock_tries WHERE at < ?').bind(at - HOUR), env.DB.prepare('INSERT INTO unlock_tries (ip, at) VALUES (?, ?)').bind(ip, at)])
+  return json({ ok })
 }
 async function checkCard(req: Request, env: Env) {
   const b = await body(req)
