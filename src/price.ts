@@ -58,7 +58,7 @@ export function teamUnlock() {
   const key = q.get('unlock')
   if (!key) return
   q.delete('unlock')
-  history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash)
+  history.replaceState(history.state, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash)
   api<{ ok: boolean }>('cards/unlock', { method: 'POST', body: { key } }).then(
     (r) => {
       if (!r.ok) return alert('That unlock key is not right.')
