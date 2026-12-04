@@ -83,6 +83,8 @@ Payment in rupees is automatic. "Get Premium" asks the Worker for a Razorpay Pay
 
 No webhook is needed. `RAZORPAY_API` exists only to point a local Worker at a stand-in server.
 
+Free paid downloads for the team: `npx wrangler secret put TEAM_UNLOCK` (a long random string, e.g. `openssl rand -hex 16`), deploy, then open `https://shaaditemplate.com/?unlock=<that string>` once in each browser. `POST /api/cards/unlock` checks the key and the editor then keeps every paid design unlocked in that browser (it takes the key off the address first). Keep the link private; set a new secret to cancel it.
+
 Every site published before Premium launched got it free, with the ShaadiTemplate footer kept on until the couple hides it (`migrations/0012_premium_for_early_sites.sql`, applied by the launch deploy).
 
 To switch Premium on by hand (a WhatsApp or PayPal payment), or off for a refund:
