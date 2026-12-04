@@ -3,6 +3,12 @@
 // "Make yours free" links stay hidden, so the designs can ship before the backend is live.
 export const API: string = import.meta.env.VITE_SITES_API ?? (import.meta.env.DEV ? 'http://localhost:8787' : '')
 
+// A Premium site's guest password, once the guest typed it (HostedSite.tsx): sent with every request for the site.
+let sitePass = ''
+export const setSitePass = (p: string) => void (sitePass = p)
+// A Premium couple's guest list: a name and the function link ids (designs.ts linkIds) they are not invited to.
+export type Guest = { name: string; skip: string[] }
+
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; key?: string } = {}): Promise<T> {
   if (!API) throw new Error('Wedding websites are not switched on yet. Please try again soon.')
   const method = opts.method ?? 'GET'
@@ -11,7 +17,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
     // A read that hangs (a weak signal at the venue) gives up so the page can offer to try again. Writes carry
     // photos and may be slow, so they are left to finish.
     signal: method === 'GET' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20_000) : undefined,
-    headers: { ...(opts.body !== undefined && { 'Content-Type': 'application/json' }), ...(opts.key && { Authorization: `Bearer ${opts.key}` }) },
+    headers: { ...(opts.body !== undefined && { 'Content-Type': 'application/json' }), ...(opts.key && { Authorization: `Bearer ${opts.key}` }), ...(sitePass && { 'X-Site-Pass': sitePass }) },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body, lean),
   }).catch(() => {
     throw new Error('Could not reach the server. Check your connection and try again.')

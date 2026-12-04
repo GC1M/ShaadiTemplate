@@ -140,8 +140,11 @@ export const onPreviewPlaying = (f: () => void) => {
 
 // demo: a sample site, which shows YouTube's player. hold: something covers the page (Themed's RSVP), so the
 // player steps aside and the song waits.
+// A Premium couple's own song, stored with their photos (worker addSong).
+export const ownSong = (music?: string) => !!music && /\/api\/photo\/[a-z0-9-]+\/song-[a-f0-9]{16}\.(mp3|m4a)$/.test(music)
+
 export function Music({ music, demo = false, hold = false }: { music?: string; demo?: boolean; hold?: boolean }) {
-  const track = TRACKS.find((t) => `track:${t.id}` === music)
+  const track = ownSong(music) ? { id: 'own', name: 'Our song', src: music!, by: '', licence: '', file: '' } : TRACKS.find((t) => `track:${t.id}` === music)
   const clip = music && !track ? youTubeClip(music) : undefined
   return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} name={demo ? ([...SONGS, ...Object.values(THEMES)].find((s) => s.link === music)?.name ?? 'Our song') : undefined} hold={hold} /> : null
 }
@@ -187,9 +190,11 @@ function TrackPlayer({ t }: { t: Track }) {
       </button>
       <span className="leading-tight">
         {t.name}
-        <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.file)}`} target="_blank" rel="noreferrer" className="block text-[11px] text-white/70 underline underline-offset-2">
-          {t.by}, {t.licence}
-        </a>
+        {t.file && (
+          <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.file)}`} target="_blank" rel="noreferrer" className="block text-[11px] text-white/70 underline underline-offset-2">
+            {t.by}, {t.licence}
+          </a>
+        )}
       </span>
     </div>
   )

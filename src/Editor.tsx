@@ -18,6 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
+import { price, TZ } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -38,13 +39,9 @@ function ownSite() {
   }
 }
 
-// The visitor's time zone decides the currency of made-for-you prices and which Amazon store is linked.
-const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+// The visitor's time zone decides the currency of made-for-you prices (price.ts) and which Amazon store is linked.
+// Amazon links stay India-only (INDIA).
 const INDIA = /^Asia\/(Kolkata|Calcutta)$/.test(TZ)
-// Prices in rupees in India and its neighbours (Pakistan, Nepal, Bangladesh, Sri Lanka, Bhutan, Maldives), dollars
-// elsewhere. public/made-for-you.html uses the same list. Amazon links stay India-only (INDIA).
-const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
-const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 // What families buy to print the card, on their own country's Amazon (affiliate tags shaaditemplat-21 / -20). Only
 // India and the US: elsewhere (Canada and Latin America included) neither store ships well, so no link.
 const US = /^(America\/(New_York|Chicago|Denver|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Adak|Yakutat|Metlakatla|Boise|Detroit|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/.test(TZ)

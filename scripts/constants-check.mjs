@@ -23,13 +23,13 @@ assert.equal(
 assert(one('.env.production', /^VITE_GA_ID=(.+)$/m) === one('public/analytics.js', /var GA = '([^']+)'/), 'GA ID differs between .env.production and public/analytics.js')
 assert(one('.env.production', /^VITE_CLARITY_ID=(.+)$/m) === one('public/analytics.js', /var CLARITY = '([^']+)'/), 'Clarity ID differs between .env.production and public/analytics.js')
 
-// Rupee prices: time zones in the card editor and made-for-you page, countries in the Worker's email.
-const zones = one('src/Editor.tsx', /const RUPEES = (\/.*?\/)\.test\(TZ\)/)
-assert.equal(one('public/made-for-you.html', /var rupees = (\/.*?\/)\.test\(tz\)/), zones, 'rupee time zones differ between src/Editor.tsx and public/made-for-you.html')
+// Rupee prices: time zones in the app (src/price.ts) and made-for-you page, countries in the Worker's email.
+const zones = one('src/price.ts', /const RUPEES = (\/.*?\/)\.test\(TZ\)/)
+assert.equal(one('public/made-for-you.html', /var rupees = (\/.*?\/)\.test\(tz\)/), zones, 'rupee time zones differ between src/price.ts and public/made-for-you.html')
 const COUNTRY = { Kolkata: 'IN', Calcutta: 'IN', Karachi: 'PK', Kathmandu: 'NP', Katmandu: 'NP', Dhaka: 'BD', Dacca: 'BD', Colombo: 'LK', Thimphu: 'BT', Thimbu: 'BT', Maldives: 'MV' }
 const fromZones = [...new Set(zones.match(/[A-Z][a-z]+/g).filter((z) => z !== 'Asia' && z !== 'Indian').map((z) => COUNTRY[z] ?? z))].sort()
 const worker = one('worker/src/index.ts', /\[([^\]]+)\]\.includes\(m\.country\)/).match(/[A-Z]{2}/g).sort()
-assert.deepEqual(worker, fromZones, 'rupee countries in worker/src/index.ts differ from the time zones in src/Editor.tsx')
+assert.deepEqual(worker, fromZones, 'rupee countries in worker/src/index.ts differ from the time zones in src/price.ts')
 
 // Days a website is kept after its last event: the Worker deletes, everything else says when.
 const keep = one('worker/src/index.ts', /const KEEP_DAYS = (\d+)/)

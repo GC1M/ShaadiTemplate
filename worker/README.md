@@ -71,6 +71,30 @@ A daily Cron Trigger (`wrangler.toml`, 3 am India time) deletes every site whose
 
 Run it locally: with `npm run dev` going, run `curl http://localhost:8787/cdn-cgi/local/scheduled`.
 
+## Premium
+
+Premium (₹49 or $9 by the visitor's time zone, `src/price.ts`; one time, `PERKS` in `src/site/SiteEditor.tsx`) is `sites.premium = 1` (`migrations/0010_premium.sql`). It hides the "Planning a wedding too?" box and the "Made with ❤️" line, allows a guest password and a saved guest list with a link per guest (`PUT /api/sites/:slug/extras`), 40 photos and 24 in the gallery, the couple's own song file (`POST /api/sites/:slug/song`) and a YouTube video, the editor's headcount per function and "not replied yet", children and food choice on guests' replies with counts per function and a caterer sheet (CSV), a wedding-day update line at the top of the site (`content.update`), and keeps the site after the wedding (the nightly deletion and its reminder skip it). "Report this site" and photo credits stay.
+
+Payment in rupees is automatic. "Get Premium" asks the Worker for a Razorpay Payment Link for that site (`POST /api/sites/:slug/premium`, ₹49 set by the Worker, the site's address in its notes). The couple pays on Razorpay's page by UPI, card or netbanking, Razorpay sends them back to their editor, and the editor asks `POST /api/sites/:slug/premium/check`, which asks Razorpay and switches Premium on if the link is paid in full for that site. It also asks quietly on every later visit, so a couple who closed the tab after paying still gets it. One-time setup:
+
+1. Regenerate the API key in the Razorpay dashboard (the old secret was exposed, `doc/RAZORPAY.md`).
+2. `npx wrangler secret put RAZORPAY_KEY_ID` and `npx wrangler secret put RAZORPAY_KEY_SECRET`.
+3. Deploy. Until both are set, the button opens WhatsApp instead, as it always does for dollar prices (no international payments yet).
+
+No webhook is needed. `RAZORPAY_API` exists only to point a local Worker at a stand-in server.
+
+Every site published before Premium launched got it free, with the ShaadiTemplate footer kept on until the couple hides it (`migrations/0012_premium_for_early_sites.sql`, applied by the launch deploy).
+
+To switch Premium on by hand (a WhatsApp or PayPal payment), or off for a refund:
+
+```bash
+npx wrangler d1 execute shaaditemplate-sites --remote --command "UPDATE sites SET premium = 1 WHERE slug = 'the-slug'"
+```
+
+The editor shows it the next time the couple opens their edit link. Locally, use `--local` instead of `--remote`.
+
+Their own domain (₹999 or $49 the first year) is done by hand: buy it in the couple's names and forward it to `https://shaaditemplate.com/w/<slug>`.
+
 ## Moderation
 
 Reports land in the `reports` table. In the dashboard, open D1, then `shaaditemplate-sites`, then Console:

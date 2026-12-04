@@ -336,3 +336,11 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
   .intro, .hero-card-swap, .mandap :is(path, circle), .mandap .flame, .shine::after, .scroll-progress { animation: none; }
   .scroll-progress, .mandap .petals { display: none; }
 }
+
+/* The Premium offer after publishing (SiteEditor.tsx) rises in once. */
+@media (prefers-reduced-motion: no-preference) {
+  .premium-popup[open] { animation: popup-in .45s cubic-bezier(.2, .8, .2, 1); }
+  .premium-popup[open]::backdrop { animation: popup-fade .45s ease; }
+}
+@keyframes popup-in { from { opacity: 0; translate: 0 24px; scale: .97; } }
+@keyframes popup-fade { from { opacity: 0; } }

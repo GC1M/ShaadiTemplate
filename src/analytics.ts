@@ -23,9 +23,10 @@ const CONSENT_REGIONS = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU M
 // link (#draft=…, draftLink.ts).
 const href = () => {
   const u = new URL(location.href.replace(/\?k=[a-f0-9]+|(\/w\/[a-z0-9-]+\/edit\/?)#.*|#draft=.*/, '$1'))
-  if (!u.searchParams.has('guest') && !u.searchParams.has('events')) return u.href
-  u.searchParams.delete('guest')
-  u.searchParams.delete('events')
+  // Also a Premium site's guest password (p, site/HostedSite.tsx) and Razorpay's payment ids on the way back from paying.
+  const drop = [...u.searchParams.keys()].filter((k) => ['guest', 'events', 'p'].includes(k) || k.startsWith('razorpay_'))
+  if (!drop.length) return u.href
+  for (const k of drop) u.searchParams.delete(k)
   return u.href
 }
 

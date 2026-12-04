@@ -30,7 +30,7 @@ export function land() {
   const keyed = (location.pathname + location.hash).match(/^\/w\/([a-z0-9-]+)\/edit\/?#([a-f0-9]+)$/)
   if (!keyed) return
   keepKey(keyed[1], keyed[2])
-  history.replaceState(null, '', location.pathname)
+  history.replaceState(null, '', location.pathname + location.search)
 }
 
 export const siteView = (path: string) =>

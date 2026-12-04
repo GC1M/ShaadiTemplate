@@ -4,7 +4,7 @@ import { zoned } from '../dates'
 import { designByPath, designPath, designTitle, DESIGNS, mainOf, mapsUrl, type Design } from './designs'
 import { track } from '../analytics'
 import { api, API } from './api'
-import { Music } from './music'
+import { Music, youTubeId } from './music'
 import { Backdrop, Blessings, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
 import './organza.css'
 import './site.css'
@@ -815,9 +815,19 @@ export function SiteNav({ d, mode, links, show, className = '', namesClass = 'ov
 const NO_FOOTER = new Set(['suyash-weds-shreya'])
 
 export function SiteFooter({ d, mode, slug }: SiteProps) {
-  if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return null
+  const video = d.video && youTubeId(d.video)
+  const film = video && (
+    <div className="mx-auto mb-12 aspect-video w-full max-w-2xl overflow-hidden rounded-xl">
+      <iframe src={`https://www.youtube-nocookie.com/embed/${video}`} title={`${d.couple.join(' & ')}: our video`} allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy" className="size-full" />
+    </div>
+  )
+  if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return film || null
+  // Premium: no "make your own" box and no credit line. Report this site stays (abuse), and so do photo credits (the
+  // licences ask for them).
+  const plain = mode === 'hosted' && d.premium && !d.credit
   return (
     <>
+          {film}
           {mode === 'demo' && (
             <div className="mx-auto max-w-3xl">
               <SeeAlso d={d} />
@@ -825,7 +835,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           )}
           {/* Every guest is a cousin or friend with a wedding of their own coming. */}
           {/* Tagged with the design only, never the couple's names or link. */}
-          {mode === 'hosted' && (
+          {mode === 'hosted' && !plain && (
             <aside aria-label="Make your own" className="mx-auto mb-8 max-w-sm rounded-2xl border border-(--ov-zari)/40 px-5 py-5 sm:mb-10 sm:max-w-md sm:px-6 sm:py-7">
               <p className="ov-display text-lg leading-snug sm:text-2xl">Planning a wedding or function too?</p>
               <p className="mt-1.5 text-[13px] opacity-85 sm:mt-2 sm:text-base">Make your invitation card free, or a website like this one.</p>
@@ -843,12 +853,14 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
               </div>
             </aside>
           )}
-          <p className={`text-xs sm:text-sm ${mode === 'demo' ? 'mt-8' : ''}`}>
-            Made with ❤️ by{' '}
-            <a href="/websites/" className="underline underline-offset-4 hover:text-(--ov-zari)">
-              ShaadiTemplate
-            </a>
-          </p>
+          {!plain && (
+            <p className={`text-xs sm:text-sm ${mode === 'demo' ? 'mt-8' : ''}`}>
+              Made with ❤️ by{' '}
+              <a href="/websites/" className="underline underline-offset-4 hover:text-(--ov-zari)">
+                ShaadiTemplate
+              </a>
+            </p>
+          )}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
           {mode === 'demo' && <DesignAbout d={d} />}
@@ -893,11 +905,52 @@ export function Site(p: SiteProps) {
     return () => void (document.documentElement.style.fontSize = '')
   }, [size])
   const Bespoke = p.d.bespoke && BESPOKE[p.d.bespoke]
-  if (!Bespoke) return <Shared {...p} />
+  // Vice Nights greets its guest passes itself (bespoke/Themed.tsx).
+  const greet = p.mode === 'hosted' && p.d.guest && p.d.bespoke !== 'vicenights'
+  const news = p.mode !== 'demo' && p.d.premium !== false && p.d.update?.trim()
+  const hello = (greet || news) && <Welcome name={greet ? p.d.guest : undefined} news={news || undefined} />
+  if (!Bespoke)
+    return (
+      <>
+        {hello}
+        <Shared {...p} />
+      </>
+    )
   return (
     <Suspense fallback={<div className="min-h-svh" style={{ background: p.d.theme.bg }} />}>
+      {hello}
       <Bespoke {...p} />
     </Suspense>
+  )
+}
+
+// A Premium per-guest link's welcome and the couple's wedding-day update, as one note over the top of every design
+// and its opening screen. It scrolls away with the page (never covers the site) and the guest can close it.
+function Welcome({ name, news }: { name?: string; news?: string }) {
+  const [shown, setShown] = useState(true)
+  if (!shown) return null
+  return (
+    <div role="status" className="absolute inset-x-0 top-3 z-[70] mx-auto w-fit max-w-[calc(100%-24px)] rounded-xl bg-[#4a0e1c]/92 p-1 text-[#f7edea] shadow-lg backdrop-blur">
+      <div className="relative rounded-[9px] border border-[#c9a45c]/55 py-2.5 pl-5 pr-12 text-center">
+        {name && (
+          <p className="leading-snug">
+            <span className="block font-display text-[20px] text-[#d8b56c]">Dear {name},</span>
+            <span className="text-[14px]">you are invited</span>
+          </p>
+        )}
+        {news && (
+          <p className={`text-[15px] leading-snug ${name ? 'mt-2 border-t border-[#c9a45c]/35 pt-2' : ''}`}>
+            <span className="text-[#d8b56c]" aria-hidden>
+              ✦{' '}
+            </span>
+            {news}
+          </p>
+        )}
+        <button type="button" onClick={() => setShown(false)} aria-label="Close" className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full hover:bg-white/15">
+          ✕
+        </button>
+      </div>
+    </div>
   )
 }
 
