@@ -2,7 +2,7 @@ import { getFontEmbedCSS, toCanvas } from 'html-to-image'
 import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
 import { build, type Motion } from './card/motion'
 import { retone } from './card/skin'
-import { timed } from './pdf'
+import { lenient, timed } from './pdf'
 
 // The video download of an animated card: every page in turn as an MP4, each animated page playing as it does in the
 // editor's preview, then holding its finished frame; a still page just holds. Made in the browser frame by frame
@@ -24,8 +24,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const shown = async () => {
   while (document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }))
 }
-// A blank picture in place of an image that could not be fetched, so one lost image does not break a whole capture.
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 // Each direct child of `container` wraps one story-shaped card page rendered with `animate` (its motion in data-motion).
 // music: an .m4a (AAC) whose sound is copied into the video as it is, cut at the video's end.
@@ -115,7 +113,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
       const c = await timed(toCanvas(page, {
         pixelRatio: W / page.offsetWidth,
         fontEmbedCSS,
-        imagePlaceholder: BLANK,
+        ...lenient,
         ...(track && { filter: (n: HTMLElement) => !(n.parentElement === page && /^(IMG|VIDEO|CANVAS)$/.test(n.tagName)), style: { background: 'transparent' } }),
       }))
       if (!c.width || !c.height) throw new Error('empty capture')

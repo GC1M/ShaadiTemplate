@@ -19,6 +19,10 @@ export const timed = <T>(p: Promise<T>) =>
     })(),
   ])
 
+// A picture that cannot be fetched or drawn (a missing file, a lost signal) is left blank instead of failing the whole
+// page: once a missing ornament on one card made every download of it fail.
+export const lenient = { imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', onImageErrorHandler: () => {} }
+
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
 
 // Each direct child of `container` is one full-size card page.
@@ -36,8 +40,8 @@ async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jp
   const shot = async (el: HTMLElement, r: number) => {
     // Safari (every iOS browser) draws a page's first capture before its fonts and painted artwork are decoded at that
     // size, so the page came out black. A throwaway pass at the same size fixes it (and may fail on its own).
-    if (webkit) await timed(toJpeg(el, { pixelRatio: r, fontEmbedCSS })).catch(() => {})
-    const url = await timed(kind === 'png' ? toPng(el, { pixelRatio: r, fontEmbedCSS }) : toJpeg(el, { pixelRatio: r, quality: 0.92, fontEmbedCSS }))
+    if (webkit) await timed(toJpeg(el, { pixelRatio: r, fontEmbedCSS, ...lenient })).catch(() => {})
+    const url = await timed(kind === 'png' ? toPng(el, { pixelRatio: r, fontEmbedCSS, ...lenient }) : toJpeg(el, { pixelRatio: r, quality: 0.92, fontEmbedCSS, ...lenient }))
     if (url.length < 1000) throw new Error(`empty page at ${r}x`)
     return url
   }
