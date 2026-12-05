@@ -167,6 +167,7 @@ export const templates: Template[] = [
     design: 'garden-terrace',
     symbol: 'floral',
     ...mehndi,
+    featured: true,
     tr: trGardenTerrace,
     pages: [
       { title: 'Mehndi', sections: [b('[[title|Join us for a **Mehndi** celebration]]')] },

@@ -9,7 +9,7 @@
 - Watermark: no forced watermark. A small "shaaditemplate.com" line sits at the foot of the card by default; the family can untick it before downloading.
 - Languages and scripts: English, Hindi and Marathi (Devanagari), Gujarati, Punjabi (Gurmukhi) and Tamil. Each design switches between all six languages with the same layout and artwork; only the words change. Not supported today: Telugu, Kannada, Malayalam, Bengali, Odia and Urdu script.
 - Downloads: 1080x1920 PNG per page for WhatsApp and status; 5x7 inch PDF at about 360 dpi for printing.
-- Designs: 56 card designs, each with its own page; Gujarati is the largest set (kankotri, chandla vidhi, simant, sagai, pithi, garba). Families pick the God or sacred symbol at the top: Ganesha, Om, Radha-Krishna, Shiv-Parvati, Ram-Sita, Balaji, many Gujarati kuldevi (Umiya, Khodiyar, Ashapura, Ambaji, Gel, Chamunda and more), Shrinathji, Swaminarayan, Ek Onkar, Bismillah, Jain, Christian cross, or floral.
+- Designs: 71 card designs, each with its own page; Gujarati is the largest set (kankotri, chandla vidhi, simant, sagai, pithi, garba). Families pick the God or sacred symbol at the top: Ganesha, Om, Radha-Krishna, Shiv-Parvati, Ram-Sita, Balaji, many Gujarati kuldevi (Umiya, Khodiyar, Ashapura, Ambaji, Gel, Chamunda and more), Shrinathji, Swaminarayan, Ek Onkar, Bismillah, Jain, Christian cross, or floral.
 - Wedding websites: 16 designs; story, every function, maps, RSVP and guest blessings on one link. Each function can get its own link, so guests invited only to some functions see and reply to just those. Not listed by search engines; deleted 30 days after the last function.
 
 ## Which page answers which request
