@@ -27,6 +27,14 @@ export const lenient = { imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAI
 // unicode-range and the browser draws a letter only with one whose range holds it, so the rest change nothing (on an
 // English card they were most of 1.8 MB, read again on every capture: the other scripts, and every font's other ranges).
 export async function fonts(container: HTMLElement) {
+  // Words pasted from a PDF or Word can hold control characters and half emoji, which an SVG capture cannot hold: the
+  // browser rejects the picture with a bare Event ("[object Event]") or a URIError, so the whole download failed.
+  for (const w = document.createTreeWalker(container, NodeFilter.SHOW_TEXT); w.nextNode(); ) {
+    const t = w.currentNode as Text
+    // (No lookbehind: Safari before 16.4 fails to load a file that holds one.)
+    const clean = t.data.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, '$1')
+    if (clean !== t.data) t.data = clean
+  }
   // (Upper and lower case too: a heading in capitals is drawn from letters typed in small ones.)
   const text = container.textContent ?? ''
   const used = new Set(Array.from(text + text.toUpperCase() + text.toLowerCase(), (c) => c.codePointAt(0)!))
