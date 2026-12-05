@@ -31,7 +31,8 @@ export async function fonts(container: HTMLElement) {
   // browser rejects the picture with a bare Event ("[object Event]") or a URIError, so the whole download failed.
   for (const w = document.createTreeWalker(container, NodeFilter.SHOW_TEXT); w.nextNode(); ) {
     const t = w.currentNode as Text
-    const clean = t.data.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    // (No lookbehind: Safari before 16.4 fails to load a file that holds one.)
+    const clean = t.data.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, '$1')
     if (clean !== t.data) t.data = clean
   }
   // (Upper and lower case too: a heading in capitals is drawn from letters typed in small ones.)

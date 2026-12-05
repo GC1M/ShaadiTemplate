@@ -349,7 +349,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     // Mount the off-screen pages (and run their auto-fit layout effects) before capturing.
     flushSync(() => setExportFormat(format))
     // Taken before any wait: the off-screen pages are mounted now, and stay until this run's finally.
-    const el = exportRef.current!
+    const el = exportRef.current
+    // (Gone when the editor closed under a failed mount: nothing to capture, and nothing to report as broken.)
+    if (!el) {
+      running.current = false
+      return setBusy('')
+    }
     try {
       // A file from before a new release is gone: main.tsx reloads onto the new release and these come back empty. A page
       // kept open (or restored by the phone) since then gets a failed import instead, and reloads here.
