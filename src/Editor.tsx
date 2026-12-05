@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
+import { cardPrice, coupleNames, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -441,14 +441,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       .filter((p) => Date.now() - p.at < 2 * 86400000)
     savePending(all)
     if (!all.length) return
-    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }))).then((rs) => {
+    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { id, template, kind } of paid) {
-        unlock(template, kind, id)
+      for (const { id, template, kind, names } of paid) {
+        unlock(template, kind, names ? `${id}|${names}` : id)
         track('pay_done', { kind, template })
       }
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
-      if (paid.length) setToast('Payment received, thank you. Tap Download to get your card.')
+      if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
       else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
     })
@@ -885,7 +885,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} onClose={() => setPay(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={coupleNames(invite)} onClose={() => setPay(null)} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1220,7 +1220,8 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 }
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number }
+// names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null }
 function pending(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
@@ -1244,7 +1245,7 @@ function savePending(all: Pending[]) {
 // it last time (public/privacy.html#cards says the same).
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
-function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: string; template: string; onClose: () => void }) {
+function PayAsk({ need, name, template, names, onClose }: { need: PaidKind; name: string; template: string; names: string | null; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   // Back from Razorpay's page by the browser's Back button, the page comes back as it was left: Pay pressed.
   useEffect(() => {
@@ -1263,7 +1264,7 @@ function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: strin
     setError('')
     try {
       const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now() }])
+      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names }])
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
@@ -1277,8 +1278,9 @@ function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: strin
       <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
         <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
         <p className="mt-1 text-ink/70">
-          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too, for this couple's names.
+          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
+        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">Check the couple's names first. Once you pay, they can't be changed on this card without paying again.</p>}
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
