@@ -452,8 +452,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
       else {
         // Back without paying for this design (most often a UPI app that never finished): offer Pay again, with the
-        // card, netbanking and WhatsApp ways out, instead of a note that fades in a few seconds.
-        const mine = all.find((p) => p.template === invite.templateId && owes(p.template, p.kind === 'video' ? 'video' : 'pdf'))
+        // card, netbanking and WhatsApp ways out, instead of a note that fades in a few seconds. Only within an hour of
+        // pressing Pay (Razorpay's UPI wait is about 12 minutes), so a later visit isn't met by the popup every time.
+        const mine = all.find((p) => p.template === invite.templateId && Date.now() - p.at < 3600000 && owes(p.template, p.kind === 'video' ? 'video' : 'pdf'))
         if (mine) setPay({ need: mine.kind, kind: mine.kind === 'video' ? 'video' : 'pdf', retry: true })
         else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
       }
