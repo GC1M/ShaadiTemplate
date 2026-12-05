@@ -5,6 +5,7 @@
 // computer's zone, to try both prices. Production ignores both.
 import { toPlain } from './card/plain'
 import { api } from './site/api'
+import { samplePages, templateById } from './templates'
 import type { Invite } from './types'
 
 const devZone = () => {
@@ -43,15 +44,20 @@ const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
   'garden-terrace-mehndi': [[1, 0]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
 })
-// Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them.
+// Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
+// words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
 export const WORDS = new Set(['safar-save-the-date'])
 // `faces` false leaves out the face digest (a card opened from its edit link, which carries no faces).
-export function coupleNames(inv: Invite, faces = true) {
+const read = (inv: Invite) => {
   const at = NAMES[inv.templateId]
   const cover = inv.pages.find((p) => p.kind === 'cover')
   const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
-  if (!text) return null
-  const names = text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|')
+  return text ? text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|') : null
+}
+export function coupleNames(inv: Invite, faces = true) {
+  const names = read(inv)
+  if (names === null) return null
+  if (WORDS.has(inv.templateId) && names === read({ ...inv, pages: samplePages(templateById(inv.templateId), inv.lang) })) return 'sample'
   // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
   const f = faces && inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
   return f ? `${names}|f:${f}` : names
@@ -121,6 +127,7 @@ export const facesFixed = (inv: Invite) =>
   inv.pages.some((_, i) => fixedBoxes(inv, i).length > 0) && !localStorage.getItem(slot(inv.templateId, PAID[inv.templateId]))?.endsWith('|f:*')
 // Puts the fixed names back into a card's new pages (a language switch), so a paid card stays paid in every language.
 export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] {
+  if (coupleNames(inv) === 'sample') return pages // a design's own sample words, in the new language
   const fixed = pages.map((_, i) => fixedBoxes(inv, i))
   return pages.map((p, i) => {
     const was = inv.pages[i]

@@ -638,8 +638,10 @@ async function cardCoupon(req: Request, env: Env) {
   const right = await guessGuard(req, env, 'code')
   const r = COUPON.test(code) ? await env.DB.prepare('UPDATE card_coupons SET used = ?, template = ?, kind = ? WHERE code = ? AND used IS NULL').bind(Date.now(), note.template, note.kind, code).run() : null
   if (r?.meta.changes === 1) return (await right(), json({ ok: true, code }))
-  // A used code counts as a wrong try too, so used codes can't be probed for free.
-  const used = COUPON.test(code) && (await env.DB.prepare('SELECT 1 FROM card_coupons WHERE code = ?').bind(code).first())
+  // The same code again for the same design within 15 minutes (a lost answer, a double tap) is still ok. Any other used
+  // code counts as a wrong try, so used codes can't be probed for free.
+  const used = COUPON.test(code) ? await env.DB.prepare('SELECT used, template, kind FROM card_coupons WHERE code = ?').bind(code).first<{ used: number | null; template: string; kind: string }>() : null
+  if (used?.used && used.template === note.template && used.kind === note.kind && Date.now() - used.used < 15 * 60000) return (await right(), json({ ok: true, code }))
   return fail(400, used ? 'This code was already used.' : 'That code is not right.')
 }
 
@@ -647,13 +649,11 @@ async function checkCard(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
   // A code (cardCoupon) carried by the card's edit link counts as paid for the design it was redeemed on.
-  // A code that doesn't match counts as a wrong try (guessGuard), so this is no way round cardCoupon's limit.
+  // Not counted as a try (a made-up link would spend the visitor's tries at a real code): only used codes answer, and
+  // finding one gives no more than the browser-side unlock already does.
   if (typeof b?.id === 'string' && COUPON.test(b.id)) {
-    const right = await guessGuard(req, env, 'code')
     const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
-    const paid = c?.template === note.template && c?.kind === note.kind
-    if (paid) await right()
-    return json({ paid })
+    return json({ paid: c?.template === note.template && c?.kind === note.kind })
   }
   if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ paid: false })
   await callGuard(req, env)
@@ -661,8 +661,9 @@ async function checkCard(req: Request, env: Env) {
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
   const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= CARD_PAISE[note.kind] && l.notes?.template === note.template && l.notes?.kind === note.kind
-  if (!paid || !l.payments) return json({ paid })
-  // A link stays "paid" after a refund: what is still kept of its payments must cover the price.
+  if (!paid) return json({ paid })
+  // A link stays "paid" after a refund: what is still kept of its payments must cover the price. Razorpay lists them
+  // on every paid link; none listed counts as not paid.
   const pays = await Promise.all(
     (l.payments ?? []).map((p) => rzp(env, `payments/${p.payment_id}`).then((x) => (x.ok ? x.json<{ status: string; amount: number; amount_refunded?: number }>() : Promise.reject(x.status)))),
   ).catch(() => null)
