@@ -443,8 +443,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     if (!all.length) return
     Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }))).then((rs) => {
       const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { template, kind } of paid) {
-        unlock(template, kind)
+      for (const { id, template, kind } of paid) {
+        unlock(template, kind, id)
         track('pay_done', { kind, template })
       }
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
@@ -1277,7 +1277,7 @@ function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: strin
       <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
         <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
         <p className="mt-1 text-ink/70">
-          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then download as often as you like on this phone or computer.
+          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you keeps it unlocked on any device.
         </p>
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}

@@ -39,16 +39,26 @@ export const owes = (id: string, download: 'png' | 'pdf' | 'share' | 'video'): P
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
 export function unlocked(id: string, k: PaidKind) {
   try {
-    return localStorage.getItem('paid:team') === '1' || localStorage.getItem(slot(id, k)) === '1'
+    return localStorage.getItem('paid:team') === '1' || !!localStorage.getItem(slot(id, k))
   } catch {
     return false
   }
 }
-export const unlock = (id: string, k: PaidKind) => {
+// Kept as the Razorpay link id that paid for it (older unlocks kept '1'), so the card's edit link can carry the payment
+// to another device (draftLink.ts), which asks the worker again before unlocking.
+export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {
-    localStorage.setItem(slot(id, k), '1')
+    localStorage.setItem(slot(id, k), paidBy)
   } catch {
     /* storage off: the payment is asked again next time */
+  }
+}
+export function paidBy(id: string) {
+  try {
+    const v = PAID[id] && localStorage.getItem(slot(id, PAID[id]))
+    return v && /^plink_[A-Za-z0-9]+$/.test(v) ? v : undefined
+  } catch {
+    return undefined
   }
 }
 // The team's free downloads: a link with ?unlock=<key> sends the key to the Worker (TEAM_UNLOCK) and, if it is right,
