@@ -151,6 +151,23 @@ export function heldBy(id: string, k: PaidKind) {
     return undefined
   }
 }
+// A refunded payment locks the card again on the browser that paid too: opening the card asks the Worker again, at most
+// once a day, whether its link is still paid. Only a clear "not paid" locks it (no answer keeps the unlock); true when it did.
+export async function recheck(inv: Invite) {
+  try {
+    const k = PAID[inv.templateId]
+    const id = k && heldBy(inv.templateId, k)
+    const at = `checked:${inv.templateId}:${k}`
+    if (!id?.startsWith('plink_') || Date.now() - Number(localStorage.getItem(at)) < 86400000) return false
+    const r = await api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id, template: inv.templateId, kind: k } })
+    if (r.paid) return (localStorage.setItem(at, String(Date.now())), false)
+    if (heldBy(inv.templateId, k) !== id) return false // unlocked again meanwhile (another payment)
+    localStorage.removeItem(slot(inv.templateId, k))
+    return true
+  } catch {
+    return false
+  }
+}
 export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {
     localStorage.setItem(slot(id, k), paidBy)
