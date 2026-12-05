@@ -11,6 +11,7 @@ import { designs as batchM } from './designs-m'
 import { designs as batchN } from './designs-n'
 import { designs as batchO } from './designs-o'
 import { designs as batchP } from './designs-p'
+import { designs as batchQ } from './designs-q'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -107,6 +108,6 @@ export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ].map((d) => [d.id, d]),
 )
 
