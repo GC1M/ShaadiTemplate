@@ -45,7 +45,21 @@ export function coupleNames(inv: Invite) {
   const at = NAMES[inv.templateId]
   const cover = inv.pages.find((p) => p.kind === 'cover')
   const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
-  return text ? text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|') : null
+  if (!text) return null
+  const names = text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|')
+  // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
+  const f = inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
+  return f ? `${names}|f:${f}` : names
+}
+const sigs = new WeakMap<object, string>()
+function faceSig(faces: Record<number, string>) {
+  let sig = sigs.get(faces)
+  if (sig === undefined) {
+    let h = 5381
+    for (const k of Object.keys(faces).sort()) for (const c of `${k}:${faces[+k]}`) h = (h * 33 + c.charCodeAt(0)) | 0
+    sigs.set(faces, (sig = (h >>> 0).toString(36)))
+  }
+  return sig
 }
 
 // What a download of this card costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.

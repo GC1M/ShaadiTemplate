@@ -506,6 +506,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
   const fixed = API ? fixedBoxes(invite, index) : []
   const paidKind = PAID[invite.templateId]
+  // Faces (Shehar Sketch) are fixed with the names: their buttons hide while any name box is fixed.
+  const facesFixed = API && invite.pages.some((_, i) => fixedBoxes(invite, i).length > 0)
   const fixedNote = (field: string) =>
     fixed.includes(field) && (
       <p className="mt-1.5 text-[13px] text-ink/65">
@@ -630,8 +632,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
                   <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
+                  {facesFixed && (
+                    <p className="text-[13px] text-ink/65">
+                      Faces are fixed after payment.{' '}
+                      <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+                        Change photos ({cardPrice(paidKind)})
+                      </button>
+                    </p>
+                  )}
                   {(['Bride', 'Groom'] as const).map((who, i) => (
-                    <div key={who} className="flex flex-wrap items-center gap-3">
+                    <div key={who} className={`flex flex-wrap items-center gap-3 ${facesFixed ? '[&>:not(:first-child)]:hidden' : ''}`}>
                       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
                         {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[48%] -left-[20%] h-[180%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
                       </span>
