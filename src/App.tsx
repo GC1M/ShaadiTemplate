@@ -366,7 +366,7 @@ const OPENS: Record<string, number> = {
   'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
 }
 // Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 30 Nov counts and
-// designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.67, mehendi 0.33, then save the date
+// designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.4, mehendi 0.2, then save the date
 // (8 designs with the animated ones) and sangeet with none yet.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
@@ -380,7 +380,7 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 // Gallery order: paid designs first (PAID), then featured designs, each group by OPENS, most opened first; ties keep the older order. Re-rank
 // whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
 // 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
-// hindolo, siyaram-toran, marigold-arch, rani-damask and lal-gulab with none, then the new animated save the dates
+// hindolo, siyaram-toran, marigold-arch, rani-damask, lal-gulab and the new mehndi-garden-swing and two haldi-kunku cards (5 Dec) with none, then the new animated save the dates
 // (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
 // bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
 const ORDER = [
@@ -390,6 +390,7 @@ const ORDER = [
   'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
   'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
+  'mehndi-garden-swing', 'haldi-kunku-thali', 'haldi-kunku-nimantran',
   'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',
   'patola-sagai', 'genda-haldi', 'mehndi-jaal', 'aaina-mahal', 'bagh-chhatri-chandla', 'harmandir-gold-leaf',
   'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
