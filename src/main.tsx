@@ -93,10 +93,14 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 // A wedding website page loads only the website code, not the card gallery and editor. The page's static content
 // stays in #root until the app is ready, so nothing shifts while the chunk loads.
-const { default: App } = await (sitePath(location.pathname) ? import('./SiteApp') : import('./App')).catch((e) => {
+const app = await (sitePath(location.pathname) ? import('./SiteApp') : import('./App')).catch((e) => {
   if (!reloadOnce()) throw e
   return new Promise<never>(() => {}) // reloading
 })
+// vite:preloadError above reloads and calls preventDefault, which makes the import come back empty instead of failing:
+// destructuring that was reported as a script error on every stale visit ("Cannot destructure property 'default'").
+if (!app) await new Promise<never>(() => {}) // reloading
+const { default: App } = app
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Boundary>
