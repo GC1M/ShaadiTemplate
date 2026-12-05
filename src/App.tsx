@@ -34,7 +34,7 @@ import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
-import { PAID, teamUnlock } from './price'
+import { PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -80,7 +80,11 @@ export default function App() {
       if (!d || !t) return
       const mine = draftsNow.current.find((x) => x.templateId === t.id)
       setReplaced(mine && isEdited(mine) && stripIds(mine.pages) !== stripIds(d.pages) ? mine : null)
-      setDrafts((all) => [{ ...d, templateId: t.id, photos: mine?.photos, faces: mine?.faces, tones: mine?.tones }, ...all.filter((x) => x.templateId !== t.id)])
+      const card = { ...d, templateId: t.id, photos: mine?.photos, faces: mine?.faces, tones: mine?.tones }
+      // Faces from an earlier try here that would make a paid card from the link owe again stay behind.
+      const k = PAID[t.id]
+      const bare = { ...card, faces: undefined, tones: undefined }
+      setDrafts((all) => [k && !unlocked(card, k) && unlocked(bare, k) ? bare : card, ...all.filter((x) => x.templateId !== t.id)])
       track('draft_link_open', { template: t.id })
       location.hash = 'edit'
     })

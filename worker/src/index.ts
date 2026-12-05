@@ -636,12 +636,14 @@ async function cardCoupon(req: Request, env: Env) {
   const note = cardNote(b)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   const right = await guessGuard(req, env, 'code')
-  const r = COUPON.test(code) ? await env.DB.prepare('UPDATE card_coupons SET used = ?, template = ?, kind = ? WHERE code = ? AND used IS NULL').bind(Date.now(), note.template, note.kind, code).run() : null
+  const ip = await ipOf(req, env)
+  const r = COUPON.test(code) ? await env.DB.prepare('UPDATE card_coupons SET used = ?, template = ?, kind = ?, ip = ? WHERE code = ? AND used IS NULL').bind(Date.now(), note.template, note.kind, ip, code).run() : null
   if (r?.meta.changes === 1) return (await right(), json({ ok: true, code }))
-  // The same code again for the same design within 15 minutes (a lost answer, a double tap) is still ok. Any other used
-  // code counts as a wrong try, so used codes can't be probed for free.
-  const used = COUPON.test(code) ? await env.DB.prepare('SELECT used, template, kind FROM card_coupons WHERE code = ?').bind(code).first<{ used: number | null; template: string; kind: string }>() : null
-  if (used?.used && used.template === note.template && used.kind === note.kind && Date.now() - used.used < 15 * 60000) return (await right(), json({ ok: true, code }))
+  // The same code again for the same design from the same network within 15 minutes (a lost answer, a double tap) is
+  // still ok; a code forwarded to another family is not. Any other used code counts as a wrong try, so used codes can't
+  // be probed for free.
+  const used = COUPON.test(code) ? await env.DB.prepare('SELECT used, template, kind, ip FROM card_coupons WHERE code = ?').bind(code).first<{ used: number | null; template: string; kind: string; ip: string | null }>() : null
+  if (used?.used && used.ip === ip && used.template === note.template && used.kind === note.kind && Date.now() - used.used < 15 * 60000) return (await right(), json({ ok: true, code }))
   return fail(400, used ? 'This code was already used.' : 'That code is not right.')
 }
 

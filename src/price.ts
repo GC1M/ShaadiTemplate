@@ -164,7 +164,9 @@ export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
 export function paidBy(inv: Invite) {
   try {
     const k = PAID[inv.templateId]
-    const v = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))?.split('|')[0]
+    const all = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))
+    // Not while a payment to change names leaves them open ("|*"): the link would unlock any names. The next download fixes them.
+    const v = all && !all.endsWith('|*') && all.split('|')[0]
     return v && /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined
