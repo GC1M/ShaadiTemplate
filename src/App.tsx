@@ -70,8 +70,8 @@ export default function App() {
   }, [drafts])
   const draftsNow = useRef(drafts)
   draftsNow.current = drafts
-  // A draft sent as a link from another device (draftLink.ts) opens in the editor, keeping this browser's photos of
-  // that design (the link carries none). When this browser had a different card of the same design, the editor offers
+  // A draft sent as a link from another device (draftLink.ts) opens in the editor, keeping this browser's photos, faces and
+  // skin tones of that design (the link carries none). When this browser had a different card of the same design, the editor offers
   // it back (`replaced`) until the family closes the note: no confirm(), which WhatsApp's own browser may never show.
   const [replaced, setReplaced] = useState<Invite | null>(null)
   const openLinkedDraft = () =>
@@ -80,7 +80,7 @@ export default function App() {
       if (!d || !t) return
       const mine = draftsNow.current.find((x) => x.templateId === t.id)
       setReplaced(mine && isEdited(mine) && stripIds(mine.pages) !== stripIds(d.pages) ? mine : null)
-      setDrafts((all) => [{ ...d, templateId: t.id, photos: mine?.photos }, ...all.filter((x) => x.templateId !== t.id)])
+      setDrafts((all) => [{ ...d, templateId: t.id, photos: mine?.photos, faces: mine?.faces, tones: mine?.tones }, ...all.filter((x) => x.templateId !== t.id)])
       track('draft_link_open', { template: t.id })
       location.hash = 'edit'
     })

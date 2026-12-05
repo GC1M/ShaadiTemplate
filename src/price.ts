@@ -26,22 +26,23 @@ export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 // amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
 export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
-export const PAID: Record<string, PaidKind> = {
+// No prototype, so an id like __proto__ from a made-up link finds nothing.
+export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video',
-}
+})
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
 // CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the
 // paid card's, so a forwarded link is no free card for another wedding. Safar shows no names, so all its words are
 // fixed instead (WORDS): a forwarded link gives only the same card the family already sends.
-const NAMES: Record<string, 'cover' | [number, number][]> = {
+const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
   'garden-terrace-mehndi': [[1, 0]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
-}
+})
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them.
 export const WORDS = new Set(['safar-save-the-date'])
 // `faces` false leaves out the face digest (a card opened from its edit link, which carries no faces).
@@ -127,6 +128,14 @@ export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] 
     if (p.kind === 'cover' && was.kind === 'cover') return { ...p, bride: { ...p.bride, name: was.bride.name }, groom: { ...p.groom, name: was.groom.name } }
     return p.kind === 'sections' && was.kind === 'sections' ? { ...p, sections: p.sections.map((s, j) => (fixed[i].includes(`sections.${j}.body`) ? { ...s, body: was.sections[j]?.body ?? s.body } : s)) } : p
   })
+}
+// The payment id or code this browser's unlock of a design holds, if any.
+export function heldBy(id: string, k: PaidKind) {
+  try {
+    return localStorage.getItem(slot(id, k))?.split('|')[0]
+  } catch {
+    return undefined
+  }
 }
 export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {

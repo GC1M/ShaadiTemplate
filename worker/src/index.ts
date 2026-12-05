@@ -542,8 +542,8 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 
 // A paid card download (src/price.ts PAID): ₹9 for a static card (PDF, PNG, Send) and ₹19 for an animated card's MP4, in
 // rupees only (dollars go through WhatsApp until Razorpay takes international payments). The browser says which design
-// and kind; the amount is set here. Nothing is stored: the editor keeps the link id and asks checkCard when the family
-// comes back, and keeps the unlock in that browser.
+// and kind; the amount is set here. Nothing is stored but a count of calls (callGuard): the editor keeps the link id and asks
+// checkCard when the family comes back, and keeps the unlock in that browser.
 const CARD_PAISE: Record<string, number> = { static: 900, video: 1900 }
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
@@ -553,6 +553,7 @@ const cardNote = (b: any) => {
 async function payCard(req: Request, env: Env) {
   const note = cardNote(await body(req))
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  await callGuard(req, env)
   const from = req.headers.get('Origin') ?? ''
   const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
   const r = await rzp(env, 'payment_links', {
@@ -582,20 +583,33 @@ async function teamUnlock(req: Request, env: Env) {
   return json({ ok: await isTeamKey(req, env, b?.key) })
 }
 // 10 wrong keys or codes an hour per network (unlock_tries, migrations/0013_unlock_tries.sql), so neither can be guessed.
-async function guessGuard(req: Request, env: Env) {
+// Each try is counted before it is checked, inside the insert (one statement), so tries sent at once can't all see the
+// old count; the returned call takes back a try that proved right. Team keys and codes count apart, so a link with a
+// wrong ?unlock= key (anyone can send one) can't use up a family's tries at a code.
+async function guessGuard(req: Request, env: Env, what: 'key' | 'code') {
+  const ip = `${what}:${await ipOf(req, env)}`
+  const at = Date.now()
+  await env.DB.prepare('DELETE FROM unlock_tries WHERE at < ?').bind(at - HOUR).run()
+  const r = await env.DB.prepare('INSERT INTO unlock_tries (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM unlock_tries WHERE ip = ? AND at > ?) < 10').bind(ip, at, ip, at - HOUR).run()
+  if (!r.meta.changes) fail(429, 'Too many wrong tries. Please try again later.')
+  return () => env.DB.prepare('DELETE FROM unlock_tries WHERE rowid = ?').bind(r.meta.last_row_id).run()
+}
+// ponytail: 60 Razorpay calls an hour per network for card payments (card_calls). Families on one carrier address share
+// it; a busy shared address would need a per-browser token.
+async function callGuard(req: Request, env: Env) {
   const ip = await ipOf(req, env)
   const at = Date.now()
-  const tries = await env.DB.prepare('SELECT COUNT(*) AS n FROM unlock_tries WHERE ip = ? AND at > ?').bind(ip, at - HOUR).first<{ n: number }>()
-  if ((tries?.n ?? 0) >= 10) fail(429, 'Too many wrong tries. Please try again later.')
-  return () => env.DB.batch([env.DB.prepare('DELETE FROM unlock_tries WHERE at < ?').bind(at - HOUR), env.DB.prepare('INSERT INTO unlock_tries (ip, at) VALUES (?, ?)').bind(ip, at)])
+  await env.DB.prepare('DELETE FROM card_calls WHERE at < ?').bind(at - HOUR).run()
+  const r = await env.DB.prepare('INSERT INTO card_calls (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM card_calls WHERE ip = ? AND at > ?) < 60').bind(ip, at, ip, at - HOUR).run()
+  if (!r.meta.changes) fail(429, 'Too many tries. Please try again in an hour.')
 }
 async function isTeamKey(req: Request, env: Env, key: unknown) {
   if (!env.TEAM_UNLOCK || typeof key !== 'string' || key.length > 200) return false
-  const miss = await guessGuard(req, env)
+  const right = await guessGuard(req, env, 'key')
   const sha = async (v: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
   const [a, c] = await Promise.all([sha(key), sha(env.TEAM_UNLOCK)])
   const ok = crypto.subtle.timingSafeEqual(a, c)
-  if (!ok) await miss()
+  if (ok) await right()
   return ok
 }
 
@@ -621,11 +635,11 @@ async function cardCoupon(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
-  const miss = await guessGuard(req, env)
+  const right = await guessGuard(req, env, 'code')
   const r = COUPON.test(code) ? await env.DB.prepare('UPDATE card_coupons SET used = ?, template = ?, kind = ? WHERE code = ? AND used IS NULL').bind(Date.now(), note.template, note.kind, code).run() : null
-  if (r?.meta.changes === 1) return json({ ok: true, code })
+  if (r?.meta.changes === 1) return (await right(), json({ ok: true, code }))
+  // A used code counts as a wrong try too, so used codes can't be probed for free.
   const used = COUPON.test(code) && (await env.DB.prepare('SELECT 1 FROM card_coupons WHERE code = ?').bind(code).first())
-  if (!used) await miss()
   return fail(400, used ? 'This code was already used.' : 'That code is not right.')
 }
 
@@ -633,16 +647,28 @@ async function checkCard(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
   // A code (cardCoupon) carried by the card's edit link counts as paid for the design it was redeemed on.
+  // A code that doesn't match counts as a wrong try (guessGuard), so this is no way round cardCoupon's limit.
   if (typeof b?.id === 'string' && COUPON.test(b.id)) {
+    const right = await guessGuard(req, env, 'code')
     const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
-    return json({ paid: c?.template === note.template && c?.kind === note.kind })
+    const paid = c?.template === note.template && c?.kind === note.kind
+    if (paid) await right()
+    return json({ paid })
   }
   if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ paid: false })
+  await callGuard(req, env)
   const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string } }>()
+  const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
   const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= CARD_PAISE[note.kind] && l.notes?.template === note.template && l.notes?.kind === note.kind
-  return json({ paid })
+  if (!paid || !l.payments) return json({ paid })
+  // A link stays "paid" after a refund: what is still kept of its payments must cover the price.
+  const pays = await Promise.all(
+    (l.payments ?? []).map((p) => rzp(env, `payments/${p.payment_id}`).then((x) => (x.ok ? x.json<{ status: string; amount: number; amount_refunded?: number }>() : Promise.reject(x.status)))),
+  ).catch(() => null)
+  if (!pays) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  const kept = pays.reduce((n, p) => n + (p.status === 'captured' || p.status === 'refunded' ? p.amount - (p.amount_refunded ?? 0) : 0), 0)
+  return json({ paid: kept >= CARD_PAISE[note.kind] })
 }
 
 // The couple's own song (Premium): stored next to the photos and named in content.music by the next save. Songs no

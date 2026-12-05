@@ -1,4 +1,4 @@
-import { coupleNames, PAID, paidBy, paidFaces, unlock, unlocked } from './price'
+import { coupleNames, heldBy, PAID, paidBy, paidFaces, unlock, unlocked } from './price'
 import { api } from './site/api'
 import type { Invite } from './types'
 import { tag } from './utm'
@@ -19,7 +19,7 @@ const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/
 const pipe = async (bytes: Uint8Array, t: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(t)).arrayBuffer())
 
 export async function draftLink(invite: Invite) {
-  const { photos: _photos, faces: _faces, ...rest } = invite
+  const { photos: _photos, faces: _faces, tones: _tones, ...rest } = invite
   const json = new TextEncoder().encode(JSON.stringify({ ...rest, paid: paidBy(invite), faced: paidFaces(invite) || undefined }))
   const z = typeof CompressionStream === 'function'
   return `${tag(`${location.origin}/`, 'whatsapp', 'share', 'draft_link')}#draft=${z ? 'z' : 'j'}${b64(z ? await pipe(json, new CompressionStream('deflate-raw')) : json)}`
@@ -42,10 +42,14 @@ export async function takeDraft(): Promise<Invite | null> {
   try {
     let bytes = unb64(code.slice(1))
     if (code[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'))
-    const { paid, faced, ...inv } = JSON.parse(new TextDecoder().decode(bytes))
+    // Photos, faces and skin tones never come from a link (draftLink leaves them out), so a made-up link can't load outside
+    // images into the card; App keeps this browser's own.
+    const { paid, faced, photos: _p, faces: _f, tones: _t, ...inv } = JSON.parse(new TextDecoder().decode(bytes))
     const kind = PAID[inv?.templateId]
     const names = kind && typeof paid === 'string' && inv.pages ? coupleNames(inv, false) : null
-    if (kind && names && !unlocked(inv, kind))
+    // Already unlocked here by this same payment (the family opening their own link): keep that unlock, which holds
+    // their faces too, rather than one made from the link's card without them.
+    if (kind && names && !unlocked(inv, kind) && heldBy(inv.templateId, kind) !== paid)
       await api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: paid, template: inv.templateId, kind } }).then(
         (r) => r.paid && unlock(inv.templateId, kind, `${paid}|${names}${faced ? '|f:*' : ''}`),
         () => {}, // not confirmed now: the download asks for the payment as usual
