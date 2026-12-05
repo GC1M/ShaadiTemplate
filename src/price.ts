@@ -54,16 +54,53 @@ export const owes = (inv: Invite, download: 'png' | 'pdf' | 'share' | 'video'): 
   return k && (k === 'video') === (download === 'video') && !unlocked(inv, k) ? k : null
 }
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
-// The slot holds '1' (older unlocks), the Razorpay link id that paid here, or "<link id>|<names>" when the edit link
-// unlocked it: then only a card with those names.
+// The slot holds '1' (older unlocks, any names), "<link id>|<names>" for a payment (only a card with those names), or
+// "<link id>|*" after a payment to change the names (any names until the next download, fixNames). A bare link id is
+// from before names were kept, and fixNames ties it to the card's names when the card opens.
 export function unlocked(inv: Invite, k: PaidKind) {
   try {
     if (localStorage.getItem('paid:team') === '1') return true
     const v = localStorage.getItem(slot(inv.templateId, k))
-    return !!v && (!v.includes('|') || v.slice(v.indexOf('|') + 1) === coupleNames(inv))
+    const names = v?.includes('|') && v.slice(v.indexOf('|') + 1)
+    return !!v && (!names || names === '*' || names === coupleNames(inv))
   } catch {
     return false
   }
+}
+// Ties this card's payment to the names on it now: a bare link id always, "<link id>|*" too when `open` (a download).
+export function fixNames(inv: Invite, open = false) {
+  try {
+    const k = PAID[inv.templateId]
+    const names = k && coupleNames(inv)
+    const v = names && localStorage.getItem(slot(inv.templateId, k))
+    const id = v && (open ? /^(plink_[A-Za-z0-9]+)(\|\*)?$/ : /^(plink_[A-Za-z0-9]+)$/).exec(v)?.[1]
+    if (id) localStorage.setItem(slot(inv.templateId, k!), `${id}|${names}`)
+  } catch {
+    /* storage off: nothing was kept to tie */
+  }
+}
+// The name boxes on page i ("bride.name", "sections.3.body", as Editor's Field calls them) that a payment fixed: none
+// for '1' or team unlocks, a card with other names (it owes again) or one just paid to change its names ('*').
+export function fixedBoxes(inv: Invite, i: number) {
+  try {
+    const at = NAMES[inv.templateId]
+    const k = PAID[inv.templateId]
+    const v = k && localStorage.getItem('paid:team') !== '1' && localStorage.getItem(slot(inv.templateId, k))
+    if (!at || !v || !v.includes('|') || v.endsWith('|*') || !unlocked(inv, k)) return []
+    return at === 'cover' ? (inv.pages[i]?.kind === 'cover' ? ['bride.name', 'groom.name'] : []) : at.filter(([a]) => a === i).map(([, j]) => `sections.${j}.body`)
+  } catch {
+    return []
+  }
+}
+// Puts the fixed names back into a card's new pages (a language switch), so a paid card stays paid in every language.
+export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] {
+  const fixed = pages.map((_, i) => fixedBoxes(inv, i))
+  return pages.map((p, i) => {
+    const was = inv.pages[i]
+    if (!fixed[i].length || p.kind !== was?.kind) return p
+    if (p.kind === 'cover' && was.kind === 'cover') return { ...p, bride: { ...p.bride, name: was.bride.name }, groom: { ...p.groom, name: was.groom.name } }
+    return p.kind === 'sections' && was.kind === 'sections' ? { ...p, sections: p.sections.map((s, j) => (fixed[i].includes(`sections.${j}.body`) ? { ...s, body: was.sections[j]?.body ?? s.body } : s)) } : p
+  })
 }
 export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {

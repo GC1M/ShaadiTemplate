@@ -144,4 +144,8 @@ export default defineConfig({
   // almost no visitor's text uses, and every visitor then downloaded them inside the page's stylesheet. As files, a
   // browser fetches a subset only when the page has a letter from it.
   build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  // Dev only: the dependency scan starts from the app's page, not the themed websites in public/microsites (they load
+  // three from a CDN, which failed the whole scan). Then the download's own packages are found up front, and the first
+  // Download no longer reloads the page to add them, losing the download.
+  optimizeDeps: { entries: ['index.html'] },
 })

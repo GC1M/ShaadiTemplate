@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, coupleNames, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
+import { cardPrice, coupleNames, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -286,7 +286,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   // Swap the sample wording into the new language and keep everything the family typed (names, venue, phone).
   const changeLang = (lang: Lang) => {
-    const pages = keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang))
+    const pages = keepNames(invite, keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang)))
     const kept = stripIds(pages) !== stripIds(samplePages(t, lang))
     set({ lang, pages })
     if (kept) setToast(`Switched the wording to ${LANGS[lang].name}. Your names and details are kept as you typed them.`)
@@ -426,16 +426,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [mailed, setMailed] = useState<'' | 'sent' | 'queued' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
   // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
-  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean } | null>(null)
+  // rename: the payment to change names a payment fixed (fixedBoxes).
+  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
     const need = API ? owes(invite, kind) : null
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
+    fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
   // Back from Razorpay: ask it whether each payment started here went through, and unlock its download if it did.
   // Every started payment is kept (a second Pay after a slow UPI one, or another design), so one finishing late is
   // never lost to a newer link; one still unpaid after two days counts as given up.
   useEffect(() => {
+    fixNames(invite)
     const all = pending()
       .map((p) => ({ ...p, at: p.at ?? Date.now() }))
       .filter((p) => Date.now() - p.at < 2 * 86400000)
@@ -447,8 +450,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         unlock(template, kind, names ? `${id}|${names}` : id)
         track('pay_done', { kind, template })
       }
+      fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
-      if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
+      if (paid.some((p) => p.names === '*')) setToast('Payment received, thank you. Type the new names now: they are fixed again at your next download.')
+      else if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
       else {
         // Back without paying for this design (most often a UPI app that never finished): offer Pay again, with the
@@ -498,6 +503,18 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     return need ? ` ${cardPrice(need)}` : ''
   }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
+  // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
+  const fixed = API ? fixedBoxes(invite, index) : []
+  const paidKind = PAID[invite.templateId]
+  const fixedNote = (field: string) =>
+    fixed.includes(field) && (
+      <p className="mt-1.5 text-[13px] text-ink/65">
+        Names are fixed after payment.{' '}
+        <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+          Change names ({cardPrice(paidKind)})
+        </button>
+      </p>
+    )
 
   return (
     // Families' names, dates and venues never reach Clarity recordings; clicks and layout still do.
@@ -658,9 +675,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </div>
               )}
               {page.kind === 'cover' ? (
-                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} shown={shown} />
+                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} shown={shown} fixed={fixedNote} />
               ) : (
-                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} shown={shown} onRemove={(n) => remember(`Section ${n} removed.`)} />
+                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} shown={shown} fixed={fixedNote} onRemove={(n) => remember(`Section ${n} removed.`)} />
               )}
               <button onClick={reset} className="inline-flex items-center gap-1.5 pt-2 text-sm pointer-coarse:min-h-11 text-ink/60 hover:text-wine">
                 <RotateCcw className="size-4" aria-hidden /> Reset every page to the sample text
@@ -892,7 +909,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1057,14 +1074,17 @@ const Control = ({ label, children }: { label: string; children: ReactNode }) =>
 
 // field: where the words live in the page ("bride.name", "sections.2.body"), matching the card's data-field, so a
 // click on the card's words moves the cursor here.
-type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean }
+// note: shown under a box a payment fixed (Editor's fixedNote), which is then read-only.
+type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean; note?: ReactNode }
+type Fixed = (field: string) => ReactNode
 
 // The box shows plain words; the card's formatting marks stay in the saved text around them (plain.ts).
-function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person }: FieldProps) {
+function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person, note }: FieldProps) {
   return (
     <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
-      <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} className={inputCls} />
+      <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} readOnly={!!note} className={`${inputCls}${note ? ' opacity-70' : ''}`} />
+      {note}
     </label>
   )
 }
@@ -1098,14 +1118,14 @@ function DatePicker({ lang, onPick }: { lang: Lang; onPick: (date: string) => vo
   )
 }
 
-function CoverForm({ p, on, lang, phonetic, shown }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean; shown: Set<string> }) {
+function CoverForm({ p, on, lang, phonetic, shown, fixed }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean; shown: Set<string>; fixed: Fixed }) {
   const f = (label: string, key: keyof CoverPage, multiline = false) => shown.has(key) && (
     <Field label={label} field={key} value={p[key] as string} onChange={(v) => on({ [key]: v })} lang={lang} phonetic={phonetic} multiline={multiline} rows={2} />
   )
   const person = (who: 'bride' | 'groom', title: string) => (
     <fieldset className="space-y-3">
       <legend className="mb-1 font-display text-xl italic">{title}</legend>
-      <Field label="Name" field={`${who}.name`} value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person />
+      <Field label="Name" field={`${who}.name`} value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person note={fixed(`${who}.name`)} />
       <Field label="Parents (optional)" field={`${who}.parents`} value={p[who].parents} onChange={(parents) => on({ [who]: { ...p[who], parents } })} lang={lang} phonetic={phonetic} />
     </fieldset>
   )
@@ -1140,7 +1160,7 @@ function CoverForm({ p, on, lang, phonetic, shown }: { p: CoverPage; on: (patch:
 }
 
 // Sections that are only artwork get no boxes (boxes.ts), and the rest are numbered as the family sees them.
-function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; shown: Set<string>; onRemove: (n: number) => void }) {
+function SectionsForm({ p, on, lang, phonetic, shown, fixed, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; shown: Set<string>; fixed: Fixed; onRemove: (n: number) => void }) {
   const setSection = (i: number, patch: Partial<SectionsPage['sections'][number]>) =>
     on((q) => ({ ...q, sections: q.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) }))
   const visible = p.sections.map((_, i) => i).filter((i) => shown.has(`sections.${i}.heading`) || shown.has(`sections.${i}.body`))
@@ -1168,7 +1188,7 @@ function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsP
               </button>
             </div>
             {shown.has(`sections.${i}.body`) && (
-              <Field label="Text" field={`sections.${i}.body`} value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} />
+              <Field label="Text" field={`sections.${i}.body`} value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} note={fixed(`sections.${i}.body`)} />
             )}
           </fieldset>
         )
@@ -1289,7 +1309,7 @@ function PayAsk({ need, name, template, names, retry, onClose }: { need: PaidKin
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
-        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">Check the couple's names first. Once you pay, they can't be changed on this card without paying again.</p>}
+        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
