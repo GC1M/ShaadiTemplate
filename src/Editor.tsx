@@ -426,7 +426,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [mailed, setMailed] = useState<'' | 'sent' | 'queued' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
   // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
-  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video' } | null>(null)
+  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean } | null>(null)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
     const need = API ? owes(invite, kind) : null
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
@@ -450,7 +450,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
       if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
-      else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
+      else {
+        // Back without paying for this design (most often a UPI app that never finished): offer Pay again, with the
+        // card, netbanking and WhatsApp ways out, instead of a note that fades in a few seconds. Only within an hour of
+        // pressing Pay (Razorpay's UPI wait is about 12 minutes), so a later visit isn't met by the popup every time.
+        const mine = all.find((p) => p.template === invite.templateId && Date.now() - p.at < 3600000 && owes(invite, p.kind === 'video' ? 'video' : 'pdf'))
+        if (mine) setPay({ need: mine.kind, kind: mine.kind === 'video' ? 'video' : 'pdf', retry: true })
+        else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
+      }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -885,7 +892,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={coupleNames(invite)} onClose={() => setPay(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1245,11 +1252,13 @@ function savePending(all: Pending[]) {
 // it last time (public/privacy.html#cards says the same).
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
-function PayAsk({ need, name, template, names, onClose }: { need: PaidKind; name: string; template: string; names: string | null; onClose: () => void }) {
+function PayAsk({ need, name, template, names, retry, onClose }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
+  // Shown when the family came back from Razorpay without paying: say how to get through this time.
+  const [again, setAgain] = useState(!!retry)
   // Back from Razorpay's page by the browser's Back button, the page comes back as it was left: Pay pressed.
   useEffect(() => {
-    const back = (e: PageTransitionEvent) => e.persisted && setBusy(false)
+    const back = (e: PageTransitionEvent) => e.persisted && (setBusy(false), setAgain(true))
     addEventListener('pageshow', back)
     return () => removeEventListener('pageshow', back)
   }, [])
@@ -1282,10 +1291,19 @@ function PayAsk({ need, name, template, names, onClose }: { need: PaidKind; name
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">Check the couple's names first. Once you pay, they can't be changed on this card without paying again.</p>}
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
+        {again && RUPEES && (
+          <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
+            Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
+            <a href={whatsApp} className="text-wine underline underline-offset-2">
+              message us on WhatsApp
+            </a>
+            . If money left your account, it unlocks here in a few minutes or comes back to you.
+          </p>
+        )}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" autoFocus onClick={go} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2.5 text-sm text-rose disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine-deep">
-            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? `Pay ${cost}` : `Ask on WhatsApp (${cost})`}
+            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? `Pay ${cost}${again ? ' again' : ''}` : `Ask on WhatsApp (${cost})`}
           </button>
           <button type="button" onClick={onClose} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
             Not now
