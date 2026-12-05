@@ -20,7 +20,7 @@ export const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhak
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
 // Designs that cost money to download: a static card (PDF, PNG and Send) is ₹9 or $4, the animated ones' MP4 ₹19 or
-// $9 (animated cards offer only the video). The gallery shows them first (see CLAUDE.md). The worker holds the same rupee
+// $9 (an animated card's image and PDF stay free). The gallery shows them first (see CLAUDE.md). The worker holds the same rupee
 // amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
 export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
