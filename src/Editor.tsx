@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
+import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -439,6 +439,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // never lost to a newer link; one still unpaid after two days counts as given up.
   useEffect(() => {
     fixNames(invite)
+    if (API) recheck(invite).then((locked) => locked && setToast('The payment for this card was refunded, so its download costs again.'))
     const all = pending()
       .map((p) => ({ ...p, at: p.at ?? Date.now() }))
       .filter((p) => Date.now() - p.at < 2 * 86400000)

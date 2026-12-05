@@ -553,7 +553,7 @@ const cardNote = (b: any) => {
 async function payCard(req: Request, env: Env) {
   const note = cardNote(await body(req))
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
-  await callGuard(req, env)
+  await callGuard(req, env, 'pay', 100)
   const from = req.headers.get('Origin') ?? ''
   const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
   const r = await rzp(env, 'payment_links', {
@@ -594,13 +594,14 @@ async function guessGuard(req: Request, env: Env, what: 'key' | 'code') {
   if (!r.meta.changes) fail(429, 'Too many wrong tries. Please try again later.')
   return () => env.DB.prepare('DELETE FROM unlock_tries WHERE rowid = ?').bind(r.meta.last_row_id).run()
 }
-// ponytail: 60 Razorpay calls or edit-link code checks an hour per network for card payments (card_calls). Families on one carrier address share
-// it; a busy shared address would need a per-browser token.
-async function callGuard(req: Request, env: Env) {
-  const ip = await ipOf(req, env)
+// Card calls an hour per network (card_calls), counted apart: 100 new payment links, 300 checks (Razorpay or an edit
+// link's code). A family uses a few of each, so a carrier address shared by many families rarely reaches either.
+// ponytail: per network only; a busy shared address would need a per-browser token.
+async function callGuard(req: Request, env: Env, what: 'pay' | 'check', n: number) {
+  const ip = `${what}:${await ipOf(req, env)}`
   const at = Date.now()
   await env.DB.prepare('DELETE FROM card_calls WHERE at < ?').bind(at - HOUR).run()
-  const r = await env.DB.prepare('INSERT INTO card_calls (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM card_calls WHERE ip = ? AND at > ?) < 60').bind(ip, at, ip, at - HOUR).run()
+  const r = await env.DB.prepare('INSERT INTO card_calls (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM card_calls WHERE ip = ? AND at > ?) < ?').bind(ip, at, ip, at - HOUR, n).run()
   if (!r.meta.changes) fail(429, 'Too many tries. Please try again in an hour.')
 }
 async function isTeamKey(req: Request, env: Env, key: unknown) {
@@ -654,13 +655,16 @@ async function checkCard(req: Request, env: Env) {
   // Not counted as a try at a code (a made-up link would spend the visitor's tries at a real code), but within the card
   // calls' hourly limit, so codes can't be searched here either.
   if (typeof b?.id === 'string' && COUPON.test(b.id)) {
-    await callGuard(req, env)
+    await callGuard(req, env, 'check', 300)
     const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
     return json({ paid: c?.template === note.template && c?.kind === note.kind })
   }
-  if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ paid: false })
-  await callGuard(req, env)
+  if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id)) return json({ paid: false })
+  // Not "not paid" without keys: the editor locks a paid card again on a clear no (price.ts recheck).
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  await callGuard(req, env, 'check', 300)
   const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
+  if (r?.status === 400 || r?.status === 404) return json({ paid: false }) // Razorpay has no such link (a made-up id)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
   const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= CARD_PAISE[note.kind] && l.notes?.template === note.template && l.notes?.kind === note.kind
