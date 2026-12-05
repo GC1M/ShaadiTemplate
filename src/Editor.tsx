@@ -389,7 +389,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       console.error(e)
       // The family left the editor before it finished (its off-screen pages went with it): not a failure.
       if (!el.isConnected) return track('export_left', { kind, template: invite.templateId })
-      track('export_failed', { kind, format, template: invite.templateId, error: String(e).slice(0, 150) })
+      track('export_failed', { kind, format, template: invite.templateId, error: (e instanceof Event ? `${e.type} event on ${(e.target as Element | null)?.tagName}` : String(e)).slice(0, 150) })
       setToast('Could not create the file. Please try again.')
     } finally {
       setBusy('')
