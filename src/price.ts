@@ -54,7 +54,7 @@ export const owes = (inv: Invite, download: 'png' | 'pdf' | 'share' | 'video'): 
   return k && (k === 'video') === (download === 'video') && !unlocked(inv, k) ? k : null
 }
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
-// The slot holds '1' (older unlocks, any names), "<link id>|<names>" for a payment (only a card with those names), or
+// The slot holds '1' (older unlocks, any names), "<link id>|<names>" (or a one-time code, ST-XXXX-XXXX, in place of the link id) for a payment (only a card with those names), or
 // "<link id>|*" after a payment to change the names (any names until the next download, fixNames). A bare link id is
 // from before names were kept, and fixNames ties it to the card's names when the card opens.
 export function unlocked(inv: Invite, k: PaidKind) {
@@ -73,7 +73,7 @@ export function fixNames(inv: Invite, open = false) {
     const k = PAID[inv.templateId]
     const names = k && coupleNames(inv)
     const v = names && localStorage.getItem(slot(inv.templateId, k))
-    const id = v && (open ? /^(plink_[A-Za-z0-9]+)(\|\*)?$/ : /^(plink_[A-Za-z0-9]+)$/).exec(v)?.[1]
+    const id = v && (open ? /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})(\|\*)?$/ : /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/).exec(v)?.[1]
     if (id) localStorage.setItem(slot(inv.templateId, k!), `${id}|${names}`)
   } catch {
     /* storage off: nothing was kept to tie */
@@ -115,7 +115,7 @@ export function paidBy(inv: Invite) {
   try {
     const k = PAID[inv.templateId]
     const v = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))?.split('|')[0]
-    return v && /^plink_[A-Za-z0-9]+$/.test(v) ? v : undefined
+    return v && /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined
   }

@@ -909,7 +909,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? 'Code accepted. Type the new names now: they are fixed again at your next download.' : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ' The names on this card are now fixed.' : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1272,7 +1272,23 @@ function savePending(all: Pending[]) {
 // it last time (public/privacy.html#cards says the same).
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
-function PayAsk({ need, name, template, names, retry, onClose }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void }) {
+// A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
+function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void }) {
+  const [code, setCode] = useState<string | null>(null)
+  const redeem = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await api<{ code: string }>('cards/coupon', { method: 'POST', body: { code, template, kind: need } })
+      unlock(template, need, names ? `${r.code}|${names}` : r.code)
+      track('pay_code', { kind: need, template })
+      onCode()
+    } catch (e) {
+      setBusy(false)
+      setError((e as Error).message)
+    }
+  }
   const [busy, setBusy] = useState(false)
   // Shown when the family came back from Razorpay without paying: say how to get through this time.
   const [again, setAgain] = useState(!!retry)
@@ -1310,7 +1326,7 @@ function PayAsk({ need, name, template, names, retry, onClose }: { need: PaidKin
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
@@ -1328,7 +1344,20 @@ function PayAsk({ need, name, template, names, retry, onClose }: { need: PaidKin
           <button type="button" onClick={onClose} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
             Not now
           </button>
+          {code === null && (
+            <button type="button" onClick={() => setCode('')} className="ml-auto py-2 text-sm text-ink/60 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+              Have a code?
+            </button>
+          )}
         </div>
+        {code !== null && (
+          <form onSubmit={redeem} className="mt-3 flex gap-2">
+            <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="ST-XXXX-XXXX" aria-label="Your code" autoCapitalize="characters" className={`${inputCls} flex-1 uppercase`} />
+            <button type="submit" disabled={busy || !code.trim()} className="rounded-full px-4 py-2 text-sm text-wine ring-1 ring-wine/40 disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine/5">
+              Use code
+            </button>
+          </form>
+        )}
       </div>
     </div>
   )
