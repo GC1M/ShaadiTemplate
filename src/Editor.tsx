@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
+import { cardPrice, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -514,9 +514,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </span>
               </button>
             )}
-            {/* A paid animated card sells only its video; a free one keeps its image and PDF beside the video. */}
-            {!(animated && PAID[invite.templateId]) && (
-              <>
+            {/* Image and PDF are free on every animated card, paid ones sell only the video. */}
+            <>
                 <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
                   {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
                   <span className="sm:hidden">Save{cost('png')}</span>
@@ -528,8 +527,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     <span className="hidden sm:inline">Print</span> PDF{cost('pdf')}
                   </span>
                 </button>
-              </>
-            )}
+            </>
             {canShare && (
               <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
