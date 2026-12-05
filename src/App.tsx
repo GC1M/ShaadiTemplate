@@ -397,12 +397,12 @@ const ORDER = [
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
-// until one group runs out. Paid designs keep their rank order; free ones go by opens, most opened in row 1.
+// until one group runs out. Paid designs keep their rank order; free ones go featured first, then by opens, most opened in row 1.
 const NEW_FREE = 'lal-soneri-kankotri'
 const withFreeEveryRow = (ts: Template[]) => {
   const sorted = [...ts].sort((a, b) => rank(a) - rank(b))
   const paid = sorted.filter((t) => t.id in PAID)
-  const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // stable: ties keep rank order
+  const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // featured first, then opens; stable: ties keep rank order
   // New featured free design, shown as the free card of row 2 until it has its own opens (4 Dec 2026).
   const pin = free.findIndex((t) => t.id === NEW_FREE)
   if (pin > 1 && paid.length) free.splice(1, 0, ...free.splice(pin, 1))
