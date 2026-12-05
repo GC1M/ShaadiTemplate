@@ -594,7 +594,7 @@ async function guessGuard(req: Request, env: Env, what: 'key' | 'code') {
   if (!r.meta.changes) fail(429, 'Too many wrong tries. Please try again later.')
   return () => env.DB.prepare('DELETE FROM unlock_tries WHERE rowid = ?').bind(r.meta.last_row_id).run()
 }
-// ponytail: 60 Razorpay calls an hour per network for card payments (card_calls). Families on one carrier address share
+// ponytail: 60 Razorpay calls or edit-link code checks an hour per network for card payments (card_calls). Families on one carrier address share
 // it; a busy shared address would need a per-browser token.
 async function callGuard(req: Request, env: Env) {
   const ip = await ipOf(req, env)
@@ -649,9 +649,10 @@ async function checkCard(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
   // A code (cardCoupon) carried by the card's edit link counts as paid for the design it was redeemed on.
-  // Not counted as a try (a made-up link would spend the visitor's tries at a real code): only used codes answer, and
-  // finding one gives no more than the browser-side unlock already does.
+  // Not counted as a try at a code (a made-up link would spend the visitor's tries at a real code), but within the card
+  // calls' hourly limit, so codes can't be searched here either.
   if (typeof b?.id === 'string' && COUPON.test(b.id)) {
+    await callGuard(req, env)
     const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
     return json({ paid: c?.template === note.template && c?.kind === note.kind })
   }

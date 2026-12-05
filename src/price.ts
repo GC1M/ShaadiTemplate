@@ -48,7 +48,14 @@ const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
 export const WORDS = new Set(['safar-save-the-date'])
 // `faces` false leaves out the face digest (a card opened from its edit link, which carries no faces).
-const read = (inv: Invite) => {
+// The sample's own words per design and language (samplePages builds new pages each call; renders ask often).
+const samples = new Map<string, string | null>()
+const sampleWords = (inv: Invite) => {
+  const key = `${inv.templateId}:${inv.lang}`
+  if (!samples.has(key)) samples.set(key, read({ ...inv, pages: samplePages(templateById(inv.templateId), inv.lang) }))
+  return samples.get(key)
+}
+const read = (inv: Invite): string | null => {
   const at = NAMES[inv.templateId]
   const cover = inv.pages.find((p) => p.kind === 'cover')
   const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
@@ -57,7 +64,7 @@ const read = (inv: Invite) => {
 export function coupleNames(inv: Invite, faces = true) {
   const names = read(inv)
   if (names === null) return null
-  if (WORDS.has(inv.templateId) && names === read({ ...inv, pages: samplePages(templateById(inv.templateId), inv.lang) })) return 'sample'
+  if (WORDS.has(inv.templateId) && names === sampleWords(inv)) return 'sample'
   // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
   const f = faces && inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
   return f ? `${names}|f:${f}` : names
