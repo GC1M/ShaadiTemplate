@@ -90,7 +90,9 @@ export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unkn
   try {
     return await attempt()
   } catch (e) {
-    if (!(e instanceof DOMException) || !/InvalidState|Encoding/.test(e.name)) throw e
+    // (Safari also answers "Encoder creation failed" (NotSupportedError) while a page in another app holds its encoder, and a
+    // capture that came back empty twice is a browser moment too: one more try from the start gets past both.)
+    if (!(e instanceof DOMException && /InvalidState|Encoding|NotSupported/.test(e.name)) && !(e instanceof Error && e.message === 'empty capture')) throw e
     await shown()
     return attempt()
   }
