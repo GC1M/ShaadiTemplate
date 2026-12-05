@@ -3,7 +3,9 @@
 // worker's emails go by the same countries (richMail in worker/src/index.ts).
 // While developing, ?tz=Asia/Kolkata on any link (kept in localStorage.tz until another ?tz=) stands in for this
 // computer's zone, to try both prices. Production ignores both.
+import { toPlain } from './card/plain'
 import { api } from './site/api'
+import type { Invite } from './types'
 
 const devZone = () => {
   try {
@@ -31,21 +33,38 @@ export const PAID: Record<string, PaidKind> = {
 }
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
-// What a download of this design costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
-export const owes = (id: string, download: 'png' | 'pdf' | 'share' | 'video'): PaidKind | null => {
-  const k = PAID[id]
-  return k && (k === 'video') === (download === 'video') && !unlocked(id, k) ? k : null
+// Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
+// CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the
+// paid card's, so a forwarded link is no free card for another wedding. Safar shows no names, so its link carries no unlock.
+const NAMES: Record<string, 'cover' | [number, number][]> = {
+  'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
+  'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
+  'garden-terrace-mehndi': [[1, 0]],
+}
+export function coupleNames(inv: Invite) {
+  const at = NAMES[inv.templateId]
+  const cover = inv.pages.find((p) => p.kind === 'cover')
+  const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
+  return text ? text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|') : null
+}
+
+// What a download of this card costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
+export const owes = (inv: Invite, download: 'png' | 'pdf' | 'share' | 'video'): PaidKind | null => {
+  const k = PAID[inv.templateId]
+  return k && (k === 'video') === (download === 'video') && !unlocked(inv, k) ? k : null
 }
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
-export function unlocked(id: string, k: PaidKind) {
+// The slot holds '1' (older unlocks), the Razorpay link id that paid here, or "<link id>|<names>" when the edit link
+// unlocked it: then only a card with those names.
+export function unlocked(inv: Invite, k: PaidKind) {
   try {
-    return localStorage.getItem('paid:team') === '1' || !!localStorage.getItem(slot(id, k))
+    if (localStorage.getItem('paid:team') === '1') return true
+    const v = localStorage.getItem(slot(inv.templateId, k))
+    return !!v && (!v.includes('|') || v.slice(v.indexOf('|') + 1) === coupleNames(inv))
   } catch {
     return false
   }
 }
-// Kept as the Razorpay link id that paid for it (older unlocks kept '1'), so the card's edit link can carry the payment
-// to another device (draftLink.ts), which asks the worker again before unlocking.
 export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {
     localStorage.setItem(slot(id, k), paidBy)
@@ -53,9 +72,12 @@ export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
     /* storage off: the payment is asked again next time */
   }
 }
-export function paidBy(id: string) {
+// The Razorpay link id that paid for this card here, for its edit link to carry (draftLink.ts); none for a design
+// without names, or one unlocked by the team key or before ids were kept.
+export function paidBy(inv: Invite) {
   try {
-    const v = PAID[id] && localStorage.getItem(slot(id, PAID[id]))
+    const k = PAID[inv.templateId]
+    const v = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))?.split('|')[0]
     return v && /^plink_[A-Za-z0-9]+$/.test(v) ? v : undefined
   } catch {
     return undefined

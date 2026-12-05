@@ -428,7 +428,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
   const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video' } | null>(null)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
-    const need = API ? owes(invite.templateId, kind) : null
+    const need = API ? owes(invite, kind) : null
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
@@ -487,7 +487,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
   // What each download costs, shown on its button before the family taps it (empty once unlocked, or when free).
   const cost = (k: 'png' | 'pdf' | 'share' | 'video') => {
-    const need = API ? owes(invite.templateId, k) : null
+    const need = API ? owes(invite, k) : null
     return need ? ` ${cardPrice(need)}` : ''
   }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
@@ -1277,7 +1277,7 @@ function PayAsk({ need, name, template, onClose }: { need: PaidKind; name: strin
       <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
         <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
         <p className="mt-1 text-ink/70">
-          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you keeps it unlocked on any device.
+          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too, for this couple's names.
         </p>
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
