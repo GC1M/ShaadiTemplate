@@ -5,6 +5,7 @@
 // computer's zone, to try both prices. Production ignores both.
 import { toPlain } from './card/plain'
 import { api } from './site/api'
+import { samplePages, templateById } from './templates'
 import type { Invite } from './types'
 
 const devZone = () => {
@@ -26,29 +27,46 @@ export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 // amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
 export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
-export const PAID: Record<string, PaidKind> = {
+// No prototype, so an id like __proto__ from a made-up link finds nothing.
+export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video',
-}
+})
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
 // CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the
-// paid card's, so a forwarded link is no free card for another wedding. Safar shows no names, so its link carries no unlock.
-const NAMES: Record<string, 'cover' | [number, number][]> = {
+// paid card's, so a forwarded link is no free card for another wedding. Safar shows no names, so all its words are
+// fixed instead (WORDS): a forwarded link gives only the same card the family already sends.
+const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
-  'garden-terrace-mehndi': [[1, 0]],
+  'garden-terrace-mehndi': [[1, 0]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
+})
+// Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
+// words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
+export const WORDS = new Set(['safar-save-the-date'])
+// `faces` false leaves out the face digest (a card opened from its edit link, which carries no faces).
+// The sample's own words per design and language (samplePages builds new pages each call; renders ask often).
+const samples = new Map<string, string | null>()
+const sampleWords = (inv: Invite) => {
+  const key = `${inv.templateId}:${inv.lang}`
+  if (!samples.has(key)) samples.set(key, read({ ...inv, pages: samplePages(templateById(inv.templateId), inv.lang) }))
+  return samples.get(key)
 }
-export function coupleNames(inv: Invite) {
+const read = (inv: Invite): string | null => {
   const at = NAMES[inv.templateId]
   const cover = inv.pages.find((p) => p.kind === 'cover')
   const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
-  if (!text) return null
-  const names = text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|')
+  return text ? text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|') : null
+}
+export function coupleNames(inv: Invite, faces = true) {
+  const names = read(inv)
+  if (names === null) return null
+  if (WORDS.has(inv.templateId) && names === sampleWords(inv)) return 'sample'
   // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
-  const f = inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
+  const f = faces && inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
   return f ? `${names}|f:${f}` : names
 }
 const sigs = new WeakMap<object, string>()
@@ -70,23 +88,28 @@ export const owes = (inv: Invite, download: 'png' | 'pdf' | 'share' | 'video'): 
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
 // The slot holds '1' (older unlocks, any names), "<link id>|<names>" (or a one-time code, ST-XXXX-XXXX, in place of the link id) for a payment (only a card with those names), or
 // "<link id>|*" after a payment to change the names (any names until the next download, fixNames). A bare link id is
-// from before names were kept, and fixNames ties it to the card's names when the card opens.
+// from before names were kept, and fixNames ties it to the card's names when the card opens. "<link id>|<names>|f:*" is
+// a card with faces opened from its edit link (no faces in it): the names are fixed, the faces open until a download
+// with faces fixes them (fixNames).
 export function unlocked(inv: Invite, k: PaidKind) {
   try {
     if (localStorage.getItem('paid:team') === '1') return true
     const v = localStorage.getItem(slot(inv.templateId, k))
     const names = v?.includes('|') && v.slice(v.indexOf('|') + 1)
+    if (names && names.endsWith('|f:*')) return names.slice(0, -4) === coupleNames(inv, false)
     return !!v && (!names || names === '*' || names === coupleNames(inv))
   } catch {
     return false
   }
 }
-// Ties this card's payment to the names on it now: a bare link id always, "<link id>|*" too when `open` (a download).
+// Ties this card's payment to the names on it now: a bare link id always, "<link id>|*" too when `open` (a download),
+// and the faces of "<link id>|<names>|f:*" at a download with the family's faces on it.
 export function fixNames(inv: Invite, open = false) {
   try {
     const k = PAID[inv.templateId]
     const names = k && coupleNames(inv)
     const v = names && localStorage.getItem(slot(inv.templateId, k))
+    if (open && v && v.endsWith('|f:*') && names.includes('|f:') && unlocked(inv, k!)) return localStorage.setItem(slot(inv.templateId, k!), `${v.split('|')[0]}|${names}`)
     const id = v && (open ? /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})(\|\*)?$/ : /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/).exec(v)?.[1]
     if (id) localStorage.setItem(slot(inv.templateId, k!), `${id}|${names}`)
   } catch {
@@ -106,8 +129,12 @@ export function fixedBoxes(inv: Invite, i: number) {
     return []
   }
 }
+// The family's faces are fixed with the names, except on a card opened from its edit link until a download with faces.
+export const facesFixed = (inv: Invite) =>
+  inv.pages.some((_, i) => fixedBoxes(inv, i).length > 0) && !localStorage.getItem(slot(inv.templateId, PAID[inv.templateId]))?.endsWith('|f:*')
 // Puts the fixed names back into a card's new pages (a language switch), so a paid card stays paid in every language.
 export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] {
+  if (coupleNames(inv) === 'sample') return pages // a design's own sample words, in the new language
   const fixed = pages.map((_, i) => fixedBoxes(inv, i))
   return pages.map((p, i) => {
     const was = inv.pages[i]
@@ -115,6 +142,14 @@ export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] 
     if (p.kind === 'cover' && was.kind === 'cover') return { ...p, bride: { ...p.bride, name: was.bride.name }, groom: { ...p.groom, name: was.groom.name } }
     return p.kind === 'sections' && was.kind === 'sections' ? { ...p, sections: p.sections.map((s, j) => (fixed[i].includes(`sections.${j}.body`) ? { ...s, body: was.sections[j]?.body ?? s.body } : s)) } : p
   })
+}
+// The payment id or code this browser's unlock of a design holds, if any.
+export function heldBy(id: string, k: PaidKind) {
+  try {
+    return localStorage.getItem(slot(id, k))?.split('|')[0]
+  } catch {
+    return undefined
+  }
 }
 export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   try {
@@ -124,14 +159,25 @@ export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
   }
 }
 // The Razorpay link id that paid for this card here, for its edit link to carry (draftLink.ts); none for a design
-// without names, or one unlocked by the team key or before ids were kept.
+// without names, or one unlocked by the team key or before ids were kept. `faced` when the payment fixed faces too (or
+// left them open, f:*), so the device the link opens on leaves the faces open instead of fixing the sample's.
 export function paidBy(inv: Invite) {
   try {
     const k = PAID[inv.templateId]
-    const v = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))?.split('|')[0]
+    const all = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))
+    // Not while a payment to change names leaves them open ("|*"): the link would unlock any names. The next download fixes them.
+    const v = all && !all.endsWith('|*') && all.split('|')[0]
     return v && /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined
+  }
+}
+export function paidFaces(inv: Invite) {
+  try {
+    const k = PAID[inv.templateId]
+    return !!k && !!paidBy(inv) && !!localStorage.getItem(slot(inv.templateId, k))?.includes('|f:')
+  } catch {
+    return false
   }
 }
 // The team's free downloads: a link with ?unlock=<key> sends the key to the Worker (TEAM_UNLOCK) and, if it is right,

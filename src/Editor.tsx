@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, coupleNames, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
+import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -452,8 +452,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       }
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
-      if (paid.some((p) => p.names === '*')) setToast('Payment received, thank you. Type the new names now: they are fixed again at your next download.')
-      else if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
+      if (paid.some((p) => p.names === '*')) setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`)
+      else if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ` The ${what} on this card are now fixed.` : ''}`)
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
       else {
         // Back without paying for this design (most often a UPI app that never finished): offer Pay again, with the
@@ -506,14 +506,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
   const fixed = API ? fixedBoxes(invite, index) : []
   const paidKind = PAID[invite.templateId]
-  // Faces (Shehar Sketch) are fixed with the names: their buttons hide while any name box is fixed.
-  const facesFixed = API && invite.pages.some((_, i) => fixedBoxes(invite, i).length > 0)
+  // Faces (Shehar Sketch) are fixed with the names: their buttons hide while any name box is fixed (price.ts facesFixed).
+  const facesFixed = API && fixedFaces(invite)
+  const what = WORDS.has(invite.templateId) ? 'words' : 'names' // Safar fixes its words, having no names
   const fixedNote = (field: string) =>
     fixed.includes(field) && (
       <p className="mt-1.5 text-[13px] text-ink/65">
-        Names are fixed after payment.{' '}
+        {what === 'words' ? 'The words are' : 'Names are'} fixed after payment.{' '}
         <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
-          Change names ({cardPrice(paidKind)})
+          Change {what} ({cardPrice(paidKind)})
         </button>
       </p>
     )
@@ -919,7 +920,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? 'Code accepted. Type the new names now: they are fixed again at your next download.' : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ' The names on this card are now fixed.' : ''}`))} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1335,7 +1336,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
-        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
+        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
