@@ -3,7 +3,9 @@
 // worker's emails go by the same countries (richMail in worker/src/index.ts).
 // While developing, ?tz=Asia/Kolkata on any link (kept in localStorage.tz until another ?tz=) stands in for this
 // computer's zone, to try both prices. Production ignores both.
+import { toPlain } from './card/plain'
 import { api } from './site/api'
+import type { Invite } from './types'
 
 const devZone = () => {
   try {
@@ -31,24 +33,105 @@ export const PAID: Record<string, PaidKind> = {
 }
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
-// What a download of this design costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
-export const owes = (id: string, download: 'png' | 'pdf' | 'share' | 'video'): PaidKind | null => {
-  const k = PAID[id]
-  return k && (k === 'video') === (download === 'video') && !unlocked(id, k) ? k : null
+// Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
+// CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the
+// paid card's, so a forwarded link is no free card for another wedding. Safar shows no names, so its link carries no unlock.
+const NAMES: Record<string, 'cover' | [number, number][]> = {
+  'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
+  'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
+  'garden-terrace-mehndi': [[1, 0]],
+}
+export function coupleNames(inv: Invite) {
+  const at = NAMES[inv.templateId]
+  const cover = inv.pages.find((p) => p.kind === 'cover')
+  const text = at === 'cover' ? cover && [cover.bride.name, cover.groom.name] : at?.map(([i, j]) => { const p = inv.pages[i]; return p?.kind === 'sections' ? p.sections[j]?.body : '' })
+  if (!text) return null
+  const names = text.map((t) => toPlain(t ?? '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|')
+  // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
+  const f = inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
+  return f ? `${names}|f:${f}` : names
+}
+const sigs = new WeakMap<object, string>()
+function faceSig(faces: Record<number, string>) {
+  let sig = sigs.get(faces)
+  if (sig === undefined) {
+    let h = 5381
+    for (const k of Object.keys(faces).sort()) for (const c of `${k}:${faces[+k]}`) h = (h * 33 + c.charCodeAt(0)) | 0
+    sigs.set(faces, (sig = (h >>> 0).toString(36)))
+  }
+  return sig
+}
+
+// What a download of this card costs: the paid kind it needs, or null when it is free (every other design). Paid downloads stay unlocked in this browser once Razorpay confirmed the payment.
+export const owes = (inv: Invite, download: 'png' | 'pdf' | 'share' | 'video'): PaidKind | null => {
+  const k = PAID[inv.templateId]
+  return k && (k === 'video') === (download === 'video') && !unlocked(inv, k) ? k : null
 }
 const slot = (id: string, k: PaidKind) => `paid:${id}:${k}`
-export function unlocked(id: string, k: PaidKind) {
+// The slot holds '1' (older unlocks, any names), "<link id>|<names>" (or a one-time code, ST-XXXX-XXXX, in place of the link id) for a payment (only a card with those names), or
+// "<link id>|*" after a payment to change the names (any names until the next download, fixNames). A bare link id is
+// from before names were kept, and fixNames ties it to the card's names when the card opens.
+export function unlocked(inv: Invite, k: PaidKind) {
   try {
-    return localStorage.getItem('paid:team') === '1' || localStorage.getItem(slot(id, k)) === '1'
+    if (localStorage.getItem('paid:team') === '1') return true
+    const v = localStorage.getItem(slot(inv.templateId, k))
+    const names = v?.includes('|') && v.slice(v.indexOf('|') + 1)
+    return !!v && (!names || names === '*' || names === coupleNames(inv))
   } catch {
     return false
   }
 }
-export const unlock = (id: string, k: PaidKind) => {
+// Ties this card's payment to the names on it now: a bare link id always, "<link id>|*" too when `open` (a download).
+export function fixNames(inv: Invite, open = false) {
   try {
-    localStorage.setItem(slot(id, k), '1')
+    const k = PAID[inv.templateId]
+    const names = k && coupleNames(inv)
+    const v = names && localStorage.getItem(slot(inv.templateId, k))
+    const id = v && (open ? /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})(\|\*)?$/ : /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/).exec(v)?.[1]
+    if (id) localStorage.setItem(slot(inv.templateId, k!), `${id}|${names}`)
+  } catch {
+    /* storage off: nothing was kept to tie */
+  }
+}
+// The name boxes on page i ("bride.name", "sections.3.body", as Editor's Field calls them) that a payment fixed: none
+// for '1' or team unlocks, a card with other names (it owes again) or one just paid to change its names ('*').
+export function fixedBoxes(inv: Invite, i: number) {
+  try {
+    const at = NAMES[inv.templateId]
+    const k = PAID[inv.templateId]
+    const v = k && localStorage.getItem('paid:team') !== '1' && localStorage.getItem(slot(inv.templateId, k))
+    if (!at || !v || !v.includes('|') || v.endsWith('|*') || !unlocked(inv, k)) return []
+    return at === 'cover' ? (inv.pages[i]?.kind === 'cover' ? ['bride.name', 'groom.name'] : []) : at.filter(([a]) => a === i).map(([, j]) => `sections.${j}.body`)
+  } catch {
+    return []
+  }
+}
+// Puts the fixed names back into a card's new pages (a language switch), so a paid card stays paid in every language.
+export function keepNames(inv: Invite, pages: Invite['pages']): Invite['pages'] {
+  const fixed = pages.map((_, i) => fixedBoxes(inv, i))
+  return pages.map((p, i) => {
+    const was = inv.pages[i]
+    if (!fixed[i].length || p.kind !== was?.kind) return p
+    if (p.kind === 'cover' && was.kind === 'cover') return { ...p, bride: { ...p.bride, name: was.bride.name }, groom: { ...p.groom, name: was.groom.name } }
+    return p.kind === 'sections' && was.kind === 'sections' ? { ...p, sections: p.sections.map((s, j) => (fixed[i].includes(`sections.${j}.body`) ? { ...s, body: was.sections[j]?.body ?? s.body } : s)) } : p
+  })
+}
+export const unlock = (id: string, k: PaidKind, paidBy = '1') => {
+  try {
+    localStorage.setItem(slot(id, k), paidBy)
   } catch {
     /* storage off: the payment is asked again next time */
+  }
+}
+// The Razorpay link id that paid for this card here, for its edit link to carry (draftLink.ts); none for a design
+// without names, or one unlocked by the team key or before ids were kept.
+export function paidBy(inv: Invite) {
+  try {
+    const k = PAID[inv.templateId]
+    const v = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))?.split('|')[0]
+    return v && /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
+  } catch {
+    return undefined
   }
 }
 // The team's free downloads: a link with ?unlock=<key> sends the key to the Worker (TEAM_UNLOCK) and, if it is right,

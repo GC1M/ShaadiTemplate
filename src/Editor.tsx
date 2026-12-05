@@ -18,7 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
-import { cardPrice, owes, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
+import { cardPrice, coupleNames, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, RUPEES, TZ, unlock, WHATSAPP, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -286,7 +286,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   // Swap the sample wording into the new language and keep everything the family typed (names, venue, phone).
   const changeLang = (lang: Lang) => {
-    const pages = keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang))
+    const pages = keepNames(invite, keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang)))
     const kept = stripIds(pages) !== stripIds(samplePages(t, lang))
     set({ lang, pages })
     if (kept) setToast(`Switched the wording to ${LANGS[lang].name}. Your names and details are kept as you typed them.`)
@@ -426,35 +426,40 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [mailed, setMailed] = useState<'' | 'sent' | 'queued' | 'failed'>('')
   // export_ask: the ask was shown, so the ask's own drop-off (shown, but no card_reach) is measurable.
   // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
-  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean } | null>(null)
+  // rename: the payment to change names a payment fixed (fixedBoxes).
+  const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
-    const need = API ? owes(invite.templateId, kind) : null
+    const need = API ? owes(invite, kind) : null
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
+    fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
   // Back from Razorpay: ask it whether each payment started here went through, and unlock its download if it did.
   // Every started payment is kept (a second Pay after a slow UPI one, or another design), so one finishing late is
   // never lost to a newer link; one still unpaid after two days counts as given up.
   useEffect(() => {
+    fixNames(invite)
     const all = pending()
       .map((p) => ({ ...p, at: p.at ?? Date.now() }))
       .filter((p) => Date.now() - p.at < 2 * 86400000)
     savePending(all)
     if (!all.length) return
-    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: p }))).then((rs) => {
+    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { template, kind } of paid) {
-        unlock(template, kind)
+      for (const { id, template, kind, names } of paid) {
+        unlock(template, kind, names ? `${id}|${names}` : id)
         track('pay_done', { kind, template })
       }
+      fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
-      if (paid.length) setToast('Payment received, thank you. Tap Download to get your card.')
+      if (paid.some((p) => p.names === '*')) setToast('Payment received, thank you. Type the new names now: they are fixed again at your next download.')
+      else if (paid.length) setToast(`Payment received, thank you. Tap Download to get your card.${paid.some((p) => p.names) ? ' The names on this card are now fixed.' : ''}`)
       else if (rs.some((r) => r.status === 'rejected')) setToast('Could not check your payment just now. Please open this card again in a minute.')
       else {
         // Back without paying for this design (most often a UPI app that never finished): offer Pay again, with the
         // card, netbanking and WhatsApp ways out, instead of a note that fades in a few seconds. Only within an hour of
         // pressing Pay (Razorpay's UPI wait is about 12 minutes), so a later visit isn't met by the popup every time.
-        const mine = all.find((p) => p.template === invite.templateId && Date.now() - p.at < 3600000 && owes(p.template, p.kind === 'video' ? 'video' : 'pdf'))
+        const mine = all.find((p) => p.template === invite.templateId && Date.now() - p.at < 3600000 && owes(invite, p.kind === 'video' ? 'video' : 'pdf'))
         if (mine) setPay({ need: mine.kind, kind: mine.kind === 'video' ? 'video' : 'pdf', retry: true })
         else setToast('Your payment has not come through yet. If you paid, wait a minute and open this card again.')
       }
@@ -494,10 +499,24 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
   // What each download costs, shown on its button before the family taps it (empty once unlocked, or when free).
   const cost = (k: 'png' | 'pdf' | 'share' | 'video') => {
-    const need = API ? owes(invite.templateId, k) : null
+    const need = API ? owes(invite, k) : null
     return need ? ` ${cardPrice(need)}` : ''
   }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
+  // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
+  const fixed = API ? fixedBoxes(invite, index) : []
+  const paidKind = PAID[invite.templateId]
+  // Faces (Shehar Sketch) are fixed with the names: their buttons hide while any name box is fixed.
+  const facesFixed = API && invite.pages.some((_, i) => fixedBoxes(invite, i).length > 0)
+  const fixedNote = (field: string) =>
+    fixed.includes(field) && (
+      <p className="mt-1.5 text-[13px] text-ink/65">
+        Names are fixed after payment.{' '}
+        <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+          Change names ({cardPrice(paidKind)})
+        </button>
+      </p>
+    )
 
   return (
     // Families' names, dates and venues never reach Clarity recordings; clicks and layout still do.
@@ -613,8 +632,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
                   <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
+                  {facesFixed && (
+                    <p className="text-[13px] text-ink/65">
+                      Faces are fixed after payment.{' '}
+                      <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+                        Change photos ({cardPrice(paidKind)})
+                      </button>
+                    </p>
+                  )}
                   {(['Bride', 'Groom'] as const).map((who, i) => (
-                    <div key={who} className="flex flex-wrap items-center gap-3">
+                    <div key={who} className={`flex flex-wrap items-center gap-3 ${facesFixed ? '[&>:not(:first-child)]:hidden' : ''}`}>
                       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-paper ring-1 ring-wine/15">
                         {invite.faces?.[i] ? <img src={invite.faces[i]} alt={`${who}'s face`} className="absolute -top-[48%] -left-[20%] h-[180%] max-w-none" /> : <span className="text-[12px] text-ink/50">Sample</span>}
                       </span>
@@ -658,9 +685,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </div>
               )}
               {page.kind === 'cover' ? (
-                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} shown={shown} />
+                <CoverForm p={page} on={editCover} lang={L} phonetic={phonetic} shown={shown} fixed={fixedNote} />
               ) : (
-                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} shown={shown} onRemove={(n) => remember(`Section ${n} removed.`)} />
+                <SectionsForm p={page} on={editSections} lang={L} phonetic={phonetic} shown={shown} fixed={fixedNote} onRemove={(n) => remember(`Section ${n} removed.`)} />
               )}
               <button onClick={reset} className="inline-flex items-center gap-1.5 pt-2 text-sm pointer-coarse:min-h-11 text-ink/60 hover:text-wine">
                 <RotateCcw className="size-4" aria-hidden /> Reset every page to the sample text
@@ -892,7 +919,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} retry={pay.retry} onClose={() => setPay(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? 'Code accepted. Type the new names now: they are fixed again at your next download.' : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ' The names on this card are now fixed.' : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1057,14 +1084,17 @@ const Control = ({ label, children }: { label: string; children: ReactNode }) =>
 
 // field: where the words live in the page ("bride.name", "sections.2.body"), matching the card's data-field, so a
 // click on the card's words moves the cursor here.
-type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean }
+// note: shown under a box a payment fixed (Editor's fixedNote), which is then read-only.
+type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean; note?: ReactNode }
+type Fixed = (field: string) => ReactNode
 
 // The box shows plain words; the card's formatting marks stay in the saved text around them (plain.ts).
-function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person }: FieldProps) {
+function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person, note }: FieldProps) {
   return (
     <label className="block scroll-mt-24" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
-      <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} className={inputCls} />
+      <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} readOnly={!!note} className={`${inputCls}${note ? ' opacity-70' : ''}`} />
+      {note}
     </label>
   )
 }
@@ -1098,14 +1128,14 @@ function DatePicker({ lang, onPick }: { lang: Lang; onPick: (date: string) => vo
   )
 }
 
-function CoverForm({ p, on, lang, phonetic, shown }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean; shown: Set<string> }) {
+function CoverForm({ p, on, lang, phonetic, shown, fixed }: { p: CoverPage; on: (patch: Partial<CoverPage>) => void; lang: Lang; phonetic: boolean; shown: Set<string>; fixed: Fixed }) {
   const f = (label: string, key: keyof CoverPage, multiline = false) => shown.has(key) && (
     <Field label={label} field={key} value={p[key] as string} onChange={(v) => on({ [key]: v })} lang={lang} phonetic={phonetic} multiline={multiline} rows={2} />
   )
   const person = (who: 'bride' | 'groom', title: string) => (
     <fieldset className="space-y-3">
       <legend className="mb-1 font-display text-xl italic">{title}</legend>
-      <Field label="Name" field={`${who}.name`} value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person />
+      <Field label="Name" field={`${who}.name`} value={p[who].name} onChange={(name) => on({ [who]: { ...p[who], name } })} lang={lang} phonetic={phonetic} person note={fixed(`${who}.name`)} />
       <Field label="Parents (optional)" field={`${who}.parents`} value={p[who].parents} onChange={(parents) => on({ [who]: { ...p[who], parents } })} lang={lang} phonetic={phonetic} />
     </fieldset>
   )
@@ -1140,7 +1170,7 @@ function CoverForm({ p, on, lang, phonetic, shown }: { p: CoverPage; on: (patch:
 }
 
 // Sections that are only artwork get no boxes (boxes.ts), and the rest are numbered as the family sees them.
-function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; shown: Set<string>; onRemove: (n: number) => void }) {
+function SectionsForm({ p, on, lang, phonetic, shown, fixed, onRemove }: { p: SectionsPage; on: (fn: (p: SectionsPage) => SectionsPage) => void; lang: Lang; phonetic: boolean; shown: Set<string>; fixed: Fixed; onRemove: (n: number) => void }) {
   const setSection = (i: number, patch: Partial<SectionsPage['sections'][number]>) =>
     on((q) => ({ ...q, sections: q.sections.map((s, j) => (j === i ? { ...s, ...patch } : s)) }))
   const visible = p.sections.map((_, i) => i).filter((i) => shown.has(`sections.${i}.heading`) || shown.has(`sections.${i}.body`))
@@ -1168,7 +1198,7 @@ function SectionsForm({ p, on, lang, phonetic, shown, onRemove }: { p: SectionsP
               </button>
             </div>
             {shown.has(`sections.${i}.body`) && (
-              <Field label="Text" field={`sections.${i}.body`} value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} />
+              <Field label="Text" field={`sections.${i}.body`} value={s.body} onChange={(body) => setSection(i, { body })} lang={lang} phonetic={phonetic} multiline rows={Math.min(10, Math.max(3, toPlain(s.body).split('\n').length + 1))} note={fixed(`sections.${i}.body`)} />
             )}
           </fieldset>
         )
@@ -1227,7 +1257,8 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 }
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number }
+// names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null }
 function pending(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
@@ -1251,7 +1282,23 @@ function savePending(all: Pending[]) {
 // it last time (public/privacy.html#cards says the same).
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
-function PayAsk({ need, name, template, retry, onClose }: { need: PaidKind; name: string; template: string; retry?: boolean; onClose: () => void }) {
+// A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
+function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void }) {
+  const [code, setCode] = useState<string | null>(null)
+  const redeem = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await api<{ code: string }>('cards/coupon', { method: 'POST', body: { code, template, kind: need } })
+      unlock(template, need, names ? `${r.code}|${names}` : r.code)
+      track('pay_code', { kind: need, template })
+      onCode()
+    } catch (e) {
+      setBusy(false)
+      setError((e as Error).message)
+    }
+  }
   const [busy, setBusy] = useState(false)
   // Shown when the family came back from Razorpay without paying: say how to get through this time.
   const [again, setAgain] = useState(!!retry)
@@ -1272,7 +1319,7 @@ function PayAsk({ need, name, template, retry, onClose }: { need: PaidKind; name
     setError('')
     try {
       const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now() }])
+      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names }])
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
@@ -1286,9 +1333,10 @@ function PayAsk({ need, name, template, retry, onClose }: { need: PaidKind; name
       <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
         <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
         <p className="mt-1 text-ink/70">
-          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then download as often as you like on this phone or computer.
+          {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp and we will send it to you.</p>}
+        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
@@ -1306,7 +1354,20 @@ function PayAsk({ need, name, template, retry, onClose }: { need: PaidKind; name
           <button type="button" onClick={onClose} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
             Not now
           </button>
+          {code === null && (
+            <button type="button" onClick={() => setCode('')} className="ml-auto py-2 text-sm text-ink/60 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+              Have a code?
+            </button>
+          )}
         </div>
+        {code !== null && (
+          <form onSubmit={redeem} className="mt-3 flex gap-2">
+            <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="ST-XXXX-XXXX" aria-label="Your code" autoCapitalize="characters" className={`${inputCls} flex-1 uppercase`} />
+            <button type="submit" disabled={busy || !code.trim()} className="rounded-full px-4 py-2 text-sm text-wine ring-1 ring-wine/40 disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine/5">
+              Use code
+            </button>
+          </form>
+        )}
       </div>
     </div>
   )

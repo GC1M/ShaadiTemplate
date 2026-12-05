@@ -28,6 +28,8 @@
 //   POST   /api/cards/pay                {template, kind} -> {id, url}: a Razorpay link for one paid card download (₹9 static, ₹19 video)
 //   POST   /api/cards/paid               {id, template, kind} -> {paid}: asks Razorpay whether that link was paid
 //   POST   /api/cards/unlock             {key} -> {ok}: whether the key is the team's TEAM_UNLOCK (free paid downloads)
+//   POST   /api/cards/coupons            {key, n} -> {codes}: n one-time codes for a free paid download (team key only)
+//   POST   /api/cards/coupon             {code, template, kind} -> {ok}: redeems an unused code for this design
 //   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, tried, sent}; an email gets the card's draft link
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
 //   GET    /api/photo/:slug/:file
@@ -264,6 +266,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
+  if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
+  if (kind === 'cards' && slug === 'coupon' && !sub && m === 'POST') return cardCoupon(req, env)
   if (kind === 'cards' && slug === 'unlock' && !sub && m === 'POST') return teamUnlock(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
@@ -575,21 +579,64 @@ async function payCard(req: Request, env: Env) {
 // rendered in the browser, so this only tells it the key is right. Compared by digest so timing gives nothing away.
 async function teamUnlock(req: Request, env: Env) {
   const b = await body(req)
-  if (!env.TEAM_UNLOCK || typeof b?.key !== 'string' || b.key.length > 200) return json({ ok: false })
-  // 10 wrong keys an hour per network (unlock_tries, migrations/0013_unlock_tries.sql), so the key can't be guessed.
+  return json({ ok: await isTeamKey(req, env, b?.key) })
+}
+// 10 wrong keys or codes an hour per network (unlock_tries, migrations/0013_unlock_tries.sql), so neither can be guessed.
+async function guessGuard(req: Request, env: Env) {
   const ip = await ipOf(req, env)
   const at = Date.now()
   const tries = await env.DB.prepare('SELECT COUNT(*) AS n FROM unlock_tries WHERE ip = ? AND at > ?').bind(ip, at - HOUR).first<{ n: number }>()
-  if ((tries?.n ?? 0) >= 10) fail(429, 'Too many wrong keys. Please try again later.')
-  const sha = async (v: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
-  const [a, c] = await Promise.all([sha(b.key), sha(env.TEAM_UNLOCK)])
-  const ok = crypto.subtle.timingSafeEqual(a, c)
-  if (!ok) await env.DB.batch([env.DB.prepare('DELETE FROM unlock_tries WHERE at < ?').bind(at - HOUR), env.DB.prepare('INSERT INTO unlock_tries (ip, at) VALUES (?, ?)').bind(ip, at)])
-  return json({ ok })
+  if ((tries?.n ?? 0) >= 10) fail(429, 'Too many wrong tries. Please try again later.')
+  return () => env.DB.batch([env.DB.prepare('DELETE FROM unlock_tries WHERE at < ?').bind(at - HOUR), env.DB.prepare('INSERT INTO unlock_tries (ip, at) VALUES (?, ?)').bind(ip, at)])
 }
+async function isTeamKey(req: Request, env: Env, key: unknown) {
+  if (!env.TEAM_UNLOCK || typeof key !== 'string' || key.length > 200) return false
+  const miss = await guessGuard(req, env)
+  const sha = async (v: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
+  const [a, c] = await Promise.all([sha(key), sha(env.TEAM_UNLOCK)])
+  const ok = crypto.subtle.timingSafeEqual(a, c)
+  if (!ok) await miss()
+  return ok
+}
+
+// One-time codes the team gives a family who had trouble paying: each unlocks one paid design's download once, like a
+// payment (the editor ties it to the couple's names). Made with the team key (scripts/coupon.mjs), ST-XXXX-XXXX from
+// letters and digits that can't be misread, 40 bits each.
+const COUPON = /^ST-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
+async function makeCoupons(req: Request, env: Env) {
+  const b = await body(req)
+  if (!(await isTeamKey(req, env, b?.key))) fail(403, 'That key is not right.')
+  const n = Math.min(20, Math.max(1, Math.floor(Number(b?.n) || 1)))
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const codes = Array.from({ length: n }, () => {
+    const r = crypto.getRandomValues(new Uint8Array(8))
+    const c = Array.from(r, (x) => abc[x % 32]).join('')
+    return `ST-${c.slice(0, 4)}-${c.slice(4)}`
+  })
+  const at = Date.now()
+  await env.DB.batch(codes.map((c) => env.DB.prepare('INSERT INTO card_coupons (code, made) VALUES (?, ?)').bind(c, at)))
+  return json({ codes })
+}
+async function cardCoupon(req: Request, env: Env) {
+  const b = await body(req)
+  const note = cardNote(b)
+  const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
+  const miss = await guessGuard(req, env)
+  const r = COUPON.test(code) ? await env.DB.prepare('UPDATE card_coupons SET used = ?, template = ?, kind = ? WHERE code = ? AND used IS NULL').bind(Date.now(), note.template, note.kind, code).run() : null
+  if (r?.meta.changes === 1) return json({ ok: true, code })
+  const used = COUPON.test(code) && (await env.DB.prepare('SELECT 1 FROM card_coupons WHERE code = ?').bind(code).first())
+  if (!used) await miss()
+  return fail(400, used ? 'This code was already used.' : 'That code is not right.')
+}
+
 async function checkCard(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
+  // A code (cardCoupon) carried by the card's edit link counts as paid for the design it was redeemed on.
+  if (typeof b?.id === 'string' && COUPON.test(b.id)) {
+    const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
+    return json({ paid: c?.template === note.template && c?.kind === note.kind })
+  }
   if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ paid: false })
   const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
