@@ -259,6 +259,9 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
   animation-delay: calc(1.2s + var(--t0, 0ms));
 }
 .hero-card-swap { animation: card-swap .45s ease-out both; }
+@keyframes modal-in { from { opacity: 0; translate: 0 16px; scale: .97; } }
+.modal-in { animation: modal-in .22s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .modal-in { animation: none; } }
 @keyframes card-swap { from { opacity: .35; } }
 /* The phone steps out of the doorway in front of the pillars, so it reads at the card's scale. */
 .hero-phone {

@@ -11,7 +11,7 @@ import { keepEdits, samplePages, sectionsPage, stripIds, templateById, typedCove
 import { TransliterateInput } from './transliterate'
 import { fromPlain, toPlain } from './card/plain'
 import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, type Lang, type Page, type Photo, type SectionsPage } from './types'
-import { ScaledCard, Segmented, useSplit } from './ui'
+import { Modal, modalLink, modalPrimary, modalTitle, ScaledCard, Segmented, useSplit } from './ui'
 import { IN_APP as inApp, track } from './analytics'
 import { openPhoto } from './photo'
 import { draftLink } from './draftLink'
@@ -566,17 +566,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </div>
       </header>
       {replaced && (
-        <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-zari/40 bg-paper px-4 py-2.5 text-center text-sm text-ink/80 sm:px-6">
-          <span>This is the card from your link. The one you were making in this browser is kept until you close this note or leave the page.</span>
-          <span className="flex gap-2">
-            <button type="button" onClick={() => (setInvite(replaced), onReplaced?.())} className="rounded-full px-4 py-2 font-medium text-wine ring-1 ring-wine/25 hover:bg-wine/5 pointer-coarse:min-h-11">
-              Use my earlier card
-            </button>
-            <button type="button" onClick={onReplaced} aria-label="Keep the card from the link" className="inline-flex size-10 items-center justify-center rounded-full text-ink/60 hover:bg-wine/5 hover:text-wine pointer-coarse:size-11">
-              <X className="size-4" />
-            </button>
-          </span>
-        </div>
+        <Modal id="replaced-title">
+          <h2 id="replaced-title" className={modalTitle}>Which card do you want?</h2>
+          <p className="mt-2">You opened a card from a link. You also have a card in progress on this phone or computer. Pick the one to keep editing. The other is kept until you leave this page.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" autoFocus onClick={onReplaced} className={modalPrimary}>Use the card from the link</button>
+            <button type="button" onClick={() => (setInvite(replaced), onReplaced?.())} className={modalLink}>Use my earlier card</button>
+          </div>
+        </Modal>
       )}
       {inApp && (
         <p role="note" className="border-b border-zari/40 bg-paper px-4 py-2.5 text-center text-sm text-ink/80 sm:px-6">
@@ -1336,9 +1333,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
     }
   }
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="pay-title" className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div onKeyDown={(e) => e.key === 'Escape' && onClose()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
-        <h2 id="pay-title" className="font-display text-xl text-ink">{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
+    <Modal id="pay-title" onClose={onClose}>
+        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
@@ -1354,11 +1350,11 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
           </p>
         )}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" autoFocus onClick={go} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2.5 text-sm text-rose disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine-deep">
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="button" autoFocus onClick={go} disabled={busy} className={modalPrimary}>
             {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? `Pay ${cost}${again ? ' again' : ''}` : `Ask on WhatsApp (${cost})`}
           </button>
-          <button type="button" onClick={onClose} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+          <button type="button" onClick={onClose} className={modalLink}>
             Not now
           </button>
           {code === null && (
@@ -1375,8 +1371,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -1401,9 +1396,9 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
     onAnswer({ email, phone, marketing: form.marketing })
   }
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="reach-title" className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={(e) => e.target === e.currentTarget && onAnswer()}>
-      <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onAnswer()} className="w-full max-w-sm rounded-lg bg-paper p-5 text-[15px] text-ink/80 shadow-xl ring-1 ring-zari/50">
-        <h2 id="reach-title" className="font-display text-xl text-ink">Keep editing later?</h2>
+    <Modal id="reach-title" onClose={() => onAnswer()}>
+      <form onSubmit={submit}>
+        <h2 id="reach-title" className={modalTitle}>Keep editing later?</h2>
         <p className="mt-1 text-ink/70">We'll send you a link to this card, so you can change it on any phone or computer. Your download starts either way.</p>
         <label className="mt-4 block text-[13px] text-ink/65">
           Email
@@ -1419,11 +1414,11 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
           Also send me new designs and offers now and then.
         </label>
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-wine px-4 py-2.5 text-sm text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="submit" className={modalPrimary}>
             Send my link and download
           </button>
-          <button type="button" onClick={() => onAnswer()} className="py-2 text-sm text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+          <button type="button" onClick={() => onAnswer()} className={modalLink}>
             Just download
           </button>
         </div>
@@ -1431,7 +1426,7 @@ function ReachAsk({ onAnswer }: { onAnswer: (form?: { email: string; phone: stri
           Used only to send your link and, {US ? 'unless you untick it' : 'if ticked'}, news. <a href="/privacy.html#cards" className="underline">Privacy</a>
         </p>
       </form>
-    </div>
+    </Modal>
   )
 }
 

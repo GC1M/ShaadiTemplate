@@ -123,16 +123,18 @@ function About() {
   useEffect(() => void import('./about').then((m) => setAbout(m.GALLERY_ABOUT)), [])
   if (!about) return null
   return (
-    <section aria-labelledby="websites-about" className="mt-24 max-w-[62ch]">
+    <section aria-labelledby="websites-about" className="mt-24">
       <h2 id="websites-about" className="font-display text-[clamp(2rem,5vw,3rem)] leading-[1.05]">
         How the websites work
       </h2>
-      {about.map(([h, p]) => (
-        <div key={h} className="mt-10">
-          <h3 className="font-display text-2xl">{h}</h3>
-          <p className="mt-3 leading-relaxed text-rose/80">{p}</p>
-        </div>
-      ))}
+      <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {about.map(([h, p]) => (
+          <div key={h}>
+            <h3 className="font-display text-2xl">{h}</h3>
+            <p className="mt-3 leading-relaxed text-rose/80">{p}</p>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

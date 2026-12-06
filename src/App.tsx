@@ -28,7 +28,7 @@ import { EVENTS, LANGS, SYMBOLS } from './i18n'
 import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
-import { ScaledCard, ZariBorder } from './ui'
+import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
@@ -74,6 +74,8 @@ export default function App() {
   // skin tones of that design (the link carries none). When this browser had a different card of the same design, the editor offers
   // it back (`replaced`) until the family closes the note: no confirm(), which WhatsApp's own browser may never show.
   const [replaced, setReplaced] = useState<Invite | null>(null)
+  // The design whose saved card was just reopened from this browser's memory: a note says so until the family answers.
+  const [resumed, setResumed] = useState<string | null>(null)
   const openLinkedDraft = () =>
     takeDraft().then((d) => {
       const t = d && TEMPLATES.find((x) => x.id === liveId(d.templateId))
@@ -126,23 +128,26 @@ export default function App() {
   const view = inSite ? 'site' : inEditor && invite ? 'editor' : 'home'
   useEffect(() => {
     document.documentElement.dataset.view = view
+    if (view !== 'editor') setResumed(null) // leaving the card unanswered must not greet the next visit to it
   }, [view])
 
   // Opens the family's own copy of a design if they've started one, else a fresh card, in `lang` when the gallery's
   // language filter is set. A fresh card can start with the names and venue from the card they made last.
-  const open = (t: Template, lang?: Lang) => {
+  const open = async (t: Template, lang?: Lang) => {
     const mine = drafts.find((d) => d.templateId === t.id)
-    if (mine) setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
-    else {
+    if (mine) {
+      setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
+      if (isEdited(mine)) setResumed(t.id)
+    } else {
       const fresh = newInvite(t, lang)
       // The most recently opened card that has names to share (printed-page designs have none).
       const last = drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
       const filled = last && carryDetails(last, fresh)
-      const use = filled && confirm(`Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`)
+      const use = filled && (await say('Reuse your details?', `Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`, 'Yes, reuse them', 'No, start blank'))
       // No card to copy from: a couple who published a wedding website here can start from it.
       const site = !use && publishedSite()
       const fromSite = site && fillFromSite(fresh, site)
-      const useSite = fromSite && confirm(`Start ${t.name} with the details from your wedding website? Check every line before you send it.`)
+      const useSite = fromSite && (await say('Use your wedding website?', `Start ${t.name} with the details from your wedding website? Check every line before you send it.`, 'Yes, use them', 'No, start blank'))
       if (useSite) track('card_from_site', { template: t.id })
       setDrafts((d) => [use ? filled : useSite ? fromSite : fresh, ...d])
     }
@@ -170,6 +175,17 @@ export default function App() {
   }
   if (inEditor && invite)
     return (
+      <>
+      {resumed === invite.templateId && (
+        <Modal id="resumed-title">
+          <h2 id="resumed-title" className={modalTitle}>Welcome back</h2>
+          <p className="mt-2">This is the card you were working on. We saved it on this phone or computer, so your names and changes are right where you left them.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" autoFocus onClick={() => setResumed(null)} className={modalPrimary}>Continue editing</button>
+            <button type="button" onClick={() => (setInvite(newInvite(templateById(invite.templateId), invite.lang)), setResumed(null))} className={modalLink}>Start this card over</button>
+          </div>
+        </Modal>
+      )}
       <Editor
         invite={invite}
         setInvite={setInvite}
@@ -177,8 +193,9 @@ export default function App() {
         replaced={replaced?.templateId === invite.templateId ? replaced : null}
         onReplaced={() => setReplaced(null)}
       />
+      </>
     )
-  return <Gallery onOpen={open} draft={invite} drafts={drafts} />
+  return <Gallery onOpen={open} draft={invite} drafts={drafts} onDelete={(id) => setDrafts((all) => all.filter((x) => x.templateId !== id))} />
 }
 
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
@@ -358,20 +375,26 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 template_open count per design, 28 days to 30 Nov 2026 (doc/analytics/2026-11-30.md, the newest report). It names
-// every design opened more than 3 times; the rest keep their 25 Nov counts (3 or fewer).
+// GA4 template_open count per design, 28 days to 6 Dec 2026 (designs with no opens are left out).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
-  'van-utsav-kankotri': 77, 'sandhya-kankotri': 62, 'raj-mahel-kankotri': 41, 'mor-bagh-kankotri': 40,
-  'soneri-jharokha-kankotri': 22, 'kamal-saath-chandla': 21, 'neel-sagar-chandla': 11, 'meadow-vows-engagement': 8,
-  'neel-gulab-kankotri': 7, 'gota-patti': 6, 'korvai-silk': 5, 'paithani-peacock': 5, 'bal-gopal-simant': 3,
-  'patola-sagai': 2, 'pietra-dura-walima': 2, 'genda-haldi': 2, 'mehndi-jaal': 2, 'aaina-mahal': 1, 'bagh-chhatri-chandla': 1,
-  'gulabi-mamta-simant': 1, 'harmandir-gold-leaf': 1, 'haryali-simant': 1, 'kalire-chunni': 1, 'mor-pankh-simant': 1,
-  'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
+  'shehar-sketch-save-the-date': 744, 'safar-save-the-date': 207, 'peeli-gaadi-save-the-date': 191, 'van-utsav-kankotri': 161,
+  'sandhya-kankotri': 116, 'gulabi-haveli-save-the-date': 112, 'soneri-jharokha-kankotri': 82, 'kamal-jhoola-save-the-date': 81,
+  'raj-mahel-kankotri': 81, 'lal-lehenga-save-the-date': 62, 'meadow-vows-engagement': 52, 'mor-bagh-kankotri': 52,
+  'kamal-saath-chandla': 49, 'neel-sagar-chandla': 32, 'rose-arch-engagement': 30, 'jhoomar-chandla': 29, 'gota-patti': 18,
+  'rani-damask-mehndi': 17, 'deco-black-tie': 15, 'marigold-arch-mehndi': 15, 'neel-gulab-kankotri': 15,
+  'garden-terrace-mehndi': 13, 'lantern-canopy-engagement': 12, 'chandelier-night-engagement': 10,
+  'blush-watercolour-engagement': 8, 'bagh-chhatri-chandla': 7, 'choodi-save-the-date': 7, 'paithani-peacock': 7,
+  'emerald-damask-mehndi': 6, 'jain-kalpasutra': 6, 'lal-gulab-chandla': 6, 'pietra-dura-walima': 6, 'aaina-mahal': 5,
+  'eucalyptus-ring-engagement': 5, 'gulabi-vinti-chandla': 5, 'haryali-simant': 5, 'lal-soneri-kankotri': 5,
+  'mehndi-garden-swing': 5, 'rangeen-mor-simant': 5, 'harmandir-gold-leaf': 4, 'toran-kamal-chandla': 4, 'mor-pankh-simant': 3,
+  'patola-sagai': 3, 'rose-window-wedding': 3, 'sage-script-engagement': 3, 'siyaram-toran-chandla': 3, 'bal-gopal-simant': 2,
+  'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2, 'korvai-silk': 2, 'mehndi-terrace-friends': 2,
+  'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'phulkari-bagh': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 30 Nov counts and
-// designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.4, mehendi 0.2, then save the date
-// (8 designs with the animated ones) and sangeet with none yet.
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 6 Dec averages: save the date 177.4,
+// wedding 42.5, mehendi 5.4 (all three hold a paid design, so they lead), then engagement 13.7, reception 4.0, baby shower 2.4,
+// sangeet 0.7, haldi 0.5.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
@@ -381,39 +404,36 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
-// Gallery order: paid designs first (PAID), then featured designs, each group by OPENS, most opened first; ties keep the older order. Re-rank
-// whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
-// 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
-// hindolo, siyaram-toran, marigold-arch, rani-damask, lal-gulab and the new mehndi-garden-swing and two haldi-kunku cards (5 Dec) with none, then the new animated save the dates
-// (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi, garden-terrace-mehndi and the new missing-puzzle (6 Dec) with none yet; neel-gulab 7, gota-patti 6, korvai and paithani 5,
-// bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
+// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 6 Dec 2026),
+// most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
+// (see CLAUDE.md). The four 4 Dec cards with no opens yet (rose-lantern x2, haldi-kunku x2) stay featured for a week; missing-puzzle (6 Dec, paid) has none yet.
 const ORDER = [
-  'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri',
-  'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
-  'garden-terrace-mehndi', 'missing-puzzle-save-the-date',
-  'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
-  'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
-  'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
-  'mehndi-garden-swing', 'haldi-kunku-thali', 'haldi-kunku-nimantran',
-  'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',
-  'patola-sagai', 'genda-haldi', 'mehndi-jaal', 'aaina-mahal', 'bagh-chhatri-chandla', 'harmandir-gold-leaf',
-  'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
+  'shehar-sketch-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri',
+  'sandhya-kankotri', 'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'garden-terrace-mehndi', 'missing-puzzle-save-the-date',
+  'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
+  'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
+  'emerald-damask-mehndi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi', 'rose-lantern-haldi',
+  'mor-bagh-kankotri', 'jhoomar-chandla', 'gota-patti', 'neel-gulab-kankotri', 'deco-black-tie', 'lantern-canopy-engagement',
+  'chandelier-night-engagement', 'blush-watercolour-engagement', 'paithani-peacock', 'bagh-chhatri-chandla',
+  'choodi-save-the-date', 'lal-gulab-chandla', 'pietra-dura-walima', 'jain-kalpasutra', 'mehndi-garden-swing', 'aaina-mahal',
+  'rangeen-mor-simant', 'haryali-simant', 'gulabi-vinti-chandla', 'eucalyptus-ring-engagement', 'lal-soneri-kankotri',
+  'harmandir-gold-leaf', 'toran-kamal-chandla', 'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant',
+  'rose-window-wedding', 'sage-script-engagement', 'hindolo-simant', 'korvai-silk', 'bal-gopal-simant', 'genda-haldi',
+  'harit-mandap-chandla', 'vice-nights', 'mehndi-terrace-friends', 'gulabi-mamta-simant', 'kailash-simant', 'thipka-rangoli',
+  'thanjavur-gilt', 'phulkari-bagh', 'mehndi-jaal', 'kalire-chunni',
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
 // until one group runs out. Paid designs keep their rank order; free ones go featured first, then by opens, most opened in row 1.
-const NEW_FREE = 'lal-soneri-kankotri'
 const withFreeEveryRow = (ts: Template[]) => {
   const sorted = [...ts].sort((a, b) => rank(a) - rank(b))
   const paid = sorted.filter((t) => t.id in PAID)
   const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // featured first, then opens; stable: ties keep rank order
-  // New featured free design, shown as the free card of row 2 until it has its own opens (4 Dec 2026).
-  const pin = free.findIndex((t) => t.id === NEW_FREE)
-  if (pin > 1 && paid.length) free.splice(1, 0, ...free.splice(pin, 1))
   return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
 }
 
-function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[] }) {
+function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[]; onDelete: (id: string) => void }) {
+  const [asking, setAsking] = useState<string | null>(null) // the saved card whose delete is waiting for a yes
   // The filters live in this page's history entry: back from a card brings them back, while the logo (a new entry)
   // starts the gallery afresh.
   const saved = history.state?.gallery as { lang: Lang | 'all'; symbol: SymbolId | 'all'; event: EventType | 'all'; all: boolean } | undefined
@@ -531,13 +551,25 @@ function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang)
 
         {mine.length > 0 && (
           <nav aria-label="Your cards" className="mt-8 flex flex-wrap items-center gap-2 text-[15px]">
-            <span className="mr-1 text-ink/60">Your cards:</span>
+            <span className="mr-1 text-ink/60">Continue editing:</span>
             {mine.map((d) => {
               const t = templateById(d.templateId)
-              return (
-                <button key={t.id} onClick={() => onOpen(t)} className="rounded-full border border-wine/25 bg-paper px-4 py-1.5 text-wine hover:border-wine/60">
-                  {t.name} <span className="text-ink/50">· {EVENTS[t.event]}</span>
-                </button>
+              // Two taps, no confirm(): WhatsApp's own browser may never show one.
+              return asking === t.id ? (
+                <span key={t.id} role="group" aria-label={`Delete ${t.name}`} className="inline-flex flex-wrap items-center gap-x-3 rounded-2xl border border-wine/60 bg-paper px-4 py-1.5 text-ink/80">
+                  Delete {t.name}?
+                  <button onClick={() => (onDelete(t.id), setAsking(null))} className="px-2 pointer-coarse:min-h-11 text-wine underline underline-offset-2">Delete</button>
+                  <button onClick={() => setAsking(null)} className="px-2 pointer-coarse:min-h-11 text-ink/60 underline underline-offset-2">Keep</button>
+                </span>
+              ) : (
+                <span key={t.id} className="inline-flex items-center rounded-full border border-wine/25 bg-paper text-wine hover:border-wine/60">
+                  <button onClick={() => onOpen(t)} className="py-1.5 pl-4 pr-2">
+                    {t.name} <span className="text-ink/50">· {EVENTS[t.event]}</span>
+                  </button>
+                  <button onClick={() => setAsking(t.id)} aria-label={`Delete ${t.name}`} className="py-1.5 pl-1 pr-3.5 text-ink/45 hover:text-wine pointer-coarse:min-h-11">
+                    ✕
+                  </button>
+                </span>
               )
             })}
           </nav>

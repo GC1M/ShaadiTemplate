@@ -2442,8 +2442,8 @@ function Ask({ question, yes, onYes, className, children }: { question: string; 
       </button>
     )
   return (
-    <span role="alert" className="flex basis-full flex-wrap items-center gap-2 rounded-md bg-maroon/5 p-3 text-[14px] text-ink/85 ring-1 ring-maroon/20">
-      <span className="basis-full">{question}</span>
+    <span role="alert" className="flex basis-full flex-wrap items-center gap-3 rounded-lg bg-maroon/10 p-4 text-[15px] text-ink/90 ring-2 ring-maroon/40">
+      <span className="basis-full font-medium">{question}</span>
       <button type="button" onClick={() => (setAsking(false), onYes())} className={`${small} border-maroon/40 text-maroon`}>
         {yes}
       </button>

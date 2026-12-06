@@ -106,7 +106,6 @@ export const templates: Template[] = [
     name: 'Garden Swing Mehendi',
     design: 'mehndi-garden-swing',
     ...mehndi,
-    featured: true,
     tr: trGardenSwing,
     pages: [
       {
