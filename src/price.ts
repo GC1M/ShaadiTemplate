@@ -32,7 +32,7 @@ export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], 
 export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
-  'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video',
+  'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
 })
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
@@ -43,7 +43,7 @@ export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CA
 const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
-  'garden-terrace-mehndi': [[1, 0]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
+  'garden-terrace-mehndi': [[1, 0]], 'missing-puzzle-save-the-date': [[1, 3]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
 })
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
@@ -67,8 +67,20 @@ export function coupleNames(inv: Invite, faces = true) {
   if (names === null) return null
   if (WORDS.has(inv.templateId) && names === sampleWords(inv)) return 'sample'
   // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
-  const f = faces && inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
+  // The photos in a design's photo windows (Missing Puzzle) are fixed the same way: pan and zoom count too.
+  const ph = inv.photos && Object.keys(inv.photos).length ? inv.photos : null
+  const f = faces ? [inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : '', ph ? photoSig(ph) : ''].filter(Boolean).join('+') : ''
   return f ? `${names}|f:${f}` : names
+}
+const photoSigs = new WeakMap<object, string>()
+function photoSig(photos: NonNullable<Invite['photos']>) {
+  let sig = photoSigs.get(photos)
+  if (sig === undefined) {
+    let h = 5381
+    for (const k of Object.keys(photos).sort()) for (const c of JSON.stringify(photos[+k])) h = (h * 33 + c.charCodeAt(0)) | 0
+    photoSigs.set(photos, (sig = (h >>> 0).toString(36)))
+  }
+  return sig
 }
 const sigs = new WeakMap<object, string>()
 function faceSig(faces: Record<number, string>) {

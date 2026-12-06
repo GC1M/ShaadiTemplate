@@ -2,7 +2,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, 
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
-import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle } from './card/Card'
+import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle, windowsOf } from './card/Card'
 import { boxes } from './boxes'
 import { DESIGNS } from './card/designs'
 import { DATE_FORMATS, formatDate, type DateFormat } from './dates'
@@ -154,15 +154,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Painted designs with a photo window on this page: index of the design page the photo belongs to.
   const artPages = DESIGNS[t.design].pages
   const artIndex = artPages ? index % artPages.length : -1
-  const photoSlot = artPages?.[artIndex]?.photo
-  const fit = { ...PHOTO_FIT, ...invite.photos?.[artIndex] }
-  const ownPhoto = fit.src
-  const setFit = (f: Photo) => set({ photos: { ...invite.photos, [artIndex]: f } })
-  const pickPhoto = async (file?: File) => {
+  // The photo windows on this page, each with its own photo (key: where it is kept in invite.photos).
+  const photoSlots = windowsOf(artPages?.[artIndex], artIndex)
+  const fitOf = (key: number) => ({ ...PHOTO_FIT, ...invite.photos?.[key] })
+  const setFit = (key: number, f: Photo) => set({ photos: { ...invite.photos, [key]: f } })
+  const pickPhoto = async (key: number, file?: File) => {
     if (!file) return
     try {
       const url = await shrinkPhoto(file)
-      setFit({ ...PHOTO_FIT, y: 30, src: url })
+      setFit(key, { ...PHOTO_FIT, y: 30, src: url })
       track('photo_upload', { template: invite.templateId })
     } catch {
       setToast('This phone could not open that photo (it may be a HEIC or a very large photo). Take a screenshot of it and upload the screenshot.')
@@ -214,8 +214,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     const { [i]: _tone, ...tones } = invite.tones ?? {}
     set({ faces: rest, tones })
   }
-  const resetPhoto = () => {
-    const { [artIndex]: _gone, ...rest } = invite.photos ?? {}
+  const resetPhoto = (key: number) => {
+    const { [key]: _gone, ...rest } = invite.photos ?? {}
     set({ photos: rest })
   }
 
@@ -608,26 +608,39 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   </span>
                 </label>
               )}
-              {photoSlot && (
-                <div className="flex flex-wrap items-start gap-4 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10">
-                  <PhotoCrop slot={photoSlot} art={artPages![artIndex].src} fit={fit} onChange={setFit} />
-                  <div className="min-w-48 flex-1 space-y-2 text-[15px]">
-                    <p className="text-ink/85">{ownPhoto ? 'Your photo is on this page.' : 'This page has a photo. Add your own in place of the sample.'}</p>
-                    <div className="flex flex-wrap gap-2">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60">
-                        <ImagePlus className="size-4" aria-hidden /> {ownPhoto ? 'Change photo' : 'Upload photo'}
-                        <input type="file" accept="image/*" className="sr-only" onChange={(e) => (pickPhoto(e.target.files?.[0]), (e.target.value = ''))} />
-                      </label>
-                      {invite.photos?.[artIndex] && (
-                        <button onClick={resetPhoto} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
-                          {ownPhoto ? 'Use sample photo' : 'Reset'}
-                        </button>
+              {photoSlots.map((slot) => {
+                const fit = fitOf(slot.key)
+                const ownPhoto = fit.src
+                const what = slot.label ? `${slot.label}'s photo` : 'photo'
+                return (
+                  <div key={slot.key} className="flex flex-wrap items-start gap-4 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10">
+                    <div className={facesFixed ? 'pointer-events-none' : ''}><PhotoCrop slot={slot} art={artPages![artIndex].src} fit={fit} onChange={(f) => setFit(slot.key, f)} /></div>
+                    <div className="min-w-48 flex-1 space-y-2 text-[15px]">
+                      <p className="text-ink/85">{ownPhoto ? `Your ${what} is on this page.` : `This page has a ${what}. Add your own in place of the sample.`}</p>
+                      {facesFixed && (
+                        <p className="text-[13px] text-ink/65">
+                          Photos are fixed after payment.{' '}
+                          <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+                            Change photos ({cardPrice(paidKind)})
+                          </button>
+                        </p>
                       )}
+                      <div className={`flex flex-wrap gap-2 ${facesFixed ? 'hidden' : ''}`}>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60">
+                          <ImagePlus className="size-4" aria-hidden /> {ownPhoto ? 'Change photo' : 'Upload photo'}
+                          <input type="file" accept="image/*" className="sr-only" onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0]), (e.target.value = ''))} />
+                        </label>
+                        {invite.photos?.[slot.key] && (
+                          <button onClick={() => resetPhoto(slot.key)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
+                            {ownPhoto ? 'Use sample photo' : 'Reset'}
+                          </button>
+                        )}
+                      </div>
+                      <p className={`text-[13px] text-ink/55 ${facesFixed ? 'hidden' : ''}`}>Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
                     </div>
-                    <p className="text-[13px] text-ink/55">Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
                   </div>
-                </div>
-              )}
+                )
+              })}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
                   <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
