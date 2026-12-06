@@ -10,6 +10,9 @@ import { play, stop } from './motion'
 
 // Where a photo sits in its frame until the couple moves it: centred, near the top so heads are not cut.
 export const PHOTO_FIT: Photo = { x: 50, y: 0, zoom: 1 }
+// A page's photo windows: its `windows`, or its one `photo`, kept under the page's own index (Design pages).
+type Win = { box: number[]; src: string; key: number; fade?: boolean; label?: string }
+export const windowsOf = (p: NonNullable<Design['pages']>[number] | undefined, i: number): Win[] => p?.windows ?? (p?.photo ? [{ ...p.photo, key: i }] : [])
 // Cover-fit the photo, show the chosen part, and zoom in around that same point.
 export const photoStyle = (f: Photo): CSSProperties => ({
   objectPosition: `${f.x}% ${f.y}%`,
@@ -425,8 +428,10 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   const qr = invite.qr && page === invite.pages.at(-1) ? invite.qr : ''
   const safe = qr ? { ...safe0, bottom: Math.max(safe0.bottom, QR_BOTTOM * h + QR_SIZE * w + h * 0.01) } : safe0
   const side = art?.x ? { left: (art.x[0] * w) / 100, right: (art.x[1] * w) / 100 } : { left: safe.x, right: safe.x }
-  const fit = art?.photo && { ...PHOTO_FIT, ...invite.photos?.[base0.pages!.indexOf(own!)] }
-  const photo = art?.photo && { src: fit!.src ?? art.photo.src, b: art.photo.box.map((v) => v * k), fade: art.photo.fade }
+  const photos = windowsOf(art, art ? base0.pages!.indexOf(own!) : -1).map((v) => {
+    const fit = { ...PHOTO_FIT, ...invite.photos?.[v.key] }
+    return { fit, src: fit.src ?? v.src, b: v.box.map((n) => n * k), fade: v.fade }
+  })
   const x = look(d, invite.lang)
   const painted = useMemo(
     () => Object.fromEntries((t.pages ?? []).flatMap((p) => p.sections.flatMap((s) => [...`${s.heading}\n${s.body}`.matchAll(/\[\[([^\]|]+)\|([^\]]*)\]\]/g)].map((m) => [m[1], m[2]])))),
@@ -446,7 +451,9 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   // so no words they meant to keep drop out of the still.
   const kept = page.kind !== 'cover' && t.pages?.[invite.pages.indexOf(page)]?.sections.length === page.sections.length
   const intro = kept ? (lang?.motion?.intro ?? []).slice(0, Math.max(0, page.sections.length - (lead ? 2 : 1))) : []
-  const skip = (lead ? 1 : 0) + intro.length
+  // A page with fixed boxes (Design pages boxes) sets its next sections each in its own box, all showing at once; like intro, only while the page keeps its sample's blocks.
+  const fixed = kept ? (art?.boxes ?? []).slice(0, Math.max(0, page.sections.length - (lead ? 1 : 0) - intro.length)) : []
+  const skip = (lead ? 1 : 0) + intro.length + fixed.length
   const body = skip && page.kind !== 'cover' ? { ...page, sections: page.sections.slice(skip) } : page
   // Only the 9:16 page: the print shape uses its own artwork, which the base layer doesn't match.
   const motion = animate && art === lang ? art?.motion : undefined
@@ -492,6 +499,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
       fitOne(box.current, inner.current)
       fitOne(leadBox.current, leadInner.current)
       root.current?.querySelectorAll<HTMLDivElement>('[data-intro]').forEach((b) => fitOne(b, b.firstElementChild as HTMLDivElement))
+      root.current?.querySelectorAll<HTMLDivElement>('[data-fixed]').forEach((b) => fitOne(b, b.firstElementChild as HTMLDivElement))
     }
     fit()
     // Re-fit whenever a web font finishes loading (faces load lazily on first use), not on every keystroke.
@@ -510,15 +518,17 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
     <div ref={root} data-motion={motion ? JSON.stringify(motion) : undefined} className="relative overflow-hidden" style={{ width: w, height: h, background: d.sky, color: d.colors.text, fontFamily: x.f.body, letterSpacing: d.tracking, textShadow: d.press, '--names': x.f.names, '--script': d.type?.script ? `${d.type.script}em` : undefined, '--script-lh': d.type?.script ? 0.5 : undefined } as CSSProperties}>
       {/* Painted art is an <img>, not a CSS background: Safari's export drops a url() background's size and colour, so pages came out black. */}
       {motion && <img src={motion.base} alt="" className="absolute inset-0 size-full object-cover" />}
-      {art && !photo && <img src={art.src} alt="" data-art={motion ? '' : undefined} className="absolute inset-0 size-full object-cover" />}
+      {art && !photos.length && <img src={art.src} alt="" data-art={motion ? '' : undefined} className="absolute inset-0 size-full object-cover" />}
       {/* Hidden until it really plays (motion.ts), so a slow or refused video leaves the still page showing. */}
       {motion?.video && <video src={motion.video} muted playsInline preload="auto" className="absolute inset-0 size-full object-cover" style={{ opacity: 0 }} />}
-      {photo && (
+      {photos.length > 0 && (
         <>
-          {/* The photo sits under the artwork, which is see-through where the printed card had its photo. */}
-          <div className="absolute overflow-hidden" style={{ left: photo.b[0], top: photo.b[1] - crop, width: photo.b[2], height: photo.b[3], maskImage: photo.fade ? 'linear-gradient(#000 62%, transparent 100%)' : undefined }}>
-            <img src={photo.src} alt="" className="size-full object-cover" style={photoStyle(fit!)} />
-          </div>
+          {/* The photos sit under the artwork, which is see-through where the printed card had its photos. */}
+          {photos.map((v, i) => (
+            <div key={i} className="absolute overflow-hidden" style={{ left: v.b[0], top: v.b[1] - crop, width: v.b[2], height: v.b[3], maskImage: v.fade ? 'linear-gradient(#000 62%, transparent 100%)' : undefined }}>
+              <img src={v.src} alt="" className="size-full object-cover" style={photoStyle(v.fit)} />
+            </div>
+          ))}
           <img src={art!.src} alt="" className="absolute inset-0 size-full object-cover" />
         </>
       )}
@@ -571,6 +581,15 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
             </div>
           </div>
         ))}
+      {fixed.map((c, i) => (
+        <div key={`f${i}`} data-fixed className="absolute overflow-hidden" style={{ top: c[1] * k - crop, height: c[3] * k, left: c[0] * k, width: c[2] * k }}>
+          <div data-text style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', lineHeight: 1.3, fontSize: base }}>
+            <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>
+              <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice(skip - fixed.length + i, skip - fixed.length + i + 1) } as SectionsPage} head from={skip - fixed.length + i} />
+            </Art.Provider>
+          </div>
+        </div>
+      ))}
       <div ref={box} className="absolute overflow-hidden" style={{ top: safe.top, bottom: safe.bottom, ...side }}>
         <div
           ref={inner}

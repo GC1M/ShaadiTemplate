@@ -15,6 +15,7 @@ import { designs as batchQ } from './designs-q'
 import { designs as batchR } from './designs-r'
 import { designs as batchS } from './designs-s'
 import { designs as batchT } from './designs-t'
+import { designs as batchU } from './designs-u'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -87,12 +88,18 @@ export interface Design {
     x?: [number, number]
     cols?: number
     photo?: { box: [number, number, number, number]; src: string; fade?: boolean }
+    // windows: several see-through photo windows on one page, each with its own photo (src is the sample's). key: where
+    // the family's photo for it is kept in Invite.photos (a key shared by two pages shows one photo on both); label:
+    // what the editor calls it. boxes: the page's first sections each in a fixed box [x, y, w, h] in story px, all
+    // showing at once (a label beside a photo), where the page's text band would put them in a column.
+    windows?: { box: [number, number, number, number]; src: string; key: number; label?: string }[]
+    boxes?: [number, number, number, number][]
     // faces: the couple's faces, which the family can swap for their own photos (Faces).
     faces?: Faces
     // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
     plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.
-    print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] } }
+    print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] }; windows?: NonNullable<Design['pages']>[number]['windows']; boxes?: [number, number, number, number][] }
     // lead: the first section in its own box [x, y, w, h] in story px (a title inside a painted frame), centred and fitted alone.
     lead?: { box: [number, number, number, number] }
     // motion: the page plays like the video it was copied from, in the editor's preview (see motion.ts).
@@ -111,6 +118,6 @@ export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU].map((d) => [d.id, d]),
 )
 

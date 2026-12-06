@@ -31,7 +31,7 @@ export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], 
 export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
-  'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video',
+  'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
 })
 export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
 
@@ -42,7 +42,7 @@ export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CA
 const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
-  'garden-terrace-mehndi': [[1, 0]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
+  'garden-terrace-mehndi': [[1, 0]], 'missing-puzzle-save-the-date': [[1, 3]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
 })
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).

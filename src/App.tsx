@@ -385,12 +385,12 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 // whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
 // 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
 // hindolo, siyaram-toran, marigold-arch, rani-damask, lal-gulab and the new mehndi-garden-swing and two haldi-kunku cards (5 Dec) with none, then the new animated save the dates
-// (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
+// (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi, garden-terrace-mehndi and the new missing-puzzle (6 Dec) with none yet; neel-gulab 7, gota-patti 6, korvai and paithani 5,
 // bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
 const ORDER = [
   'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri',
   'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
-  'garden-terrace-mehndi',
+  'garden-terrace-mehndi', 'missing-puzzle-save-the-date',
   'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
   'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
