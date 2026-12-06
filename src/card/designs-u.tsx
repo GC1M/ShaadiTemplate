@@ -109,7 +109,7 @@ export const templates: Template[] = [
         sections: [
           b('THE PERFECT FIT', 2.2, { face: 'title' }),
           b('~When destiny completed the puzzle~', 1.9),
-          b('~Save the Date~', 4.6),
+          b('~Save the Date~', 3.8),
           b('RAHUL & PREETI', 1.9),
           b('***3rd November, 2026***', 1.1),
         ],
