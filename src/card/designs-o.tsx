@@ -197,6 +197,7 @@ export const templates: Template[] = [
   },
   {
     id: 'kamal-jhoola-save-the-date',
+    featured: true,
     name: 'Kamal Jhoola Save the Date',
     design: 'kamal-jhoola',
     ...std,
@@ -233,6 +234,7 @@ export const templates: Template[] = [
   },
   {
     id: 'lal-lehenga-save-the-date',
+    featured: true,
     name: 'Lal Lehenga Save the Date',
     design: 'lal-lehenga',
     ...std,

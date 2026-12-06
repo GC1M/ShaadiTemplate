@@ -64,7 +64,6 @@ export const templates: Template[] = [
     lang: 'gu',
     symbol: 'ganesha',
     event: 'wedding',
-    featured: true,
     pages: [
       {
         title: 'ધોળકીયા પરિવાર',

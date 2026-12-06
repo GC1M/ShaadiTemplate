@@ -291,7 +291,6 @@ export const templates: Template[] = [
     symbol: 'ganesha',
     also: ['om', 'ram-sita', 'radha-krishna', 'brahmani'],
     ...chandla,
-    featured: true,
     tr: trSiyaramToran,
     pages: [
       {
@@ -320,7 +319,6 @@ export const templates: Template[] = [
     symbol: 'ganesha',
     also: ['ambaji'],
     ...chandla,
-    featured: true,
     tr: trLalGulab,
     pages: [
       {

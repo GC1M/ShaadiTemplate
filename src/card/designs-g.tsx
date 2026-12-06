@@ -111,7 +111,6 @@ export const templates: Template[] = [
     symbol: 'ganesha',
     also: ['radha-krishna', 'mahalakshmi'],
     ...simant,
-    featured: true,
     tr: trGulabiMamta,
     pages: [
       {
@@ -311,7 +310,6 @@ export const templates: Template[] = [
     symbol: 'radha-krishna',
     also: ['ganesha', 'khodiyar', 'mahakali'],
     ...simant,
-    featured: true,
     tr: trHindolo,
     pages: [
       { title: 'સીમંત સંસ્કાર', sections: [b('[[1-title|**સીમંત સંસ્કાર**]]'), b('[[1-rule]]\n***અ.સૌ. હસ્તી***\n[[1-rule]]', 1.3)] },

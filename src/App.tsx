@@ -358,16 +358,22 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 template_open count per design, 28 days to 30 Nov 2026 (doc/analytics/2026-11-30.md, the newest report). It names
-// every design opened more than 3 times; the rest keep their 25 Nov counts (3 or fewer).
+// GA4 template_open count per design, 28 days to 6 Dec 2026 (designs with no opens are left out).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
-  'van-utsav-kankotri': 77, 'sandhya-kankotri': 62, 'raj-mahel-kankotri': 41, 'mor-bagh-kankotri': 40,
-  'soneri-jharokha-kankotri': 22, 'kamal-saath-chandla': 21, 'neel-sagar-chandla': 11, 'meadow-vows-engagement': 8,
-  'neel-gulab-kankotri': 7, 'gota-patti': 6, 'korvai-silk': 5, 'paithani-peacock': 5, 'bal-gopal-simant': 3,
-  'patola-sagai': 2, 'pietra-dura-walima': 2, 'genda-haldi': 2, 'mehndi-jaal': 2, 'aaina-mahal': 1, 'bagh-chhatri-chandla': 1,
-  'gulabi-mamta-simant': 1, 'harmandir-gold-leaf': 1, 'haryali-simant': 1, 'kalire-chunni': 1, 'mor-pankh-simant': 1,
-  'rangeen-mor-simant': 1, 'rose-arch-engagement': 1,
+  'shehar-sketch-save-the-date': 744, 'safar-save-the-date': 207, 'peeli-gaadi-save-the-date': 191, 'van-utsav-kankotri': 161,
+  'sandhya-kankotri': 116, 'gulabi-haveli-save-the-date': 112, 'soneri-jharokha-kankotri': 82, 'kamal-jhoola-save-the-date': 81,
+  'raj-mahel-kankotri': 81, 'lal-lehenga-save-the-date': 62, 'meadow-vows-engagement': 52, 'mor-bagh-kankotri': 52,
+  'kamal-saath-chandla': 49, 'neel-sagar-chandla': 32, 'rose-arch-engagement': 30, 'jhoomar-chandla': 29, 'gota-patti': 18,
+  'rani-damask-mehndi': 17, 'deco-black-tie': 15, 'marigold-arch-mehndi': 15, 'neel-gulab-kankotri': 15,
+  'garden-terrace-mehndi': 13, 'lantern-canopy-engagement': 12, 'chandelier-night-engagement': 10,
+  'blush-watercolour-engagement': 8, 'bagh-chhatri-chandla': 7, 'choodi-save-the-date': 7, 'paithani-peacock': 7,
+  'emerald-damask-mehndi': 6, 'jain-kalpasutra': 6, 'lal-gulab-chandla': 6, 'pietra-dura-walima': 6, 'aaina-mahal': 5,
+  'eucalyptus-ring-engagement': 5, 'gulabi-vinti-chandla': 5, 'haryali-simant': 5, 'lal-soneri-kankotri': 5,
+  'mehndi-garden-swing': 5, 'rangeen-mor-simant': 5, 'harmandir-gold-leaf': 4, 'toran-kamal-chandla': 4, 'mor-pankh-simant': 3,
+  'patola-sagai': 3, 'rose-window-wedding': 3, 'sage-script-engagement': 3, 'siyaram-toran-chandla': 3, 'bal-gopal-simant': 2,
+  'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2, 'korvai-silk': 2, 'mehndi-terrace-friends': 2,
+  'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'phulkari-bagh': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
 }
 // Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 30 Nov counts and
 // designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.4, mehendi 0.2, then save the date
@@ -381,35 +387,31 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
-// Gallery order: paid designs first (PAID), then featured designs, each group by OPENS, most opened first; ties keep the older order. Re-rank
-// whenever a new report lands (see CLAUDE.md). Unlisted designs follow. 30 Nov: van-utsav 77, sandhya 62, raj-mahel
-// 41, mor-bagh 40, soneri-jharokha 22, kamal-saath 21, neel-sagar 11, meadow-vows 8, gulabi-mamta and rose-arch 1, then
-// hindolo, siyaram-toran, marigold-arch, rani-damask, lal-gulab and the new mehndi-garden-swing and two haldi-kunku cards (5 Dec) with none, then the new animated save the dates
-// (30 Nov): shehar-sketch, gulabi-haveli, safar and peeli-gaadi; neel-gulab 7, gota-patti 6, korvai and paithani 5,
-// bal-gopal 3, pietra-dura, patola, genda-haldi and mehndi-jaal 2, then one each.
+// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 6 Dec 2026),
+// most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
+// (see CLAUDE.md). The four 4 Dec cards with no opens yet (rose-lantern x2, haldi-kunku x2) stay featured for a week.
 const ORDER = [
-  'van-utsav-kankotri', 'sandhya-kankotri', 'raj-mahel-kankotri',
-  'shehar-sketch-save-the-date', 'gulabi-haveli-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date',
-  'garden-terrace-mehndi',
-  'mor-bagh-kankotri', 'soneri-jharokha-kankotri',
-  'kamal-saath-chandla', 'neel-sagar-chandla', 'meadow-vows-engagement', 'gulabi-mamta-simant', 'rose-arch-engagement',
-  'hindolo-simant', 'siyaram-toran-chandla', 'marigold-arch-mehndi', 'rani-damask-mehndi', 'lal-gulab-chandla',
-  'mehndi-garden-swing', 'haldi-kunku-thali', 'haldi-kunku-nimantran',
-  'neel-gulab-kankotri', 'gota-patti', 'korvai-silk', 'paithani-peacock', 'bal-gopal-simant', 'pietra-dura-walima',
-  'patola-sagai', 'genda-haldi', 'mehndi-jaal', 'aaina-mahal', 'bagh-chhatri-chandla', 'harmandir-gold-leaf',
-  'kalire-chunni', 'rangeen-mor-simant', 'haryali-simant', 'mor-pankh-simant',
+  'shehar-sketch-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri',
+  'sandhya-kankotri', 'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'garden-terrace-mehndi',
+  'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
+  'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
+  'emerald-damask-mehndi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi', 'rose-lantern-haldi',
+  'mor-bagh-kankotri', 'jhoomar-chandla', 'gota-patti', 'neel-gulab-kankotri', 'deco-black-tie', 'lantern-canopy-engagement',
+  'chandelier-night-engagement', 'blush-watercolour-engagement', 'paithani-peacock', 'bagh-chhatri-chandla',
+  'choodi-save-the-date', 'lal-gulab-chandla', 'pietra-dura-walima', 'jain-kalpasutra', 'mehndi-garden-swing', 'aaina-mahal',
+  'rangeen-mor-simant', 'haryali-simant', 'gulabi-vinti-chandla', 'eucalyptus-ring-engagement', 'lal-soneri-kankotri',
+  'harmandir-gold-leaf', 'toran-kamal-chandla', 'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant',
+  'rose-window-wedding', 'sage-script-engagement', 'hindolo-simant', 'korvai-silk', 'bal-gopal-simant', 'genda-haldi',
+  'harit-mandap-chandla', 'vice-nights', 'mehndi-terrace-friends', 'gulabi-mamta-simant', 'kailash-simant', 'thipka-rangoli',
+  'thanjavur-gilt', 'phulkari-bagh', 'mehndi-jaal', 'kalire-chunni',
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
 // until one group runs out. Paid designs keep their rank order; free ones go featured first, then by opens, most opened in row 1.
-const NEW_FREE = 'lal-soneri-kankotri'
 const withFreeEveryRow = (ts: Template[]) => {
   const sorted = [...ts].sort((a, b) => rank(a) - rank(b))
   const paid = sorted.filter((t) => t.id in PAID)
   const free = sorted.filter((t) => !(t.id in PAID)).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || (OPENS[b.id] ?? 0) - (OPENS[a.id] ?? 0)) // featured first, then opens; stable: ties keep rank order
-  // New featured free design, shown as the free card of row 2 until it has its own opens (4 Dec 2026).
-  const pin = free.findIndex((t) => t.id === NEW_FREE)
-  if (pin > 1 && paid.length) free.splice(1, 0, ...free.splice(pin, 1))
   return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
 }
 
