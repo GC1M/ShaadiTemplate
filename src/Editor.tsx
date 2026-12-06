@@ -614,10 +614,18 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 const what = slot.label ? `${slot.label}'s photo` : 'photo'
                 return (
                   <div key={slot.key} className="flex flex-wrap items-start gap-4 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10">
-                    <PhotoCrop slot={slot} art={artPages![artIndex].src} fit={fit} onChange={(f) => setFit(slot.key, f)} />
+                    <div className={facesFixed ? 'pointer-events-none' : ''}><PhotoCrop slot={slot} art={artPages![artIndex].src} fit={fit} onChange={(f) => setFit(slot.key, f)} /></div>
                     <div className="min-w-48 flex-1 space-y-2 text-[15px]">
                       <p className="text-ink/85">{ownPhoto ? `Your ${what} is on this page.` : `This page has a ${what}. Add your own in place of the sample.`}</p>
-                      <div className="flex flex-wrap gap-2">
+                      {facesFixed && (
+                        <p className="text-[13px] text-ink/65">
+                          Photos are fixed after payment.{' '}
+                          <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+                            Change photos ({cardPrice(paidKind)})
+                          </button>
+                        </p>
+                      )}
+                      <div className={`flex flex-wrap gap-2 ${facesFixed ? 'hidden' : ''}`}>
                         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60">
                           <ImagePlus className="size-4" aria-hidden /> {ownPhoto ? 'Change photo' : 'Upload photo'}
                           <input type="file" accept="image/*" className="sr-only" onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0]), (e.target.value = ''))} />
@@ -628,7 +636,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                           </button>
                         )}
                       </div>
-                      <p className="text-[13px] text-ink/55">Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
+                      <p className={`text-[13px] text-ink/55 ${facesFixed ? 'hidden' : ''}`}>Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
                     </div>
                   </div>
                 )

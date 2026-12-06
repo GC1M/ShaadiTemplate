@@ -67,8 +67,20 @@ export function coupleNames(inv: Invite, faces = true) {
   if (names === null) return null
   if (WORDS.has(inv.templateId) && names === sampleWords(inv)) return 'sample'
   // The family's own faces (Shehar Sketch) are fixed with the names: a short digest of them, kept per faces object.
-  const f = faces && inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : ''
+  // The photos in a design's photo windows (Missing Puzzle) are fixed the same way: pan and zoom count too.
+  const ph = inv.photos && Object.keys(inv.photos).length ? inv.photos : null
+  const f = faces ? [inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : '', ph ? photoSig(ph) : ''].filter(Boolean).join('+') : ''
   return f ? `${names}|f:${f}` : names
+}
+const photoSigs = new WeakMap<object, string>()
+function photoSig(photos: NonNullable<Invite['photos']>) {
+  let sig = photoSigs.get(photos)
+  if (sig === undefined) {
+    let h = 5381
+    for (const k of Object.keys(photos).sort()) for (const c of JSON.stringify(photos[+k])) h = (h * 33 + c.charCodeAt(0)) | 0
+    photoSigs.set(photos, (sig = (h >>> 0).toString(36)))
+  }
+  return sig
 }
 const sigs = new WeakMap<object, string>()
 function faceSig(faces: Record<number, string>) {
