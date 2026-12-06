@@ -375,9 +375,9 @@ const OPENS: Record<string, number> = {
   'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2, 'korvai-silk': 2, 'mehndi-terrace-friends': 2,
   'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'phulkari-bagh': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 30 Nov counts and
-// designs: wedding 22.2, engagement 2.4, reception 1.0, baby shower 0.88, haldi 0.4, mehendi 0.2, then save the date
-// (8 designs with the animated ones) and sangeet with none yet.
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 6 Dec averages: save the date 177.4,
+// wedding 42.5, mehendi 5.4 (all three hold a paid design, so they lead), then engagement 13.7, reception 4.0, baby shower 2.4,
+// sangeet 0.7, haldi 0.5.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
