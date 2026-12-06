@@ -28,7 +28,7 @@ import { EVENTS, LANGS, SYMBOLS } from './i18n'
 import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
-import { ScaledCard, ZariBorder } from './ui'
+import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
@@ -74,6 +74,8 @@ export default function App() {
   // skin tones of that design (the link carries none). When this browser had a different card of the same design, the editor offers
   // it back (`replaced`) until the family closes the note: no confirm(), which WhatsApp's own browser may never show.
   const [replaced, setReplaced] = useState<Invite | null>(null)
+  // The design whose saved card was just reopened from this browser's memory: a note says so until the family answers.
+  const [resumed, setResumed] = useState<string | null>(null)
   const openLinkedDraft = () =>
     takeDraft().then((d) => {
       const t = d && TEMPLATES.find((x) => x.id === liveId(d.templateId))
@@ -126,23 +128,26 @@ export default function App() {
   const view = inSite ? 'site' : inEditor && invite ? 'editor' : 'home'
   useEffect(() => {
     document.documentElement.dataset.view = view
+    if (view !== 'editor') setResumed(null) // leaving the card unanswered must not greet the next visit to it
   }, [view])
 
   // Opens the family's own copy of a design if they've started one, else a fresh card, in `lang` when the gallery's
   // language filter is set. A fresh card can start with the names and venue from the card they made last.
-  const open = (t: Template, lang?: Lang) => {
+  const open = async (t: Template, lang?: Lang) => {
     const mine = drafts.find((d) => d.templateId === t.id)
-    if (mine) setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
-    else {
+    if (mine) {
+      setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
+      if (isEdited(mine)) setResumed(t.id)
+    } else {
       const fresh = newInvite(t, lang)
       // The most recently opened card that has names to share (printed-page designs have none).
       const last = drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
       const filled = last && carryDetails(last, fresh)
-      const use = filled && confirm(`Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`)
+      const use = filled && (await say('Reuse your details?', `Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`, 'Yes, reuse them', 'No, start blank'))
       // No card to copy from: a couple who published a wedding website here can start from it.
       const site = !use && publishedSite()
       const fromSite = site && fillFromSite(fresh, site)
-      const useSite = fromSite && confirm(`Start ${t.name} with the details from your wedding website? Check every line before you send it.`)
+      const useSite = fromSite && (await say('Use your wedding website?', `Start ${t.name} with the details from your wedding website? Check every line before you send it.`, 'Yes, use them', 'No, start blank'))
       if (useSite) track('card_from_site', { template: t.id })
       setDrafts((d) => [use ? filled : useSite ? fromSite : fresh, ...d])
     }
@@ -170,6 +175,17 @@ export default function App() {
   }
   if (inEditor && invite)
     return (
+      <>
+      {resumed === invite.templateId && (
+        <Modal id="resumed-title">
+          <h2 id="resumed-title" className={modalTitle}>Welcome back</h2>
+          <p className="mt-2">This is the card you were working on. We saved it on this phone or computer, so your names and changes are right where you left them.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" autoFocus onClick={() => setResumed(null)} className={modalPrimary}>Continue editing</button>
+            <button type="button" onClick={() => (setInvite(newInvite(templateById(invite.templateId), invite.lang)), setResumed(null))} className={modalLink}>Start this card over</button>
+          </div>
+        </Modal>
+      )}
       <Editor
         invite={invite}
         setInvite={setInvite}
@@ -177,8 +193,9 @@ export default function App() {
         replaced={replaced?.templateId === invite.templateId ? replaced : null}
         onReplaced={() => setReplaced(null)}
       />
+      </>
     )
-  return <Gallery onOpen={open} draft={invite} drafts={drafts} />
+  return <Gallery onOpen={open} draft={invite} drafts={drafts} onDelete={(id) => setDrafts((all) => all.filter((x) => x.templateId !== id))} />
 }
 
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
@@ -415,7 +432,8 @@ const withFreeEveryRow = (ts: Template[]) => {
   return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
 }
 
-function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[] }) {
+function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[]; onDelete: (id: string) => void }) {
+  const [asking, setAsking] = useState<string | null>(null) // the saved card whose delete is waiting for a yes
   // The filters live in this page's history entry: back from a card brings them back, while the logo (a new entry)
   // starts the gallery afresh.
   const saved = history.state?.gallery as { lang: Lang | 'all'; symbol: SymbolId | 'all'; event: EventType | 'all'; all: boolean } | undefined
@@ -533,13 +551,25 @@ function Gallery({ onOpen, draft, drafts }: { onOpen: (t: Template, lang?: Lang)
 
         {mine.length > 0 && (
           <nav aria-label="Your cards" className="mt-8 flex flex-wrap items-center gap-2 text-[15px]">
-            <span className="mr-1 text-ink/60">Your cards:</span>
+            <span className="mr-1 text-ink/60">Continue editing:</span>
             {mine.map((d) => {
               const t = templateById(d.templateId)
-              return (
-                <button key={t.id} onClick={() => onOpen(t)} className="rounded-full border border-wine/25 bg-paper px-4 py-1.5 text-wine hover:border-wine/60">
-                  {t.name} <span className="text-ink/50">· {EVENTS[t.event]}</span>
-                </button>
+              // Two taps, no confirm(): WhatsApp's own browser may never show one.
+              return asking === t.id ? (
+                <span key={t.id} role="group" aria-label={`Delete ${t.name}`} className="inline-flex flex-wrap items-center gap-x-3 rounded-2xl border border-wine/60 bg-paper px-4 py-1.5 text-ink/80">
+                  Delete {t.name}?
+                  <button onClick={() => (onDelete(t.id), setAsking(null))} className="px-2 pointer-coarse:min-h-11 text-wine underline underline-offset-2">Delete</button>
+                  <button onClick={() => setAsking(null)} className="px-2 pointer-coarse:min-h-11 text-ink/60 underline underline-offset-2">Keep</button>
+                </span>
+              ) : (
+                <span key={t.id} className="inline-flex items-center rounded-full border border-wine/25 bg-paper text-wine hover:border-wine/60">
+                  <button onClick={() => onOpen(t)} className="py-1.5 pl-4 pr-2">
+                    {t.name} <span className="text-ink/50">· {EVENTS[t.event]}</span>
+                  </button>
+                  <button onClick={() => setAsking(t.id)} aria-label={`Delete ${t.name}`} className="py-1.5 pl-1 pr-3.5 text-ink/45 hover:text-wine pointer-coarse:min-h-11">
+                    ✕
+                  </button>
+                </span>
               )
             })}
           </nav>

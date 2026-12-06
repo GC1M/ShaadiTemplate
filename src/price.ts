@@ -3,6 +3,7 @@
 // worker's emails go by the same countries (richMail in worker/src/index.ts).
 // While developing, ?tz=Asia/Kolkata on any link (kept in localStorage.tz until another ?tz=) stands in for this
 // computer's zone, to try both prices. Production ignores both.
+import { say } from './ui'
 import { toPlain } from './card/plain'
 import { api } from './site/api'
 import { samplePages, templateById } from './templates'
@@ -207,15 +208,15 @@ export function teamUnlock() {
   history.replaceState(history.state, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash)
   api<{ ok: boolean }>('cards/unlock', { method: 'POST', body: { key } }).then(
     (r) => {
-      if (!r.ok) return alert('That unlock key is not right.')
+      if (!r.ok) return say('Key not right', 'That unlock key is not right. Check the link you were sent.')
       try {
         localStorage.setItem('paid:team', '1') // every paid design, including ones added later (unlocked)
       } catch {
-        return alert('This browser blocks storage, so the unlock cannot be kept.')
+        return say('Could not unlock', 'This browser blocks storage, so the unlock cannot be kept.')
       }
-      alert('Paid downloads are unlocked in this browser.')
+      say('Unlocked', 'Paid downloads are unlocked in this browser.')
     },
-    () => alert('Could not check the unlock key just now. Please try again.'),
+    () => say('Could not check the key', 'Please try again in a moment.'),
   )
 }
 // The payment sent to Razorpay and not yet confirmed, kept to ask Razorpay about when the family comes back.
