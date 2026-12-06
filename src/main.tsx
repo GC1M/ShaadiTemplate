@@ -36,7 +36,7 @@ import '@fontsource/gloock/400.css'
 import './index.css'
 import { initAnalytics } from './analytics'
 import { land, sitePath } from './siteRoutes'
-import { InAppHint } from './ui'
+import { InAppHint, Says } from './ui'
 
 land()
 initAnalytics()
@@ -107,6 +107,7 @@ createRoot(document.getElementById('root')!).render(
       <App />
     </Boundary>
     <InAppHint />
+    <Says />
   </StrictMode>,
 )
 // A page that loaded fine may reload again after a later deploy.

@@ -161,3 +161,42 @@ export function InAppHint() {
     </div>
   )
 }
+
+// One look for every popup: a dimmed backdrop, a roomy panel that rises in, big buttons. Escape or a tap outside calls onClose.
+export const modalTitle = 'font-display text-2xl leading-snug text-ink'
+export const modalPrimary = 'inline-flex items-center justify-center gap-2 rounded-full bg-wine px-6 py-3 text-base text-rose pointer-coarse:min-h-12 hover:bg-wine-deep disabled:opacity-60'
+export const modalLink = 'py-2 text-base text-ink/70 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine'
+export function Modal({ id, onClose, children }: { id: string; onClose?: () => void; children: ReactNode }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby={id} className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-4 backdrop-blur-[2px] sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div onKeyDown={(e) => e.key === 'Escape' && onClose?.()} className="modal-in max-h-[92svh] w-full max-w-md overflow-y-auto rounded-2xl bg-paper p-6 text-[16px] leading-relaxed text-ink/80 shadow-2xl ring-1 ring-zari/60 sm:p-8">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// A question or notice that works in every browser. The native confirm() and alert() are small, and in-app browsers
+// (WhatsApp, Instagram) may never show them, which silently answers "no". Resolves true on the yes button.
+type Say = { title: string; body: string; yes: string; no?: string; done: (v: boolean) => void }
+let put: ((m: Say | null) => void) | undefined
+export const say = (title: string, body: string, yes = 'OK', no?: string) => new Promise<boolean>((done) => (put ? put({ title, body, yes, no, done }) : done(false)))
+export function Says() {
+  const [m, setM] = useState<Say | null>(null)
+  useEffect(() => {
+    put = setM
+    return () => void (put = undefined)
+  }, [])
+  if (!m) return null
+  const end = (v: boolean) => (setM(null), m.done(v))
+  return (
+    <Modal id="say-title" onClose={() => end(false)}>
+      <h2 id="say-title" className={modalTitle}>{m.title}</h2>
+      <p className="mt-2">{m.body}</p>
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        <button type="button" autoFocus onClick={() => end(true)} className={modalPrimary}>{m.yes}</button>
+        {m.no && <button type="button" onClick={() => end(false)} className={modalLink}>{m.no}</button>}
+      </div>
+    </Modal>
+  )
+}
