@@ -142,6 +142,7 @@ export const templates: Template[] = [
   },
   {
     id: 'emerald-damask-mehndi',
+    featured: true,
     name: 'Emerald Damask Mehndi',
     design: 'emerald-damask',
     symbol: 'floral',

@@ -245,7 +245,6 @@ export const templates: Template[] = [
     symbol: 'ganesha',
     event: 'wedding',
     also: ['radha-krishna', 'shiva'],
-    featured: true,
     pages: [
       {
         title: 'શુભવિવાહ',
