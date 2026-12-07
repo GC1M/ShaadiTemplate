@@ -34,6 +34,7 @@ import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
+import { CardPriceMark, OfferBanner } from './OfferBanner'
 import { PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
@@ -489,6 +490,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
 
   return (
     <div className="min-h-screen">
+      <OfferBanner />
       <div className="scroll-progress" aria-hidden />
       <SlimHeader draftName={draftName} />
       <Hero
@@ -624,6 +626,11 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     )}
                     {!(t.id in PAID) && (
                       <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow ring-2 ring-white">Free</span>
+                    )}
+                    {t.id in PAID && (
+                      <span className="absolute right-2 top-2 z-10 rounded-full bg-paper/95 px-2.5 py-1 text-xs shadow ring-1 ring-wine/15 backdrop-blur-sm">
+                        <CardPriceMark kind={PAID[t.id]} />
+                      </span>
                     )}
                     <Preview t={t} />
                   </div>

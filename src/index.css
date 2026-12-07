@@ -293,6 +293,9 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
 /* The slim header slides in once the hero is out of view. */
 .slim-header { transition: translate .3s cubic-bezier(.2,.7,.2,1); }
 .slim-hidden { translate: 0 -110%; }
+/* Room for the sticky offer banner (OfferBanner). Height comes from --offer-banner-h (ResizeObserver). */
+html[data-offer-banner] .slim-header { top: var(--offer-banner-h, 2.75rem); }
+html[data-offer-banner] .slim-hidden { translate: 0 calc(-100% - var(--offer-banner-h, 2.75rem)); }
 
 /* The guide topics on the home page open like the FAQ: a plus that turns into a cross. */
 .info-topic summary::-webkit-details-marker { display: none; }

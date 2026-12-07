@@ -540,14 +540,20 @@ async function checkPremium(req: Request, env: Env, slug: string) {
   return json({ premium: paid })
 }
 
-// A paid card download (src/price.ts PAID): ₹9 for a static card (PDF, PNG, Send) and ₹19 for an animated card's MP4, in
-// rupees only (dollars go through WhatsApp until Razorpay takes international payments). The browser says which design
-// and kind; the amount is set here. Nothing is stored but a count of calls (callGuard): the editor keeps the link id and asks
-// checkCard when the family comes back, and keeps the unlock in that browser.
-const CARD_PAISE: Record<string, number> = { static: 900, video: 1900 }
+// A paid card download (src/price.ts PAID): INR follows OFFER_ENDS (same constant as src/price.ts) — ₹19 / ₹9 before the
+// cutoff, ₹49 (video MP4) / ₹29 (static PDF, PNG, Send) after — so the Worker needs no deploy at the switch. Dollars go
+// through WhatsApp until Razorpay takes international payments. The browser says which design and kind; the amount is
+// set here. Nothing is stored but a count of calls (callGuard): the editor keeps the link id and asks checkCard when the
+// family comes back, and keeps the unlock in that browser. A link started before OFFER_ENDS is still honored if it is
+// paid just after (due() uses the link's created_at).
+const OFFER_ENDS = Date.parse('2026-12-08T19:00:00-06:00') // 7 PM CST; keep in sync with src/price.ts
+const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900 }
+const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
+const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
+const due = (kind: string, createdAt?: number) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : 0)
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
-  const kind = typeof b?.kind === 'string' && Object.hasOwn(CARD_PAISE, b.kind) ? b.kind : ''
+  const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
   return template && kind ? { template, kind } : fail(400, 'Choose a card to download.')
 }
 async function payCard(req: Request, env: Env) {
@@ -559,7 +565,7 @@ async function payCard(req: Request, env: Env) {
   const r = await rzp(env, 'payment_links', {
     method: 'POST',
     body: JSON.stringify({
-      amount: CARD_PAISE[note.kind],
+      amount: CARD_PAISE(note.kind),
       currency: 'INR',
       description: `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
       reference_id: `c${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
@@ -666,8 +672,9 @@ async function checkCard(req: Request, env: Env) {
   const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
   if (r?.status === 400 || r?.status === 404) return json({ paid: false }) // Razorpay has no such link (a made-up id)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const l = await r.json<RzpLink & { notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
-  const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= CARD_PAISE[note.kind] && l.notes?.template === note.template && l.notes?.kind === note.kind
+  const l = await r.json<RzpLink & { created_at?: number; notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
+  const need = due(note.kind, l.created_at) // honor the price the link was opened at (offer still counts if paid just after OFFER_ENDS)
+  const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= need && l.notes?.template === note.template && l.notes?.kind === note.kind
   if (!paid) return json({ paid })
   // A link stays "paid" after a refund: what is still kept of its payments must cover the price. Razorpay lists them
   // on every paid link; none listed counts as not paid.
@@ -676,7 +683,7 @@ async function checkCard(req: Request, env: Env) {
   ).catch(() => null)
   if (!pays) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const kept = pays.reduce((n, p) => n + (p.status === 'captured' || p.status === 'refunded' ? p.amount - (p.amount_refunded ?? 0) : 0), 0)
-  return json({ paid: kept >= CARD_PAISE[note.kind] })
+  return json({ paid: kept >= need })
 }
 
 // The couple's own song (Premium): stored next to the photos and named in content.music by the next save. Songs no
