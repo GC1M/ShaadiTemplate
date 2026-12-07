@@ -144,7 +144,7 @@ export function CardPriceMark({ kind, dark }: { kind: PaidKind; dark?: boolean }
   if (!RUPEES || !offerLive()) return <span className={dark ? 'text-rose' : undefined}>{live}</span>
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      <s className={`font-normal ${dark ? 'text-rose/55' : 'text-ink/40'}`}>{afterPrice(kind)}</s>
+      <s className={`font-normal decoration-2 ${dark ? 'text-rose/70 decoration-rose' : 'text-ink/60 decoration-wine'}`}>{afterPrice(kind)}</s>
       <span className={`font-semibold ${dark ? 'text-zari' : 'text-wine'}`}>{live}</span>
       <span className={`rounded-sm px-1 py-px text-[10px] font-semibold uppercase tracking-wide ${dark ? 'bg-zari text-wine-deep' : 'bg-zari/25 text-wine-deep'}`}>Hurry</span>
     </span>
