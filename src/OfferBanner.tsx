@@ -22,12 +22,8 @@ const clock = (ms: number) => {
   return `${hh}:${mm}:${ss}`
 }
 
-// Same shipped code: words change themselves as OFFER_ENDS nears (no redeploy at 12h / 1h).
-const endLabel = (ms: number) => {
-  if (ms < 3_600_000) return `Last hour · ${clock(ms)}`
-  if (ms < 12 * 3_600_000) return `Ends tonight · ${clock(ms)}`
-  return `Ends in ${clock(ms)}`
-}
+// Same shipped code: words change themselves as OFFER_ENDS nears (no redeploy at 1h).
+const endLabel = (ms: number) => (ms < 3_600_000 ? `Last hour · ${clock(ms)}` : `Ends in ${clock(ms)}`)
 
 const seeDesigns = () => {
   // Gallery uses #templates as a scroll target; from the editor / a website, that hash also leaves the other view.
@@ -135,7 +131,15 @@ export function OfferBanner() {
 
 // While the offer runs: ~~₹49~~ ₹19 Hurry (and ~~₹29~~ ₹9). After OFFER_ENDS, plain new price only.
 // `dark` = on wine/velvet (Pay button, editor header): rose + zari so it stays readable.
+// One timeout at OFFER_ENDS so a tab left open past the cutoff drops the strikethrough (Pay still uses cardPrice() at click).
 export function CardPriceMark({ kind, dark }: { kind: PaidKind; dark?: boolean }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const ms = Date.parse(OFFER_ENDS) - Date.now()
+    if (!RUPEES || ms <= 0) return
+    const id = setTimeout(() => tick((n) => n + 1), ms + 1)
+    return () => clearTimeout(id)
+  }, [])
   const live = cardPrice(kind)
   if (!RUPEES || !offerLive()) return <span className={dark ? 'text-rose' : undefined}>{live}</span>
   return (
