@@ -550,7 +550,7 @@ const OFFER_ENDS = Date.parse('2026-12-08T19:00:00-06:00') // 7 PM CST; keep in 
 const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900 }
 const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
-const due = (kind: string, createdAt?: number) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : 0)
+const due = (kind: string, createdAt?: number) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : Date.now())
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''

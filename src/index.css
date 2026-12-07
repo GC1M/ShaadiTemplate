@@ -293,9 +293,18 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
 /* The slim header slides in once the hero is out of view. */
 .slim-header { transition: translate .3s cubic-bezier(.2,.7,.2,1); }
 .slim-hidden { translate: 0 -110%; }
-/* Room for the sticky offer banner (OfferBanner). Height comes from --offer-banner-h (ResizeObserver). */
-html[data-offer-banner] .slim-header { top: var(--offer-banner-h, 2.75rem); }
-html[data-offer-banner] .slim-hidden { translate: 0 calc(-100% - var(--offer-banner-h, 2.75rem)); }
+/* Room for the sticky offer banner (OfferBanner). Height comes from --offer-banner-h (ResizeObserver).
+   Require ='1' so an empty data-offer-banner attribute cannot leave a phantom offset after dismiss. */
+html[data-offer-banner='1'] .slim-header { top: var(--offer-banner-h, 2.75rem); }
+html[data-offer-banner='1'] .slim-hidden { translate: 0 calc(-100% - var(--offer-banner-h, 2.75rem)); }
+html[data-offer-banner='1'] .offer-sticky-header { top: var(--offer-banner-h, 0px); }
+html[data-offer-banner='1'] .offer-sticky-tabs { top: calc(var(--offer-banner-h, 0px) + 3.5rem); }
+@media (min-width: 1024px) {
+  html[data-offer-banner='1'] .offer-sticky-preview {
+    top: calc(var(--offer-banner-h, 0px) + 66px);
+    height: calc(100svh - 66px - var(--offer-banner-h, 0px));
+  }
+}
 
 /* The guide topics on the home page open like the FAQ: a plus that turns into a cross. */
 .info-topic summary::-webkit-details-marker { display: none; }

@@ -39,19 +39,21 @@ const seeDesigns = () => {
   if (location.hash !== '#templates') history.replaceState(null, '', `${location.pathname}${location.search}#templates`)
 }
 
-// Slim sticky bar while the intro INR prices are live. Dismissed until OFFER_ENDS (localStorage), then gone.
+const clearBannerChrome = () => {
+  delete document.documentElement.dataset.offerBanner
+  document.documentElement.style.removeProperty('--offer-banner-h')
+}
+
+// Slim sticky bar for INR intro prices only. Dismissed until OFFER_ENDS (localStorage), then gone.
 export function OfferBanner() {
-  const [show, setShow] = useState(() => offerLive() && !hidden())
+  const [show, setShow] = useState(() => RUPEES && offerLive() && !hidden())
   const [ms, setMs] = useState(left)
   const bar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    document.documentElement.dataset.offerBanner = show ? '1' : ''
-    if (!show) document.documentElement.style.removeProperty('--offer-banner-h')
-    return () => {
-      delete document.documentElement.dataset.offerBanner
-      document.documentElement.style.removeProperty('--offer-banner-h')
-    }
+    if (show) document.documentElement.dataset.offerBanner = '1'
+    else clearBannerChrome()
+    return clearBannerChrome
   }, [show])
 
   useEffect(() => {
@@ -88,11 +90,13 @@ export function OfferBanner() {
   }
 
   return (
-    <div ref={bar} role="status" className="sticky top-0 z-40 border-b border-zari/35 bg-wine text-rose shadow-[0_6px_18px_-12px_rgba(10,0,4,0.55)]">
+    <div ref={bar} className="sticky top-0 z-40 border-b border-zari/35 bg-wine text-rose shadow-[0_6px_18px_-12px_rgba(10,0,4,0.55)]">
       <div className="mx-auto flex max-w-6xl items-start gap-2 px-3 py-2 sm:items-center sm:gap-3 sm:px-6 sm:py-2.5">
         <p className="min-w-0 flex-1 text-[12.5px] leading-snug sm:text-[14px]">
-          Shaadi season special: lock in your download. Videos ₹19 · Cards ₹9.{' '}
-          <span className="mt-0.5 inline-block whitespace-nowrap font-medium tabular-nums tracking-wide text-zari sm:mt-0 sm:ml-1">{endLabel(ms)}</span>
+          <span role="status">Shaadi season special: lock in your download. Videos ₹19 · Cards ₹9.</span>{' '}
+          <span aria-hidden className="mt-0.5 inline-block whitespace-nowrap font-medium tabular-nums tracking-wide text-zari sm:mt-0 sm:ml-1">
+            {endLabel(ms)}
+          </span>
           <button
             type="button"
             onClick={seeDesigns}

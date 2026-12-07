@@ -579,7 +579,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
 
         {/* The event is the first thing people know, so it leads and stays in reach while scrolling. */}
         <div ref={top} className="mt-8" />
-        <div className="sticky top-14 z-20 -mx-4 bg-rose/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div className="offer-sticky-tabs sticky top-14 z-20 -mx-4 bg-rose/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div className="flex min-w-max gap-1 border-b border-wine/15 pt-3" role="group" aria-label="Invitation type">
               {(['all', ...EVENT_TABS] as const).map((e) => (
