@@ -96,7 +96,7 @@ export function OfferBanner() {
             Shaadi season special
           </p>
           <p className="mt-1 text-[14px] leading-snug text-rose/90 sm:text-[16px]">
-            Lock in your download — videos <span className="font-semibold text-zari">{cardPrice('video')}</span>
+            Lock in your download: videos <span className="font-semibold text-zari">{cardPrice('video')}</span>
             <span className="text-rose/50"> · </span>
             cards <span className="font-semibold text-zari">{cardPrice('static')}</span>
           </p>
