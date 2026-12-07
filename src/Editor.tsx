@@ -112,6 +112,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const exportRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLElement>(null)
+  const headRef = useRef<HTMLElement>(null)
   // A click on the card's words: the box they come from gets the cursor, at the end of the clicked line. Runs after
   // the click's page is in the form.
   // line: the clicked line's words, found in the box where they can be; caret: where that line starts otherwise.
@@ -136,6 +137,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     const io = new IntersectionObserver(([e]) => setPreviewSeen(e.isIntersecting))
     io.observe(asideRef.current!)
     return () => io.disconnect()
+  }, [])
+  // Sticky preview clears the velvet download header (and the offer banner via --offer-banner-h).
+  useEffect(() => {
+    const el = headRef.current
+    if (!el) return
+    const sync = () => document.documentElement.style.setProperty('--editor-header-h', `${el.offsetHeight}px`)
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      document.documentElement.style.removeProperty('--editor-header-h')
+    }
   }, [])
   const stacked = () => !matchMedia('(min-width: 1024px)').matches
   // Where the family was in the form when they tapped Preview, so "Back to editing" returns them there.
@@ -531,7 +545,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     // Families' names, dates and venues never reach Clarity recordings; clicks and layout still do.
     <div className="min-h-screen" data-clarity-mask="true">
       <OfferBanner />
-      <header className="offer-sticky-header velvet sticky top-0 z-20 text-rose shadow-[0_8px_24px_-12px_rgba(10,0,4,0.6)]">
+      <header ref={headRef} className="offer-sticky-header velvet sticky top-0 z-20 text-rose shadow-[0_8px_24px_-12px_rgba(10,0,4,0.6)]">
         <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6">
           <button onClick={onBack} className="inline-flex shrink-0 items-center gap-1.5 py-2 text-[15px] pointer-coarse:min-h-11 text-rose/80 hover:text-rose">
             <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline">All designs</span>
@@ -839,7 +853,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         {/* Phones open on the card the family picked, with the form below it (it used to sit four screens down). */}
         <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 text-rose max-lg:order-first">
           {split.handle}
-          <div className="offer-sticky-preview flex flex-col lg:sticky lg:top-[66px] lg:h-[calc(100svh-66px)]">
+          <div className="offer-sticky-preview flex flex-col lg:sticky">
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
