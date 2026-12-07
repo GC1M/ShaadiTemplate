@@ -23,18 +23,28 @@ export const TZ = devZone() || (Intl.DateTimeFormat().resolvedOptions().timeZone
 export const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
-// Designs that cost money to download: a static card (PDF, PNG and Send) is ₹9 or $4, the animated ones' MP4 ₹19 or
-// $9 (an animated card's image and PDF stay free). The gallery shows them first (see CLAUDE.md). The worker holds the same rupee
-// amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
+// Designs that cost money to download. INR intro prices run until OFFER_ENDS (7 PM America/Chicago): ₹19 / ₹9 while
+// the offer is live, then ₹49 (video MP4) / ₹29 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
+// An animated card's image and PDF stay free. The gallery shows paid designs first (see CLAUDE.md). The worker holds the
+// same rupee amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
-export const CARD_PRICE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
+// Keep in sync with worker/src/index.ts (OFFER_ENDS + CARD_PAISE). 7 PM CST tomorrow.
+export const OFFER_ENDS = '2026-12-08T19:00:00-06:00'
+export const offerLive = (at = Date.now()) => at < Date.parse(OFFER_ENDS)
+const LIVE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
+const AFTER: Record<PaidKind, [number, number]> = { static: [29, 4], video: [49, 9] }
+export const CARD_PRICE: Record<PaidKind, [number, number]> = LIVE
+export const afterPrice = (k: PaidKind) => price(`₹${AFTER[k][0]}`, `$${AFTER[k][1]}`)
 // No prototype, so an id like __proto__ from a made-up link finds nothing.
 export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
 })
-export const cardPrice = (k: PaidKind) => price(`₹${CARD_PRICE[k][0]}`, `$${CARD_PRICE[k][1]}`)
+export const cardPrice = (k: PaidKind) => {
+  const [inr, usd] = offerLive() ? LIVE[k] : AFTER[k]
+  return price(`₹${inr}`, `$${usd}`)
+}
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
 // CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the

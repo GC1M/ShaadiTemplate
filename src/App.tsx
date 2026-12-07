@@ -34,6 +34,7 @@ import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
+import { CardPriceMark, OfferBanner } from './OfferBanner'
 import { PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
@@ -489,6 +490,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
 
   return (
     <div className="min-h-screen">
+      <OfferBanner />
       <div className="scroll-progress" aria-hidden />
       <SlimHeader draftName={draftName} />
       <Hero
@@ -577,7 +579,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
 
         {/* The event is the first thing people know, so it leads and stays in reach while scrolling. */}
         <div ref={top} className="mt-8" />
-        <div className="sticky top-14 z-20 -mx-4 bg-rose/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div className="offer-sticky-tabs sticky top-14 z-20 -mx-4 bg-rose/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div className="flex min-w-max gap-1 border-b border-wine/15 pt-3" role="group" aria-label="Invitation type">
               {(['all', ...EVENT_TABS] as const).map((e) => (
@@ -624,6 +626,11 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     )}
                     {!(t.id in PAID) && (
                       <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow ring-2 ring-white">Free</span>
+                    )}
+                    {t.id in PAID && (
+                      <span className="absolute bottom-2 right-2 z-10 rounded-full bg-paper/95 px-2.5 py-1 text-xs shadow ring-1 ring-wine/15 backdrop-blur-sm">
+                        <CardPriceMark kind={PAID[t.id]} />
+                      </span>
                     )}
                     <Preview t={t} />
                   </div>

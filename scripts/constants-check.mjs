@@ -41,8 +41,13 @@ for (const f of [...walk('src'), ...walk('public')].filter((f) => /\.(tsx?|html|
 
 console.log('Shared constants match across the app, static pages, themed sites and the Worker')
 
-// Card download prices: rupees in the app (CARD_PRICE in src/price.ts) and, in paise, in the Worker (CARD_PAISE), which sets the amount.
+// Card download prices: both tiers in the app (LIVE then AFTER in src/price.ts) and Worker (OFFER_PAISE then FULL_PAISE).
 for (const kind of ['static', 'video']) {
-  const app = one('src/price.ts', new RegExp(`${kind}: \\[(\\d+), \\d+\\]`))
-  assert.equal(Number(one('worker/src/index.ts', new RegExp(`${kind}: (\\d+)00[,\\s}]`))), Number(app), `${kind} card price differs between src/price.ts and worker/src/index.ts`)
+  const apps = [...read('src/price.ts').matchAll(new RegExp(`${kind}: \\[(\\d+), \\d+\\]`, 'g'))].map((m) => Number(m[1]))
+  const workers = [...read('worker/src/index.ts').matchAll(new RegExp(`${kind}: (\\d+)00[,\\s}]`, 'g'))].map((m) => Number(m[1]))
+  assert.equal(apps.length, 2, `src/price.ts should list offer then full rupees for ${kind}`)
+  assert.equal(workers.length, 2, `worker/src/index.ts should list offer then full paise for ${kind}`)
+  assert.equal(workers[0], apps[0], `${kind} offer price differs between src/price.ts and worker/src/index.ts`)
+  assert.equal(workers[1], apps[1], `${kind} full price differs between src/price.ts and worker/src/index.ts`)
 }
+assert.equal(one('src/price.ts', /export const OFFER_ENDS = '([^']+)'/), one('worker/src/index.ts', /Date\.parse\('([^']+)'\)/), 'OFFER_ENDS differs between src/price.ts and worker/src/index.ts')

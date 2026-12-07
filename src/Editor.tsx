@@ -18,6 +18,7 @@ import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
+import { CardPriceMark, OfferBanner } from './OfferBanner'
 import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
@@ -111,6 +112,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const exportRef = useRef<HTMLDivElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLElement>(null)
+  const headRef = useRef<HTMLElement>(null)
   // A click on the card's words: the box they come from gets the cursor, at the end of the clicked line. Runs after
   // the click's page is in the form.
   // line: the clicked line's words, found in the box where they can be; caret: where that line starts otherwise.
@@ -135,6 +137,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     const io = new IntersectionObserver(([e]) => setPreviewSeen(e.isIntersecting))
     io.observe(asideRef.current!)
     return () => io.disconnect()
+  }, [])
+  // Sticky preview clears the velvet download header (and the offer banner via --offer-banner-h).
+  useEffect(() => {
+    const el = headRef.current
+    if (!el) return
+    const sync = () => document.documentElement.style.setProperty('--editor-header-h', `${el.offsetHeight}px`)
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      document.documentElement.style.removeProperty('--editor-header-h')
+    }
   }, [])
   const stacked = () => !matchMedia('(min-width: 1024px)').matches
   // Where the family was in the form when they tapped Preview, so "Back to editing" returns them there.
@@ -499,9 +514,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const animated = !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion) && typeof VideoEncoder !== 'undefined'
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
   // What each download costs, shown on its button before the family taps it (empty once unlocked, or when free).
-  const cost = (k: 'png' | 'pdf' | 'share' | 'video') => {
+  // `dark` on the velvet header's outline buttons (rose text); omit on the zari fill buttons.
+  const cost = (k: 'png' | 'pdf' | 'share' | 'video', dark?: boolean) => {
     const need = API ? owes(invite, k) : null
-    return need ? ` ${cardPrice(need)}` : ''
+    return need ? (
+      <>
+        {' '}
+        <CardPriceMark kind={need} dark={dark} />
+      </>
+    ) : null
   }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
   // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
@@ -515,7 +536,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       <p className="mt-1.5 text-[13px] text-ink/65">
         {what === 'words' ? 'The words are' : 'Names are'} fixed after payment.{' '}
         <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
-          Change {what} ({cardPrice(paidKind)})
+          Change {what} (<CardPriceMark kind={paidKind} />)
         </button>
       </p>
     )
@@ -523,7 +544,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   return (
     // Families' names, dates and venues never reach Clarity recordings; clicks and layout still do.
     <div className="min-h-screen" data-clarity-mask="true">
-      <header className="velvet sticky top-0 z-20 text-rose shadow-[0_8px_24px_-12px_rgba(10,0,4,0.6)]">
+      <OfferBanner />
+      <header ref={headRef} className="offer-sticky-header velvet sticky top-0 z-20 text-rose shadow-[0_8px_24px_-12px_rgba(10,0,4,0.6)]">
         <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6">
           <button onClick={onBack} className="inline-flex shrink-0 items-center gap-1.5 py-2 text-[15px] pointer-coarse:min-h-11 text-rose/80 hover:text-rose">
             <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline">All designs</span>
@@ -533,7 +555,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           <a href="/" aria-label="ShaadiTemplate home" className="hidden lg:inline">
             <Wordmark />
           </a>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             {animated && (
               <button onClick={() => download('video')} disabled={!!busy} className={`${btn} zari-button text-wine-deep`}>
                 {busy === 'video' ? <Loader2 className="size-4 animate-spin" /> : <Clapperboard className="size-4" />}
@@ -546,20 +568,20 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <>
                 <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
                   {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
-                  <span className="sm:hidden">Save{cost('png')}</span>
-                  <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png')}</span>
+                  <span className="sm:hidden">Save{cost('png', !!(sendFirst || animated))}</span>
+                  <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</span>
                 </button>
                 <button onClick={() => download('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
                   {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
                   <span>
-                    <span className="hidden sm:inline">Print</span> PDF{cost('pdf')}
+                    <span className="hidden sm:inline">Print</span> PDF{cost('pdf', true)}
                   </span>
                 </button>
             </>
             {canShare && (
               <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
-                <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}{cost('share')}</span>
+                <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}{cost('share', !sendFirst)}</span>
               </button>
             )}
           </div>
@@ -621,7 +643,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                         <p className="text-[13px] text-ink/65">
                           Photos are fixed after payment.{' '}
                           <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
-                            Change photos ({cardPrice(paidKind)})
+                            Change photos (<CardPriceMark kind={paidKind} />)
                           </button>
                         </p>
                       )}
@@ -648,7 +670,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     <p className="text-[13px] text-ink/65">
                       Faces are fixed after payment.{' '}
                       <button onClick={() => setPay({ need: paidKind, kind: paidKind === 'video' ? 'video' : 'pdf', rename: true })} className="text-wine underline underline-offset-2 pointer-coarse:min-h-11">
-                        Change photos ({cardPrice(paidKind)})
+                        Change photos (<CardPriceMark kind={paidKind} />)
                       </button>
                     </p>
                   )}
@@ -831,7 +853,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         {/* Phones open on the card the family picked, with the form below it (it used to sit four screens down). */}
         <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 text-rose max-lg:order-first">
           {split.handle}
-          <div className="flex flex-col lg:sticky lg:top-[66px] lg:h-[calc(100svh-66px)]">
+          <div className="offer-sticky-preview flex flex-col lg:sticky">
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
@@ -1322,6 +1344,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
   }, [])
   const [error, setError] = useState('')
   const cost = cardPrice(need)
+  const costMark = <CardPriceMark kind={need} />
+  const costOnWine = <CardPriceMark kind={need} dark /> // modalPrimary is bg-wine — needs zari/rose, not wine-on-wine
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
   const go = async () => {
@@ -1342,7 +1366,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
   }
   return (
     <Modal id="pay-title" onClose={onClose}>
-        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {cost}</h2>
+        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {costMark}</h2>
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like. The edit link we email you unlocks it on your other devices too.
         </p>
@@ -1360,7 +1384,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" autoFocus onClick={go} disabled={busy} className={modalPrimary}>
-            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? `Pay ${cost}${again ? ' again' : ''}` : `Ask on WhatsApp (${cost})`}
+            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? <>Pay {costOnWine}{again ? ' again' : ''}</> : <>Ask on WhatsApp ({costMark})</>}
           </button>
           <button type="button" onClick={onClose} className={modalLink}>
             Not now

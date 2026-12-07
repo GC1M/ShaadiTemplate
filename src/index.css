@@ -293,6 +293,32 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
 /* The slim header slides in once the hero is out of view. */
 .slim-header { transition: translate .3s cubic-bezier(.2,.7,.2,1); }
 .slim-hidden { translate: 0 -110%; }
+/* Promo strip: thin zari lines like a festival sale bar. */
+.offer-banner {
+  background-image:
+    linear-gradient(90deg, transparent, rgba(201, 164, 92, 0.55), transparent),
+    linear-gradient(90deg, transparent, rgba(201, 164, 92, 0.55), transparent),
+    linear-gradient(180deg, #3a0a15, #2c0710 45%, #3a0a15);
+  background-size: 100% 1px, 100% 1px, 100% 100%;
+  background-position: top, bottom, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* Room for the sticky offer banner (OfferBanner). Height comes from --offer-banner-h (ResizeObserver).
+   Require ='1' so an empty data-offer-banner attribute cannot leave a phantom offset after dismiss. */
+html[data-offer-banner='1'] .slim-header { top: var(--offer-banner-h, 8.5rem); }
+html[data-offer-banner='1'] .slim-hidden { translate: 0 calc(-100% - var(--offer-banner-h, 8.5rem)); }
+html[data-offer-banner='1'] .offer-sticky-header { top: var(--offer-banner-h, 0px); }
+html[data-offer-banner='1'] .offer-sticky-tabs { top: calc(var(--offer-banner-h, 0px) + 3.5rem); }
+html[data-offer-banner='1'] #templates { scroll-margin-top: calc(var(--offer-banner-h, 8.5rem) + 3.5rem); }
+html[data-offer-banner='1'] .scroll-mt-24 { scroll-margin-top: calc(var(--offer-banner-h, 0px) + 6rem); }
+@media (min-width: 1024px) {
+  /* Editor preview: banner + measured velvet header (--editor-header-h from Editor). */
+  .offer-sticky-preview {
+    top: calc(var(--offer-banner-h, 0px) + var(--editor-header-h, 66px));
+    height: calc(100svh - var(--editor-header-h, 66px) - var(--offer-banner-h, 0px));
+  }
+}
 
 /* The guide topics on the home page open like the FAQ: a plus that turns into a cross. */
 .info-topic summary::-webkit-details-marker { display: none; }
