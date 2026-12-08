@@ -19,7 +19,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
+import { CREDIT_OFF, CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, friendCode, hasCredit, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -76,7 +76,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [current, setCurrent] = useState(invite.pages[0]?.id)
   const [zoom, setZoom] = useState<'fit' | '100'>('fit')
   const [phonetic, setPhonetic] = useState(true)
-  const [busy, setBusy] = useState<'' | 'png' | 'pdf' | 'share' | 'video'>('')
+  const [busy, setBusy] = useState<'' | 'png' | 'pdf' | 'share' | 'video' | 'preview'>('')
   const [toast, setToast] = useState('')
   // After a download, a small panel says where the file went and what to do next.
   // photos: the images went through the share menu (iPhone). ready: made, waiting for a tap to open the share menu.
@@ -422,7 +422,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       } else {
         const files =
           kind === 'video'
-            ? [await v!.buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`))]
+            ? [await v!.buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`), hasCredit(invite.templateId))]
             : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
         // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
@@ -454,6 +454,39 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     }
   }
 
+  // A paid design not yet paid for: a small watermarked picture of the cover to show the family (free, not an export, and
+  // never on a free design). Shared with a link back to this design (the card's own link once edited, else its page, tagged);
+  // where files can't be shared, the picture is saved and WhatsApp opens with the text, which carries no names (wa.me).
+  const sharePreview = async () => {
+    if (running.current) return
+    running.current = true
+    setBusy('preview')
+    flushSync(() => setExportFormat(invite.format))
+    const el = exportRef.current
+    try {
+      const file = await (await import('./pdf')).buildPreview(el!, slug)
+      const page = tag(`${location.origin}/templates/${invite.templateId}.html`, 'whatsapp', 'preview', 'preview_share')
+      const link = edited.current ? await draftLink(invite) : page
+      const text = `Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${link}`
+      if (navigator.canShare?.({ files: [file] })) {
+        const r = await navigator.share({ files: [file], title: 'Card preview', text }).then(() => 'done', (e) => e.name)
+        if (r !== 'done' && r !== 'AbortError') throw new Error(String(r))
+        if (r === 'done') track('preview_share', { template: invite.templateId, method: 'share' })
+      } else {
+        save(file)
+        track('preview_share', { template: invite.templateId, method: 'download' })
+        open(`https://wa.me/?text=${encodeURIComponent(`Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${page}`)}`, '_blank', 'noopener')
+      }
+    } catch (e) {
+      console.error(e)
+      setToast('Could not create the preview. Please try again.')
+    } finally {
+      setBusy('')
+      setExportFormat(null)
+      running.current = false
+    }
+  }
+
   // On phones the share menu goes straight to WhatsApp; elsewhere the link is copied and shown, to paste into the
   // family's own chat. Never sent through wa.me: its address would carry the family's names to WhatsApp's server.
   const [draftUrl, setDraftUrl] = useState<{ url: string; copied: boolean } | null>(null)
@@ -479,6 +512,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // rename: the payment to change names a payment fixed (fixedBoxes).
   const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
   // A paid animated card's free image, PDF or Send first offers the video (once per visit), the free file one tap away.
+  const [refer, setRefer] = useState<{ id: string; template: string; kind: PaidKind } | null>(null)
   const [nudge, setNudge] = useState<'png' | 'pdf' | 'share' | null>(null)
   const nudged = useRef(false)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video', skipNudge?: boolean) => {
@@ -499,13 +533,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       .filter((p) => Date.now() - p.at < 2 * 86400000)
     savePending(all)
     if (!all.length) return
-    Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
-      const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { id, template, kind, names, value } of paid) {
+    Promise.allSettled(all.map((p) => api<{ paid: boolean; pay?: string; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
+      // A Checkout order (order_...) answers with the payment id (pay_...) that paid it; a payment link keeps its own id.
+      const paid = all.flatMap((p, i) => (rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid ? [{ ...p, pay: (rs[i] as PromiseFulfilledResult<{ pay?: string }>).value.pay ?? p.id }] : []))
+      for (const { pay: id, template, kind, names, value, ref } of paid) {
+      all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit && setCredit(p.template))
         unlock(template, kind, names ? `${id}|${names}` : id)
-        gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template })
+        if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }) }) && ref) track('referral_used', { template, kind })
         offerSoon(template)
       }
+      if (paid[0]) setRefer({ id: paid[0].pay, template: paid[0].template, kind: paid[0].kind })
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
       if (paid.some((p) => p.names === '*')) setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`)
@@ -618,6 +655,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   </span>
                 </button>
             </>
+            {PAID[invite.templateId] && !unlocked(invite, PAID[invite.templateId]) && (
+              <button onClick={sharePreview} disabled={!!busy} className="px-1 text-[13px] text-rose/80 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11">
+                {busy === 'preview' && <Loader2 className="mr-1 inline size-3.5 animate-spin" />}Share preview with family
+              </button>
+            )}
             {canShare && (
               <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
@@ -1012,7 +1054,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           <p className="mt-3 text-[13px] text-ink/60">The free file carries a small shaaditemplate.com mark. The video has none.</p>
         </Modal>
       )}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), fixNames(invite), setRefer({ id, template: invite.templateId, kind: pay.need }), setToast(pay.rename ? `Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.` : `Payment received, thank you. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1366,7 +1409,7 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number }
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number; ref?: boolean }
 // The made-for-you offer after a paid unlock, once per design: 'due' from the confirmed payment or code until its first
 // download has finished, then 'done'. Per browser, like the unlock itself.
 const mfyKey = (template: string) => `mfy:${template}`
@@ -1410,13 +1453,21 @@ function savePending(all: Pending[]) {
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
 // A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
-function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void }) {
-  const [code, setCode] = useState<string | null>(null)
-  const redeem = async (e: React.FormEvent) => {
-    e.preventDefault()
+function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
+  // A friend's code (FR-, 10% off) kept from the link it came on opens the code box already filled in and applied.
+  const [code, setCode] = useState<string | null>(() => (RUPEES && friendCode()) || null)
+  const [off, setOff] = useState<{ code: string; off: number; pay: number } | null>(null)
+  const redeem = async (e?: React.FormEvent) => {
+    e?.preventDefault()
     setBusy(true)
     setError('')
     try {
+      if (/^FR-/i.test(code ?? '')) {
+        const c = (code ?? '').trim().toUpperCase()
+        const r = await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need, credit } })
+        setOff({ code: c, ...r })
+        return setBusy(false)
+      }
       const r = await api<{ code: string }>('cards/coupon', { method: 'POST', body: { code, template, kind: need } })
       unlock(template, need, names ? `${r.code}|${names}` : r.code)
       track('pay_code', { kind: need, template })
@@ -1427,6 +1478,10 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
     }
   }
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (code) redeem()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Shown when the family came back from Razorpay without paying: say how to get through this time.
   const [again, setAgain] = useState(!!retry)
   // Back from Razorpay's page by the browser's Back button, the page comes back as it was left: Pay pressed.
@@ -1436,20 +1491,66 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
     return () => removeEventListener('pageshow', back)
   }, [])
   const [error, setError] = useState('')
+  // The video's lower price in rupees, for the 1-second ending (worker payCard); off unless the family ticks it.
+  const [credit, setOn] = useState(false)
   const cost = cardPrice(need)
   const costMark = <CardPriceMark kind={need} />
   const costOnWine = <CardPriceMark kind={need} dark /> // modalPrimary is bg-wine — needs zari/rose, not wine-on-wine
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
+  // The friend's code price comes from the worker with the ending already counted; asked again when the box changes.
+  const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0)
+  useEffect(() => {
+    if (off) redeem()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [credit])
   const go = async () => {
-    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value: cardValue(need), currency: CURRENCY })
+    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, ...(off && { referral: true }) })
     if (!RUPEES) return void (location.href = whatsApp)
     setBusy(true)
     setError('')
     try {
-      const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value: cardValue(need) }])
-      location.href = r.url
+      // Standard Checkout in the page (UPI apps open directly on Android); Razorpay's own page when it can't load.
+      const checkout = await checkoutJs()
+      const r = await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
+      const left = () => (setBusy(false), setAgain(true))
+      if (!r.order) {
+        savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && { ref: true }) }])
+        return void (location.href = r.url)
+      }
+      // The order is kept like a link: if the page is closed while a UPI app is open, coming back asks Razorpay.
+      savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, ...(off && { ref: true }) }])
+      // Phones with a UPI app: intent opens GPay, PhonePe or Paytm directly. iPhones and computers: QR and UPI ID first.
+      const phone = /Android/i.test(navigator.userAgent)
+      const rz = new window.Razorpay!({
+        key: r.key,
+        order_id: r.order,
+        name: 'ShaadiTemplate',
+        description: `${need === 'video' ? 'Video' : 'Card'} download`,
+        theme: { color: '#5b1a2b' },
+        config: { display: { blocks: { upi: { name: 'Pay by UPI', instruments: [{ method: 'upi', flows: phone ? ['intent'] : ['qr', 'collect'] }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
+        handler: async (res: { razorpay_payment_id: string; razorpay_signature: string }) => {
+          setBusy(true)
+          try {
+            const v = await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: res.razorpay_payment_id, sig: res.razorpay_signature, template, kind: need } })
+            if (!v.paid) throw new Error('not paid')
+            const pay = res.razorpay_payment_id
+            unlock(template, need, names ? `${pay}|${names}` : pay)
+            if (v.credit) setCredit(template)
+            if (gaPaid(pay, template, need, value, 'INR', { template, flow: 'checkout', method: phone ? 'upi_intent' : 'checkout', ...(off && { referral: true }) }) && off) track('referral_used', { template, kind: need })
+            offerSoon(template)
+            savePending(pending().filter((x) => x.id !== r.order))
+            onPaid(pay)
+          } catch {
+            // Paid but not confirmed just now: the kept order is asked again when the card is next opened.
+            setBusy(false)
+            setError('Your payment was received but could not be confirmed just now. Open this card again in a minute and it unlocks.')
+          }
+        },
+        modal: { ondismiss: left },
+      })
+      rz.on('payment.failed', left)
+      rz.open()
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
       if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
@@ -1465,7 +1566,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
         {!offerLive() && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking on Razorpay. You come straight back to your card.</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">Code applied: ₹{off.off} off, you pay ₹{off.pay}.</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
@@ -1475,10 +1576,16 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
             . If money left your account, it unlocks here in a few minutes or comes back to you.
           </p>
         )}
+        {need === 'video' && RUPEES && (
+          <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
+            <input type="checkbox" checked={credit} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-4 accent-wine" />
+            Keep a 1-second 'Made on shaaditemplate.com' ending and pay ₹{CREDIT_OFF} less
+          </label>
+        )}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" autoFocus onClick={go} disabled={busy} className={modalPrimary}>
-            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? <>Pay {costOnWine}{again ? ' again' : ''}</> : <>Ask on WhatsApp ({costMark})</>}
+            {busy && <Loader2 className="size-4 animate-spin" />} {RUPEES ? <>Pay {off || credit ? <span className="text-zari">₹{value}</span> : costOnWine}{again ? ' again' : ''}</> : <>Ask on WhatsApp ({costMark})</>}
           </button>
           <button type="button" onClick={onClose} className={modalLink}>
             Not now
@@ -1497,6 +1604,56 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
             </button>
           </form>
         )}
+    </Modal>
+  )
+}
+
+type Checkout = { open(): void; on(event: string, fn: () => void): void }
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => Checkout
+  }
+}
+// Razorpay's Checkout script, loaded when Pay is tapped (not before, so the page stays light). False if it can't load
+// within 8 seconds: Pay then falls back to Razorpay's own payment page.
+const checkoutJs = () =>
+  window.Razorpay
+    ? Promise.resolve(true)
+    : new Promise<boolean>((done) => {
+        document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://checkout.razorpay.com/v1/checkout.js', async: true, onload: () => done(!!window.Razorpay), onerror: () => done(false) }))
+        setTimeout(() => done(false), 8000)
+      })
+
+// After a payment: the one "Send a friend 10% off" code that payment earns (worker referral), to share on WhatsApp or copy.
+function ReferAsk({ id, template, kind, onClose }: { id: string; template: string; kind: PaidKind; onClose: () => void }) {
+  const [code, setCode] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    api<{ code: string }>('cards/referral', { method: 'POST', body: { id, template, kind } }).then(
+      (r) => (setCode(r.code), track('referral_shown', { template, kind })),
+      () => onClose(),
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  if (!code) return null
+  const link = `https://shaaditemplate.com/?code=${code}`
+  const text = `I made our card on ShaadiTemplate. Here is 10% off yours: ${link}`
+  return (
+    <Modal id="refer-title" onClose={onClose}>
+      <h2 id="refer-title" className={modalTitle}>Send a friend 10% off</h2>
+      <p className="mt-1 text-ink/70">Thank you for paying. Share this code with a friend getting married: it takes 10% off one paid download, once.</p>
+      <p className="mt-3 rounded-md bg-zari/15 px-3 py-2 text-center font-mono text-[17px] tracking-wider text-ink">{code}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => track('referral_share', { template, kind, via: 'whatsapp' })} className={modalPrimary}>
+          Share on WhatsApp
+        </a>
+        <button type="button" onClick={() => navigator.clipboard?.writeText(text).then(() => (setCopied(true), track('referral_share', { template, kind, via: 'copy' })), () => {})} className={modalLink}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <button type="button" onClick={onClose} className="ml-auto py-2 text-sm text-ink/60 underline underline-offset-2">
+          Done
+        </button>
+      </div>
     </Modal>
   )
 }

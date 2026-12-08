@@ -25,8 +25,10 @@
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
-//   POST   /api/cards/pay                {template, kind} -> {id, url}: a Razorpay link for one paid card download (₹9 static, ₹19 video)
-//   POST   /api/cards/paid               {id, template, kind} -> {paid}: asks Razorpay whether that link was paid
+//   POST   /api/cards/pay                {template, kind, code?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
+//   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid}: asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
+//   POST   /api/cards/discount           {code, template, kind} -> {off, pay}: what a friend's FR- code takes off, in rupees
+//   POST   /api/cards/referral           {id, template, kind} -> {code}: the one "Send a friend 10% off" code of a verified payment
 //   POST   /api/cards/unlock             {key} -> {ok}: whether the key is the team's TEAM_UNLOCK (free paid downloads)
 //   POST   /api/cards/coupons            {key, n} -> {codes}: n one-time codes for a free paid download (team key only)
 //   POST   /api/cards/orders             {key, design, plan, amount, currency, note?} -> {ok}: records a closed made-for-you order; {key, list: true} -> {orders} (team key only)
@@ -267,6 +269,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
+  if (kind === 'cards' && slug === 'discount' && !sub && m === 'POST') return cardDiscount(req, env)
+  if (kind === 'cards' && slug === 'referral' && !sub && m === 'POST') return referral(req, env)
   if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
   if (kind === 'cards' && slug === 'orders' && !sub && m === 'POST') return mfyOrders(req, env)
   if (kind === 'cards' && slug === 'coupon' && !sub && m === 'POST') return cardCoupon(req, env)
@@ -552,26 +556,71 @@ const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep
 const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900 }
 const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
-const due = (kind: string, createdAt?: number) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : Date.now())
+// A video that keeps the 1-second "Made on shaaditemplate.com" ending (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
+const CREDIT_PAISE = 1000
+const due = (kind: string, createdAt?: number, credit = false) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : Date.now()) - (credit && kind === 'video' ? CREDIT_PAISE : 0)
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
-  return template && kind ? { template, kind } : fail(400, 'Choose a card to download.')
+  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }) } : fail(400, 'Choose a card to download.')
+}
+// A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹5 off ₹49, ₹3
+// off ₹29, ₹4 off ₹39 with the ending). The discount is written into
+// the order's notes (ours alone, the browser can't change them), and verifyCard asks for the price less that.
+const REF = /^FR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
+const REF_SHARE = 0.1
+// What the code takes off now (paise), or a failure: unknown, already used or on hold for another payment (30 minutes).
+async function refOff(req: Request, env: Env, code: string, base: number) {
+  const right = await guessGuard(req, env, 'code')
+  const c = REF.test(code) ? await env.DB.prepare('SELECT used, hold_at FROM card_refs WHERE code = ?').bind(code).first<{ used: number | null; hold_at: number | null }>() : null
+  if (!c) fail(400, 'That code is not right.')
+  if (c!.used) fail(400, 'This code was already used.')
+  if (c!.hold_at && Date.now() - c!.hold_at < 30 * 60000) fail(400, 'This code is in use for a payment just started. Try again in half an hour.')
+  const off = Math.round((base * REF_SHARE) / 100) * 100
+  await right()
+  return off
+}
+async function cardDiscount(req: Request, env: Env) {
+  const b = await body(req)
+  const note = cardNote(b)
+  const base = due(note.kind, undefined, !!note.credit)
+  const off = await refOff(req, env, typeof b?.code === 'string' ? b.code.trim().toUpperCase() : '', base)
+  return json({ off: off / 100, pay: (base - off) / 100 })
 }
 async function payCard(req: Request, env: Env) {
-  const note = cardNote(await body(req))
+  const b = await body(req)
+  const note = cardNote(b)
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'pay', 100)
+  const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
+  const base = due(note.kind, undefined, !!note.credit)
+  const off = code ? await refOff(req, env, code, base) : 0
+  const notes = { ...note, ...(off && { ref: code, disc: String(off) }) }
+  const amount = base - off
+  const receipt = `c${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`
+  const hold = (id: string) => (code ? env.DB.prepare('UPDATE card_refs SET hold = ?, hold_at = ? WHERE code = ?').bind(id, Date.now(), code).run() : null)
+  // Standard Checkout (the editor opens it in the page): an order, paid with the public key id.
+  if (b?.flow === 'checkout') {
+    const r = await rzp(env, 'orders', { method: 'POST', body: JSON.stringify({ amount, currency: 'INR', receipt, notes }) }).catch((e) => (console.error(`card order: ${e}`), null))
+    if (!r || !r.ok) {
+      if (r) console.error(`card order ${r.status}: ${await r.text()}`)
+      return fail(502, 'Could not open the payment. Please try again.')
+    }
+    const o = await r.json<{ id: string }>()
+    await hold(o.id)
+    return json({ order: o.id, key: env.RAZORPAY_KEY_ID, amount })
+  }
+  // Fallback when Checkout can't load: Razorpay's own payment page.
   const from = req.headers.get('Origin') ?? ''
   const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
   const r = await rzp(env, 'payment_links', {
     method: 'POST',
     body: JSON.stringify({
-      amount: CARD_PAISE(note.kind),
+      amount,
       currency: 'INR',
       description: `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
-      reference_id: `c${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
-      notes: note,
+      reference_id: receipt,
+      notes,
       callback_url: `${back}/`,
       callback_method: 'get',
     }),
@@ -581,6 +630,7 @@ async function payCard(req: Request, env: Env) {
     return fail(502, 'Could not open the payment page. Please try again.')
   }
   const link = await r.json<{ id: string; short_url: string }>()
+  await hold(link.id)
   return json({ id: link.id, url: link.short_url })
 }
 // The team's free downloads: the editor opens with ?unlock=<key> (src/price.ts teamUnlock) and sends the key here; if it
@@ -626,16 +676,16 @@ async function isTeamKey(req: Request, env: Env, key: unknown) {
 // payment (the editor ties it to the couple's names). Made with the team key (scripts/coupon.mjs), ST-XXXX-XXXX from
 // letters and digits that can't be misread, 40 bits each.
 const COUPON = /^ST-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
+const newCode = (prefix: 'ST' | 'FR') => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const c = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => abc[x % 32]).join('')
+  return `${prefix}-${c.slice(0, 4)}-${c.slice(4)}`
+}
 async function makeCoupons(req: Request, env: Env) {
   const b = await body(req)
   if (!(await isTeamKey(req, env, b?.key))) fail(403, 'That key is not right.')
   const n = Math.min(20, Math.max(1, Math.floor(Number(b?.n) || 1)))
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const codes = Array.from({ length: n }, () => {
-    const r = crypto.getRandomValues(new Uint8Array(8))
-    const c = Array.from(r, (x) => abc[x % 32]).join('')
-    return `ST-${c.slice(0, 4)}-${c.slice(4)}`
-  })
+  const codes = Array.from({ length: n }, () => newCode('ST'))
   const at = Date.now()
   await env.DB.batch(codes.map((c) => env.DB.prepare('INSERT INTO card_coupons (code, made) VALUES (?, ?)').bind(c, at)))
   return json({ codes })
@@ -682,25 +732,93 @@ async function checkCard(req: Request, env: Env) {
     const c = await env.DB.prepare('SELECT template, kind FROM card_coupons WHERE code = ? AND used IS NOT NULL').bind(b.id).first<{ template: string; kind: string }>()
     return json({ paid: c?.template === note.template && c?.kind === note.kind })
   }
-  if (typeof b?.id !== 'string' || !/^plink_[A-Za-z0-9]+$/.test(b.id)) return json({ paid: false })
+  if (typeof b?.id !== 'string' || !/^(plink|pay|order)_[A-Za-z0-9]+$/.test(b.id)) return json({ paid: false })
   // Not "not paid" without keys: the editor locks a paid card again on a clear no (price.ts recheck).
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'check', 300)
-  const r = await rzp(env, `payment_links/${b.id}`).catch(() => null)
-  if (r?.status === 400 || r?.status === 404) return json({ paid: false }) // Razorpay has no such link (a made-up id)
-  if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const l = await r.json<RzpLink & { created_at?: number; notes?: { template?: string; kind?: string }; payments?: { payment_id: string }[] | null }>()
-  const need = due(note.kind, l.created_at) // honor the price the link was opened at (offer still counts if paid just after OFFER_ENDS)
-  const paid = l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= need && l.notes?.template === note.template && l.notes?.kind === note.kind
-  if (!paid) return json({ paid })
-  // A link stays "paid" after a refund: what is still kept of its payments must cover the price. Razorpay lists them
-  // on every paid link; none listed counts as not paid.
-  const pays = await Promise.all(
-    (l.payments ?? []).map((p) => rzp(env, `payments/${p.payment_id}`).then((x) => (x.ok ? x.json<{ status: string; amount: number; amount_refunded?: number }>() : Promise.reject(x.status)))),
-  ).catch(() => null)
-  if (!pays) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const kept = pays.reduce((n, p) => n + (p.status === 'captured' || p.status === 'refunded' ? p.amount - (p.amount_refunded ?? 0) : 0), 0)
-  return json({ paid: kept >= need })
+  // A Checkout order the browser lost the answer to (UPI app switch, closed tab): its payment, if it was paid.
+  if (b.id.startsWith('order_')) {
+    const r = await rzp(env, `orders/${b.id}/payments`).catch(() => null)
+    if (r?.status === 400 || r?.status === 404) return json({ paid: false })
+    if (!r?.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
+    for (const p of (await r.json<{ items?: { id: string }[] }>()).items ?? []) {
+      const v = await verifyCard(env, p.id, note)
+      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }) })
+    }
+    return json({ paid: false })
+  }
+  const v = await verifyCard(env, b.id, note, typeof b.sig === 'string' ? b.sig : undefined)
+  return json({ paid: !!v, ...(v && v.credit && { credit: true }) })
+}
+// Is this payment (pay_, from Standard Checkout) or Payment Link (plink_, started before Checkout) paid in full for this
+// design and kind? Asks Razorpay, which is the only source of truth. A Checkout payment first needs its signature
+// (HMAC-SHA256 of "order|payment" with the key secret) when the browser has just paid and sends it; later rechecks
+// by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
+async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean }> {
+  type Notes = { template?: string; kind?: string; ref?: string; disc?: string; credit?: string }
+  type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string }
+  const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
+  const bad = () => fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  // What is kept of a payment still has to cover the price: a refund takes it back.
+  const kept = (p: Pay) => (p.status === 'captured' || p.status === 'refunded' ? p.amount - (p.amount_refunded ?? 0) : 0)
+  const price = (n: Notes | undefined, at?: number) => due(note.kind, at, n?.credit === '1') - (Number(n?.disc) || 0) // the price the order or link was opened at (the offer still counts if paid just after OFFER_ENDS)
+  const mine = (n: Notes | undefined) => n?.template === note.template && n?.kind === note.kind
+  let paid = false
+  let notes: Notes | undefined
+  if (id.startsWith('pay_')) {
+    const r = await rzp(env, `payments/${id}`).catch(() => null)
+    if (gone(r)) return false
+    if (!r?.ok) return bad()
+    let p = await r.json<Pay>()
+    if (!p.order_id) return false
+    const ro = await rzp(env, `orders/${p.order_id}`).catch(() => null)
+    if (gone(ro)) return false
+    if (!ro?.ok) return bad()
+    const o = await ro.json<{ amount: number; created_at: number; notes?: Notes }>()
+    notes = o.notes
+    if (sig && !(await signed(env, `${p.order_id}|${id}`, sig))) return false
+    // Not captured yet (the account's auto-capture is off): a signed payment for the full order is captured here, or
+    // Razorpay refunds it after 5 days.
+    if (p.status === 'authorized' && sig && p.amount === o.amount) {
+      const c = await rzp(env, `payments/${id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
+      if (c?.ok) p = await c.json<Pay>()
+    }
+    paid = mine(notes) && p.currency === 'INR' && p.amount === o.amount && o.amount >= price(notes, o.created_at) && kept(p) >= price(notes, o.created_at)
+  } else {
+    const r = await rzp(env, `payment_links/${id}`).catch(() => null)
+    if (gone(r)) return false
+    if (!r?.ok) return bad()
+    const l = await r.json<RzpLink & { created_at?: number; notes?: Notes; payments?: { payment_id: string }[] | null }>()
+    notes = l.notes
+    const need = price(notes, l.created_at)
+    if (!(l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= need && mine(notes))) return false
+    // A link stays "paid" after a refund: what is still kept of its payments must cover the price. Razorpay lists them
+    // on every paid link; none listed counts as not paid.
+    const pays = await Promise.all((l.payments ?? []).map((p) => rzp(env, `payments/${p.payment_id}`).then((x) => (x.ok ? x.json<Pay>() : Promise.reject(x.status))))).catch(() => null)
+    if (!pays) return bad()
+    paid = pays.reduce((n, p) => n + kept(p), 0) >= need
+  }
+  if (paid && notes?.ref) await env.DB.prepare('UPDATE card_refs SET used = ?, used_by = ? WHERE code = ? AND used IS NULL').bind(Date.now(), id, notes.ref).run()
+  return paid && { credit: notes?.credit === '1' }
+}
+async function signed(env: Env, data: string, sig: string) {
+  const bytes = sig.match(/^[a-f0-9]{64}$/) ? Uint8Array.from(sig.match(/../g)!, (h) => parseInt(h, 16)) : null
+  if (!bytes) return false
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.RAZORPAY_KEY_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
+  return crypto.subtle.verify('HMAC', k, bytes, new TextEncoder().encode(data))
+}
+// "Send a friend 10% off": the one code a verified card payment earns, kept by the payment id so a refresh (or a second
+// browser) gets the same code back. Not for a code-unlocked card (no payment).
+async function referral(req: Request, env: Env) {
+  const b = await body(req)
+  const note = cardNote(b)
+  if (typeof b?.id !== 'string' || !/^(plink|pay)_[A-Za-z0-9]+$/.test(b.id)) return fail(400, 'That payment is not right.')
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
+  await callGuard(req, env, 'check', 300)
+  if (!(await verifyCard(env, b.id, note))) return fail(400, 'That payment is not confirmed.')
+  await env.DB.prepare('INSERT OR IGNORE INTO card_refs (code, pay, made) VALUES (?, ?, ?)').bind(newCode('FR'), b.id, Date.now()).run()
+  const c = await env.DB.prepare('SELECT code FROM card_refs WHERE pay = ?').bind(b.id).first<{ code: string }>()
+  return json({ code: c!.code })
 }
 
 // The couple's own song (Premium): stored next to the photos and named in content.music by the next save. Songs no

@@ -92,6 +92,47 @@ async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jp
   return out
 }
 
+// The card's cover as a small picture for a family to show relatives before paying (Editor "Share preview with family"):
+// 540 px wide, with big diagonal PREVIEW words and the site's name across it, so it cannot stand in for the real card.
+export async function buildPreview(container: HTMLElement, baseName: string) {
+  await document.fonts.ready
+  const page = container.firstElementChild as HTMLElement
+  const fontEmbedCSS = await fonts(container)
+  const shot = () => timed(toJpeg(page, { pixelRatio: 540 / page.offsetWidth, quality: 0.85, fontEmbedCSS, ...lenient }))
+  if (webkit) await shot().catch(() => {})
+  const img = new Image()
+  img.src = await shot()
+  await img.decode()
+  const [w, h] = [540, Math.round((540 * img.height) / img.width)]
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(img, 0, 0, w, h)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  for (const y of [0.3, 0.7]) {
+    ctx.save()
+    ctx.translate(w / 2, h * y)
+    ctx.rotate(-Math.PI / 5)
+    ctx.font = '800 110px system-ui, sans-serif'
+    ctx.lineWidth = 6
+    ctx.strokeStyle = 'rgba(0,0,0,.45)'
+    ctx.strokeText('PREVIEW', 0, 0)
+    ctx.fillStyle = 'rgba(255,255,255,.6)'
+    ctx.fillText('PREVIEW', 0, 0)
+    ctx.font = '700 34px system-ui, sans-serif'
+    ctx.lineWidth = 4
+    ctx.strokeText('shaaditemplate.com', 0, 74)
+    ctx.fillText('shaaditemplate.com', 0, 74)
+    ctx.restore()
+  }
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+  if (!blob) throw new Error('empty preview')
+  return new File([blob], `${baseName}-preview.jpg`, { type: 'image/jpeg' })
+}
+
 const toFile = async (url: string, name: string, type: string) => new File([await (await fetch(url)).blob()], name, { type })
 
 // Who made the design, written into each download where image viewers and file properties show it. The card stays
