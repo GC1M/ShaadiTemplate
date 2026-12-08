@@ -1637,9 +1637,11 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on'>('idle')
   const links = linkIds(draft.content.events)
   const whatsApp = askOnWhatsApp(`Hi! I'd like Premium (${PREMIUM_PRICE}) for our wedding website ${live}`)
-  // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link.
-  const premiumPaid = (id = `premium:${draft.slug}`) => {
-    if (gaPaid(id, 'premium', 'premium', 49, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, item_id: 'premium', value: 49, currency: 'INR' })
+  // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link. The
+  // Worker sends a link id only when that call verified a payment, so sites switched on for free (early couples, by hand)
+  // or already on log nothing.
+  const premiumPaid = (id?: string) => {
+    if (id && gaPaid(id, 'premium', 'premium', 49, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, item_id: 'premium', value: 49, currency: 'INR' })
   }
   // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
   // paid and closed the tab), and with a message when they come back from Razorpay or press "Check again".
