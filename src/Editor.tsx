@@ -286,9 +286,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }, [])
 
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
-  // A paid animated card's free image and PDF always carry the small credit (its video never does): the free still is a
-  // share that brings people to the site, the video is what the family pays for.
-  const stillMark = PAID[invite.templateId] === 'video'
+  // An unpaid animated card's free image and PDF always carry the small credit (its video never does): the free still is
+  // a share that brings people to the site, the video is what the family pays for. Once paid, the checkbox is theirs again.
+  const stillMark = PAID[invite.templateId] === 'video' && !!owes(invite, 'video')
   const credit = stillMark || invite.credit !== false
   // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
   // foot of the form on every card. It quotes the lowest plan; the link says which plan the design needs (One card up
