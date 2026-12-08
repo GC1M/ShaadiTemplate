@@ -837,6 +837,16 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     <Plus className="size-4" aria-hidden /> Add an event
                   </button>
                 )}
+                {!draft.premium && (
+                  <div className="-mx-3 divide-y divide-zari/25 border-y border-zari/25">
+                    <Locked feature="headcount_events" title="Know how many are coming to each function">
+                      Adults, children and food choice for each function, for the caterer.
+                    </Locked>
+                    <Locked feature="guest_links_events" title="A link for each guest">
+                      Greets them by name and shows only the functions they are invited to.
+                    </Locked>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -1587,26 +1597,62 @@ const PremiumLink = ({ live, children }: { live: boolean; children: ReactNode })
   )
 // A free site's Premium controls show, locked: a tap opens the Premium popup (rendered by Premium below while the site
 // is free) to pay and unlock.
+// Premium (below) registers its pay function here while the site is free and has an edit key; a lock tapped before the
+// site is published has nothing to pay for yet, so it says so.
+let payNow: ((from: string) => void) | null = null
+// premium_on, once per site per page load: only after Razorpay (or the owner) has confirmed the payment, with what sold it.
+const sent = new Set<string>()
+const premiumOn = (slug: string, design: string, from: string) => {
+  if (sent.has(slug)) return
+  sent.add(slug)
+  track('premium_on', { design, from: sessionStorage.getItem('premium_from') ?? from })
+}
 const openPremium = (feature: string) => {
-  document.querySelector<HTMLDialogElement>('.premium-popup')?.showModal()
   track('premium_locked_click', { feature })
+  payNow?.(feature)
 }
 const PremiumTag = () => (
   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-zari/20 px-2 py-0.5 text-[12px] font-medium text-wine">
-    <Lock className="size-3" aria-hidden /> Premium
+    <Lock className="size-3" aria-hidden /> Premium {PREMIUM_PRICE}
   </span>
 )
 // One locked control: its name and what it does, dimmed, with a faint copy of the box it unlocks (box).
 function Locked({ feature, title, children, box }: { feature: string; title: string; children: ReactNode; box?: ReactNode }) {
+  const [early, setEarly] = useState(false)
   return (
-    <button type="button" onClick={() => openPremium(feature)} className="block w-full rounded-md px-3 py-3 text-left transition-colors hover:bg-zari/10 focus-visible:outline-2 focus-visible:outline-zari">
+    <button type="button" onClick={() => (payNow ? openPremium(feature) : setEarly(true))} className="block w-full rounded-md px-3 py-3 text-left transition-colors hover:bg-zari/10 focus-visible:outline-2 focus-visible:outline-zari">
       <span className="flex items-baseline justify-between gap-3">
         <span className="font-medium text-ink/80">{title}</span>
         <PremiumTag />
       </span>
       <span className="mt-0.5 block text-[13px] text-ink/60">{children}</span>
       {box && <span className="mt-2 block rounded-md border border-wine/15 bg-wine/[0.03] px-3 py-2 text-[14px] text-ink/40">{box}</span>}
+      {early && <span role="status" className="mt-1.5 block text-[13px] text-wine">Publish your site first (it is free), then add Premium here.</span>}
     </button>
+  )
+}
+// What the headcount looks like, with made-up numbers and the couple's own function names, clearly marked as a sample.
+function ReplySample({ events }: { events: Content['events'] }) {
+  const rows = events.filter((e) => e.name.trim()).slice(0, 3)
+  const nums = [[86, 12, 'Veg 60, Jain 14, No onion or garlic 8, Non-veg 4'], [64, 8, 'Veg 44, Jain 12, Non-veg 8'], [41, 5, 'Veg 30, Jain 11']] as const
+  return (
+    <div id="premium-sample" className="mt-4 scroll-mt-32 rounded-md border border-dashed border-wine/30 p-3">
+      <p className="text-[12px] font-medium uppercase tracking-wide text-wine">Sample, not your guests</p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {(rows.length ? rows : [{ name: 'Sangeet' }, { name: 'Wedding' }]).map((e, i) => {
+          const [n, kids, food] = nums[i]
+          return (
+            <li key={i} className="rounded-md bg-paper/70 px-3 py-2 ring-1 ring-wine/10">
+              <span className="block text-[13px] text-ink/65">{e.name}</span>
+              <span className="font-display text-2xl">{n}</span> <span className="text-[14px] text-ink/65">guests coming</span>
+              <span className="mt-1 block text-[13px] text-ink/65">{n - kids} adults, {kids} children</span>
+              <span className="block text-[13px] text-ink/65">{food}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-[13px] text-ink/60">Plus who has not replied yet, and a sheet to forward to your caterer.</p>
+    </div>
   )
 }
 const askOnWhatsApp = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
@@ -1646,7 +1692,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       if (r.premium) {
         setDraft((d) => ({ ...d, premium: true }))
         setState('on')
-        track('premium_on', { design: draft.look })
+        premiumOn(draft.slug, draft.look, 'unknown')
       } else if (loud) setState('waiting')
     } catch (e) {
       if (loud) (setState('waiting'), setNote((e as Error).message))
@@ -1663,8 +1709,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     check(back)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const pay = async () => {
-    track('premium_click', { design: draft.look, rupees: RUPEES })
+  // from: the lock, popup or card that was tapped. Kept for the day Razorpay sends them back, so premium_on says what sold it.
+  const pay = async (from: string) => {
+    track('premium_click', { design: draft.look, rupees: RUPEES, from })
+    sessionStorage.setItem('premium_from', from)
     setNote('')
     if (!RUPEES) return void (location.href = whatsApp)
     setState('opening')
@@ -1675,7 +1723,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
         popup.current?.close()
         setDraft((d) => ({ ...d, premium: true }))
         setState('on')
-        return void track('premium_on', { design: draft.look })
+        return void premiumOn(draft.slug, draft.look, from)
       }
       keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
       location.href = r.url
@@ -1684,6 +1732,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
       setState('idle')
       setNote((e as Error).message)
+      document.getElementById('premium')?.scrollIntoView({ block: 'start' }) // the message shows in the card
     }
   }
   const saveExtras = async (patch: { pass?: string; guests?: Guest[] }) => {
@@ -1698,14 +1747,20 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       </a>
     </p>
   )
+  const fns = draft.content.events.filter((e) => e.name.trim()).length
   const busy = state === 'opening' || state === 'checking'
   // Right after publishing, Premium is offered once in a popup (Esc, "Not now" or a tap outside closes it); the card
   // below stays for later.
   const popup = useRef<HTMLDialogElement>(null)
   useEffect(() => {
+    if (draft.premium || !draft.key) return
+    payNow = pay
+    return () => void (payNow = null)
+  })
+  useEffect(() => {
     if (!fresh || draft.premium) return
     popup.current?.showModal()
-    track('premium_popup', { design: draft.look })
+    track('premium_popup', { design: draft.look, functions: fns })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fresh])
 
@@ -1713,24 +1768,13 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     return (
       <section id="premium" aria-labelledby="premium-title" className="scroll-mt-32 rounded-md bg-paper p-5 ring-1 ring-zari">
         <dialog ref={popup} aria-labelledby="premium-popup-title" onClick={(e) => e.target === e.currentTarget && popup.current?.close()} className="premium-popup m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-md bg-paper p-0 text-ink shadow-2xl backdrop:bg-wine-deep/70">
-          {/* Like the top of a printed card: their names in gold inside a double zari frame. */}
-          <div className="velvet p-3 text-center">
-            <div className="rounded-sm border border-zari/60 p-1">
-              <div className="rounded-sm border border-zari/30 px-4 pb-5 pt-6">
-                <p className="font-display text-[34px] leading-tight text-zari-light">{draft.content.couple.filter((n) => n.trim()).join(' & ') || 'Your wedding'}</p>
-                <p className="mt-1.5 text-[14px] text-rose/80">Your website is live</p>
-                <p className="mt-3 text-zari" aria-hidden>
-                  ✦
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="px-5 pb-4 pt-5">
-            <h2 id="premium-popup-title" className="font-display text-[26px] leading-tight">
-              Make it yours before guests see it
+          <div className="px-5 pb-4 pt-6">
+            <p className="text-[13px] text-wine">{draft.content.couple.filter((n) => n.trim()).join(' & ') || 'Your wedding'}, your website is live</p>
+            <h2 id="premium-popup-title" className="mt-1 font-display text-[26px] leading-tight">
+              {fns > 1 ? `You listed ${fns} functions. See who is coming to each.` : 'See who is coming before the day.'}
             </h2>
             <ul className="mt-3 space-y-2 text-[15px]">
-              {['No ShaadiTemplate footer on your site', 'A link for each guest, and for each function', 'Counts for the caterer: adults, children and food choice for each function'].map((p) => (
+              {['Headcount for each function: adults, children, food', 'A link for each guest, greeting them by name'].map((p) => (
                 <li key={p} className="flex gap-2.5">
                   <span className="text-gold" aria-hidden>
                     ✦
@@ -1739,12 +1783,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[14px] text-ink/65">Also: a guest password, wedding-day updates, 40 photos, your own song and video, and your site kept after the wedding.{' '}
-              <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'popup' })} className="text-wine underline underline-offset-2">
-                See how Premium works
-              </a>
-            </p>
-            <button type="button" onClick={pay} disabled={busy} className={`${btn} zari-button mt-5 w-full py-3.5 text-[16px] text-wine-deep`}>
+            <button type="button" onClick={() => (popup.current?.close(), document.getElementById('premium-sample')?.scrollIntoView({ block: 'center' }), track('premium_sample_click', { from: 'popup' }))} className="mt-2 text-[14px] text-wine underline underline-offset-2 pointer-coarse:min-h-11">
+              See a sample first
+            </button>
+            <button type="button" onClick={() => pay('popup')} disabled={busy} className={`${btn} zari-button mt-3 w-full py-3.5 text-[16px] text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${PREMIUM_PRICE}`}
             </button>
@@ -1780,14 +1822,14 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                 <button type="button" onClick={() => (setNote(''), check(true))} className={`${btn} zari-button text-wine-deep`}>
                   Check again
                 </button>
-                <button type="button" onClick={pay} className={small}>
+                <button type="button" onClick={() => pay('card')} className={small}>
                   Pay {PREMIUM_PRICE}
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <button type="button" onClick={pay} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
+              <button type="button" onClick={() => pay('card')} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `Get Premium for ${PREMIUM_PRICE}`}
               </button>
@@ -1802,6 +1844,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
+        <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
           <Locked feature="guest_links" title="A link for each guest" box="Patel Parivar, Sunita Masi…">
