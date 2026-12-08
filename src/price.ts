@@ -43,6 +43,9 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
 })
+export const CURRENCY = RUPEES ? 'INR' : 'USD'
+// The number behind cardPrice, for analytics (main currency unit, intro offer included).
+export const cardValue = (k: PaidKind) => (offerLive() ? LIVE[k] : AFTER[k])[RUPEES ? 0 : 1]
 export const cardPrice = (k: PaidKind) => {
   const [inr, usd] = offerLive() ? LIVE[k] : AFTER[k]
   return price(`₹${inr}`, `$${usd}`)

@@ -12,14 +12,14 @@ import { TransliterateInput } from './transliterate'
 import { fromPlain, toPlain } from './card/plain'
 import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, type Lang, type Page, type Photo, type SectionsPage } from './types'
 import { Modal, modalLink, modalPrimary, modalTitle, ScaledCard, Segmented, useSplit } from './ui'
-import { IN_APP as inApp, track } from './analytics'
+import { IN_APP as inApp, paid as gaPaid, track } from './analytics'
 import { openPhoto } from './photo'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
+import { CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -467,7 +467,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
     const need = API ? owes(invite, kind) : null
-    if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
+    if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId, item_id: invite.templateId, value: cardValue(need), currency: CURRENCY }))
     fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
@@ -484,9 +484,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     if (!all.length) return
     Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { id, template, kind, names } of paid) {
+      for (const { id, template, kind, names, value } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
-        track('pay_done', { kind, template })
+        gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template })
       }
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
@@ -1051,7 +1051,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 href={CHAI_URL}
                 target="_blank"
                 rel="noopener"
-                onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id })}
+                onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id, item_id: 'tip', value: 51, currency: 'INR' })}
                 className="inline-block py-1 text-wine underline underline-offset-2"
               >
                 Buy us a chai, ₹51
@@ -1314,7 +1314,7 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null }
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number }
 function pending(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
@@ -1371,13 +1371,13 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
   const go = async () => {
-    track('pay_click', { kind: need, template, rupees: RUPEES })
+    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value: cardValue(need), currency: CURRENCY })
     if (!RUPEES) return void (location.href = whatsApp)
     setBusy(true)
     setError('')
     try {
       const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names }])
+      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value: cardValue(need) }])
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
