@@ -242,16 +242,14 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
     anims.forEach((a) => a.finish())
   }
   if (ending) {
-    // The last page's own look: its corner colour (its card colour in every design) for the ground, whichever of ink or
-    // paper reads on it for the words, in the card's own lettering.
-    const [r, g, b] = ctx.getImageData(2, 2, 1, 1).data
-    const dark = r * 0.299 + g * 0.587 + b * 0.114 < 140
-    ctx.fillStyle = `rgb(${r},${g},${b})`
+    // The design's own paper and text colours (the card's root carries them), in the card's own lettering.
+    const look = getComputedStyle(pages[pages.length - 1])
+    ctx.fillStyle = look.backgroundColor
     ctx.fillRect(0, 0, W, H)
-    ctx.fillStyle = dark ? '#fff' : '#2a1a10'
+    ctx.fillStyle = look.color
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    const family = getComputedStyle(pages[pages.length - 1]).fontFamily
+    const family = look.fontFamily
     ctx.font = `italic 44px ${family}`
     ctx.fillText('Made on', W / 2, H / 2 - 36)
     ctx.font = `600 52px ${family}`

@@ -440,6 +440,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           setSaved('png')
         }
       }
+      if (referDue) (setRefer(referDue), setReferDue(null))
     } catch (e) {
       console.error(e)
       // The family left the editor before it finished (its off-screen pages went with it): not a failure.
@@ -512,7 +513,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // rename: the payment to change names a payment fixed (fixedBoxes).
   const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
   // A paid animated card's free image, PDF or Send first offers the video (once per visit), the free file one tap away.
+  // The friend code is offered after the first download that follows a payment, never on top of the "Tap Download" note.
   const [refer, setRefer] = useState<{ id: string; template: string; kind: PaidKind } | null>(null)
+  const [referDue, setReferDue] = useState<{ id: string; template: string; kind: PaidKind } | null>(null)
   const [nudge, setNudge] = useState<'png' | 'pdf' | 'share' | null>(null)
   const nudged = useRef(false)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video', skipNudge?: boolean) => {
@@ -542,7 +545,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }) }) && ref) track('referral_used', { template, kind })
         offerSoon(template)
       }
-      if (paid[0]) setRefer({ id: paid[0].pay, template: paid[0].template, kind: paid[0].kind })
+      if (paid[0]) setReferDue({ id: paid[0].pay, template: paid[0].template, kind: paid[0].kind })
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
       if (paid.some((p) => p.names === '*')) setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`)
@@ -1055,7 +1058,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </Modal>
       )}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), fixNames(invite), setRefer({ id, template: invite.templateId, kind: pay.need }), setToast(pay.rename ? `Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.` : `Payment received, thank you. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), setToast(pay.rename ? `Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.` : `Payment received, thank you. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">

@@ -798,7 +798,12 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     if (!pays) return bad()
     paid = pays.reduce((n, p) => n + kept(p), 0) >= need
   }
-  if (paid && notes?.ref) await env.DB.prepare('UPDATE card_refs SET used = ?, used_by = ? WHERE code = ? AND used IS NULL').bind(Date.now(), id, notes.ref).run()
+  // The code takes its discount for one payment only: the first to be confirmed uses it up. A second order opened after
+  // the hold lapsed, paid at the discount, does not cover the full price.
+  if (paid && notes?.ref) {
+    const r = await env.DB.prepare('UPDATE card_refs SET used = ?, used_by = ? WHERE code = ? AND used IS NULL').bind(Date.now(), id, notes.ref).run()
+    if (!r.meta.changes) paid = (await env.DB.prepare('SELECT used_by FROM card_refs WHERE code = ?').bind(notes.ref).first<{ used_by: string | null }>())?.used_by === id
+  }
   return paid && { credit: notes?.credit === '1' }
 }
 async function signed(env: Env, data: string, sig: string) {

@@ -838,7 +838,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           {mode === 'hosted' && !plain && (
             <aside aria-label="Make your own" className="mx-auto mb-8 max-w-sm rounded-2xl border border-(--ov-zari)/60 bg-(--ov-zari)/10 px-5 py-6 sm:mb-10 sm:max-w-lg sm:px-8 sm:py-9">
               <p className="ov-display text-xl leading-snug sm:text-3xl">Getting married too?</p>
-              <p className="mt-1.5 text-sm opacity-90 sm:mt-2 sm:text-lg">Make your card and website free.</p>
+              <p className="mt-1.5 text-sm opacity-90 sm:mt-2 sm:text-lg">Make your own card and website.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-sm sm:mt-5 sm:gap-3 sm:text-base">
                 {(
                   [
