@@ -23,13 +23,13 @@ export const TZ = devZone() || (Intl.DateTimeFormat().resolvedOptions().timeZone
 export const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
-// Designs that cost money to download. INR intro prices run until OFFER_ENDS (7 PM America/Chicago): ₹19 / ₹9 while
+// Designs that cost money to download. INR intro prices run until OFFER_ENDS (midnight India time): ₹19 / ₹9 while
 // the offer is live, then ₹49 (video MP4) / ₹29 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
 // An animated card's image and PDF stay free. The gallery shows paid designs first (see CLAUDE.md). The worker holds the
 // same rupee amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 export type PaidKind = 'static' | 'video'
-// Keep in sync with worker/src/index.ts (OFFER_ENDS + CARD_PAISE). 7 PM CST tomorrow.
-export const OFFER_ENDS = '2026-12-08T19:00:00-06:00'
+// Keep in sync with worker/src/index.ts (OFFER_ENDS + CARD_PAISE). Midnight IST tonight.
+export const OFFER_ENDS = '2026-12-09T00:00:00+05:30'
 export const offerLive = (at = Date.now()) => at < Date.parse(OFFER_ENDS)
 const LIVE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
 const AFTER: Record<PaidKind, [number, number]> = { static: [29, 4], video: [49, 9] }
