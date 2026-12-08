@@ -376,26 +376,28 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 template_open count per design, 28 days to 6 Dec 2026 (designs with no opens are left out).
+// GA4 template_open count per design, 28 days to 8 Dec 2026 (designs with no opens are left out).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
-  'shehar-sketch-save-the-date': 744, 'safar-save-the-date': 207, 'peeli-gaadi-save-the-date': 191, 'van-utsav-kankotri': 161,
-  'sandhya-kankotri': 116, 'gulabi-haveli-save-the-date': 112, 'soneri-jharokha-kankotri': 82, 'kamal-jhoola-save-the-date': 81,
-  'raj-mahel-kankotri': 81, 'lal-lehenga-save-the-date': 62, 'meadow-vows-engagement': 52, 'mor-bagh-kankotri': 52,
-  'kamal-saath-chandla': 49, 'neel-sagar-chandla': 32, 'rose-arch-engagement': 30, 'jhoomar-chandla': 29, 'gota-patti': 18,
-  'rani-damask-mehndi': 17, 'deco-black-tie': 15, 'marigold-arch-mehndi': 15, 'neel-gulab-kankotri': 15,
-  'garden-terrace-mehndi': 13, 'lantern-canopy-engagement': 12, 'chandelier-night-engagement': 10,
-  'blush-watercolour-engagement': 8, 'bagh-chhatri-chandla': 7, 'choodi-save-the-date': 7, 'paithani-peacock': 7,
-  'emerald-damask-mehndi': 6, 'jain-kalpasutra': 6, 'lal-gulab-chandla': 6, 'pietra-dura-walima': 6, 'aaina-mahal': 5,
-  'eucalyptus-ring-engagement': 5, 'gulabi-vinti-chandla': 5, 'haryali-simant': 5, 'lal-soneri-kankotri': 5,
-  'mehndi-garden-swing': 5, 'rangeen-mor-simant': 5, 'harmandir-gold-leaf': 4, 'toran-kamal-chandla': 4, 'mor-pankh-simant': 3,
-  'patola-sagai': 3, 'rose-window-wedding': 3, 'sage-script-engagement': 3, 'siyaram-toran-chandla': 3, 'bal-gopal-simant': 2,
-  'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2, 'korvai-silk': 2, 'mehndi-terrace-friends': 2,
-  'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'phulkari-bagh': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
+  'shehar-sketch-save-the-date': 867, 'peeli-gaadi-save-the-date': 304, 'safar-save-the-date': 277,
+  'van-utsav-kankotri': 203, 'sandhya-kankotri': 135, 'gulabi-haveli-save-the-date': 131, 'soneri-jharokha-kankotri': 116,
+  'kamal-jhoola-save-the-date': 110, 'raj-mahel-kankotri': 94, 'lal-lehenga-save-the-date': 78, 'mor-bagh-kankotri': 68,
+  'meadow-vows-engagement': 56, 'kamal-saath-chandla': 53, 'missing-puzzle-save-the-date': 35, 'neel-sagar-chandla': 34,
+  'jhoomar-chandla': 33, 'rose-arch-engagement': 32, 'neel-gulab-kankotri': 27, 'gota-patti': 25,
+  'garden-terrace-mehndi': 20, 'rani-damask-mehndi': 19, 'deco-black-tie': 18, 'lantern-canopy-engagement': 17,
+  'marigold-arch-mehndi': 16, 'bagh-chhatri-chandla': 12, 'chandelier-night-engagement': 12, 'lal-soneri-kankotri': 11,
+  'paithani-peacock': 10, 'blush-watercolour-engagement': 9, 'choodi-save-the-date': 8, 'emerald-damask-mehndi': 7,
+  'jain-kalpasutra': 7, 'pietra-dura-walima': 7, 'gulabi-vinti-chandla': 6, 'lal-gulab-chandla': 6,
+  'mehndi-garden-swing': 6, 'rangeen-mor-simant': 6, 'aaina-mahal': 5, 'eucalyptus-ring-engagement': 5,
+  'harmandir-gold-leaf': 5, 'haryali-simant': 5, 'korvai-silk': 4, 'rose-window-wedding': 4, 'toran-kamal-chandla': 4,
+  'mehndi-green-lehenga': 3, 'mor-pankh-simant': 3, 'patola-sagai': 3, 'sage-script-engagement': 3,
+  'siyaram-toran-chandla': 3, 'bal-gopal-simant': 2, 'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2,
+  'mehndi-terrace-friends': 2, 'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'kalire-chunni': 1,
+  'mehndi-stair-lilies': 1, 'phulkari-bagh': 1, 'rose-lantern-haldi': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 6 Dec averages: save the date 177.4,
-// wedding 42.5, mehendi 5.4 (all three hold a paid design, so they lead), then engagement 13.7, reception 4.0, baby shower 2.4,
-// sangeet 0.7, haldi 0.5.
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 8 Dec averages: save the date 121.9,
+// wedding 54.5, mehendi 6.8, haldi 0.6 (all four hold a paid design, so they lead), then engagement 15.3, reception 4.3,
+// baby shower 2.5, sangeet 0.7.
 const avgOpens = (e: EventType) => {
   const ts = TEMPLATES.filter((t) => t.event === e)
   return ts.reduce((n, t) => n + (OPENS[t.id] ?? 0), 0) / (ts.length || 1)
@@ -405,24 +407,26 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
-// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 6 Dec 2026),
+// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 8 Dec 2026),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
-// (see CLAUDE.md). The four 4 Dec cards with no opens yet (rose-lantern x2, haldi-kunku x2) stay featured for a week; missing-puzzle (6 Dec, paid) and the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) have none yet.
+// (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) have no opens yet and keep their order.
 const ORDER = [
-  'shehar-sketch-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri',
-  'sandhya-kankotri', 'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'garden-terrace-mehndi', 'missing-puzzle-save-the-date',
-  'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date', 'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation',
+  'shehar-sketch-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri', 'sandhya-kankotri',
+  'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
+  'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date',
+  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
-  'emerald-damask-mehndi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi', 'rose-lantern-haldi',
-  'mor-bagh-kankotri', 'jhoomar-chandla', 'gota-patti', 'neel-gulab-kankotri', 'deco-black-tie', 'lantern-canopy-engagement',
-  'chandelier-night-engagement', 'blush-watercolour-engagement', 'paithani-peacock', 'bagh-chhatri-chandla',
-  'choodi-save-the-date', 'lal-gulab-chandla', 'pietra-dura-walima', 'jain-kalpasutra', 'mehndi-garden-swing', 'aaina-mahal',
-  'rangeen-mor-simant', 'haryali-simant', 'gulabi-vinti-chandla', 'eucalyptus-ring-engagement', 'lal-soneri-kankotri',
-  'harmandir-gold-leaf', 'toran-kamal-chandla', 'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant',
-  'rose-window-wedding', 'sage-script-engagement', 'hindolo-simant', 'korvai-silk', 'bal-gopal-simant', 'genda-haldi',
-  'harit-mandap-chandla', 'vice-nights', 'mehndi-terrace-friends', 'gulabi-mamta-simant', 'kailash-simant', 'thipka-rangoli',
-  'thanjavur-gilt', 'phulkari-bagh', 'mehndi-jaal', 'kalire-chunni',
+  'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
+  'mor-bagh-kankotri', 'jhoomar-chandla', 'neel-gulab-kankotri', 'gota-patti', 'deco-black-tie',
+  'lantern-canopy-engagement', 'chandelier-night-engagement', 'bagh-chhatri-chandla', 'lal-soneri-kankotri',
+  'paithani-peacock', 'blush-watercolour-engagement', 'choodi-save-the-date', 'pietra-dura-walima', 'jain-kalpasutra',
+  'lal-gulab-chandla', 'mehndi-garden-swing', 'rangeen-mor-simant', 'gulabi-vinti-chandla', 'aaina-mahal', 'haryali-simant',
+  'eucalyptus-ring-engagement', 'harmandir-gold-leaf', 'toran-kamal-chandla', 'rose-window-wedding', 'korvai-silk',
+  'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant', 'sage-script-engagement', 'mehndi-green-lehenga',
+  'hindolo-simant', 'bal-gopal-simant', 'genda-haldi', 'harit-mandap-chandla', 'vice-nights', 'mehndi-terrace-friends',
+  'gulabi-mamta-simant', 'kailash-simant', 'thipka-rangoli', 'thanjavur-gilt', 'phulkari-bagh', 'kalire-chunni',
+  'mehndi-stair-lilies', 'mehndi-jaal',
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
