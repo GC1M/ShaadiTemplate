@@ -12,14 +12,14 @@ import { TransliterateInput } from './transliterate'
 import { fromPlain, toPlain } from './card/plain'
 import { LANG_IDS, type CoverPage, type FontScale, type Format, type Invite, type Lang, type Page, type Photo, type SectionsPage } from './types'
 import { Modal, modalLink, modalPrimary, modalTitle, ScaledCard, Segmented, useSplit } from './ui'
-import { IN_APP as inApp, track } from './analytics'
+import { IN_APP as inApp, paid as gaPaid, track } from './analytics'
 import { openPhoto } from './photo'
 import { draftLink } from './draftLink'
 import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { cardPrice, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
+import { CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, TZ, unlock, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -286,7 +286,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }, [])
 
   const set = (patch: Partial<Invite>) => setInvite((i) => i && { ...i, ...patch })
-  const credit = invite.credit !== false
+  // An unpaid animated card's free image and PDF always carry the small credit (its video never does): the free still is
+  // a share that brings people to the site, the video is what the family pays for. Once paid, the checkbox is theirs again.
+  const stillMark = PAID[invite.templateId] === 'video' && !!owes(invite, 'video')
+  const credit = stillMark || invite.credit !== false
   // The made-for-you offer: at the top on long cards (in the form on desktop, over the card pages on phones, dark), at the
   // foot of the form on every card. It quotes the lowest plan; the link says which plan the design needs (One card up
   // to 3 pages, Full set beyond, counted on the design's own pages, as on its design page) so the offer page shows it.
@@ -405,7 +408,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       if (kind === 'pdf') {
         save(await m.buildPdf(el, format, `${slug}-invitation`, credit ? creditLink('pdf') : undefined, step))
         setSaved('pdf')
-        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
+        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off', ...(stillMark && { free_still: true }) })
       } else {
         const files =
           kind === 'video'
@@ -413,7 +416,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
         // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
-        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
+        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit && !(stillMark && kind === 'video') ? 'on' : 'off', ...(stillMark && kind !== 'video' && { free_still: true }) })
         if ((kind === 'share' || ios) && navigator.canShare?.({ files })) {
           // (A share menu that fails to open is not a failed download: the files are made, and the panel's button shares them.)
           const r = await shareFiles(files, kind === 'share').catch(() => 'blocked' as const)
@@ -465,9 +468,13 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // A paid design (price.ts) asks for its payment first, then goes on to the email ask and the download.
   // rename: the payment to change names a payment fixed (fixedBoxes).
   const [pay, setPay] = useState<{ need: PaidKind; kind: 'png' | 'pdf' | 'share' | 'video'; retry?: boolean; rename?: boolean } | null>(null)
-  const download = (kind: 'png' | 'pdf' | 'share' | 'video') => {
+  // A paid animated card's free image, PDF or Send first offers the video (once per visit), the free file one tap away.
+  const [nudge, setNudge] = useState<'png' | 'pdf' | 'share' | null>(null)
+  const nudged = useRef(false)
+  const download = (kind: 'png' | 'pdf' | 'share' | 'video', skipNudge?: boolean) => {
+    if (API && stillMark && kind !== 'video' && !skipNudge && !nudged.current && owes(invite, 'video')) return ((nudged.current = true), setNudge(kind), track('video_nudge', { kind, template: invite.templateId }))
     const need = API ? owes(invite, kind) : null
-    if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId }))
+    if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId, item_id: invite.templateId, value: cardValue(need), currency: CURRENCY }))
     fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
   }
@@ -484,9 +491,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     if (!all.length) return
     Promise.allSettled(all.map((p) => api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       const paid = all.filter((_, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid)
-      for (const { id, template, kind, names } of paid) {
+      for (const { id, template, kind, names, value } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
-        track('pay_done', { kind, template })
+        gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template })
       }
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
@@ -590,13 +597,13 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <>
                 <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
                   {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
-                  <span className="sm:hidden">Save{cost('png', !!(sendFirst || animated))}</span>
-                  <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</span>
+                  <span className="sm:hidden">{stillMark ? 'Image (free)' : <>Save{cost('png', !!(sendFirst || animated))}</>}</span>
+                  <span className="hidden sm:inline">{stillMark ? 'Still image (free)' : <>Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</>}</span>
                 </button>
                 <button onClick={() => download('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
                   {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
                   <span>
-                    <span className="hidden sm:inline">Print</span> PDF{cost('pdf', true)}
+                    <span className="hidden sm:inline">{stillMark ? '' : 'Print '}</span>PDF{stillMark ? ' (free)' : cost('pdf', true)}
                   </span>
                 </button>
             </>
@@ -828,10 +835,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               {animated && <CardMusic value={invite.music} own={ownMusic} onChange={(music) => set({ music })} />}
               {/* The credit is on unless the family unticks it; the card shows it exactly as the download will. Kept with
                   the card settings, last in the form, rather than beside the card. */}
-              <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink/65 pointer-coarse:min-h-11">
-                <input type="checkbox" checked={credit} onChange={(e) => set({ credit: e.target.checked })} className="size-4 accent-wine" />
-                Show “shaaditemplate.com” at the foot of the card
-              </label>
+              {stillMark ? (
+                <p className="text-[13px] text-ink/65">The free image and PDF carry a small “shaaditemplate.com” mark at the foot. Your video has none.</p>
+              ) : (
+                <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink/65 pointer-coarse:min-h-11">
+                  <input type="checkbox" checked={credit} onChange={(e) => set({ credit: e.target.checked })} className="size-4 accent-wine" />
+                  Show “shaaditemplate.com” at the foot of the card
+                </label>
+              )}
               {/* Off unless the family ticks it. A small code in the last page's lower corner; guests scan it to open the link. */}
               <div className="space-y-2">
                 <label className="flex cursor-pointer items-center gap-2.5 text-[15px] text-ink/85 pointer-coarse:min-h-11">
@@ -947,7 +958,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         <div ref={exportRef} aria-hidden className="pointer-events-none fixed top-0" style={{ left: -100000 }}>
           {invite.pages.map((p) => (
             <div key={p.id}>
-              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={credit} animate={busy === 'video'} />
+              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={credit && !(stillMark && busy === 'video')} animate={busy === 'video'} />
             </div>
           ))}
         </div>
@@ -975,6 +986,21 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
+      {nudge && (
+        <Modal id="nudge-title" onClose={() => setNudge(null)}>
+          <h2 id="nudge-title" className={modalTitle}>Make it move: <CardPriceMark kind="video" /></h2>
+          <p className="mt-1 text-ink/70">Moving card for WhatsApp, HD, your names. Pay once, then edit and download as often as you like.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" autoFocus onClick={() => (setNudge(null), download('video'))} className={modalPrimary}>
+              <Clapperboard className="size-4" /> Get the video <CardPriceMark kind="video" dark />
+            </button>
+            <button type="button" onClick={() => (setNudge(null), download(nudge, true))} className={modalLink}>
+              {nudge === 'pdf' ? 'PDF (free)' : nudge === 'share' ? 'Send the still (free)' : 'Still image (free)'}
+            </button>
+          </div>
+          <p className="mt-3 text-[13px] text-ink/60">The free file carries a small shaaditemplate.com mark. The video has none.</p>
+        </Modal>
+      )}
       {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && (
@@ -1051,7 +1077,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 href={CHAI_URL}
                 target="_blank"
                 rel="noopener"
-                onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id })}
+                onClick={() => track('tip_click', { from: `after_${saved}`, template: t.id, item_id: 'tip', value: 51, currency: 'INR' })}
                 className="inline-block py-1 text-wine underline underline-offset-2"
               >
                 Buy us a chai, ₹51
@@ -1314,7 +1340,7 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null }
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number }
 function pending(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
@@ -1371,13 +1397,13 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode }: { need:
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
   const go = async () => {
-    track('pay_click', { kind: need, template, rupees: RUPEES })
+    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value: cardValue(need), currency: CURRENCY })
     if (!RUPEES) return void (location.href = whatsApp)
     setBusy(true)
     setError('')
     try {
       const r = await api<{ id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need } })
-      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names }])
+      savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value: cardValue(need) }])
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.

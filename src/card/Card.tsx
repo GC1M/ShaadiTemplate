@@ -1,3 +1,4 @@
+import { PAID } from '../price'
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import qrcode from 'qrcode-generator'
 import { LANGS } from '../i18n'
@@ -412,6 +413,8 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
   const t = templateById(invite.templateId)
   const base0 = DESIGNS[t.design]
   const { w, h } = SIZES[invite.format]
+  // A paid animated card's free image and PDF carry the credit in the bottom-left corner, off the art and the QR code (Meet the Couple's bouquet fills that corner, so it keeps the centre).
+  const corner = PAID[invite.templateId] === 'video' && invite.templateId !== 'meet-the-couple-save-the-date'
   // Painted templates: each page has its own artwork and its own text band, scaled from story px.
   const own = base0.pages?.[Math.max(0, invite.pages.indexOf(page)) % base0.pages.length]
   // In another language a page with painted words uses its plain artwork, and its title is typed instead. So does a
@@ -627,9 +630,9 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
       </div>
       {qr && <Qr url={qr} w={w} h={h} />}
       {credit && (
-        <div data-credit aria-hidden className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ bottom: h * 0.012 }}>
+        <div data-credit aria-hidden className={`pointer-events-none absolute inset-x-0 flex ${corner ? 'justify-start' : 'justify-center'}`} style={{ bottom: h * 0.012, ...(corner && { paddingLeft: w * 0.03 }) }}>
           {/* A soft dark pill reads on light and painted art alike, like the gallery previews' mark. */}
-          <span style={{ fontFamily: '"Jost", system-ui, sans-serif', fontSize: w * 0.022, lineHeight: 1.4, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.92)', background: 'rgba(0,0,0,0.3)', padding: '0.1em 0.9em', borderRadius: 999, textShadow: 'none' }}>
+          <span style={{ fontFamily: '"Jost", system-ui, sans-serif', fontSize: w * 0.022, lineHeight: 1.4, letterSpacing: '0.04em', color: `rgba(255,255,255,${corner ? 0.8 : 0.92})`, background: `rgba(0,0,0,${corner ? 0.24 : 0.3})`, padding: '0.1em 0.9em', borderRadius: 999, textShadow: 'none' }}>
             shaaditemplate.com
           </span>
         </div>
