@@ -458,6 +458,14 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // A paid design not yet paid for: a small watermarked picture of the cover to show the family (free, not an export, and
   // never on a free design). Shared with a link back to this design (the card's own link once edited, else its page, tagged);
   // where files can't be shared, the picture is saved and WhatsApp opens with the text, which carries no names (wa.me).
+  // iOS refuses a share started after a long wait (the tap is forgotten): the built picture then waits for a second tap.
+  const [previewReady, setPreviewReady] = useState<{ file: File; text: string } | null>(null)
+  const shareNow = () => {
+    if (!previewReady) return
+    const { file, text } = previewReady
+    setPreviewReady(null)
+    navigator.share({ files: [file], title: 'Card preview', text }).then(() => track('preview_share', { template: invite.templateId, method: 'share' }), () => {})
+  }
   const sharePreview = async () => {
     if (running.current) return
     running.current = true
@@ -471,7 +479,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       const text = `Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${link}`
       if (navigator.canShare?.({ files: [file] })) {
         const r = await navigator.share({ files: [file], title: 'Card preview', text }).then(() => 'done', (e) => e.name)
-        if (r !== 'done' && r !== 'AbortError') throw new Error(String(r))
+        if (r === 'NotAllowedError') setPreviewReady({ file, text })
+        else if (r !== 'done' && r !== 'AbortError') throw new Error(String(r))
         if (r === 'done') track('preview_share', { template: invite.templateId, method: 'share' })
       } else {
         save(file)
@@ -539,8 +548,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     Promise.allSettled(all.map((p) => api<{ paid: boolean; pay?: string; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       // A Checkout order (order_...) answers with the payment id (pay_...) that paid it; a payment link keeps its own id.
       const paid = all.flatMap((p, i) => (rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid ? [{ ...p, pay: (rs[i] as PromiseFulfilledResult<{ pay?: string }>).value.pay ?? p.id }] : []))
-      for (const { pay: id, template, kind, names, value, ref } of paid) {
       all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit && setCredit(p.template))
+      for (const { pay: id, template, kind, names, value, ref } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
         if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }) }) && ref) track('referral_used', { template, kind })
         offerSoon(template)
@@ -659,8 +668,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </button>
             </>
             {PAID[invite.templateId] && !unlocked(invite, PAID[invite.templateId]) && (
-              <button onClick={sharePreview} disabled={!!busy} className="px-1 text-[13px] text-rose/80 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11">
-                {busy === 'preview' && <Loader2 className="mr-1 inline size-3.5 animate-spin" />}Share preview with family
+              <button onClick={previewReady ? shareNow : sharePreview} disabled={!!busy} className="px-1 text-[13px] text-rose/80 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11">
+                {busy === 'preview' && <Loader2 className="mr-1 inline size-3.5 animate-spin" />}{previewReady ? 'Share now' : 'Share preview with family'}
               </button>
             )}
             {canShare && (
@@ -1412,7 +1421,7 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number; ref?: boolean }
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number; ref?: boolean; code?: string; key?: string }
 // The made-for-you offer after a paid unlock, once per design: 'due' from the confirmed payment or code until its first
 // download has finished, then 'done'. Per browser, like the unlock itself.
 const mfyKey = (template: string) => `mfy:${template}`
@@ -1515,14 +1524,16 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
     try {
       // Standard Checkout in the page (UPI apps open directly on Android); Razorpay's own page when it can't load.
       const checkout = await checkoutJs()
-      const r = await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
+      // The same order is reopened for a retry within the code's 30-minute hold (a second order would be refused).
+      const same = checkout && pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.value === value && x.code === off?.code && Date.now() - (x.at ?? 0) < 30 * 60000)
+      const r = same ? { order: same.id, key: same.key!, id: same.id, url: '' } : await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
       const left = () => (setBusy(false), setAgain(true))
       if (!r.order) {
         savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && { ref: true }) }])
         return void (location.href = r.url)
       }
       // The order is kept like a link: if the page is closed while a UPI app is open, coming back asks Razorpay.
-      savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, ...(off && { ref: true }) }])
+      if (!same) savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, key: r.key, ...(off && { ref: true, code: off.code }) }])
       // Phones with a UPI app: intent opens GPay, PhonePe or Paytm directly. iPhones and computers: QR and UPI ID first.
       const phone = /Android/i.test(navigator.userAgent)
       const rz = new window.Razorpay!({
