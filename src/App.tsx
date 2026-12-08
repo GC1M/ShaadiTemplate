@@ -407,10 +407,11 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 6 Dec 2026),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
-// (see CLAUDE.md). The four 4 Dec cards with no opens yet (rose-lantern x2, haldi-kunku x2) stay featured for a week; missing-puzzle (6 Dec, paid) has none yet.
+// (see CLAUDE.md). The four 4 Dec cards with no opens yet (rose-lantern x2, haldi-kunku x2) stay featured for a week; missing-puzzle (6 Dec, paid) and the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) have none yet.
 const ORDER = [
   'shehar-sketch-save-the-date', 'safar-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri',
   'sandhya-kankotri', 'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'garden-terrace-mehndi', 'missing-puzzle-save-the-date',
+  'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date', 'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi', 'rose-lantern-haldi',

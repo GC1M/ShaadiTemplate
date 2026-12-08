@@ -171,7 +171,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const artPages = DESIGNS[t.design].pages
   const artIndex = artPages ? index % artPages.length : -1
   // The photo windows on this page, each with its own photo (key: where it is kept in invite.photos).
-  const photoSlots = windowsOf(artPages?.[artIndex], artIndex)
+  // Stickers (Design pages stickers) count here once per key, however many boxes show the photo.
+  const photoSlots = [
+    ...windowsOf(artPages?.[artIndex], artIndex),
+    ...(artPages?.[artIndex]?.stickers ?? []).filter((v, i, all) => all.findIndex((o) => o.key === v.key) === i).map((v) => ({ ...v, sticker: true })),
+  ]
   const fitOf = (key: number) => ({ ...PHOTO_FIT, ...invite.photos?.[key] })
   const setFit = (key: number, f: Photo) => set({ photos: { ...invite.photos, [key]: f } })
   const pickPhoto = async (key: number, file?: File) => {
@@ -1255,7 +1259,7 @@ async function shrinkPhoto(file: File) {
 }
 
 // The photo window as it looks on the card (artwork on top), at a small size. Dragging pans the photo; the slider zooms.
-function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: string; fade?: boolean }; art: string; fit: Photo; onChange: (f: Photo) => void }) {
+function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: string; fade?: boolean; sticker?: boolean }; art: string; fit: Photo; onChange: (f: Photo) => void }) {
   const [bx, by, bw, bh] = slot.box
   const fw = 160
   const fh = (fw * bh) / bw
@@ -1282,10 +1286,10 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
       >
         <img ref={img} src={fit.src ?? slot.src} alt="" draggable={false} className="size-full object-cover" style={photoStyle(fit)} />
         {/* The artwork around the window, cropped to the frame, so the couple sees where the arch cuts the photo. */}
-        <div
+        {!slot.sticker && <div
           className="pointer-events-none absolute inset-0"
           style={{ background: `url("${art}") ${bw < 540 ? (bx * 100) / (540 - bw) : 0}% ${(by * 100) / (960 - bh)}% / ${(540 * 100) / bw}% auto no-repeat` }}
-        />
+        />}
       </div>
       <input type="range" min={1} max={3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />
     </div>

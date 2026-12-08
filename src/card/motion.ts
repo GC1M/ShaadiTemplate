@@ -145,6 +145,16 @@ function buildVideo(root: HTMLElement, m: Motion) {
     const go = c.wipe ? Math.max(400, b - shown - 300) : 500
     el.animate(c.wipe ? [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: from }] : [{ opacity: 1 }, { opacity: 0 }], { duration: go, delay: b - go })
   }
+  // Stickers (Card.tsx [data-sticker], data-at "start,end" in seconds) pop in at their start; one with an end is hidden by its
+  // own style, shown only for its stretch and faded out at its end.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-sticker]')) {
+    const [a, b] = (el.dataset.at ?? '').split(',').map((n) => (n === '' ? NaN : ms(+n)))
+    if (!Number.isFinite(a)) continue
+    el.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: a, easing: 'ease-out', fill: 'backwards' })
+    if (!Number.isFinite(b)) continue
+    el.animate([{ visibility: 'visible' }, { visibility: 'visible' }], { duration: b - a, delay: a })
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: b - 300 })
+  }
   // The family's own faces follow the sample's through the video, in place and in expression (which box of their row
   // shows), relative to the still, and fade in with the couple. Stepwise, as the source video's own poses switch.
   const k = root.offsetWidth / 540

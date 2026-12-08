@@ -40,6 +40,8 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video', 'safar-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
+  'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
+  'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
 })
 export const cardPrice = (k: PaidKind) => {
   const [inr, usd] = offerLive() ? LIVE[k] : AFTER[k]
@@ -54,10 +56,13 @@ const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
   'garden-terrace-mehndi': [[1, 0]], 'missing-puzzle-save-the-date': [[1, 3]], 'safar-save-the-date': [[0, 0], [0, 1], [0, 2]],
+  'lake-palace-save-the-date': [[0, 3]], 'meet-the-couple-save-the-date': [[0, 14], [0, 16], [0, 17]], 'tic-tac-toe-save-the-date': [[0, 3]],
+  'two-cities-save-the-date': [[0, 7], [0, 9]], 'power-couple-save-the-date': [[0, 3], [0, 12]], 'we-are-next-save-the-date': [[0, 0], [0, 1], [0, 2]],
+  'phoolon-ki-haldi-invitation': [[0, 4]],
 })
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
-export const WORDS = new Set(['safar-save-the-date'])
+export const WORDS = new Set(['safar-save-the-date', 'we-are-next-save-the-date'])
 // `faces` false leaves out the face digest (a card opened from its edit link, which carries no faces).
 // The sample's own words per design and language (samplePages builds new pages each call; renders ask often).
 const samples = new Map<string, string | null>()
