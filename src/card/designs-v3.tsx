@@ -96,7 +96,7 @@ export const templates: Template[] = [
           b('BRIDE\nVS\nGROOM', 1.9, { italic: true, leading: 1.25 }),
           b('LET’S SEE WHO WINS', 2.1, { spaced: '0.06em' }),
           b('IT’S A\nMATCH', 2.1, { face: 'title', leading: 1.4 }),
-          b('~Priya & Rohan~', 3.9),
+          b('~Pallavi & Sanskar~', 3.9),
           b('~Mark your calendar~', 4.6),
           b('26-11-2026', 4.2, { italic: true }),
           b('~Our forever begins~', 3.9),

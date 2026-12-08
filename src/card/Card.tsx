@@ -491,8 +491,9 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
       if (!b || !el) return
       let k = SCALE[invite.scale] * (art?.size ?? d.type?.grow ?? 1)
       el.style.fontSize = `${base * k}px`
-      // Also shrink when a line is wider than the band (a long name in another script, a row with an ornament).
-      while ((el.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && k > 0.5) {
+      // Also shrink when a line is wider than the band (a long name in another script, a row with an ornament). A fixed box
+      // (beside a photo) shrinks further, as it cannot spill onto the artwork.
+      while ((el.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && k > (b.hasAttribute('data-fixed') ? 0.2 : 0.5)) {
         k -= 0.03
         el.style.fontSize = `${base * k}px`
       }
