@@ -35,12 +35,34 @@ export const IN_APP = typeof navigator !== 'undefined' && /\b(Instagram|FBAN|FBA
 
 const load = (src: string) => document.head.appendChild(Object.assign(document.createElement('script'), { async: true, src }))
 
-export function track(name: string, params: Record<string, string | number | boolean> = {}) {
+export function track(name: string, params: Record<string, unknown> = {}) {
   window.gtag?.('event', name, params)
   window.clarity?.('event', name)
   // Tag the recording with the card design (Clarity filters: Custom filters > Customised tags > template), since the
   // editor's address is only #edit and its text is masked.
   if (params.template) window.clarity?.('set', 'template', String(params.template))
+}
+
+// A confirmed payment (the Worker asked Razorpay): pay_done plus GA4's recommended `purchase`, once per payment link id
+// per browser (a reload, the Pay again path or a second tab never repeats it). value is in the main currency unit.
+// Razorpay's return starts a new GA session, so the source this browser first came from rides along as first_source.
+export function paid(id: string, item: string, kind: string, value: number, currency: 'INR' | 'USD', extra: Record<string, unknown> = {}) {
+  try {
+    if (localStorage.getItem(`ga_paid:${id}`)) return false
+    localStorage.setItem(`ga_paid:${id}`, '1')
+  } catch {
+    /* storage off: a repeat is possible, but only a repeat of this one send */
+  }
+  let first_source = ''
+  try {
+    first_source = localStorage.getItem('source') ?? ''
+  } catch {
+    /* none */
+  }
+  const p = { ...extra, kind, item_id: item, value, currency, transaction_id: id, first_source }
+  track('pay_done', p)
+  track('purchase', { ...p, items: [{ item_id: item, item_name: item, item_category: kind, price: value, quantity: 1 }] })
+  return true
 }
 
 // Visiting any page with ?notrack turns analytics off in this browser (so the owner's own devices are not counted);
