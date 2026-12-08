@@ -177,7 +177,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     ...(artPages?.[artIndex]?.stickers ?? []).filter((v, i, all) => all.findIndex((o) => o.key === v.key) === i).map((v) => ({ ...v, sticker: true })),
   ]
   const fitOf = (key: number) => ({ ...PHOTO_FIT, ...invite.photos?.[key] })
-  const setFit = (key: number, f: Photo) => set({ photos: { ...invite.photos, [key]: f } })
+  const setFit = (key: number, f: Photo) => setInvite((i) => i && { ...i, photos: { ...i.photos, [key]: f } })
   const [cuttingPhoto, setCuttingPhoto] = useState(-1)
   const pickPhoto = async (key: number, file?: File, sticker?: boolean) => {
     if (!file) return

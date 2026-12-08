@@ -101,6 +101,7 @@ function buildPlain(root: HTMLElement, m: Motion) {
     }
   }
   // Every line of every section, in reading order.
+  if (m.start !== undefined || m.pace) return typeBlocks(root, m)
   const lines = root.querySelectorAll<HTMLElement>('[data-text] span[style*="display: block"]')
   for (const l of lines) at = typeLine(l, at, m.rows)
 }
@@ -123,7 +124,6 @@ export function stop(root: HTMLElement) {
   }
 }
 function buildVideo(root: HTMLElement, m: Motion) {
-  const ms = (s = 0) => s * 1000
   const lead = root.querySelector<HTMLElement>('[data-lead]')
   lead?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: ms(m.lead), fill: 'backwards' })
   for (const el of root.querySelectorAll<HTMLElement>('[data-intro]')) {
@@ -170,6 +170,13 @@ function buildVideo(root: HTMLElement, m: Motion) {
     el.querySelector('img')!.animate(at.map(({ pos: p, ...t }) => ({ ...t, left: `${-(p[4] ?? 0) * 100}%` })), timing)
     el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: f.fade[0], duration: f.fade[1], easing: 'ease-out', fill: 'backwards' })
   }
+  typeBlocks(root, m)
+}
+
+const ms = (s = 0) => s * 1000
+
+// Types each text block at its own start time and pace (Motion start, pace), as in the source video.
+function typeBlocks(root: HTMLElement, m: Motion) {
   const starts = Array.isArray(m.start) ? m.start : [m.start ?? 0]
   let at = 0
   root.querySelectorAll<HTMLElement>('[data-text] [data-field$=".body"]').forEach((block, k) => {

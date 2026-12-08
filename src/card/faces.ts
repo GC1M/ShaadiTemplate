@@ -667,7 +667,7 @@ async function locate(photo: HTMLCanvasElement) {
 // The people in a photo cut out of it (a sticker photo): a transparent image of the photo's people, cropped to them, at
 // most `max` px on its longer side. Runs in the browser with the same selfie segmenter as the faces, so the photo
 // never leaves the phone. Throws 'no-person' when it finds nobody.
-export async function cutOut(file: Blob, max = 900) {
+export async function cutOut(file: Blob, max = 720) {
   const img = await openPhoto(file, 1600)
   const mask = await hairOf(img, 'body')
   // The mask stretched over the photo, its soft edge pulled tight so the cut-out has a clean line.
@@ -702,6 +702,12 @@ export async function cutOut(file: Blob, max = 900) {
   const k = Math.min(1, max / Math.max(w, h))
   const out = canvas(Math.round(w * k), Math.round(h * k))
   out.getContext('2d')!.drawImage(c, x0, y0, w, h, 0, 0, out.width, out.height)
-  const webp = out.toDataURL('image/webp', 0.9)
-  return webp.startsWith('data:image/webp') ? webp : out.toDataURL('image/png')
+  const webp = out.toDataURL('image/webp', 0.85)
+  if (webp.startsWith('data:image/webp')) return webp
+  // Safari cannot encode WebP: a PNG with alpha is large, so keep it small enough for a saved draft.
+  const png = out.toDataURL('image/png')
+  if (png.length < 700_000 || Math.max(out.width, out.height) <= 360) return png
+  const s2 = canvas(Math.round(out.width / 2), Math.round(out.height / 2))
+  s2.getContext('2d')!.drawImage(out, 0, 0, s2.width, s2.height)
+  return s2.toDataURL('image/png')
 }
