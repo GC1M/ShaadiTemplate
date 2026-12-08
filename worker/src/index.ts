@@ -546,7 +546,7 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 // set here. Nothing is stored but a count of calls (callGuard): the editor keeps the link id and asks checkCard when the
 // family comes back, and keeps the unlock in that browser. A link started before OFFER_ENDS is still honored if it is
 // paid just after (due() uses the link's created_at).
-const OFFER_ENDS = Date.parse('2026-12-08T19:00:00-06:00') // 7 PM CST; keep in sync with src/price.ts
+const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep in sync with src/price.ts
 const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900 }
 const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
