@@ -432,6 +432,8 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
     const fit = { ...PHOTO_FIT, ...invite.photos?.[v.key] }
     return { fit, src: fit.src ?? v.src, b: v.box.map((n) => n * k), fade: v.fade }
   })
+  // Stickers (Design pages stickers): the sample's own cut-out, or the family's photo in a sticker frame, on top of the art.
+  const stickers = (art?.stickers ?? []).map((v) => ({ v, fit: { ...PHOTO_FIT, ...invite.photos?.[v.key] } }))
   const x = look(d, invite.lang)
   const painted = useMemo(
     () => Object.fromEntries((t.pages ?? []).flatMap((p) => p.sections.flatMap((s) => [...`${s.heading}\n${s.body}`.matchAll(/\[\[([^\]|]+)\|([^\]]*)\]\]/g)].map((m) => [m[1], m[2]])))),
@@ -489,8 +491,9 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
       if (!b || !el) return
       let k = SCALE[invite.scale] * (art?.size ?? d.type?.grow ?? 1)
       el.style.fontSize = `${base * k}px`
-      // Also shrink when a line is wider than the band (a long name in another script, a row with an ornament).
-      while ((el.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && k > 0.5) {
+      // Also shrink when a line is wider than the band (a long name in another script, a row with an ornament). A fixed box
+      // (beside a photo) shrinks further, as it cannot spill onto the artwork.
+      while ((el.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) && k > (b.hasAttribute('data-fixed') ? 0.2 : 0.5)) {
         k -= 0.03
         el.style.fontSize = `${base * k}px`
       }
@@ -551,6 +554,19 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
             </div>
           )
         })}
+      {stickers.map(({ v, fit }, i) => {
+        const ends = v.at?.[1] !== undefined
+        if (ends && !motion) return null // a sticker that goes again is not in the still (as the clip's last frame has none)
+        // The family's photo: a person cut out (a white edge round them, as the sample's stickers have), or a framed snapshot.
+        const edge = 2 * k
+        const frame = fit.src && !fit.cut ? { overflow: 'hidden', borderRadius: 6 * k, border: `${3 * k}px solid #fff`, boxShadow: `0 0 0 ${1.2 * k}px #c4688a, 0 ${2 * k}px ${6 * k}px rgba(0,0,0,0.2)` } : undefined
+        const outline = `drop-shadow(${edge}px 0 0 #fff) drop-shadow(-${edge}px 0 0 #fff) drop-shadow(0 ${edge}px 0 #fff) drop-shadow(0 -${edge}px 0 #fff) drop-shadow(0 ${k}px ${3 * k}px rgba(0,0,0,0.3))`
+        return (
+          <div key={`st${i}`} data-sticker={i} data-at={v.at?.join(',')} className="absolute" style={{ left: v.box[0] * k, top: v.box[1] * k - crop, width: v.box[2] * k, height: v.box[3] * k, visibility: ends ? 'hidden' : undefined, boxSizing: 'border-box', ...frame }}>
+            <img src={fit.src ?? v.src} alt="" className="size-full" style={fit.cut ? { objectFit: 'contain', objectPosition: '50% 100%', filter: outline } : fit.src ? { objectFit: 'cover', ...photoStyle(fit) } : undefined} />
+          </div>
+        )
+      })}
       {!art && (
         <>
           {d.Overlay && <d.Overlay h={(h * 540) / w} />}
@@ -576,7 +592,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           <div key={i} data-intro={i} className="absolute overflow-hidden" style={{ top: c.box[1] * k - crop, height: c.box[3] * k, left: c.box[0] * k, width: c.box[2] * k, visibility: 'hidden', transform: c.turn ? `rotate(${c.turn}deg)` : undefined }}>
             <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', lineHeight: 1.3, fontSize: base }}>
               <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>
-                <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice(skip - intro.length + i, skip - intro.length + i + 1) } as SectionsPage} head from={skip - intro.length + i} />
+                <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice((lead ? 1 : 0) + i, (lead ? 1 : 0) + i + 1) } as SectionsPage} head from={(lead ? 1 : 0) + i} />
               </Art.Provider>
             </div>
           </div>
@@ -585,7 +601,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
         <div key={`f${i}`} data-fixed className="absolute overflow-hidden" style={{ top: c[1] * k - crop, height: c[3] * k, left: c[0] * k, width: c[2] * k }}>
           <div data-text style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', lineHeight: 1.3, fontSize: base }}>
             <Art.Provider value={{ orn: d.ornaments ?? {}, lang: invite.lang, chip: d.chip, painted }}>
-              <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice(skip - fixed.length + i, skip - fixed.length + i + 1) } as SectionsPage} head from={skip - fixed.length + i} />
+              <Sections x={x} p={{ ...page, sections: (page as SectionsPage).sections.slice((lead ? 1 : 0) + intro.length + i, (lead ? 1 : 0) + intro.length + i + 1) } as SectionsPage} head from={(lead ? 1 : 0) + intro.length + i} />
             </Art.Provider>
           </div>
         </div>

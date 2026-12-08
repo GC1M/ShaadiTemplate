@@ -101,6 +101,7 @@ function buildPlain(root: HTMLElement, m: Motion) {
     }
   }
   // Every line of every section, in reading order.
+  if (m.start !== undefined || m.pace) return typeBlocks(root, m)
   const lines = root.querySelectorAll<HTMLElement>('[data-text] span[style*="display: block"]')
   for (const l of lines) at = typeLine(l, at, m.rows)
 }
@@ -123,7 +124,6 @@ export function stop(root: HTMLElement) {
   }
 }
 function buildVideo(root: HTMLElement, m: Motion) {
-  const ms = (s = 0) => s * 1000
   const lead = root.querySelector<HTMLElement>('[data-lead]')
   lead?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: ms(m.lead), fill: 'backwards' })
   for (const el of root.querySelectorAll<HTMLElement>('[data-intro]')) {
@@ -145,6 +145,16 @@ function buildVideo(root: HTMLElement, m: Motion) {
     const go = c.wipe ? Math.max(400, b - shown - 300) : 500
     el.animate(c.wipe ? [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: from }] : [{ opacity: 1 }, { opacity: 0 }], { duration: go, delay: b - go })
   }
+  // Stickers (Card.tsx [data-sticker], data-at "start,end" in seconds) pop in at their start; one with an end is hidden by its
+  // own style, shown only for its stretch and faded out at its end.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-sticker]')) {
+    const [a, b] = (el.dataset.at ?? '').split(',').map((n) => (n === '' ? NaN : ms(+n)))
+    if (!Number.isFinite(a)) continue
+    el.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: a, easing: 'ease-out', fill: 'backwards' })
+    if (!Number.isFinite(b)) continue
+    el.animate([{ visibility: 'visible' }, { visibility: 'visible' }], { duration: b - a, delay: a })
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: b - 300 })
+  }
   // The family's own faces follow the sample's through the video, in place and in expression (which box of their row
   // shows), relative to the still, and fade in with the couple. Stepwise, as the source video's own poses switch.
   const k = root.offsetWidth / 540
@@ -160,6 +170,13 @@ function buildVideo(root: HTMLElement, m: Motion) {
     el.querySelector('img')!.animate(at.map(({ pos: p, ...t }) => ({ ...t, left: `${-(p[4] ?? 0) * 100}%` })), timing)
     el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: f.fade[0], duration: f.fade[1], easing: 'ease-out', fill: 'backwards' })
   }
+  typeBlocks(root, m)
+}
+
+const ms = (s = 0) => s * 1000
+
+// Types each text block at its own start time and pace (Motion start, pace), as in the source video.
+function typeBlocks(root: HTMLElement, m: Motion) {
   const starts = Array.isArray(m.start) ? m.start : [m.start ?? 0]
   let at = 0
   root.querySelectorAll<HTMLElement>('[data-text] [data-field$=".body"]').forEach((block, k) => {

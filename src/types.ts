@@ -84,6 +84,7 @@ export interface Photo {
   x: number
   y: number
   zoom: number
+  cut?: boolean // src is a person cut out of their photo (a sticker photo): shown whole with a white edge, not cropped into a frame
 }
 
 // Everything a template needs to pre-fill itself in one language. One file per language in src/samples/.

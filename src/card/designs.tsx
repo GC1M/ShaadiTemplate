@@ -16,6 +16,13 @@ import { designs as batchR } from './designs-r'
 import { designs as batchS } from './designs-s'
 import { designs as batchT } from './designs-t'
 import { designs as batchU } from './designs-u'
+import { designs as batchV1 } from './designs-v1'
+import { designs as batchV2 } from './designs-v2'
+import { designs as batchV3 } from './designs-v3'
+import { designs as batchV4 } from './designs-v4'
+import { designs as batchV5 } from './designs-v5'
+import { designs as batchV6 } from './designs-v6'
+import { designs as batchV7 } from './designs-v7'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -93,13 +100,19 @@ export interface Design {
     // what the editor calls it. boxes: the page's first sections each in a fixed box [x, y, w, h] in story px, all
     // showing at once (a label beside a photo), where the page's text band would put them in a column.
     windows?: { box: [number, number, number, number]; src: string; key: number; label?: string }[]
+    // stickers: photos set on top of the page's artwork (a cut-out of a person with a white edge, a snapshot stuck on), each
+    // in a box [x, y, w, h] in story px, with the sample's own cut-out in src. The family's photo takes its place as a
+    // sticker-framed rectangle (same key as a window: where it is kept in Invite.photos; one key may sit in several
+    // boxes, so one photo shows in each). at: seconds into the page's video it appears and, if given, goes (a sticker with
+    // no end stays, and is the one the still shows); without a video it only shows when it has no end.
+    stickers?: { box: [number, number, number, number]; src: string; key: number; label?: string; at?: [number, number?] }[]
     boxes?: [number, number, number, number][]
     // faces: the couple's faces, which the family can swap for their own photos (Faces).
     faces?: Faces
     // plain head: the plain art paints no title either (only its painted signs differ), so the title stays left out.
     plain?: { src: string; top: number; head?: 'lang'; motion?: Motion; print?: NonNullable<Design['pages']>[number]['print'] }
     // print: the page's own 5:7 artwork (540x756 px) and text band, used whole in the print shape instead of cropping the 9:16 one.
-    print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] }; windows?: NonNullable<Design['pages']>[number]['windows']; boxes?: [number, number, number, number][] }
+    print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] }; windows?: NonNullable<Design['pages']>[number]['windows']; stickers?: NonNullable<Design['pages']>[number]['stickers']; boxes?: [number, number, number, number][] }
     // lead: the first section in its own box [x, y, w, h] in story px (a title inside a painted frame), centred and fitted alone.
     lead?: { box: [number, number, number, number] }
     // motion: the page plays like the video it was copied from, in the editor's preview (see motion.ts).
@@ -118,6 +131,6 @@ export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU, ...batchV1, ...batchV2, ...batchV3, ...batchV4, ...batchV5, ...batchV6, ...batchV7].map((d) => [d.id, d]),
 )
 

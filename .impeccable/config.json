@@ -1,0 +1,122 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "createdAt": "2026-12-08T15:46:37.025Z",
+        "reason": "agent decision: static design pages share the site's existing Georgia body font, same as every public/templates/*.html"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/lake-palace-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T15:46:37.153Z",
+        "reason": "agent decision: the page's cream is the site's shared static-page background and matches the card's own blush-cream art"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/tic-tac-toe-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T15:53:47.192Z",
+        "reason": "agent decision: design page uses the site's shared static-page cream, copied from existing template pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/we-are-next-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T15:53:47.221Z",
+        "reason": "agent decision: design page uses the site's shared static-page cream, copied from existing template pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/power-couple-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T15:55:02.392Z",
+        "reason": "agent decision: design page uses the site's shared static-page cream, copied from existing template pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/meet-the-couple-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T15:55:57.110Z",
+        "reason": "agent decision: design page uses the site's shared static-page cream, copied from existing template pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/phoolon-ki-haldi-invitation.html"
+        ],
+        "createdAt": "2026-12-08T15:59:46.373Z",
+        "reason": "agent decision: design page uses the site's shared static-page cream, copied from existing template pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/two-cities-save-the-date.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.198Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/guides/free-indian-wedding-card-makers.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.223Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/about.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.247Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/index.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.271Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/haldi-invitations.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.295Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/templates/save-the-date-invitations.html"
+        ],
+        "createdAt": "2026-12-08T16:09:28.324Z",
+        "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      }
+    ]
+  }
+}
