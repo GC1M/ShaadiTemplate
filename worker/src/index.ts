@@ -495,7 +495,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
     const l = old?.ok ? await old.json<RzpLink>() : null
     if (l && paidFor(l, slug)) {
       await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
-      return json({ premium: true })
+      return json({ premium: true, id: s.paylink })
     }
     if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url) return json({ url: l.short_url })
   }
@@ -539,7 +539,7 @@ async function checkPremium(req: Request, env: Env, slug: string) {
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const paid = paidFor(await r.json<RzpLink>(), slug)
   if (paid) await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
-  return json({ premium: paid })
+  return json({ premium: paid, ...(paid && { id: s.paylink }) })
 }
 
 // A paid card download (src/price.ts PAID): INR follows OFFER_ENDS (same constant as src/price.ts) — ₹19 / ₹9 before the
