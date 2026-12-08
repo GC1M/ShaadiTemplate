@@ -663,3 +663,45 @@ async function locate(photo: HTMLCanvasElement) {
   }
   return null
 }
+
+// The people in a photo cut out of it (a sticker photo): a transparent image of the photo's people, cropped to them, at
+// most `max` px on its longer side. Runs in the browser with the same selfie segmenter as the faces, so the photo
+// never leaves the phone. Throws 'no-person' when it finds nobody.
+export async function cutOut(file: Blob, max = 900) {
+  const img = await openPhoto(file, 1600)
+  const mask = await hairOf(img, 'body')
+  // The mask stretched over the photo, its soft edge pulled tight so the cut-out has a clean line.
+  const m = canvas(img.width, img.height)
+  const mc = m.getContext('2d')!
+  mc.imageSmoothingQuality = 'high'
+  mc.drawImage(mask, 0, 0, m.width, m.height)
+  const d = mc.getImageData(0, 0, m.width, m.height)
+  let [x0, y0, x1, y1, n] = [m.width, m.height, 0, 0, 0]
+  for (let i = 0; i < d.data.length; i += 4) {
+    const t = Math.min(1, Math.max(0, (d.data[i + 3] / 255 - 0.4) / 0.2))
+    const a = t * t * (3 - 2 * t)
+    d.data[i + 3] = Math.round(a * 255)
+    if (a > 0.5) {
+      const p = i / 4
+      const [x, y] = [p % m.width, Math.floor(p / m.width)]
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+      n++
+    }
+  }
+  if (n < m.width * m.height * 0.02) throw new Error('no-person')
+  mc.putImageData(d, 0, 0)
+  const c = canvas(img.width, img.height)
+  const cc = c.getContext('2d')!
+  cc.drawImage(img, 0, 0)
+  cc.globalCompositeOperation = 'destination-in'
+  cc.drawImage(m, 0, 0)
+  const [w, h] = [x1 - x0 + 1, y1 - y0 + 1]
+  const k = Math.min(1, max / Math.max(w, h))
+  const out = canvas(Math.round(w * k), Math.round(h * k))
+  out.getContext('2d')!.drawImage(c, x0, y0, w, h, 0, 0, out.width, out.height)
+  const webp = out.toDataURL('image/webp', 0.9)
+  return webp.startsWith('data:image/webp') ? webp : out.toDataURL('image/png')
+}

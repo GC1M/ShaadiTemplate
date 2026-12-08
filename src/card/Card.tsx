@@ -555,11 +555,14 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
         })}
       {stickers.map(({ v, fit }, i) => {
         const ends = v.at?.[1] !== undefined
-        if (ends && !motion) return null // a sticker that goes again is not in the still
-        const frame = fit.src ? { overflow: 'hidden', borderRadius: 6 * k, border: `${3 * k}px solid #fff`, boxShadow: `0 0 0 ${1.2 * k}px #c4688a, 0 ${2 * k}px ${6 * k}px rgba(0,0,0,0.2)` } : undefined
+        if (ends && !motion) return null // a sticker that goes again is not in the still (as the clip's last frame has none)
+        // The family's photo: a person cut out (a white edge round them, as the sample's stickers have), or a framed snapshot.
+        const edge = 2 * k
+        const frame = fit.src && !fit.cut ? { overflow: 'hidden', borderRadius: 6 * k, border: `${3 * k}px solid #fff`, boxShadow: `0 0 0 ${1.2 * k}px #c4688a, 0 ${2 * k}px ${6 * k}px rgba(0,0,0,0.2)` } : undefined
+        const outline = `drop-shadow(${edge}px 0 0 #fff) drop-shadow(-${edge}px 0 0 #fff) drop-shadow(0 ${edge}px 0 #fff) drop-shadow(0 -${edge}px 0 #fff) drop-shadow(0 ${k}px ${3 * k}px rgba(0,0,0,0.3))`
         return (
           <div key={`st${i}`} data-sticker={i} data-at={v.at?.join(',')} className="absolute" style={{ left: v.box[0] * k, top: v.box[1] * k - crop, width: v.box[2] * k, height: v.box[3] * k, visibility: ends ? 'hidden' : undefined, boxSizing: 'border-box', ...frame }}>
-            <img src={fit.src ?? v.src} alt="" className="size-full" style={fit.src ? { objectFit: 'cover', ...photoStyle(fit) } : undefined} />
+            <img src={fit.src ?? v.src} alt="" className="size-full" style={fit.cut ? { objectFit: 'contain', objectPosition: '50% 100%', filter: outline } : fit.src ? { objectFit: 'cover', ...photoStyle(fit) } : undefined} />
           </div>
         )
       })}

@@ -120,7 +120,7 @@ export const templates: Template[] = [
           b('***After thoughtful conversations, family blessings, and a little bit of destiny… we said YES to forever. ❤️***', 1.07, { ink: dark }),
           b('~Vihan~', 5.6),
           b('~Ritika~', 5.6),
-          b('**#VRITIKA**', 1.63, { ink: wine }),
+          b('**#VRitika**', 1.63, { ink: wine }),
           b('***20 AUGUST 2026***', 1.64, { ink: dark }),
         ],
       },

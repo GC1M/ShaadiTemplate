@@ -173,14 +173,30 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // The photo windows on this page, each with its own photo (key: where it is kept in invite.photos).
   // Stickers (Design pages stickers) count here once per key, however many boxes show the photo.
   const photoSlots = [
-    ...windowsOf(artPages?.[artIndex], artIndex),
+    ...windowsOf(artPages?.[artIndex], artIndex).map((w) => ({ ...w, sticker: false })),
     ...(artPages?.[artIndex]?.stickers ?? []).filter((v, i, all) => all.findIndex((o) => o.key === v.key) === i).map((v) => ({ ...v, sticker: true })),
   ]
   const fitOf = (key: number) => ({ ...PHOTO_FIT, ...invite.photos?.[key] })
   const setFit = (key: number, f: Photo) => set({ photos: { ...invite.photos, [key]: f } })
-  const pickPhoto = async (key: number, file?: File) => {
+  const [cuttingPhoto, setCuttingPhoto] = useState(-1)
+  const pickPhoto = async (key: number, file?: File, sticker?: boolean) => {
     if (!file) return
     try {
+      // A sticker photo is the person cut out of it, so only they show on the card (card/faces.ts).
+      if (sticker) {
+        setCuttingPhoto(key)
+        try {
+          const url = await import('./card/faces').then((m) => m.cutOut(file))
+          setFit(key, { ...PHOTO_FIT, src: url, cut: true })
+          track('photo_upload', { template: invite.templateId })
+          return
+        } catch (e) {
+          if (String(e).includes('unreadable-photo') || String(e).includes('no-canvas')) throw e
+          setToast(String(e).includes('no-person') ? 'Could not find a person in that photo, so it is used as it is. A photo with the person clearly in it cuts out best.' : 'Could not cut the person out of that photo, so it is used as it is. Check your connection and try again to have it cut out.')
+        } finally {
+          setCuttingPhoto(-1)
+        }
+      }
       const url = await shrinkPhoto(file)
       setFit(key, { ...PHOTO_FIT, y: 30, src: url })
       track('photo_upload', { template: invite.templateId })
@@ -655,8 +671,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                       )}
                       <div className={`flex flex-wrap gap-2 ${facesFixed ? 'hidden' : ''}`}>
                         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60">
-                          <ImagePlus className="size-4" aria-hidden /> {ownPhoto ? 'Change photo' : 'Upload photo'}
-                          <input type="file" accept="image/*" className="sr-only" onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0]), (e.target.value = ''))} />
+                          {cuttingPhoto === slot.key ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cuttingPhoto === slot.key ? 'Cutting out…' : ownPhoto ? 'Change photo' : 'Upload photo'}
+                          <input type="file" accept="image/*" className="sr-only" disabled={cuttingPhoto >= 0} onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0], slot.sticker), (e.target.value = ''))} />
                         </label>
                         {invite.photos?.[slot.key] && (
                           <button onClick={() => resetPhoto(slot.key)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
@@ -664,7 +680,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                           </button>
                         )}
                       </div>
-                      <p className={`text-[13px] text-ink/55 ${facesFixed ? 'hidden' : ''}`}>Drag the photo to choose what shows in the frame, and use the slider to zoom. Your photo stays in this browser. It is not uploaded anywhere.</p>
+                      <p className={`text-[13px] text-ink/55 ${facesFixed ? 'hidden' : ''}`}>{slot.sticker && fit.cut ? 'The person is cut out of the photo for the card. A photo with only them in it, standing clear of the background, cuts out best. ' : 'Drag the photo to choose what shows in the frame, and use the slider to zoom. '}Your photo stays in this browser. It is not uploaded anywhere.</p>
                     </div>
                   </div>
                 )
@@ -1284,14 +1300,14 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       >
-        <img ref={img} src={fit.src ?? slot.src} alt="" draggable={false} className="size-full object-cover" style={photoStyle(fit)} />
+        <img ref={img} src={fit.src ?? slot.src} alt="" draggable={false} className={`size-full ${fit.cut ? 'object-contain' : 'object-cover'}`} style={fit.cut ? undefined : photoStyle(fit)} />
         {/* The artwork around the window, cropped to the frame, so the couple sees where the arch cuts the photo. */}
         {!slot.sticker && <div
           className="pointer-events-none absolute inset-0"
           style={{ background: `url("${art}") ${bw < 540 ? (bx * 100) / (540 - bw) : 0}% ${(by * 100) / (960 - bh)}% / ${(540 * 100) / bw}% auto no-repeat` }}
         />}
       </div>
-      <input type="range" min={1} max={3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />
+      {!fit.cut && <input type="range" min={1} max={3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />}
     </div>
   )
 }
