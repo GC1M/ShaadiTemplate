@@ -29,6 +29,7 @@
 //   POST   /api/cards/paid               {id, template, kind} -> {paid}: asks Razorpay whether that link was paid
 //   POST   /api/cards/unlock             {key} -> {ok}: whether the key is the team's TEAM_UNLOCK (free paid downloads)
 //   POST   /api/cards/coupons            {key, n} -> {codes}: n one-time codes for a free paid download (team key only)
+//   POST   /api/cards/orders             {key, design, plan, amount, currency, note?} -> {ok}: records a closed made-for-you order; {key, list: true} -> {orders} (team key only)
 //   POST   /api/cards/coupon             {code, template, kind} -> {ok}: redeems an unused code for this design
 //   POST   /api/cards/contact            {email, phone, marketing, template, draft?} -> {ok, tried, sent}; an email gets the card's draft link
 //   POST   /api/unsubscribe              {t} or ?t=                 -> {ok}; no more news emails to that address
@@ -267,6 +268,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
   if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
+  if (kind === 'cards' && slug === 'orders' && !sub && m === 'POST') return mfyOrders(req, env)
   if (kind === 'cards' && slug === 'coupon' && !sub && m === 'POST') return cardCoupon(req, env)
   if (kind === 'cards' && slug === 'unlock' && !sub && m === 'POST') return teamUnlock(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
@@ -637,6 +639,21 @@ async function makeCoupons(req: Request, env: Env) {
   const at = Date.now()
   await env.DB.batch(codes.map((c) => env.DB.prepare('INSERT INTO card_coupons (code, made) VALUES (?, ?)').bind(c, at)))
   return json({ codes })
+}
+// A made-for-you order closed on WhatsApp (public/made-for-you.html), logged by the team with scripts/order.mjs so the
+// sales can be counted against made_for_you_open and made_for_you_contact. Team key only; {list: true} reads them back.
+async function mfyOrders(req: Request, env: Env) {
+  const b = await body(req)
+  if (!(await isTeamKey(req, env, b?.key))) fail(403, 'That key is not right.')
+  if (b?.list) return json({ orders: (await env.DB.prepare('SELECT at, design, plan, amount, currency, note FROM mfy_orders ORDER BY at DESC LIMIT 200').all()).results })
+  const design = typeof b?.design === 'string' && /^[a-z0-9-]{1,60}$/.test(b.design) ? b.design : fail(400, 'Give the design id.')
+  const plan = b?.plan === 'card' || b?.plan === 'set' || b?.plan === 'check' ? b.plan : fail(400, 'The plan is card, set or check.')
+  const amount = Number(b?.amount)
+  if (!(amount > 0 && amount < 100000)) fail(400, 'Give the amount paid.')
+  const currency = b?.currency === 'INR' || b?.currency === 'USD' ? b.currency : fail(400, 'The currency is INR or USD.')
+  const note = typeof b?.note === 'string' ? b.note.slice(0, 200) : ''
+  await env.DB.prepare('INSERT INTO mfy_orders (at, design, plan, amount, currency, note) VALUES (?, ?, ?, ?, ?, ?)').bind(Date.now(), design, plan, amount, currency, note).run()
+  return json({ ok: true }, 201)
 }
 async function cardCoupon(req: Request, env: Env) {
   const b = await body(req)
@@ -1162,11 +1179,11 @@ async function cardQueue(env: Env) {
   const now = Date.now()
   const room = MAX_CARD_MAILS - (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE sent = 1 AND at > ?', now - DAY))
   if (room <= 0) return
-  const { results } = await env.DB.prepare("SELECT id, email, template, draft, country FROM card_contacts WHERE draft != '' ORDER BY at LIMIT ?")
+  const { results } = await env.DB.prepare("SELECT id, email, template, draft, country, paid FROM card_contacts WHERE draft != '' ORDER BY at LIMIT ?")
     .bind(room)
-    .all<{ id: number; email: string; template: string; draft: string; country: string }>()
+    .all<{ id: number; email: string; template: string; draft: string; country: string; paid: number }>()
   for (const r of results) {
-    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${r.draft}`, r.template, r.country)
+    const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${r.draft}`, r.template, r.country, !!r.paid)
     const sent = await mail(env, r.email, 'Your card is saved: open it to keep editing', m.text, m.html)
     await env.DB.prepare(`UPDATE card_contacts SET draft = ''${sent ? ', sent = 1, at = ?' : ''} WHERE id = ?`).bind(...(sent ? [now] : []), r.id).run()
   }
@@ -1201,6 +1218,7 @@ async function cardContact(req: Request, env: Env) {
   const { email, phone, marketing } = contactOf(b)
   if (!email) fail(400, 'Add your email to get the link.')
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,40}$/.test(b.template) ? b.template : ''
+  const paid = b?.paid === true // the card's download was paid for (a client claim, used only to choose an email offer)
   const draft = typeof b?.draft === 'string' && b.draft.length <= 40_000 && /^[zj][A-Za-z0-9_-]+$/.test(b.draft) ? b.draft : ''
   const ip = await ipOf(req, env)
   // ponytail: 20 an hour per network, 5 links a day per address and MAX_CARD_MAILS a day in all. Someone rotating
@@ -1209,8 +1227,8 @@ async function cardContact(req: Request, env: Env) {
   // The row goes in first (the network limit counted inside the insert) and the other limits count it too, so tries
   // sent at once can't all see the old counts.
   const now = Date.now()
-  const row = await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent) SELECT ?, ?, ?, ?, ?, ?, 0 WHERE (SELECT COUNT(*) FROM card_contacts WHERE ip = ? AND at > ?) < 20')
-    .bind(email, phone, marketing ? 1 : 0, template, ip, now, ip, now - HOUR)
+  const row = await env.DB.prepare('INSERT INTO card_contacts (email, phone, marketing, template, ip, at, sent, paid) SELECT ?, ?, ?, ?, ?, ?, 0, ? WHERE (SELECT COUNT(*) FROM card_contacts WHERE ip = ? AND at > ?) < 20')
+    .bind(email, phone, marketing ? 1 : 0, template, ip, now, paid ? 1 : 0, ip, now - HOUR)
     .run()
   if (!row.meta.changes) fail(429, 'Too many tries. Please try again later.')
   const id = row.meta.last_row_id
@@ -1224,7 +1242,7 @@ async function cardContact(req: Request, env: Env) {
     const held = await env.DB.prepare('UPDATE card_contacts SET sent = 1 WHERE id = ? AND (SELECT COUNT(*) FROM card_contacts WHERE sent = 1 AND at > ?) < ?').bind(id, now - DAY, MAX_CARD_MAILS).run()
     tried = held.meta.changes === 1
     if (tried) {
-      const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req))
+      const m = cardMail(env.SITE_URL, `${env.SITE_URL}/?utm_source=email&utm_medium=email&utm_campaign=card_link&utm_content=button#draft=${draft}`, template, countryOf(req), paid)
       sent = await mail(env, email, 'Your card is saved: open it to keep editing', m.text, m.html)
     }
     // Not sent now (no room today, or the send failed): it waits for the nightly run. Only the address's latest card
@@ -1299,9 +1317,9 @@ async function rekey(req: Request, env: Env, slug: string) {
 // where their own store's links are (src/Editor.tsx picks the same two countries). Every link is our own site, tagged
 // for analytics (utm_source=email). Slugs and templates are checked ([a-z0-9-]), keys are hex and draft links are built
 // from a checked code, so nothing here needs escaping.
-type Mail = { campaign: string; title: string; preheader: string; intro: string; link: string; button: string; note: string; reason: string; country: string; template?: string; website?: boolean }
+type Mail = { campaign: string; title: string; preheader: string; intro: string; link: string; button: string; note: string; reason: string; country: string; template?: string; website?: boolean; paid?: boolean }
 
-function cardMail(site: string, link: string, template: string, country: string) {
+function cardMail(site: string, link: string, template: string, country: string, paid = false) {
   return richMail(site, {
     campaign: 'card_link',
     title: 'Your card is saved',
@@ -1313,6 +1331,7 @@ function cardMail(site: string, link: string, template: string, country: string)
     reason: 'you asked for your card link',
     template,
     website: true,
+    paid,
     country,
   })
 }
@@ -1341,7 +1360,10 @@ function richMail(site: string, m: Mail) {
   const price = (inr: string, usd: string) => (['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(m.country) ? inr : usd)
   const offers: [string, string, string, string][] = [
     ...(m.website ? [['Free wedding website', 'Every function with its venue map, guests’ RSVPs, and a link of its own for each function. Free, with no login.', 'Make your website', tag('websites/', 'website')] as [string, string, string, string]] : []),
-    ['We make it for you', `Send the names and dates on WhatsApp and we set every page in your language. From ${price('₹499', '$19')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
+    // A paid card's email leads with the full set (the same line and price as the editor's note after a download).
+    m.paid
+      ? ['Want the full set designed to match?', `Made for you: every card in your family's language, in the same style. ${price('₹999', '$49')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?size=set&from=email_paid${design}`, 'made_for_you')]
+      : ['We make it for you', `Send the names and dates on WhatsApp and we set every page in your language. From ${price('₹499', '$19')}, and you pay only after you approve the proof.`, 'See how it works', tag(`made-for-you.html?from=email${design}`, 'made_for_you')],
     ['Check before you print', `Send us your PDF and we read every name, date and venue, and send you a list of fixes within 24 hours. ${price('₹199', '$9')}, paid after you get the list.`, 'Get it checked', tag(`made-for-you.html?plan=check&from=email${design}`, 'check')],
     ['Printing and sharing', 'Paper, size and how to send your card on WhatsApp so it stays sharp.', 'Read the guide', tag('guides/print-and-share-wedding-cards.html', 'print_guide')],
     ...(india || m.country === 'US'

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
@@ -81,6 +81,16 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // After a download, a small panel says where the file went and what to do next.
   // photos: the images went through the share menu (iPhone). ready: made, waiting for a tap to open the share menu.
   const [saved, setSaved] = useState<'' | 'png' | 'pdf' | 'photos' | 'ready'>('')
+  // The made-for-you offer after a paid unlock: due from the confirmed payment (or code) until the first download has
+  // finished (the saved note), shown once per design (see offerDue).
+  const [mfyOffer, setMfyOffer] = useState(false)
+  useEffect(() => {
+    if (!saved) return setMfyOffer(false)
+    if (saved === 'ready' || !offerDue(invite.templateId)) return
+    setMfyOffer(true)
+    track('mfy_offer_shown', { template: invite.templateId })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
   // The images last made, kept until the card changes, so "Send" in the panel shares them at once (a tap's permission
   // to share runs out while a long card is being made).
   const made = useRef<File[] | null>(null)
@@ -487,6 +497,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       for (const { id, template, kind, names } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
         track('pay_done', { kind, template })
+        offerSoon(template)
       }
       fixNames(invite) // a payment started before names were kept is tied to this card's names
       savePending(pending().filter((x) => !paid.some((p) => p.id === x.id)))
@@ -520,7 +531,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setMailed('')
     if (!form) return
     draftLink(invite)
-      .then((link) => api<{ sent: boolean; queued?: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, draft: link.split('#draft=')[1] } }))
+      .then((link) => api<{ sent: boolean; queued?: boolean }>('cards/contact', { method: 'POST', body: { ...form, template: invite.templateId, draft: link.split('#draft=')[1], paid: !!PAID[invite.templateId] && !owes(invite, 'png') && !owes(invite, 'video') } }))
       .then(
         (r) => setMailed(r.sent ? 'sent' : r.queued ? 'queued' : 'failed'),
         (e) => {
@@ -975,7 +986,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
 
       {ask && <ReachAsk onAnswer={answer} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && (
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1043,6 +1054,21 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             <p className="mt-2 text-ink/70">
               To send it on WhatsApp, open a chat, tap attach, choose <strong className="font-medium text-ink">Document</strong> and pick your card: it stays sharp. Sent as a photo, WhatsApp makes it blurry.
             </p>
+          )}
+          {/* A paid card's family is the likeliest to want the rest of the set: one calm note, once per design, only after
+              the download has finished. The offer page counts the visit (made_for_you_open, from=after_pay). */}
+          {mfyOffer && (
+            <a
+              href={`/made-for-you.html?design=${t.id}&size=set&from=after_pay`}
+              className="-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20"
+            >
+              <Sparkles className="size-5 shrink-0 text-wine" aria-hidden />
+              <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
+                <span className="block font-medium text-ink">Want the full set designed to match?</span>
+                Made for you, {price('₹999', '$49')}. You pay only after you approve the proof.
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-wine" aria-hidden />
+            </a>
           )}
           {INDIA && CHAI_URL && (
             <p className="mt-2 text-[13px] text-ink/60">
@@ -1315,6 +1341,25 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
 type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null }
+// The made-for-you offer after a paid unlock, once per design: 'due' from the confirmed payment or code until its first
+// download has finished, then 'done'. Per browser, like the unlock itself.
+const mfyKey = (template: string) => `mfy:${template}`
+function offerSoon(template: string) {
+  try {
+    if (!localStorage.getItem(mfyKey(template))) localStorage.setItem(mfyKey(template), 'due')
+  } catch {
+    /* storage off: no offer */
+  }
+}
+function offerDue(template: string) {
+  try {
+    if (localStorage.getItem(mfyKey(template)) !== 'due') return false
+    localStorage.setItem(mfyKey(template), 'done')
+    return true
+  } catch {
+    return false
+  }
+}
 function pending(): Pending[] {
   try {
     const v = JSON.parse(localStorage.getItem(PENDING) ?? '[]')
