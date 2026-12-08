@@ -91,7 +91,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     navigator.share({ files, title: 'Wedding invitation', ...(text && (credit || songLink) && { text: [songLink && `Our song: ${songLink}`, credit && `Made free at ${creditLink('share')}`].filter(Boolean).join('\n') }) }).then(
       () => 'done' as const,
       (e) => {
-        if (e.name === 'AbortError') return 'cancel' as const
+        // A second tap while the share menu is already open: the first menu is still the family's to use.
+        if (e.name === 'AbortError' || (e.name === 'InvalidStateError' && /already in progress/i.test(e.message))) return 'cancel' as const
         if (e.name === 'NotAllowedError') return 'blocked' as const
         throw e
       },
@@ -394,7 +395,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
         track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit ? 'on' : 'off' })
         if ((kind === 'share' || ios) && navigator.canShare?.({ files })) {
-          const r = await shareFiles(files, kind === 'share')
+          // (A share menu that fails to open is not a failed download: the files are made, and the panel's button shares them.)
+          const r = await shareFiles(files, kind === 'share').catch(() => 'blocked' as const)
           // Safari opens the share menu only soon after a tap, and a long card can take longer than that to make: the
           // panel then offers a button that shares the finished files at once.
           // Closing the menu without saving leaves the same button, so the made files are one tap away.
