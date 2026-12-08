@@ -176,12 +176,14 @@ async function remind(env: Env) {
 // Emails couples a note of guests' replies and blessings since the last note. Runs once a day.
 async function digest(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.slug, c.email, c.notified, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
-  ).all<{ slug: string; email: string; r: number; b: number }>()
+    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
+  ).all<{ slug: string; email: string; r: number; b: number; rall: number; premium: number }>()
   const now = Date.now()
   for (const n of results) {
     const what = [n.r && plural(n.r, 'new reply', 'new replies'), n.b && plural(n.b, 'new blessing', 'new blessings')].filter(Boolean).join(' and ')
-    const text = `Your wedding website has ${what} since our last note.\n\nOpen your secret edit link (it is in the first email we sent you) to see who is coming and download the list.\n\nYour website: ${env.SITE_URL}/w/${n.slug}`
+    // Once, in the first note that carries replies, to a free site: the site is working, so this is when Premium is worth asking for.
+    const nudge = !n.premium && n.r === n.rall ? `\n\nYour guests are replying. For a one-time ₹49 (India), Premium removes the ShaadiTemplate footer, gives each guest their own link, adds a password and keeps your site past 30 days after your last function. It is in your edit link.` : ''
+    const text = `Your wedding website has ${what} since our last note.\n\nOpen your secret edit link (it is in the first email we sent you) to see who is coming and download the list.${nudge}\n\nYour website: ${env.SITE_URL}/w/${n.slug}`
     await nightly(env, n.slug, await mail(env, n.email, `${what[0].toUpperCase()}${what.slice(1)} on your wedding website`, text), 'notified = ?', now)
   }
 }
