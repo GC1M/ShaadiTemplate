@@ -1494,7 +1494,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
     try {
       if (/^FR-/i.test(code ?? '')) {
         const c = (code ?? '').trim().toUpperCase()
-        const r = await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need, credit } })
+        const r = await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
+        setOn(false) // a friend's code and the ₹10-off ending don't go together
         setOff({ code: c, ...r })
         return setBusy(false)
       }
@@ -1538,12 +1539,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   const costOnWine = <CardPriceMark kind={need} dark /> // modalPrimary is bg-wine — needs zari/rose, not wine-on-wine
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
-  // The friend's code price comes from the worker with the ending already counted; asked again when the box changes.
+  // A friend's code and the ₹10-off ending are one or the other: with a code the box is gone (worker refuses both).
   const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0)
-  useEffect(() => {
-    if (off) redeem()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credit])
   const go = async () => {
     track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, ...(off && { referral: true }) })
     if (!RUPEES) return void (location.href = whatsApp)
@@ -1618,7 +1615,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         {!offerLive() && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">Code applied: ₹{off.off} off, you pay ₹{off.pay}.</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">Code applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹10-off ending."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
@@ -1628,7 +1625,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
             . If money left your account, it unlocks here in a few minutes or comes back to you.
           </p>
         )}
-        {need === 'video' && RUPEES && (
+        {need === 'video' && RUPEES && !off && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
             <input type="checkbox" checked={credit} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-4 accent-wine" />
             Keep a 1-second 'Made on shaaditemplate.com' ending and pay ₹{CREDIT_OFF} less

@@ -585,7 +585,8 @@ async function refOff(req: Request, env: Env, code: string, base: number) {
 async function cardDiscount(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
-  const base = due(note.kind, undefined, !!note.credit)
+  if (note.credit) fail(400, "A friend's code can't be used with the ₹10-off ending.")
+  const base = due(note.kind, undefined, false)
   const off = await refOff(req, env, typeof b?.code === 'string' ? b.code.trim().toUpperCase() : '', base)
   return json({ off: off / 100, pay: (base - off) / 100 })
 }
@@ -596,6 +597,7 @@ async function payCard(req: Request, env: Env) {
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   const base = due(note.kind, undefined, !!note.credit)
+  if (code && note.credit) fail(400, "A friend's code can't be used with the ₹10-off ending.")
   const off = code ? await refOff(req, env, code, base) : 0
   const notes = { ...note, ...(off && { ref: code, disc: String(off) }) }
   const amount = base - off
