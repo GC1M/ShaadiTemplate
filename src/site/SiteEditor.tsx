@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, Lock, Mail, Plus, Trash2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { track } from '../analytics'
+import { paid as gaPaid, track } from '../analytics'
 import { Wordmark } from '../Hero'
 import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT, type Guest } from './api'
 import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
@@ -1600,13 +1600,6 @@ const PremiumLink = ({ live, children }: { live: boolean; children: ReactNode })
 // Premium (below) registers its pay function here while the site is free and has an edit key; a lock tapped before the
 // site is published has nothing to pay for yet, so it says so.
 let payNow: ((from: string) => void) | null = null
-// premium_on, once per site per page load: only after Razorpay (or the owner) has confirmed the payment, with what sold it.
-const sent = new Set<string>()
-const premiumOn = (slug: string, design: string, from: string) => {
-  if (sent.has(slug)) return
-  sent.add(slug)
-  track('premium_on', { design, from: sessionStorage.getItem('premium_from') ?? from })
-}
 const openPremium = (feature: string) => {
   track('premium_locked_click', { feature })
   payNow?.(feature)
@@ -1683,16 +1676,22 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on'>('idle')
   const links = linkIds(draft.content.events)
   const whatsApp = askOnWhatsApp(`Hi! I'd like Premium (${PREMIUM_PRICE}) for our wedding website ${live}`)
+  // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link. The
+  // Worker sends a link id only when that call verified a payment, so sites switched on for free (early couples, by hand)
+  // or already on log nothing.
+  const premiumPaid = (id?: string) => {
+    if (id && gaPaid(id, 'premium', 'premium', 49, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, from: sessionStorage.getItem('premium_from') ?? 'unknown', item_id: 'premium', value: 49, currency: 'INR' })
+  }
   // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
   // paid and closed the tab), and with a message when they come back from Razorpay or press "Check again".
   const check = async (loud: boolean) => {
     if (loud) setState('checking')
     try {
-      const r = await api<{ premium: boolean }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      const r = await api<{ premium: boolean; id?: string }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
       if (r.premium) {
         setDraft((d) => ({ ...d, premium: true }))
         setState('on')
-        premiumOn(draft.slug, draft.look, 'unknown')
+        premiumPaid(r.id)
       } else if (loud) setState('waiting')
     } catch (e) {
       if (loud) (setState('waiting'), setNote((e as Error).message))
@@ -1711,19 +1710,19 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   }, [])
   // from: the lock, popup or card that was tapped. Kept for the day Razorpay sends them back, so premium_on says what sold it.
   const pay = async (from: string) => {
-    track('premium_click', { design: draft.look, rupees: RUPEES, from })
+    track('premium_click', { design: draft.look, rupees: RUPEES, from, item_id: 'premium', value: RUPEES ? 49 : 9, currency: RUPEES ? 'INR' : 'USD' })
     sessionStorage.setItem('premium_from', from)
     setNote('')
     if (!RUPEES) return void (location.href = whatsApp)
     setState('opening')
     try {
-      const r = await api<{ url?: string; premium?: boolean }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
+      const r = await api<{ url?: string; premium?: boolean; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
       // Already paid (an earlier link, another tab, or switched on by hand): Premium goes on here, no payment page.
       if (r.premium || !r.url) {
         popup.current?.close()
         setDraft((d) => ({ ...d, premium: true }))
         setState('on')
-        return void premiumOn(draft.slug, draft.look, from)
+        return void premiumPaid(r.id)
       }
       keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
       location.href = r.url
