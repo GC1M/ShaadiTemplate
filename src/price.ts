@@ -43,6 +43,26 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
 })
+// A video paid in rupees can opt in to a 1-second "Made on shaaditemplate.com" ending for CREDIT_OFF rupees less
+// (CREDIT_PAISE in worker/src/index.ts). The worker confirms the choice with the payment; the browser keeps it per design.
+export const CREDIT_OFF = 10
+const creditSlot = (id: string) => `credit:${id}`
+export const hasCredit = (id: string) => {
+  try {
+    return localStorage.getItem(creditSlot(id)) === '1' && localStorage.getItem('paid:team') !== '1'
+  } catch {
+    return false
+  }
+}
+// Kept or cleared by each confirmed payment: a later payment without the ending (new names) gives a clean video.
+export const setCredit = (id: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(creditSlot(id), '1')
+    else localStorage.removeItem(creditSlot(id))
+  } catch {
+    /* storage off: nothing kept, the video comes out clean */
+  }
+}
 export const CURRENCY = RUPEES ? 'INR' : 'USD'
 // The number behind cardPrice, for analytics (main currency unit, intro offer included).
 export const cardValue = (k: PaidKind) => (offerLive() ? LIVE[k] : AFTER[k])[RUPEES ? 0 : 1]
@@ -141,7 +161,7 @@ export function fixNames(inv: Invite, open = false) {
     const names = k && coupleNames(inv)
     const v = names && localStorage.getItem(slot(inv.templateId, k))
     if (open && v && v.endsWith('|f:*') && names.includes('|f:') && unlocked(inv, k!)) return localStorage.setItem(slot(inv.templateId, k!), `${v.split('|')[0]}|${names}`)
-    const id = v && (open ? /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})(\|\*)?$/ : /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/).exec(v)?.[1]
+    const id = v && (open ? /^((?:plink|pay)_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})(\|\*)?$/ : /^((?:plink|pay)_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/).exec(v)?.[1]
     if (id) localStorage.setItem(slot(inv.templateId, k!), `${id}|${names}`)
   } catch {
     /* storage off: nothing was kept to tie */
@@ -189,8 +209,9 @@ export async function recheck(inv: Invite) {
     const k = PAID[inv.templateId]
     const id = k && heldBy(inv.templateId, k)
     const at = `checked:${inv.templateId}:${k}`
-    if (!id?.startsWith('plink_') || Date.now() - Number(localStorage.getItem(at)) < 86400000) return false
-    const r = await api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id, template: inv.templateId, kind: k } })
+    if (!/^(plink|pay)_/.test(id ?? '') || Date.now() - Number(localStorage.getItem(at)) < 86400000) return false
+    const r = await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id, template: inv.templateId, kind: k } })
+    if (r.paid) setCredit(inv.templateId, !!r.credit)
     if (r.paid) return (localStorage.setItem(at, String(Date.now())), false)
     if (heldBy(inv.templateId, k) !== id) return false // unlocked again meanwhile (another payment)
     localStorage.removeItem(slot(inv.templateId, k))
@@ -215,7 +236,7 @@ export function paidBy(inv: Invite) {
     const all = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))
     // Not while a payment to change names leaves them open ("|*"): the link would unlock any names. The next download fixes them.
     const v = all && !all.endsWith('|*') && all.split('|')[0]
-    return v && /^(plink_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
+    return v && /^((?:plink|pay)_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined
   }
@@ -251,4 +272,33 @@ export function teamUnlock() {
 }
 // The payment sent to Razorpay and not yet confirmed, kept to ask Razorpay about when the family comes back.
 export const PENDING = 'paying'
+// A friend's 10%-off code (FR-XXXX-XXXX) arrives as ?code= on the link it was shared with: kept here, then offered in the
+// pay dialog's code box. The address is cleaned of it like ?unlock=.
+export function keepFriendCode() {
+  const q = new URLSearchParams(location.search)
+  const code = q.get('code')
+  if (!code) return
+  q.delete('code')
+  history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`)
+  try {
+    if (/^FR-[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(code)) localStorage.setItem('friendcode', code.toUpperCase())
+  } catch {
+    /* storage off: the friend types it */
+  }
+}
+// Forgotten once used (or refused as used), so later pay dialogs don't try it again.
+export const forgetFriendCode = () => {
+  try {
+    localStorage.removeItem('friendcode')
+  } catch {
+    /* storage off */
+  }
+}
+export const friendCode = () => {
+  try {
+    return localStorage.getItem('friendcode') ?? ''
+  } catch {
+    return ''
+  }
+}
 export const WHATSAPP = '13145272428' // the business WhatsApp, as in public/made-for-you.html
