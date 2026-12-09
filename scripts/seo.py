@@ -39,6 +39,7 @@ HEADLINES = {
     'guides-gujarati-kankotri-lakhan': 'Kankotri lekhan in Gujarati (kankotri lakhan)',
     'guides-hindi-shadi-card-matter': 'Shadi card matter in Hindi',
     'guides-marathi-lagna-patrika': 'Marathi lagna patrika wording',
+    'templates-marathi-invitations': 'Marathi lagna patrika maker online',
     'guides-chandla-vidhi-card-wording': 'Chandla vidhi text in Gujarati',
     'guides-simant-card-wording': 'Simant card matter in Gujarati',
     'guides-gujarati-kankotri': 'Gujarati kankotri format and sample',
