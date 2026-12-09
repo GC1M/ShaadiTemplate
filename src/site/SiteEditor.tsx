@@ -154,7 +154,7 @@ export function leftovers(c: Content): string[] {
 }
 
 // Blank optional sections are left out, and blank lines dropped, so the site doesn't draw empty scrolls.
-const prep = (c: Content): Content => ({
+const prep = (c: Content, look?: Look): Content => ({
   ...c,
   notes: c.notes.map((n) => n.trim()).filter(Boolean),
   compliments: c.compliments?.map((n) => n.trim()).filter(Boolean).length ? c.compliments.map((n) => n.trim()).filter(Boolean) : undefined,
@@ -165,7 +165,7 @@ const prep = (c: Content): Content => ({
   rsvpBy: c.hide?.includes('rsvp') ? '' : c.rsvpBy,
   note: c.note?.trim() || undefined,
   stay: c.stay?.trim() || undefined,
-  shagun: c.shagun ? { upi: c.shagun.upi.trim(), name: c.shagun.name.trim(), note: c.shagun.note?.trim() || undefined } : undefined,
+  shagun: c.shagun && hasShagun(look) ? { upi: c.shagun.upi.trim(), name: c.shagun.name.trim(), note: c.shagun.note?.trim() || undefined } : undefined,
   music: c.music?.trim() || undefined,
 })
 
@@ -454,7 +454,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     setError('')
     setStale(false)
     setSaved(false)
-    const body = { slug: draft.slug, look: draft.look, content: prep(c) }
+    const body = { slug: draft.slug, look: draft.look, content: prep(c, lookById(draft.look)) }
     // Set by a first publish below, so its photos and save go to the site it just made.
     let { key, updated } = draft
     try {
@@ -540,7 +540,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   }, [])
   const latest = useRef<SiteData & { premiumPreview?: boolean }>(null)
   const previewing = tryPremium && !draft.premium
-  latest.current = { look: draft.look, content: prep(c), ...(previewing && { premiumPreview: true }) }
+  latest.current = { look: draft.look, content: prep(c, lookById(draft.look)), ...(previewing && { premiumPreview: true }) }
   useEffect(() => {
     const on = (e: MessageEvent) => e.origin === location.origin && e.data === 'preview-ready' && frame.current?.contentWindow?.postMessage(latest.current, location.origin)
     addEventListener('message', on)
