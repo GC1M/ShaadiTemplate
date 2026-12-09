@@ -155,6 +155,24 @@
         ],
         "createdAt": "2026-12-09T03:17:10.353Z",
         "reason": "Claude: page uses the shared public/legal.css brand palette (#f7edea) like every static page on the site"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/**"
+        ],
+        "createdAt": "2026-12-09T16:27:39.904Z",
+        "reason": "user confirmed 2026-12-09: the warm paper background is the site's deliberate wedding-card palette"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "public/made-for-you.html"
+        ],
+        "createdAt": "2026-12-09T16:31:07.866Z",
+        "reason": "agent: #pick-img in a display:none box gets its src from JS when a design is chosen (since bbc0533)"
       }
     ]
   }
