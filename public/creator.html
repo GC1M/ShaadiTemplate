@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<script>
+// A creator's own page: /creator.html#<token> (made on the analytics dashboard). The token comes off the address before
+// analytics.js runs, so it is never reported, and is kept on this device so the page opens again without the link.
+var token = (location.hash.match(/^#([A-Za-z0-9_-]{20,64})$/) || [])[1] || ''
+try { if (token) localStorage.setItem('creatortoken', token); else token = localStorage.getItem('creatortoken') || '' } catch (e) {}
+if (location.hash) history.replaceState(null, '', location.pathname)
+var API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8787' : 'https://shaaditemplate-sites.shaaditemplate-sites.workers.dev'
+</script>
+<title>Your creator code · ShaadiTemplate</title>
+<link rel="stylesheet" href="legal.css" />
+<style>
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+.kpi { background: #fbf4f1; border: 1px solid #ead9d4; border-radius: 6px; padding: 12px 14px; }
+.kpi b { display: block; font: 28px/1.2 Didot, "Bodoni MT", Georgia, serif; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 14px; color: #6b5b5e; }
+.kpi.main { background: #4a0e1c; color: #f7edea; border-color: #4a0e1c; }
+.kpi.main span { color: #e7cfc9; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #ead9d4; }
+th { font-weight: normal; color: #6b5b5e; font-size: 14px; }
+td.n, th.n { text-align: right; }
+tr.void td { color: #9a8a8d; text-decoration: line-through; }
+.share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fbf4f1; border-left: 3px solid #c9a24a; padding: 10px 14px; }
+.share code { font-size: 16px; word-break: break-all; }
+button { font: inherit; font-size: 15px; background: #4a0e1c; color: #f7edea; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body>
+<header><a class="brand" href="./"><img src="logo-on-dark.svg" alt="" width="24" height="26" />ShaadiTemplate</a><nav><a href="templates/">Designs</a><a href="guides/">Guides</a><a href="made-for-you.html">We make it for you</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav></header>
+<main>
+<h1 id="title">Your creator code</h1>
+<p id="said" role="status">Loading your sales…</p>
+<div id="body" hidden>
+  <p class="muted" id="terms"></p>
+  <div class="share"><span>Your link:</span> <code id="link"></code> <button id="copy" type="button">Copy</button></div>
+  <div class="kpis" id="kpis"></div>
+  <p class="muted">We pay by UPI once a month. A sale counts towards a payout once it is 7 days old, after the refund window. A refunded sale is struck through and not paid.</p>
+  <h2>By design</h2>
+  <table id="designs"></table>
+  <h2>Every sale</h2>
+  <p class="muted">Newest first. We never show who bought, only the design, the date and the amount.</p>
+  <table id="sales"></table>
+  <h2>Payouts</h2>
+  <table id="payouts"></table>
+</div>
+</main>
+<footer><a href="./">Home</a><a href="templates/">Designs</a><a href="guides/">Guides</a><a href="made-for-you.html">We make it for you</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="refund.html">Refunds</a><a href="https://www.instagram.com/shaaditemplate/" rel="me noopener" target="_blank">Instagram</a><a href="https://in.pinterest.com/shaaditemplate/" rel="me noopener" target="_blank">Pinterest</a><p class="copy">© 2026 ShaadiTemplate. Designs, artwork and code are copyrighted; copying them, recreating them or using them to train AI is not allowed (<a href="/terms.html#copying">terms</a>).</p></footer>
+<script>
+var $ = function (id) { return document.getElementById(id) }
+var said = $('said')
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+var rs = function (paise) { return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 }) }
+var day = function (t) { return new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) }
+var design = function (id) { return id.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1) }).join(' ') }
+var earn = function (s) { return Math.round((s.amount * s.share) / 100) } // paise
+var help = ' Message us on WhatsApp or email <a href="mailto:hello@shaaditemplate.com">hello@shaaditemplate.com</a> for your link.'
+if (!token) said.innerHTML = 'This page needs your own link from us.' + help
+else fetch(API + '/api/creators/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
+  .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d } }) })
+  .then(function (r) {
+    if (r.status === 404) try { localStorage.removeItem('creatortoken') } catch (e) {} // a link replaced by a new one
+    if (!r.ok) throw new Error(r.d.error)
+    // Totals come from the Worker over every sale; the lists below show the newest 1000.
+    var d = r.d, t = d.totals, live = d.sales.filter(function (s) { return !s.void })
+    var earned = t.earned, paid = t.out, ready = Math.max(0, t.ready - paid)
+    $('title').textContent = 'Hi ' + d.name
+    $('terms').textContent = 'Your code ' + d.code + ' gives families ' + d.off + '% off any paid download, and you earn ' + d.share + '% of what they pay.'
+    var link = 'https://shaaditemplate.com/?code=' + d.code
+    $('link').textContent = link
+    $('copy').onclick = function () { navigator.clipboard && navigator.clipboard.writeText(link).then(function () { $('copy').textContent = 'Copied' }) }
+    var kpi = function (n, label, main) { return '<div class="kpi' + (main ? ' main' : '') + '"><b>' + n + '</b><span>' + label + '</span></div>' }
+    $('kpis').innerHTML = kpi(rs(Math.max(0, earned - paid)), 'Owed to you', true) + kpi(rs(ready), 'Ready to pay now') + kpi(t.n, 'Sales') +
+      kpi(rs(t.paid), 'Families paid') + kpi(rs(earned), 'You earned in all') + kpi(rs(paid), 'Paid to you')
+    var by = {}
+    live.forEach(function (s) { var k = design(s.template) + (s.kind === 'video' ? ' (video)' : ''); (by[k] = by[k] || { n: 0, a: 0, e: 0 }); by[k].n++; by[k].a += s.amount; by[k].e += earn(s) })
+    var rows = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n })
+    $('designs').innerHTML = rows.length ? '<tr><th>Design</th><th class="n">Sales</th><th class="n">Paid</th><th class="n">You earned</th></tr>' + rows.map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="n">' + by[k].n + '</td><td class="n">' + rs(by[k].a) + '</td><td class="n">' + rs(by[k].e) + '</td></tr>' }).join('') : '<tr><td>No sales yet. Share your link and code to start.</td></tr>'
+    $('sales').innerHTML = d.sales.length ? '<tr><th>Date</th><th>Design</th><th class="n">Paid</th><th class="n">You earn</th></tr>' + d.sales.map(function (s) { return '<tr' + (s.void ? ' class="void"' : '') + '><td>' + day(s.at) + '</td><td>' + esc(design(s.template)) + (s.kind === 'video' ? ' (video)' : '') + '</td><td class="n">' + rs(s.amount) + '</td><td class="n">' + rs(earn(s)) + '</td></tr>' }).join('') : '<tr><td>None yet.</td></tr>'
+    $('payouts').innerHTML = d.payouts.length ? '<tr><th>Date</th><th class="n">Amount</th><th>Note</th></tr>' + d.payouts.map(function (p) { return '<tr><td>' + day(p.at) + '</td><td class="n">' + rs(p.amount) + '</td><td>' + esc(p.note) + '</td></tr>' }).join('') : '<tr><td>None yet.</td></tr>'
+    said.hidden = true
+    $('body').hidden = false
+  })
+  .catch(function (e) {
+    if (e.message && e.message !== 'Failed to fetch') said.innerHTML = esc(e.message) + help
+    else said.textContent = 'Could not reach us. Check your connection and reload.'
+  })
+</script>
+</body>
+</html>

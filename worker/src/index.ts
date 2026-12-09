@@ -27,7 +27,8 @@
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
 //   POST   /api/cards/pay                {template, kind, code?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
 //   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid}: asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
-//   POST   /api/cards/discount           {code, template, kind} -> {off, pay}: what a friend's FR- code takes off, in rupees
+//   POST   /api/cards/discount           {code, template, kind} -> {off, pay, by?}: what a friend's FR- code or a creator's code (by = their name) takes off, in rupees
+//   POST   /api/creators/stats           {token} -> {code, name, off, share, sales, payouts}: a creator's own page (public/creator.html)
 //   POST   /api/cards/referral           {id, template, kind} -> {code}: the one "Send a friend 10% off" code of a verified payment
 //   POST   /api/cards/unlock             {key} -> {ok}: whether the key is the team's TEAM_UNLOCK (free paid downloads)
 //   POST   /api/cards/coupons            {key, n} -> {codes}: n one-time codes for a free paid download (team key only)
@@ -276,6 +277,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
   if (kind === 'cards' && slug === 'orders' && !sub && m === 'POST') return mfyOrders(req, env)
   if (kind === 'cards' && slug === 'coupon' && !sub && m === 'POST') return cardCoupon(req, env)
+  if (kind === 'creators' && slug === 'stats' && !sub && m === 'POST') return creatorStats(req, env)
   if (kind === 'cards' && slug === 'unlock' && !sub && m === 'POST') return teamUnlock(req, env)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
@@ -581,13 +583,34 @@ async function refOff(req: Request, env: Env, code: string, base: number) {
   if (c!.hold_at && Date.now() - c!.hold_at < 30 * 60000) fail(400, 'This code is in use for a payment just started. Try again in half an hour.')
   return Math.round((base * REF_SHARE) / 100) * 100
 }
+// A creator's (influencer's) own code, PRIYA10: any family may use it, any number of times. It takes the creator's `off`
+// percent (negotiated, set on the analytics dashboard), and the creator earns `share` percent of what was paid
+// (creator_sales, written by verifyCard once the payment is confirmed).
+const CREATOR = /^[A-Z][A-Z0-9]{3,14}$/
+const EARN = 'CAST(ROUND(amount * share / 100.0) AS INTEGER)' // a sale's creator share in paise (same as the pages' earn)
+async function creatorOff(req: Request, env: Env, code: string, base: number) {
+  const right = await guessGuard(req, env, 'code')
+  const c = CREATOR.test(code) ? await env.DB.prepare('SELECT name, off, share FROM creators WHERE code = ? AND active = 1').bind(code).first<{ name: string; off: number; share: number }>() : null
+  if (!c) fail(400, 'That code is not right.')
+  await right()
+  return { off: Math.round((base * c!.off) / 10000) * 100, by: c!.name, share: c!.share }
+}
+// One discount per payment, ever. Today: a friend's FR- code, a creator's code (both come as the one `code`) and the
+// video's ₹10-off ending. Any new discount must be added to this list, so it can never stack with the others.
+const ONE_OFFER = "Only one offer per download: a friend's code, a creator's code or the ₹10-off ending."
+const oneOffer = (code: string, note: { credit?: string }) => {
+  if ([code, note.credit].filter(Boolean).length > 1) fail(400, ONE_OFFER)
+}
+// What any code takes off (paise): a friend's FR- code or a creator's code (with the creator's share when it was opened).
+const codeOff = async (req: Request, env: Env, code: string, base: number): Promise<{ off: number; by: string; share?: number }> => (REF.test(code) ? { off: await refOff(req, env, code, base), by: '' } : creatorOff(req, env, code, base))
 async function cardDiscount(req: Request, env: Env) {
   const b = await body(req)
   const note = cardNote(b)
-  if (note.credit) fail(400, "A friend's code can't be used with the ₹10-off ending.")
+  const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
+  oneOffer(code || 'code', note) // a code is being asked about, so the ending can't be on too
   const base = due(note.kind, undefined, false)
-  const off = await refOff(req, env, typeof b?.code === 'string' ? b.code.trim().toUpperCase() : '', base)
-  return json({ off: off / 100, pay: (base - off) / 100 })
+  const { off, by } = await codeOff(req, env, code, base)
+  return json({ off: off / 100, pay: (base - off) / 100, ...(by && { by }) })
 }
 async function payCard(req: Request, env: Env) {
   const b = await body(req)
@@ -596,12 +619,15 @@ async function payCard(req: Request, env: Env) {
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   const base = due(note.kind, undefined, !!note.credit)
-  if (code && note.credit) fail(400, "A friend's code can't be used with the ₹10-off ending.")
-  const off = code ? await refOff(req, env, code, base) : 0
-  const notes = { ...note, ...(off && { ref: code, disc: String(off) }) }
+  oneOffer(code, note)
+  const { off, share } = code ? await codeOff(req, env, code, base) : { off: 0, share: undefined }
+  const friend = REF.test(code)
+  // A creator's code is kept even at 0% off (a creator who took all of it as share), so the sale is still theirs. Their
+  // share is fixed here, when the family opens the payment, so a later change of rates doesn't touch it.
+  const notes = { ...note, ...(code && (friend ? { ref: code, disc: String(off) } : { creator: code, disc: String(off), share: String(share) })) }
   const amount = base - off
   const receipt = `c${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`
-  const hold = (id: string) => (code ? env.DB.prepare('UPDATE card_refs SET hold = ?, hold_at = ? WHERE code = ?').bind(id, Date.now(), code).run() : null)
+  const hold = (id: string) => (friend ? env.DB.prepare('UPDATE card_refs SET hold = ?, hold_at = ? WHERE code = ?').bind(id, Date.now(), code).run() : null)
   // Standard Checkout (the editor opens it in the page): an order, paid with the public key id.
   if (b?.flow === 'checkout') {
     const r = await rzp(env, 'orders', { method: 'POST', body: JSON.stringify({ amount, currency: 'INR', receipt, notes }) }).catch((e) => (console.error(`card order: ${e}`), null))
@@ -658,7 +684,7 @@ async function guessGuard(req: Request, env: Env, what: 'key' | 'code') {
 // Card calls an hour per network (card_calls), counted apart: 100 new payment links, 300 checks (Razorpay or an edit
 // link's code). A family uses a few of each, so a carrier address shared by many families rarely reaches either.
 // ponytail: per network only; a busy shared address would need a per-browser token.
-async function callGuard(req: Request, env: Env, what: 'pay' | 'check' | 'confirm', n: number) {
+async function callGuard(req: Request, env: Env, what: 'pay' | 'check' | 'confirm' | 'creator', n: number) {
   const ip = `${what}:${await ipOf(req, env)}`
   const at = Date.now()
   await env.DB.prepare('DELETE FROM card_calls WHERE at < ?').bind(at - HOUR).run()
@@ -760,7 +786,7 @@ async function checkCard(req: Request, env: Env) {
 // (HMAC-SHA256 of "order|payment" with the key secret) when the browser has just paid and sends it; later rechecks
 // by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
 async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean }> {
-  type Notes = { template?: string; kind?: string; ref?: string; disc?: string; credit?: string }
+  type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string }
   type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string }
   const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
   const bad = () => fail(502, 'Could not check the payment just now. Please try again in a minute.')
@@ -770,6 +796,8 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
   const mine = (n: Notes | undefined) => n?.template === note.template && n?.kind === note.kind
   let paid = false
   let notes: Notes | undefined
+  let amount = 0 // paise the family paid and we kept, for a creator's share
+  let refunded = false // this design's payment, taken and then refunded: its creator sale no longer counts
   if (id.startsWith('pay_')) {
     const r = await rzp(env, `payments/${id}`).catch(() => null)
     if (gone(r)) return false
@@ -788,7 +816,10 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
       const c = await rzp(env, `payments/${id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
       if (c?.ok) p = await c.json<Pay>()
     }
-    paid = mine(notes) && p.currency === 'INR' && p.amount === o.amount && o.amount >= price(notes, o.created_at) && kept(p) >= price(notes, o.created_at)
+    const whole = mine(notes) && p.currency === 'INR' && p.amount === o.amount && o.amount >= price(notes, o.created_at)
+    paid = whole && kept(p) >= price(notes, o.created_at)
+    refunded = whole && (p.status === 'captured' || p.status === 'refunded') && !paid
+    amount = Math.min(o.amount, kept(p))
   } else {
     const r = await rzp(env, `payment_links/${id}`).catch(() => null)
     if (gone(r)) return false
@@ -801,7 +832,10 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     // on every paid link; none listed counts as not paid.
     const pays = await Promise.all((l.payments ?? []).map((p) => rzp(env, `payments/${p.payment_id}`).then((x) => (x.ok ? x.json<Pay>() : Promise.reject(x.status))))).catch(() => null)
     if (!pays) return bad()
-    paid = pays.reduce((n, p) => n + kept(p), 0) >= need
+    const k = pays.reduce((n, p) => n + kept(p), 0)
+    paid = k >= need
+    refunded = !paid
+    amount = Math.min(l.amount_paid, k)
   }
   // The code takes its discount for one payment only: the first to be confirmed uses it up. A second order opened after
   // the hold lapsed, paid at the discount, does not cover the full price.
@@ -809,7 +843,37 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     const r = await env.DB.prepare('UPDATE card_refs SET used = ?, used_by = ? WHERE code = ? AND used IS NULL').bind(Date.now(), id, notes.ref).run()
     if (!r.meta.changes) paid = (await env.DB.prepare('SELECT used_by FROM card_refs WHERE code = ?').bind(notes.ref).first<{ used_by: string | null }>())?.used_by === id
   }
+  // A creator's sale is counted once (by payment id), at the share fixed when the payment was opened; a later recheck
+  // that finds this very payment refunded takes it off (a check with the wrong design never does). Bookkeeping only:
+  // a database hiccup here is logged and never stops a paid family's unlock.
+  // ponytail: only payments someone checks are counted, which is every Checkout payment (checked at once) and every link
+  // the family came back to; a refund is seen only if the card is checked again. A Razorpay webhook would catch the rest.
+  const sh = Number(notes?.share)
+  if (notes?.creator && CREATOR.test(notes.creator) && (paid || refunded))
+    await (paid
+      ? env.DB.prepare('INSERT OR IGNORE INTO creator_sales (pay, code, template, kind, amount, share, at) SELECT ?, code, ?, ?, ?, COALESCE(?, share), ? FROM creators WHERE code = ?').bind(id, note.template, note.kind, amount, Number.isInteger(sh) && sh >= 0 && sh <= 90 ? sh : null, Date.now(), notes.creator)
+      : env.DB.prepare('UPDATE creator_sales SET void = 1 WHERE pay = ?').bind(id)
+    ).run().catch((e) => console.error(`creator sale ${id}: ${e}`))
   return paid && { credit: notes?.credit === '1' }
+}
+
+// A creator's own page (public/creator.html#<token>): their sales, what they earned and what was paid. No family's
+// names or contacts, only the design, kind, date and amount of each sale.
+async function creatorStats(req: Request, env: Env) {
+  const b = await body(req)
+  await callGuard(req, env, 'creator', 300)
+  const token = typeof b?.token === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(b.token) ? b.token : ''
+  const c = token ? await env.DB.prepare('SELECT code, name, off, share FROM creators WHERE token = ?').bind(token).first<{ code: string; name: string; off: number; share: number }>() : null
+  if (!c) return fail(404, 'This link is not right. Ask us for your link again.')
+  // Totals come from every sale (the list shows the newest 1000). earn = paise, rounded per sale like the pages do.
+  const week = Date.now() - 7 * 86400000
+  const [sales, payouts, totals] = await Promise.all([
+    env.DB.prepare('SELECT template, kind, amount, share, at, void FROM creator_sales WHERE code = ? ORDER BY at DESC LIMIT 1000').bind(c.code).all(),
+    env.DB.prepare('SELECT amount, at, note FROM creator_payouts WHERE code = ? ORDER BY at DESC LIMIT 1000').bind(c.code).all(),
+    env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS paid, COALESCE(SUM(${EARN}), 0) AS earned, COALESCE(SUM(CASE WHEN at < ? THEN ${EARN} END), 0) AS ready,
+      (SELECT COALESCE(SUM(amount), 0) FROM creator_payouts WHERE code = ?) AS out FROM creator_sales WHERE code = ? AND void = 0`).bind(week, c.code, c.code).first(),
+  ])
+  return json({ ...c, sales: sales.results, payouts: payouts.results, totals })
 }
 async function signed(env: Env, data: string, sig: string) {
   const bytes = sig.match(/^[a-f0-9]{64}$/) ? Uint8Array.from(sig.match(/../g)!, (h) => parseInt(h, 16)) : null

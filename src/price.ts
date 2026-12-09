@@ -272,8 +272,8 @@ export function teamUnlock() {
 }
 // The payment sent to Razorpay and not yet confirmed, kept to ask Razorpay about when the family comes back.
 export const PENDING = 'paying'
-// A friend's 10%-off code (FR-XXXX-XXXX) arrives as ?code= on the link it was shared with: kept here, then offered in the
-// pay dialog's code box. The address is cleaned of it like ?unlock=.
+// A friend's 10%-off code (FR-XXXX-XXXX) or a creator's code (PRIYA10, worker creatorOff) arrives as ?code= on the link it
+// was shared with: kept here, then offered in the pay dialog's code box. The address is cleaned of it like ?unlock=.
 export function keepFriendCode() {
   const q = new URLSearchParams(location.search)
   const code = q.get('code')
@@ -281,12 +281,15 @@ export function keepFriendCode() {
   q.delete('code')
   history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`)
   try {
-    if (/^FR-[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(code)) localStorage.setItem('friendcode', code.toUpperCase())
+    // A friend's code always replaces the kept one; a creator's code never replaces one already kept (first creator's
+    // link wins the sale), so another link can't take a family a creator already brought.
+    if (/^FR-[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(code) || (/^[A-Z][A-Z0-9]{3,14}$/i.test(code) && !localStorage.getItem('friendcode'))) localStorage.setItem('friendcode', code.toUpperCase())
   } catch {
     /* storage off: the friend types it */
   }
 }
-// Forgotten once used (or refused as used), so later pay dialogs don't try it again.
+// Forgotten once used (or refused as used), so later pay dialogs don't try it again. A creator's code is kept: it works
+// for every download, and keeps the next one theirs.
 export const forgetFriendCode = () => {
   try {
     localStorage.removeItem('friendcode')
