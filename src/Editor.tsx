@@ -467,14 +467,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // A paid design not yet paid for: a small watermarked picture of the cover to show the family (free, not an export, and
   // never on a free design). Shared with a link back to this design (the card's own link once edited, else its page, tagged);
   // where files can't be shared, the picture is saved and WhatsApp opens with the text, which carries no names (wa.me).
-  // iOS refuses a share started after a long wait (the tap is forgotten): the built picture then waits for a second tap.
-  const [previewReady, setPreviewReady] = useState<{ file: File; text: string } | null>(null)
-  const shareNow = () => {
-    if (!previewReady) return
-    const { file, text } = previewReady
-    setPreviewReady(null)
-    navigator.share({ files: [file], title: 'Card preview', text }).then(() => track('preview_share', { template: invite.templateId, method: 'share' }), () => {})
-  }
+  // Building it takes a few seconds, which makes browsers forget the tap (no share menu, no WhatsApp window), so the
+  // finished picture opens in a box whose buttons share, send or save it on a fresh tap.
+  const [preview, setPreview] = useState<{ file: File; text: string; url: string } | null>(null)
   const sharePreview = async () => {
     if (running.current) return
     running.current = true
@@ -485,17 +480,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       const file = await (await import('./pdf')).buildPreview(el!, slug)
       const page = tag(`${location.origin}/templates/${invite.templateId}.html`, 'whatsapp', 'preview', 'preview_share')
       const link = edited.current ? await draftLink(invite) : page
-      const text = `Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${link}`
-      if (navigator.canShare?.({ files: [file] })) {
-        const r = await navigator.share({ files: [file], title: 'Card preview', text }).then(() => 'done', (e) => e.name)
-        if (r === 'NotAllowedError') setPreviewReady({ file, text })
-        else if (r !== 'done' && r !== 'AbortError') throw new Error(String(r))
-        if (r === 'done') track('preview_share', { template: invite.templateId, method: 'share' })
-      } else {
-        save(file)
-        track('preview_share', { template: invite.templateId, method: 'download' })
-        open(`https://wa.me/?text=${encodeURIComponent(`Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${page}`)}`, '_blank', 'noopener')
-      }
+      setPreview({ file, text: `Which one should we pick for our wedding? A preview of the ${t.name} design. Open it here: ${link}`, url: URL.createObjectURL(file) })
     } catch (e) {
       console.error(e)
       setToast('Could not create the preview. Please try again.')
@@ -505,6 +490,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       running.current = false
     }
   }
+  const closePreview = () => (preview && URL.revokeObjectURL(preview.url), setPreview(null))
 
   // On phones the share menu goes straight to WhatsApp; elsewhere the link is copied and shown, to paste into the
   // family's own chat. Never sent through wa.me: its address would carry the family's names to WhatsApp's server.
@@ -684,8 +670,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </button>
             </>
             {PAID[invite.templateId] && !unlocked(invite, PAID[invite.templateId]) && (
-              <button onClick={previewReady ? shareNow : sharePreview} disabled={!!busy} className="px-1 text-[13px] text-rose/80 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11">
-                {busy === 'preview' && <Loader2 className="mr-1 inline size-3.5 animate-spin" />}{previewReady ? 'Share now' : 'Share preview with family'}
+              <button onClick={sharePreview} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
+                {busy === 'preview' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
+                <span>Share preview<span className="hidden sm:inline"> with family</span></span>
               </button>
             )}
             {canShare && (
@@ -1093,8 +1080,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           </div>
         </Modal>
       )}
+      {preview && <PreviewAsk {...preview} template={invite.templateId} onClose={closePreview} />}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1256,6 +1244,43 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
     </div>
   )
+}
+
+// A short burst of marigold, rose and gold paper when a payment goes through (skipped for reduced motion).
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const c = document.createElement('canvas')
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999'
+  const [w, h] = [(c.width = innerWidth), (c.height = innerHeight)]
+  document.body.append(c)
+  const ctx = c.getContext('2d')!
+  const colors = ['#f59e0b', '#fbbf24', '#e11d48', '#f472b6', '#d4af37', '#ea580c']
+  const bits = Array.from({ length: 160 }, (_, i) => {
+    const left = i % 2 === 0
+    const a = (left ? -1 : -Math.PI) + (left ? 1 : -1) * Math.random() * 0.9 - (left ? 0.2 : -0.2)
+    const v = 9 + Math.random() * 9
+    return { x: left ? 0 : w, y: h * 0.75, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, r: Math.random() * 6, spin: Math.random() - 0.5, s: 5 + Math.random() * 6, color: colors[i % colors.length] }
+  })
+  const end = performance.now() + 3000
+  const step = (now: number) => {
+    ctx.clearRect(0, 0, w, h)
+    for (const b of bits) {
+      b.vy += 0.3
+      b.vx *= 0.99
+      b.x += b.vx
+      b.y += b.vy
+      b.r += b.spin * 0.3
+      ctx.save()
+      ctx.translate(b.x, b.y)
+      ctx.rotate(b.r)
+      ctx.fillStyle = b.color
+      ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2)
+      ctx.restore()
+    }
+    if (now < end) requestAnimationFrame(step)
+    else c.remove()
+  }
+  requestAnimationFrame(step)
 }
 
 function save(file: File) {
@@ -1705,6 +1730,36 @@ const checkoutJs = () =>
       })
 
 // After a payment: the one "Send a friend 10% off" code that payment earns (worker referral), to share on WhatsApp or copy.
+function PreviewAsk({ file, text, url, template, onClose }: { file: File; text: string; url: string; template: string; onClose: () => void }) {
+  const files = !!navigator.canShare?.({ files: [file] })
+  const done = (method: string) => track('preview_share', { template, method })
+  return (
+    <Modal id="preview-title" onClose={onClose}>
+      <h2 id="preview-title" className={modalTitle}>Share preview with family</h2>
+      <p className="mt-1 text-ink/70">A free picture of the cover, marked PREVIEW, with a link to this design.</p>
+      <img src={url} alt="Card preview" className="mx-auto mt-3 max-h-[45vh] w-auto rounded-md shadow" />
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        {files ? (
+          <button type="button" autoFocus onClick={() => navigator.share({ files: [file], title: 'Card preview', text }).then(() => (done('share'), onClose()), () => {})} className={modalPrimary}>
+            <Share2 className="size-4" /> Share
+          </button>
+        ) : (
+          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => (save(file), done('download'))} className={modalPrimary}>
+            Save and open WhatsApp
+          </a>
+        )}
+        <button type="button" onClick={() => (save(file), done('save'))} className={modalLink}>
+          Save picture
+        </button>
+        <button type="button" onClick={onClose} className="ml-auto py-2 text-sm text-ink/60 underline underline-offset-2">
+          Close
+        </button>
+      </div>
+      {!files && <p className="mt-3 text-sm text-ink/60">On a computer, attach the saved picture in the WhatsApp chat.</p>}
+    </Modal>
+  )
+}
+
 function ReferAsk({ id, template, kind, onClose }: { id: string; template: string; kind: PaidKind; onClose: () => void }) {
   const [code, setCode] = useState('')
   const [copied, setCopied] = useState(false)
