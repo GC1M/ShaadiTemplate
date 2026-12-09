@@ -26,6 +26,6 @@ bucket_name = "shaaditemplate-photos"
 [observability]
 enabled = true
 
-# Daily at 21:30 UTC (3 am in India): delete sites 30 days after their last event (expire() in src/index.ts).
+# Daily at 21:30 UTC (3 am in India): delete sites 5 days (Keep: 90) after their last event (expire() in src/index.ts).
 [triggers]
 crons = ["30 21 * * *"]

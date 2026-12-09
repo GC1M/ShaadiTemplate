@@ -424,7 +424,7 @@ if (local) {
   // (rzp_test_, never live ones here) a Razorpay test payment link comes back. Nothing is paid either way.
   const pay = await call('POST', `/api/sites/${ps}/premium`, undefined, pk)
   assert.ok(pay.status === 503 || (pay.status === 200 && /^https:\/\//.test(pay.data.url)), JSON.stringify(pay))
-  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false })
+  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false, keepDays: 5 })
   assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
   // A paid card download (₹9 static, ₹19 video): a bad design or kind is refused, a link opens only with keys, and a
   // made-up payment id is never reported paid.
@@ -511,6 +511,77 @@ if (local) {
   await new Promise((r) => setTimeout(r, 1500))
   assert.equal(sql(`SELECT COUNT(*) AS n FROM sites WHERE slug = '${ps}'`)[0].n, 1)
   assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
+}
+
+// How long a site stays (sites.keep_days, migrations/0019_keep_days.sql): 5 days free, 90 with Keep, Premium forever.
+// Every site, new or old, starts at 5; the nightly run deletes by each site's own days.
+if (local) {
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+  const tag = slug.slice(-6)
+  const names = { free6: `kd-f6-${tag}`, free3: `kd-f3-${tag}`, keep40: `kd-k40-${tag}`, keep100: `kd-k100-${tag}`, prem: `kd-p-${tag}`, upg: `kd-u-${tag}` }
+  const keys = {}
+  for (const n of Object.values(names)) {
+    const r = await call('POST', '/api/sites', { slug: n, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+    assert.equal(r.status, 201, JSON.stringify(r.data))
+    keys[n] = r.data.key
+    assert.equal(sql(`SELECT keep_days FROM sites WHERE slug = '${n}'`)[0].keep_days, 5) // a new site keeps 5 days
+  }
+  assert.equal((await call('GET', `/api/sites/${names.free3}`, undefined, keys[names.free3])).data.keepDays, 5)
+  // A site made before this change (any old row) also gets 5: no grandfathering, the column's DEFAULT is 5.
+  assert.match(readFileSync(new URL('migrations/0019_keep_days.sql', import.meta.url), 'utf8'), /keep_days INTEGER NOT NULL DEFAULT 5;/)
+  const last = (n, days) => sql(`UPDATE sites SET data = json_set(data, '$.content.events[0].date', '${ago(days)}') WHERE slug = '${n}' RETURNING slug`)
+  last(names.free6, 6)
+  last(names.free3, 3)
+  last(names.keep40, 40)
+  last(names.keep100, 100)
+  last(names.prem, 400)
+  last(names.upg, 100)
+  sql(`UPDATE sites SET keep_days = 90 WHERE slug IN ('${names.keep40}', '${names.keep100}')`)
+  sql(`UPDATE sites SET premium = 1 WHERE slug = '${names.prem}'`)
+  assert.equal((await call('GET', `/api/sites/${names.keep40}`, undefined, keys[names.keep40])).data.keepDays, 90)
+  assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+  const left = () => sql(`SELECT slug FROM sites WHERE slug LIKE 'kd-%-${tag}'`).map((r) => r.slug)
+  for (let i = 0; i < 20 && left().includes(names.free6); i++) await sleep(300)
+  const have = left()
+  assert.ok(!have.includes(names.free6), 'a free site 6 days after its last function is deleted')
+  assert.ok(have.includes(names.free3), 'a free site 3 days after is kept')
+  assert.ok(have.includes(names.keep40), 'a Keep site 40 days after is kept')
+  assert.ok(!have.includes(names.keep100), 'a Keep site 100 days after is deleted')
+  assert.ok(have.includes(names.prem), 'a Premium site is never deleted')
+  // Reminders: a free site is due one the day after its last function, a Keep site at 83 days (the SQL is the Worker's).
+  // The publish check uses the site's own days: a 6-day-old last function is refused on a new site.
+  assert.equal((await call('POST', '/api/sites', { slug: `kd-late-${tag}`, look: 'rajwada', content: { ...content, events: [{ ...content.events[0], date: ago(6) }] } })).data.error, 'Your last event was more than 5 days ago, so the site would be deleted tonight. Check the dates and the year.')
+  // The Premium nudge steps (contacts.nudged) start at 0.
+  assert.equal(sql(`SELECT nudged FROM contacts WHERE slug = '${names.free3}'`)[0].nudged, 0)
+
+  // Paying: the amount is set by the Worker per plan and site: Keep 4900, Premium 14900, Premium on a Keep site 10000.
+  // Without Razorpay test keys the Worker answers 503 (nothing to check); with them, Razorpay's own record of the link is read.
+  const dev = readFileSync(new URL('.dev.vars', import.meta.url), 'utf8')
+  const rz = { id: dev.match(/^RAZORPAY_KEY_ID=(.+)$/m)?.[1]?.trim(), secret: dev.match(/^RAZORPAY_KEY_SECRET=(.+)$/m)?.[1]?.trim() }
+  const linkOf = async (n, plan) => {
+    const r = await call('POST', `/api/sites/${n}/premium`, plan && { plan }, keys[n])
+    if (r.status === 503) return null
+    assert.equal(r.status, 200, JSON.stringify(r.data))
+    const id = sql(`SELECT paylink FROM sites WHERE slug = '${n}'`)[0].paylink
+    assert.ok(rz.id?.startsWith('rzp_test_'), 'only test keys here, never live')
+    const l = await fetch(`https://api.razorpay.com/v1/payment_links/${id}`, { headers: { Authorization: `Basic ${Buffer.from(`${rz.id}:${rz.secret}`).toString('base64')}` } }).then((x) => x.json())
+    return l
+  }
+  const keepLink = await linkOf(names.free3, 'keep')
+  if (keepLink) {
+    assert.equal(keepLink.amount, 4900)
+    assert.equal(keepLink.notes.plan, 'keep')
+    assert.equal((await linkOf(names.free3, 'premium')).amount, 14900) // a free site pays full Premium
+    assert.equal((await linkOf(names.free3)).amount, 14900) // no plan in the request means Premium
+    assert.equal((await linkOf(names.keep40, 'premium')).amount, 10000) // a Keep site pays the difference
+    assert.equal((await linkOf(names.keep40, 'premium')).notes.up, '1')
+    assert.deepEqual((await call('POST', `/api/sites/${names.keep40}/premium`, { plan: 'keep' }, keys[names.keep40])).data, { premium: false, keepDays: 90 }) // already has Keep
+  } else console.log('no Razorpay test keys: payment amounts not checked against Razorpay')
+  // Nothing paid, so the plan does not move.
+  assert.deepEqual((await call('POST', `/api/sites/${names.free3}/premium/check`, undefined, keys[names.free3])).data, { premium: false, keepDays: 5 })
+  for (const n of have) await call('DELETE', `/api/sites/${n}`, undefined, keys[n])
 }
 
 console.log(`ok: ${slug}`)
