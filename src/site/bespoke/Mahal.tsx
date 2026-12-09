@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { invokesGanesh, mainOf, mapsUrl, type Design } from '../designs'
-import { Blessings, GuestPhotos, RsvpForm, downloadIcs, jump, reducedMotion, useLenis } from '../shared'
+import { Blessings, Shagun, GuestPhotos, RsvpForm, downloadIcs, jump, reducedMotion, useLenis } from '../shared'
 import { istDate, SiteFooter, SiteNav, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
@@ -523,6 +523,7 @@ export default function Mahal({ d, mode, slug }: SiteProps) {
       )}
       {!d.hide?.includes('blessings') && <Blessings d={d} slug={slug} />}
       <GuestPhotos d={d} slug={slug} />
+      <Shagun d={d} />
 
       <footer className="mh-footer">
         <p className="mh-ft-names">

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
-import { qrCode } from '../qr'
+import { qrPath } from '../qr'
 import { LANGS } from '../i18n'
 import { samplePages, templateById, type Template } from '../templates'
 import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, SymbolId } from '../types'
@@ -644,7 +644,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
 const QR_SIZE = 0.15 // of the page's width
 const QR_BOTTOM = 0.025 // of its height
 function Qr({ url, w, h }: { url: string; w: number; h: number }) {
-  const code = useMemo(() => qrCode(url), [url])
+  const code = useMemo(() => qrPath(/^https?:\/\//i.test(url) ? url : `https://${url}`), [url])
   const size = w * QR_SIZE
   return (
     <svg aria-hidden viewBox={`-2 -2 ${code.n + 4} ${code.n + 4}`} width={size} height={size} shapeRendering="crispEdges" className="absolute" style={{ right: w * 0.035, bottom: h * QR_BOTTOM, background: '#fff', borderRadius: size * 0.06, boxShadow: '0 1px 4px rgba(0,0,0,0.25)' }}>

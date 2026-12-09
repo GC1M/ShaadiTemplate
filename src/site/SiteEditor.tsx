@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ChangeEven
 import { paid as gaPaid, track } from '../analytics'
 import { Wordmark } from '../Hero'
 import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT, type Guest } from './api'
-import { go, linkIds, LOOKS, lookById, MAX_GALLERY, MAX_GALLERY_PREMIUM, THEME, type Content, type Look } from './designs'
+import { go, linkIds, LOOKS, lookById, MAX_GALLERY, MAX_GALLERY_PREMIUM, THEME, UPI_ID, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
 import { FOODS, useTitle } from './shared'
@@ -11,13 +11,13 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
+import { boxAt, eventMaps, hasShagun, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { price, RUPEES } from '../price'
+import { forgetPremiumCode, premiumCode, price, RUPEES } from '../price'
 import { shrinkPhoto } from '../photo'
-import { qrCode } from '../qr'
+import { qrPath } from '../qr'
 import { zip } from './zip'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
@@ -156,7 +156,7 @@ export function leftovers(c: Content): string[] {
 }
 
 // Blank optional sections are left out, and blank lines dropped, so the site doesn't draw empty scrolls.
-const prep = (c: Content): Content => ({
+const prep = (c: Content, look?: Look): Content => ({
   ...c,
   notes: c.notes.map((n) => n.trim()).filter(Boolean),
   compliments: c.compliments?.map((n) => n.trim()).filter(Boolean).length ? c.compliments.map((n) => n.trim()).filter(Boolean) : undefined,
@@ -167,6 +167,7 @@ const prep = (c: Content): Content => ({
   rsvpBy: c.hide?.includes('rsvp') ? '' : c.rsvpBy,
   note: c.note?.trim() || undefined,
   stay: c.stay?.trim() || undefined,
+  shagun: c.shagun && hasShagun(look) ? { upi: c.shagun.upi.trim(), name: c.shagun.name.trim(), note: c.shagun.note?.trim() || undefined } : undefined,
   music: c.music?.trim() || undefined,
 })
 
@@ -181,6 +182,7 @@ const stored = (mine: Content, server: Content): Content => ({
   rsvpBy: mine.rsvpBy,
   note: mine.note,
   stay: mine.stay,
+  shagun: mine.shagun,
 })
 
 const photosIn = (c: Content) =>
@@ -430,6 +432,10 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       setTimeout(() => document.getElementById('reach-email')?.focus(), 30)
       return setError('Add your email in step 7 so we can send you your edit link.')
     }
+    if (c.shagun && hasShagun(lookById(draft.look)) && !UPI_ID.test(c.shagun.upi.trim())) {
+      setTimeout(() => document.getElementById('shagun-upi')?.focus(), 30)
+      return setError('Check the UPI ID in Shagun by UPI. It looks like name@bank, for example priya@okhdfcbank.')
+    }
     if (!draft.key && left.includes('your names')) return setError("Type your own names in step 2 before you publish. The names there are the design's sample couple.")
     // A first publish with sample words still in stops once and lists them
     // above the button (an in-page step: some in-app browsers skip confirm() without showing it).
@@ -442,7 +448,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     setError('')
     setStale(false)
     setSaved(false)
-    const body = { slug: draft.slug, look: draft.look, content: prep(c) }
+    const body = { slug: draft.slug, look: draft.look, content: prep(c, lookById(draft.look)) }
     // Set by a first publish below, so its photos and save go to the site it just made.
     let { key, updated } = draft
     try {
@@ -528,7 +534,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   }, [])
   const latest = useRef<SiteData & { premiumPreview?: boolean }>(null)
   const previewing = tryPremium && !draft.premium
-  latest.current = { look: draft.look, content: prep(c), ...(previewing && { premiumPreview: true }) }
+  latest.current = { look: draft.look, content: prep(c, lookById(draft.look)), ...(previewing && { premiumPreview: true }) }
   useEffect(() => {
     const on = (e: MessageEvent) => e.origin === location.origin && e.data === 'preview-ready' && frame.current?.contentWindow?.postMessage(latest.current, location.origin)
     addEventListener('message', on)
@@ -604,6 +610,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
               <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
+              {draft.key && !hasOwnPhotos(draft) && <MadeForYou draft={draft} from="site_published" />}
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
               {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}
             </section>
@@ -959,9 +966,12 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <Text field="compliments" label="With best compliments from, one per line (optional)" value={(c.compliments ?? []).join('\n')} onChange={(v) => up(() => ({ compliments: v.split('\n').slice(0, 20) }))} multiline rows={3} />
             </section>
 
+            {hasShagun(lookById(draft.look)) && <ShagunField value={c.shagun} couple={c.couple} onChange={(shagun) => up(() => ({ shagun }))} />}
+
             {!draft.key && <Reach value={reach} onChange={setReach} />}
 
             <section className="space-y-3 border-t border-zari/40 pt-8">
+              {!draft.key && <MadeForYou draft={draft} from="site_start" />}
               {warned && !draft.key && checks.length > 0 && (
                 <div id="before-publish" role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
                   <p className="font-medium text-maroon">Before you publish</p>
@@ -1433,6 +1443,40 @@ function Text({ field, label, value, onChange, multiline, rows = 3, ...rest }: {
   )
 }
 
+// Opt-in shagun by UPI: off unless ticked. The family's own UPI ID goes on the site as a QR and a button; nothing passes through us.
+function ShagunField({ value, couple, onChange }: { value: Content['shagun']; couple: [string, string]; onChange: (v: Content['shagun']) => void }) {
+  const bad = !!value?.upi.trim() && !UPI_ID.test(value.upi.trim())
+  return (
+    <section className="space-y-4 border-t border-zari/40 pt-8">
+      <h3 className="font-display text-xl">Shagun by UPI (optional)</h3>
+      <label className="flex items-start gap-3 text-[15px] text-ink/80">
+        <input
+          type="checkbox"
+          checked={!!value}
+          onChange={(e) => {
+            if (e.target.checked) track('shagun_on')
+            onChange(e.target.checked ? { upi: '', name: couple.filter(Boolean).join(' & '), note: '' } : undefined)
+          }}
+          className="mt-1 size-4 accent-wine"
+        />
+        <span>Let guests send shagun by UPI</span>
+      </label>
+      <p className="text-[14px] text-ink/70">Off unless you turn it on. Guests see a quiet Shagun section near the end of your site, never at the top. It shows a QR code and a button that open their UPI app on your own UPI ID, and they choose the amount. The money goes straight from them to you. ShaadiTemplate never takes, holds or sees any payment, and does not track amounts.</p>
+      {value && (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="text-[13px] text-ink/65">Your UPI ID</span>
+            <input id="shagun-upi" value={value.upi} onChange={(e) => onChange({ ...value, upi: e.target.value })} inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={100} placeholder="priya@okhdfcbank" aria-invalid={bad} className={inputCls} />
+            {bad && <span className="mt-1 block text-[13px] text-maroon">That does not look like a UPI ID. It is a name, an @ and the bank, like priya@okhdfcbank.</span>}
+          </label>
+          <Text label="Name on the UPI account" value={value.name} onChange={(name) => onChange({ ...value, name })} maxLength={50} />
+          <Text label="A short note (optional)" value={value.note ?? ''} onChange={(note) => onChange({ ...value, note })} maxLength={140} placeholder="Your blessings are enough. If you wish to send shagun, it is welcome." />
+        </div>
+      )}
+    </section>
+  )
+}
+
 // The photo whole, with a mark on the part that stays in view wherever the site crops it. A tap moves the mark.
 function Focus({ photo, onChange }: { photo: Photo; onChange: (p: Photo) => void }) {
   const [x, y] = /^\d+% \d+%$/.test(photo.pos) ? photo.pos.split(' ').map(parseFloat) : [50, 50]
@@ -1595,6 +1639,7 @@ function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string;
 const PREMIUM_PRICE = price('₹149', '$9')
 const KEEP_PRICE = price('₹49', '$4')
 const UPGRADE_PRICE = price('₹100', '$5') // Premium for a site that already paid for Keep
+const MADE_SITE_PRICE = price('₹999', '$49') // We build the website for them, Premium included (public/made-for-you.html#website)
 const DOMAIN_PRICE = price('₹999', '$49')
 const GUIDE = '/guides/wedding-website-guide.html' // what is free and what Premium adds, in plain words
 const WHATSAPP = '13145272428' // the business WhatsApp (public/made-for-you.html)
@@ -1684,6 +1729,24 @@ function ReplySample({ events }: { events: Content['events'] }) {
   )
 }
 const askOnWhatsApp = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
+// The made-for-you offer: at the start of a new site, and after publishing while it still has no photos of the couple's own
+// (the sample's don't count). Paid only after they approve it, so the page and the message say so.
+const hasOwnPhotos = (d: Draft) => {
+  const sample = photosIn(lookById(d.look)?.demo ?? d.content)
+  return [...photosIn(d.content)].some((src) => !sample.has(src))
+}
+function MadeForYou({ draft, from }: { draft: Draft; from: string }) {
+  const asked = `Hi! Please build our wedding website for us. Design: ${lookById(draft.look)?.name ?? draft.look}.${draft.key ? ` Our site so far: ${liveLink(draft.slug)}` : ''}`
+  return (
+    <p className="text-[15px] text-ink/70">
+      Stuck, or no time for photos? <strong className="font-medium text-ink">We make it for you.</strong> Send us your details and photos on WhatsApp and we build the whole website. {MADE_SITE_PRICE}, Premium for this site included, and you pay only after you approve it.{' '}
+      <a href={askOnWhatsApp(asked)} target="_blank" rel="noreferrer" onClick={() => track('made_for_you_click', { kind: 'site', from })} className="text-wine underline underline-offset-2 pointer-coarse:inline-block pointer-coarse:min-h-11">
+        Ask on WhatsApp
+      </a>{' '}
+      or <a href="/made-for-you.html#website" target="_blank" rel="noreferrer" className="text-wine underline underline-offset-2">see how it works</a>.
+    </p>
+  )
+}
 // The couple's names as a domain: Meera and Kabir -> meerawedskabir.com (the address when the names have no Latin letters).
 const domainFor = (couple: Content['couple'], slug: string) => {
   const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -1701,6 +1764,47 @@ const PERKS = [
   'Kept forever as a memory, instead of deleted 5 days after your last function',
   '40 photos (24 in the gallery), your own song file and a video',
 ]
+
+// A one-time Premium code from a card's pay step (the bundle, worker redeemPremium): kept in this browser by the card
+// editor, and also shown and emailed there. Switches this site to Premium once.
+function PremiumCode({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void }) {
+  const [code, setCode] = useState<string | null>(() => premiumCode() || null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!RUPEES && code === null) return null
+  const use = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api(`sites/${draft.slug}/premium/redeem`, { method: 'POST', key: draft.key, body: { code } })
+      forgetPremiumCode()
+      track('premium_on', { design: draft.look, from: 'bundle_code', item_id: 'premium' })
+      setDraft((d) => ({ ...d, premium: true }))
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  return code === null ? (
+    <button type="button" onClick={() => setCode('')} className="mt-3 text-[14px] text-ink/65 underline underline-offset-2 pointer-coarse:min-h-11">
+      Have a Premium code?
+    </button>
+  ) : (
+    <form onSubmit={use} className="mt-3 space-y-2">
+      <label className="block text-[14px] text-ink/75" htmlFor="premium-code">
+        Your Premium code (from your card payment)
+      </label>
+      <div className="flex gap-2">
+        <input id="premium-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" className="min-w-0 flex-1 rounded-md px-3 py-2 uppercase ring-1 ring-wine/30" />
+        <button type="submit" disabled={busy || !code.trim()} className={small}>
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Use code
+        </button>
+      </div>
+      {error && <p role="alert" className="text-[14px] text-wine">{error}</p>}
+    </form>
+  )
+}
 
 function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void; fresh: boolean; onCredit: (show: boolean) => void; onUpdate: (text: string) => void }) {
   const live = liveLink(draft.slug)
@@ -1893,6 +1997,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
+        <PremiumCode draft={draft} setDraft={setDraft} />
         <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
@@ -2031,6 +2136,11 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
       {fresh && <p className="font-display text-2xl">Your website is live.</p>}
+      {fresh && (
+        <a href="/?event=wedding" onClick={() => track('bundle_cross_sell_click', { from: 'site', design: draft.look })} className="block text-[14px] text-wine underline underline-offset-2 pointer-coarse:py-2">
+          Matching card: pick a wedding card for the same day (it starts with the names from this website)
+        </a>
+      )}
       <div>
         <span className="text-[13px] text-ink/65">Share this link with guests</span>
         <p className="mt-1 break-all font-medium">{live}</p>
@@ -2498,7 +2608,7 @@ function GuestAlbum({ slug, edit, premium, couple, pass }: { slug: string; edit:
   const names = couple.filter(Boolean).join(' & ')
   // Guests who scan are let in with the site's password, if there is one (as a guest's own link is).
   const link = `${liveLink(slug)}${pass ? `?p=${encodeURIComponent(pass)}` : ''}#photos`
-  const code = qrCode(link)
+  const code = qrPath(link)
   const print = () => {
     const w = window.open('', '_blank')
     if (!w || !card.current) return setError('Allow pop-ups to print the card, or screenshot it.')

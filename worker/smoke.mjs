@@ -58,7 +58,14 @@ assert.deepEqual(streams.data.content.events.map((e) => e.live), ['https://youtu
 assert.equal(streams.data.content.zone, undefined)
 const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'America/Chicago' }, updated: streams.data.updated }, streams.data.key)
 assert.equal(zoned.data.content.zone, 'America/Chicago', JSON.stringify(zoned.data))
-assert.equal((await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)).data.content.zone, undefined)
+const mars = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)
+assert.equal(mars.data.content.zone, undefined)
+// Shagun by UPI: a good UPI ID is kept, a bad one is refused (400), and no shagun at all is none.
+const withShagun = (shagun) => call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, shagun }, updated: mars.data.updated }, streams.data.key)
+for (const upi of ['', 'nobank', 'a@b', 'a b@okhdfc', 'priya@okhdfc1', 'priya@ok-hdfc', '<script>@okhdfc', 'priya@okhdfc?am=1']) { const r = await withShagun({ upi, name: 'Priya' }); assert.equal(r.status, 400, JSON.stringify([upi, r.data])) }
+const shagun = await withShagun({ upi: 'priya.k-1_2@okhdfcbank', name: 'Priya & Dev', note: 'Blessings first' })
+assert.equal(shagun.status, 200, JSON.stringify(shagun.data))
+assert.deepEqual(shagun.data.content.shagun, { upi: 'priya.k-1_2@okhdfcbank', name: 'Priya & Dev', note: 'Blessings first' })
 assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefined, streams.data.key)).status, 200)
 // Fields are checked as strings: RegExp.test(["organza"]) is true, so an array once passed for a string.
 assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)
@@ -439,6 +446,40 @@ if (local) {
   assert.ok(cardPay.status === 503 || (cardPay.status === 200 && /^https:\/\//.test(cardPay.data.url) && /^plink_/.test(cardPay.data.id)), JSON.stringify(cardPay))
   assert.deepEqual((await call('POST', '/api/cards/paid', { id: 'nope', template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   if (cardPay.status === 200) assert.deepEqual((await call('POST', '/api/cards/paid', { id: cardPay.data.id, template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
+  // The Premium bundle at the card pay step (₹99 more, one offer per payment): never with a friend's code, a creator's code or
+  // the video ending. The discount route checks it before anything else; the pay route needs Razorpay keys (503 without).
+  const one = "Only one offer per download: a friend's code, a creator's code, the ₹10-off ending or the Premium bundle."
+  const disc = await call('POST', '/api/cards/discount', { code: 'FR-AAAA-BBBB', template: 'van-utsav-kankotri', kind: 'static', bundle: true }, undefined, anIp())
+  assert.deepEqual([disc.status, disc.data.error], [400, one])
+  const keys = cardPay.status === 200
+  const bad = keys ? 400 : 503
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', bundle: true, code: 'FR-AAAA-BBBB' }, undefined, anIp())).status, bad)
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', bundle: true, code: 'PRIYA10' }, undefined, anIp())).status, bad)
+  const both = await call('POST', '/api/cards/pay', { template: 'shehar-sketch-save-the-date', kind: 'video', bundle: true, credit: true }, undefined, anIp())
+  assert.equal(both.status, bad)
+  if (keys) {
+    assert.equal(both.data.error, one)
+    // The order's amount is the card price plus 9900 paise (and plain without it); the introductory prices end at OFFER_ENDS.
+    const card = Date.now() < Date.parse('2026-12-09T00:00:00+05:30') ? 900 : 2900
+    const order = (b) => call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', flow: 'checkout', ...b }, undefined, anIp())
+    assert.equal((await order({ bundle: true })).data.amount, card + 9900)
+    assert.equal((await order({})).data.amount, card)
+  }
+  // A bundle's PR- code (made by verifyCard once the payment is confirmed) switches one site to Premium, once.
+  const four = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[byte() % 32]).join('')
+  const code = `PR-${four()}-${four()}`
+  sql(`INSERT INTO premium_codes (code, pay, made) VALUES ('${code}', 'pay_smoke${slug}', 0)`)
+  const other = `prem2-${slug.slice(-6)}`
+  const otherMade = await call('POST', '/api/sites', { slug: other, look: 'rajwada', content }, undefined, anIp())
+  assert.equal(otherMade.status, 201, JSON.stringify(otherMade.data))
+  assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code }, undefined, anIp())).status, 403) // needs the edit key
+  assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code: 'PR-ZZZZ-ZZZZ' }, pk, anIp())).status, 400)
+  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/redeem`, { code }, pk, anIp())).data, { premium: true })
+  assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, true)
+  const second = await call('POST', `/api/sites/${other}/premium/redeem`, { code }, otherMade.data.key, anIp())
+  assert.deepEqual([second.status, second.data.error], [400, 'This code was already used.'])
+  assert.equal((await call('GET', `/api/sites/${other}`)).data.premium, false)
+  assert.equal((await call('DELETE', `/api/sites/${other}`, undefined, otherMade.data.key)).status, 200)
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
   // A guest's photo: needs a name and a real image under 1.5 MB; it is held until the couple approves it.
   assert.equal((await call('POST', gp, { src: JPEG }, undefined, anIp())).status, 400)
@@ -540,6 +581,47 @@ if (local) {
   assert.equal(sql(`SELECT COUNT(*) AS n FROM guest_photos WHERE slug = '${ps}'`)[0].n, 0)
   assert.equal(r2Count(ps), 0)
   assert.equal((await fetch(keepSrc)).status, 404)
+}
+
+// The one-time site emails (finishSite, rsvpNudge; migrations/0021_site_emails.sql). With no mail key every selected
+// site's send fails and counts one in mail_fails, so that count shows which sites the nightly run picked.
+if (local) {
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+  const tag = slug.slice(-6)
+  const bare = (date) => ({ ...content, story: [], events: [{ name: 'Wedding', date, time: '18:00', where: '', note: '' }], photos: { gallery: [] } })
+  const withPhoto = (date) => ({ ...content, events: [{ ...content.events[0], date }] })
+  // name: [content, days since published, extra SQL on the site, extra SQL on the contact, picked by finishSite, picked by rsvpNudge]
+  const cases = {
+    f1: [bare(day(100)), 3, '', '', true, false],
+    f2: [bare(day(100)), 0, '', '', false, false], // published today
+    f3: [withPhoto(day(100)), 3, '', '', false, false], // has photos
+    f4: [bare(day(100)), 3, 'hidden = 1', '', false, false],
+    f5: [bare(day(100)), 10, '', '', false, false], // older than a week: not an old site's surprise
+    f6: [bare(day(100)), 3, '', 'finish_sent = 1', false, false], // already sent
+    n1: [withPhoto(day(10)), 20, '', '', false, true],
+    n2: [withPhoto(day(10)), 0, '', '', false, false], // published inside the 14 days
+    n3: [withPhoto(day(30)), 20, '', '', false, false], // not yet 14 days away
+    n4: [withPhoto(day(10)), 20, 'hidden = 1', '', false, false],
+    n5: [withPhoto(day(10)), 20, '', 'nudge_sent = 1', false, false], // already sent
+    n6: [withPhoto(day(-3)), 20, '', 'reminded = 1', false, false], // already past (reminded = 1: remind() would pick it for its own mail)
+  }
+  const made = {}
+  for (const [name, [c, age, site, contact]] of Object.entries(cases)) {
+    const s = `${name}-${tag}`
+    const r = await call('POST', '/api/sites', { slug: s, look: 'rajwada', content: c, contact: { email: `${s}@example.com` } }, undefined, anIp())
+    assert.equal(r.status, 201, `${name}: ${JSON.stringify(r.data)}`)
+    made[name] = { slug: s, key: r.data.key }
+    sql(`UPDATE sites SET created = ${Date.now() - age * 864e5 - 36e5}${site ? `, ${site}` : ''} WHERE slug = '${s}'`)
+    sql(`UPDATE contacts SET mail_fails = 0${contact ? `, ${contact}` : ''} WHERE slug = '${s}'`)
+  }
+  assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+  await new Promise((r) => setTimeout(r, 4000))
+  for (const [name, [, , , , finish, nudge]] of Object.entries(cases))
+    assert.equal(sql(`SELECT mail_fails FROM contacts WHERE slug = '${made[name].slug}'`)[0].mail_fails, Number(finish) + Number(nudge), `${name} picked`)
+  for (const { slug: s, key } of Object.values(made)) await call('DELETE', `/api/sites/${s}`, undefined, key) // a hidden one answers 410
+  sql(`DELETE FROM sites WHERE slug LIKE '%-${tag}' AND slug != '${slug}'`)
+  sql(`DELETE FROM contacts WHERE slug LIKE '%-${tag}' AND slug != '${slug}'`)
 }
 
 // How long a site stays (sites.keep_days, migrations/0019_keep_days.sql): 5 days free, 90 with Keep, Premium forever.

@@ -20,7 +20,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { CREDIT_OFF, CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, CREDIT_OFF, CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -548,7 +548,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       .filter((p) => Date.now() - p.at < 2 * 86400000)
     savePending(all)
     if (!all.length) return
-    Promise.allSettled(all.map((p) => api<{ paid: boolean; pay?: string; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
+    Promise.allSettled(all.map((p) => api<{ paid: boolean; pay?: string; credit?: boolean; bundle?: string }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
+      rs.forEach((r) => r.status === 'fulfilled' && r.value.paid && keepPremiumCode(r.value.bundle))
       // A Checkout order (order_...) answers with the payment id (pay_...) that paid it; a payment link keeps its own id.
       const paid = all.flatMap((p, i) => (rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid ? [{ ...p, pay: (rs[i] as PromiseFulfilledResult<{ pay?: string }>).value.pay ?? p.id }] : []))
       all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.paid && setCredit(p.template, !!(rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit))
@@ -1209,10 +1210,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {mailed === 'sent' && <p className="mt-2 text-ink/70">We emailed you a link to keep editing this card.</p>}
           {mailed === 'queued' && <p className="mt-2 text-ink/70">We'll email you a link to keep editing this card within a day.</p>}
           {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
+          {premiumCode() && <p className="mt-2 text-ink/70">Your Premium code for the website: <span className="font-medium text-ink">{premiumCode()}</span>. It is kept in this browser and goes in the website editor's Premium section.</p>}
           <a
             href="/websites/"
             onClick={() => {
               track('card_to_website', { from_card: !!fromCard })
+              track('bundle_cross_sell_click', { from: 'card', design: invite.templateId })
               // The website editor fills itself in from this card (SiteEditor.tsx).
               try {
                 if (fromCard) sessionStorage.setItem('sitefromcard', invite.templateId)
@@ -1570,7 +1573,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         // Worker, which refuses a code on hold, so Pay reopens that order.
         const mine = pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.code === c && x.value != null && Date.now() - (x.at ?? 0) < 30 * 60000)
         const r = mine ? { off: cardValue(need) - mine.value!, pay: mine.value! } : await api<{ off: number; pay: number; by?: string }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
-        setOn(false) // a friend's code and the ₹10-off ending don't go together
+        setOn(false) // a friend's code, the ₹10-off ending and the Premium bundle don't go together
+        setBundle(false)
         setOff({ code: c, ...r })
         return setBusy(false)
       }
@@ -1606,25 +1610,27 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   const [error, setError] = useState('')
   // The video's lower price in rupees, for the 1-second ending (worker payCard); off unless the family ticks it.
   const [credit, setOn] = useState(false)
+  // The Premium website bundle (rupees, worker BUNDLE_PAISE): one offer per payment, so ticking it hides the ending and the code box.
+  const [bundle, setBundle] = useState(false)
   // Checkout's script loads as soon as this opens, and the order is made ahead (a plain one, once per ending choice; a
   // friend's code holds its order, so that one is made on Pay), so Pay opens Razorpay at once.
   const ahead = useRef<{ k: string; p: Promise<{ order?: string; key: string; id: string; url: string } | null> } | null>(null)
   useEffect(() => {
     if (!RUPEES) return
-    const k = String(credit)
+    const k = `${credit}${bundle}`
     if (off || code || ahead.current?.k === k) return void checkoutJs()
-    ahead.current = { k, p: checkoutJs().then((ok) => (ok ? api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, flow: 'checkout' } }) : null)).catch(() => null) }
-  }, [credit, off, code])
+    ahead.current = { k, p: checkoutJs().then((ok) => (ok ? api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, bundle, flow: 'checkout' } }) : null)).catch(() => null) }
+  }, [credit, bundle, off, code])
   const cost = cardPrice(need)
   const costMark = <CardPriceMark kind={need} />
   const costOnWine = <CardPriceMark kind={need} dark /> // modalPrimary is bg-wine — needs zari/rose, not wine-on-wine
   const what = need === 'video' ? 'video' : 'card'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to download my ${name} ${what} (${cost}).`)}`
   // A friend's code and the ₹10-off ending are one or the other: with a code the box is gone (worker refuses both).
-  const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0)
+  const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0) + (bundle ? BUNDLE_PRICE : 0)
   const go = async () => {
     const friend = !!off && off.code.startsWith('FR-')
-    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, ...(friend && { referral: true }), ...(off && !friend && { creator: off.code }) })
+    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, bundle, ...(friend && { referral: true }), ...(off && !friend && { creator: off.code }) })
     if (!RUPEES) return void (location.href = whatsApp)
     setBusy(true)
     setError('')
@@ -1633,9 +1639,9 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
       const checkout = await checkoutJs()
       // The same order is reopened for a retry within the code's 30-minute hold (a second order would be refused).
       const same = checkout && pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.value === value && x.code === off?.code && Date.now() - (x.at ?? 0) < 30 * 60000)
-      const early = !same && !off && ahead.current?.k === String(credit) ? await ahead.current.p : null
+      const early = !same && !off && ahead.current?.k === `${credit}${bundle}` ? await ahead.current.p : null
       ahead.current = null
-      const r = same ? { order: same.id, key: same.key!, id: same.id, url: '' } : early ?? await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
+      const r = same ? { order: same.id, key: same.key!, id: same.id, url: '' } : early ?? await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, bundle, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
       const left = () => (setBusy(false), setAgain(true))
       if (!r.order) {
         savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && (friend ? { ref: true } : { creator: off.code })) }])
@@ -1658,15 +1664,16 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
           setConfirming(true)
           try {
             // Asked up to three times, a moment apart, before the family sees a problem.
-            let v: { paid: boolean; credit?: boolean } | undefined
+            let v: { paid: boolean; credit?: boolean; bundle?: string } | undefined
             for (let i = 0; i < 3 && !v?.paid; i++) {
               if (i) await new Promise((d) => setTimeout(d, 1500 * i))
-              v = await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: res.razorpay_payment_id, sig: res.razorpay_signature, template, kind: need } }).catch(() => undefined)
+              v = await api<{ paid: boolean; credit?: boolean; bundle?: string }>('cards/paid', { method: 'POST', body: { id: res.razorpay_payment_id, sig: res.razorpay_signature, template, kind: need } }).catch(() => undefined)
             }
             if (!v?.paid) throw new Error('not paid')
             const pay = res.razorpay_payment_id
             unlock(template, need, names ? `${pay}|${names}` : pay)
             setCredit(template, !!v.credit)
+            keepPremiumCode(v.bundle)
             if (friend) forgetFriendCode()
             if (gaPaid(pay, template, need, value, 'INR', { template, flow: 'checkout', method: phone ? 'upi_intent' : 'checkout', ...(friend && { referral: true }), ...(off && !friend && { creator: off.code }) }) && friend) track('referral_used', { template, kind: need })
             offerSoon(template)
@@ -1692,7 +1699,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   }
   return (
     <Modal id="pay-title" onClose={onClose}>
-        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {off || credit ? `₹${value}` : costMark}</h2>
+        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {off || credit || bundle ? `₹${value}` : costMark}</h2>
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like, on any device with your edit link.
         {!offerLive() && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
@@ -1708,21 +1715,27 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
             . If money left your account, it unlocks here in a few minutes or comes back to you.
           </p>
         )}
-        {need === 'video' && RUPEES && !off && (
+        {need === 'video' && RUPEES && !off && !bundle && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
             <input type="checkbox" checked={credit} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-4 accent-wine" />
             Keep a 1-second 'Made on shaaditemplate.com' ending and pay ₹{CREDIT_OFF} less
           </label>
         )}
+        {RUPEES && !off && !credit && (
+          <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
+            <input type="checkbox" checked={bundle} onChange={(e) => setBundle(e.target.checked)} className="mt-1 size-4 accent-wine" />
+            Add Premium for your wedding website, ₹{BUNDLE_PRICE} (instead of the full Premium price)
+          </label>
+        )}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="button" autoFocus onClick={go} disabled={busy} className={modalPrimary}>
-            {busy && <Loader2 className="size-4 animate-spin" />} {confirming ? 'Confirming payment...' : RUPEES ? <>Pay {off || credit ? <span className="text-zari">₹{value}</span> : costOnWine}{again ? ' again' : ''}</> : <>Ask on WhatsApp ({costMark})</>}
+            {busy && <Loader2 className="size-4 animate-spin" />} {confirming ? 'Confirming payment...' : RUPEES ? <>Pay {off || credit || bundle ? <span className="text-zari">₹{value}</span> : costOnWine}{again ? ' again' : ''}</> : <>Ask on WhatsApp ({costMark})</>}
           </button>
           <button type="button" onClick={onClose} className={modalLink}>
             Not now
           </button>
-          {code === null && (
+          {code === null && !bundle && (
             <button type="button" onClick={() => setCode('')} className="ml-auto py-2 text-sm text-ink/60 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
               Have a code?
             </button>
