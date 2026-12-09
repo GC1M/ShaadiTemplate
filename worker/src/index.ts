@@ -659,7 +659,7 @@ async function guessGuard(req: Request, env: Env, what: 'key' | 'code') {
 // Card calls an hour per network (card_calls), counted apart: 100 new payment links, 300 checks (Razorpay or an edit
 // link's code). A family uses a few of each, so a carrier address shared by many families rarely reaches either.
 // ponytail: per network only; a busy shared address would need a per-browser token.
-async function callGuard(req: Request, env: Env, what: 'pay' | 'check', n: number) {
+async function callGuard(req: Request, env: Env, what: 'pay' | 'check' | 'confirm', n: number) {
   const ip = `${what}:${await ipOf(req, env)}`
   const at = Date.now()
   await env.DB.prepare('DELETE FROM card_calls WHERE at < ?').bind(at - HOUR).run()
@@ -739,7 +739,9 @@ async function checkCard(req: Request, env: Env) {
   if (typeof b?.id !== 'string' || !/^(plink|pay|order)_[A-Za-z0-9]+$/.test(b.id)) return json({ paid: false })
   // Not "not paid" without keys: the editor locks a paid card again on a clear no (price.ts recheck).
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
-  await callGuard(req, env, 'check', 300)
+  // The check right after paying (Checkout's signature) counts apart from rechecks, so many card opens on a shared
+  // network never stop a family who just paid from unlocking.
+  await callGuard(req, env, typeof b.sig === 'string' ? 'confirm' : 'check', 300)
   // A Checkout order the browser lost the answer to (UPI app switch, closed tab): its payment, if it was paid.
   if (b.id.startsWith('order_')) {
     const r = await rzp(env, `orders/${b.id}/payments`).catch(() => null)
