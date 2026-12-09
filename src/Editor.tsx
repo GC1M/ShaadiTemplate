@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, TriangleAlert, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
@@ -386,6 +386,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [exportFormat, setExportFormat] = useState<Format | null>(null)
   // One download at a time: a second tap before the buttons grey out would unmount the first one's off-screen pages.
   const running = useRef(false)
+  // While a download is being made, leaving the tab or switching apps can stop it (phones pause hidden tabs, and a
+  // video is drawn frame by frame), so a box asks the family to stay, and closing the tab asks first.
+  const making = busy === 'png' || busy === 'pdf' || busy === 'video' // not Send: its share sheet takes them to WhatsApp
+  useEffect(() => {
+    if (!making) return
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', stay)
+    return () => removeEventListener('beforeunload', stay)
+  }, [making])
   const run = async (kind: 'png' | 'pdf' | 'share' | 'video') => {
     if (running.current) return
     running.current = true
@@ -1222,10 +1231,22 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </div>
       )}
 
-      {progress && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-wine-deep px-5 py-3 text-sm text-rose shadow-xl ring-1 ring-zari/40">
-          <Loader2 className="size-4 animate-spin text-zari" aria-hidden /> {progress}
+      {making ? (
+        <div role="alert" className="fixed bottom-6 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 rounded-2xl bg-wine-deep px-5 py-4 text-rose shadow-2xl ring-2 ring-zari">
+          <p className="flex items-center gap-2 font-medium text-zari">
+            <TriangleAlert className="size-5 shrink-0" aria-hidden /> Don't close or leave this tab
+          </p>
+          <p className="mt-1 text-sm">{busy === 'video' ? 'Your video is being made on this phone or computer.' : 'Your card is being made.'} Keep this page open and on screen, or the download can stop.</p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-rose/80">
+            <Loader2 className="size-4 animate-spin text-zari" aria-hidden /> {progress || 'Getting it ready'}
+          </p>
         </div>
+      ) : (
+        progress && (
+          <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-wine-deep px-5 py-3 text-sm text-rose shadow-xl ring-1 ring-zari/40">
+            <Loader2 className="size-4 animate-spin text-zari" aria-hidden /> {progress}
+          </div>
+        )
       )}
 
       {toast && (
