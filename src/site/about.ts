@@ -320,6 +320,24 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who grew up playing games together, and a crowd of friends who will get the joke. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the game the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding. Vice Nights is free to make your own, and the site stays up until 30 days after the last function, then it is removed with its replies.',
     ],
   ],
+  engagement: [
+    [
+      'Four cards, one gesture each',
+      'Instant Love opens on an instant camera that prints the couple’s photo under their names. A swipe, a scroll or a tap on the camera moves to the next card, where a photo strip and a pink calendar slide up from behind an open ring box. The calendar is drawn from the engagement date, with that day circled in a hand-drawn heart, so it changes with the couple’s date. The third card holds a pink watercolour envelope tied with a red ribbon, and the fourth shows the day.',
+    ],
+    [
+      'The ribbon and the timeline',
+      'A tap on the envelope, or a swipe past it, unties the ribbon: the bow loosens and falls, the bands slide away, the flap folds back and a letter slides out and grows into the last card. There a torn-edge timeline lays out each function with its start time, drawn in by hand as the card opens, with the date, the venue, a dress code line and a closing line below. Add as many functions as the day has; the markers spread along the line and take turns above and below it.',
+    ],
+    [
+      'Photos, replies and blessings',
+      'The couple’s own photo goes in the polaroid and fills the photo strip, and up to two more photos from the gallery take the other frames; with no photo, the polaroid shows their initials and the strip shows hearts. Two buttons at the bottom of the last card open the same reply form and blessings book as on every design, with the reply-by date under the reply button, so replies reach the couple in their editor.',
+    ],
+    [
+      'Who Instant Love suits',
+      'It suits an engagement, ring ceremony or roka held in a hall or a ground, a couple who like instant photos and keepsakes, and families who want one short story with the date, the venue and the timeline in it. Its crimson ground and pale pink paper look warm on a phone, and every card is made to fit any screen, from a small phone to a wide laptop, without scrolling.',
+    ],
+  ],
 }
 
 // A design's page in words: its heading, the generated intro and tour, then its own paragraphs. Intro and tour

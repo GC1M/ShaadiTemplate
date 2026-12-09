@@ -40,6 +40,8 @@ function content(d: Design, preview: boolean) {
     rsvpBy: d.rsvpBy,
     // Only the couple's own photo: never the sample couple, nor the place photo standing in for theirs.
     photo: d.hero === COUPLE || Object.values(SHOTS).includes(d.hero) ? '' : d.hero.small,
+    // Up to two more of the couple's own photos (never the samples), for a photo strip.
+    gallery: d.gallery.filter((g) => g !== COUPLE && !Object.values(SHOTS).includes(g)).slice(0, 2).map((g) => g.small),
     hide: d.hide ?? [],
     style: d.style ?? {},
     // The editor's preview never starts music on its own.

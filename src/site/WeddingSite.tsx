@@ -893,7 +893,7 @@ function DesignAbout({ d }: { d: Design }) {
 // opened: past the opening screen from the start (scripts/site-boxes-check.mjs reads what the guest sees after it).
 export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string; opened?: boolean }
 const Themed = lazy(() => import('./bespoke/Themed'))
-const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed }
+const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed }
 
 // The couple's text size scales every rem on the page (most of the site's type; sizes tied to the screen width move
 // less). The themed websites scale their own text (public/microsites/fill.js).

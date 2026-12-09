@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, TriangleAlert, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { Volume2, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, TriangleAlert, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
+import { play, stop } from './card/motion'
 import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle, windowsOf } from './card/Card'
 import { boxes } from './boxes'
 import { DESIGNS } from './card/designs'
@@ -604,6 +605,24 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const canShare = typeof navigator !== 'undefined' && !!navigator.share
   // Any design with an animated page (now or added later) offers its video, where the browser can make one.
   const animated = !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion) && typeof VideoEncoder !== 'undefined'
+  // "Replay with sound": the live card plays again from the start with the design's own music, so the family hears
+  // what the paid video has before they are asked to pay. The card itself is muted; music is a separate clip.
+  const replayAudio = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => replayAudio.current?.pause(), [])
+  const replay = () => {
+    const root = previewRef.current?.querySelector<HTMLElement>(`[data-page="${page.id}"] [data-motion]`)
+    if (!root?.dataset.motion) return
+    replayAudio.current?.pause()
+    if (ownMusic && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const a = (replayAudio.current ??= new Audio())
+      a.src = ownMusic
+      a.currentTime = 0
+      a.play().catch(() => {})
+    }
+    stop(root)
+    play(root, JSON.parse(root.dataset.motion))
+    track('replay_sound', { template: invite.templateId })
+  }
   // Sending the card is the main action where the phone can share files; downloading is then the second choice.
   // What each download costs, shown on its button before the family taps it (empty once unlocked, or when free).
   // `dark` on the velvet header's outline buttons (rose text); omit on the zari fill buttons.
@@ -962,6 +981,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 <span className="block text-rose/90">Tap any words on the card to edit them</span>
                 {invite.pages.length > 1 && <span className="block text-rose/70 lg:hidden">Swipe to see the other pages</span>}
               </p>
+              {ownMusic && (
+                <button type="button" onClick={replay} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-rose ring-1 ring-rose/40 hover:bg-rose/10 pointer-coarse:min-h-11 lg:mr-3">
+                  <Volume2 className="size-4" /> Replay with sound
+                </button>
+              )}
               {/* Phones pinch to zoom; the control only crowded the row. */}
               <div className="max-lg:hidden">
                 <Segmented<'fit' | '100'>

@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -731,6 +731,36 @@ export const LOOKS: Look[] = [
         { name: 'Sangeet', date: '2027-02-13', time: '20:00', where: '8 pm, in the ballroom', note: 'Choreography is optional. Dancing is not.', photo: SHOTS.diyaLedge },
         { name: 'Wedding', date: '2027-02-14', time: '19:00', where: '7 pm, in The Grand Hall', note: 'Seven vows, then one very good party.', photo: SHOTS.diyas },
         { name: 'Reception', date: '2027-02-15', time: '20:00', where: '8 pm, on the rooftop', note: 'Dinner under the open sky, then one last dance. Black tie with a splash of pink.', photo: SHOTS.sunsetTree },
+      ],
+      photos: { hero: COUPLE, venue: SHOTS.diyas, rsvp: SHOTS.diyaLedge, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'engagement',
+    name: 'Instant Love',
+    blurb: 'A camera prints your photo, a ring box opens on a calendar and an envelope unties.',
+    tradition: 'Engagement · Instant camera',
+    layout: 'veil',
+    bespoke: 'engagement',
+    tour: 'It plays as four cards on a crimson ground. An instant camera prints the couple’s photo under their names, a photo strip and a hand-drawn calendar with the engagement date circled slide up from behind an open ring box, a ribboned envelope unties when tapped and slides out a letter that becomes the last card, and a timeline shows the day’s functions with their times. The sample is an engagement in Bhayandar with a morning Vidhi and a Ring ceremony at 11 AM, a light-colours dress code and a closing line for guests. It suits a couple who want an engagement invitation that feels like opening a gift.',
+    cover: '/microsites/engagement/cover.webp',
+    theme: { bg: '#2a0306', raised: '#3d0710', accent: '#f0178a', text: '#ffffff', soft: '#f6d7e4', display: '"Lora", Georgia, serif', script: '"Waterfall", cursive' },
+    demo: {
+      invocation: '',
+      couple: ['Divya', 'Raj'],
+      families: ['The Agarwal family', 'The Shah family'],
+      parents: ['Daughter of Mrs. Anita and Mr. Suresh Agarwal', 'Son of Mrs. Meena and Mr. Dinesh Shah'],
+      city: 'Bhayandar',
+      venue: 'Agarwal Ground, Bhayandar(West)',
+      invite: 'See you at engagement ceremony',
+      note: 'We can’t wait to celebrate with you',
+      notes: ['Dress Code: Light colors'],
+      rsvpBy: '1 February',
+      story: [],
+      mainEvent: 1,
+      events: [
+        { name: 'Vidhi', date: '2027-02-14', time: '09:00', where: '9 am, at the ground', note: 'The family rituals before the ring ceremony.', photo: SHOTS.marigold },
+        { name: 'Ring ceremony', date: '2027-02-14', time: '11:00', where: '11 am, on the stage', note: 'The rings, the blessings and the first photographs.', photo: SHOTS.diyas },
       ],
       photos: { hero: COUPLE, venue: SHOTS.diyas, rsvp: SHOTS.diyaLedge, bless: SHOTS.marigold, gallery: [] },
     },
