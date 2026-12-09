@@ -31,7 +31,7 @@ import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
-import { localNames, withNames } from './galleryNames'
+import { localNames, namesOf, splitPair, withNames } from './galleryNames'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
@@ -557,18 +557,20 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
   const top = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   // "Your names": once typed, the cards on screen show them (Preview) and the card opened starts with them (open()).
-  const [typed, setTyped] = useState(() => sessionStorage.getItem(NAMES_KEY) ?? '') // kept for the visit, so Back keeps them
+  const [[bride, groom], setPair] = useState(() => namesOf(sessionStorage.getItem(NAMES_KEY) ?? '')) // kept for the visit, so Back keeps them
+  const typed = bride.trim() || groom.trim() ? `${bride.trim()}\n${groom.trim()}` : ''
   const [liveNames, setLiveNames] = useState(typed)
   const tracked = useRef(false)
   useEffect(() => {
     const id = setTimeout(() => {
-      const v = typed.trim()
-      setLiveNames(v)
-      sessionStorage.setItem(NAMES_KEY, v)
-      if (v && !tracked.current) (tracked.current = true), track('gallery_names')
+      setLiveNames(typed)
+      sessionStorage.setItem(NAMES_KEY, typed)
+      if (typed && !tracked.current) (tracked.current = true), track('gallery_names')
     }, 400)
     return () => clearTimeout(id)
   }, [typed])
+  // "Neha & Shivam" typed or pasted into either box fills both.
+  const typeName = (who: 0 | 1, v: string) => setPair((p) => splitPair(v) ?? (who ? [p[0], v] : [v, p[1]]))
   const first = useRef(true)
   useEffect(() => {
     if (first.current) return void (first.current = false)
@@ -687,11 +689,17 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
           </div>
         </div>
 
-        <label className="mt-10 flex max-w-md flex-col gap-1.5 text-sm text-ink/70">
-          Your names
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Kunal & Shruti" maxLength={60} autoComplete="off" className="rounded-sm border border-wine/25 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink/40" />
-          <span className="text-xs text-ink/55">See your names on the cards below. Plain words, no login.</span>
-        </label>
+        <div className="mt-10 max-w-md">
+          <div className="grid grid-cols-2 gap-3">
+            {(['Bride', 'Groom'] as const).map((label, i) => (
+              <label key={label} className="flex flex-col gap-1.5 text-sm text-ink/70">
+                {label}
+                <input value={i ? groom : bride} onChange={(e) => typeName(i as 0 | 1, e.target.value)} placeholder={i ? 'Kunal' : 'Shruti'} maxLength={40} autoComplete="off" className="min-w-0 rounded-sm border border-wine/25 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink/40" />
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-ink/55">See your names on the cards below. Plain words, no login.</p>
+        </div>
 
         {shown.length === 0 ? (
           <div className="mt-14 rounded-sm border border-dashed border-wine/30 px-6 py-14 text-center">
