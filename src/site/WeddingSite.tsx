@@ -824,7 +824,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
   if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return film || null
   // Premium: no "make your own" box and no credit line. Report this site stays (abuse), and so do photo credits (the
   // licences ask for them).
-  const plain = mode === 'hosted' && d.premium && !d.credit
+  const plain = (mode === 'hosted' || mode === 'preview') && d.premium && !d.credit
   return (
     <>
           {film}
@@ -861,10 +861,37 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
               </a>
             </p>
           )}
+          {mode === 'preview' && d.premium && <PremiumGalleryPreview d={d} />}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
           {mode === 'demo' && <DesignAbout d={d} />}
     </>
+  )
+}
+
+// The editor's "Preview with Premium" only: the couple's photos in the larger Premium gallery (24 places against 8), the
+// places still empty drawn as invitations to fill them. Never on a real site.
+const PREMIUM_GALLERY = 24
+function PremiumGalleryPreview({ d }: { d: Design }) {
+  const empty = Math.max(0, PREMIUM_GALLERY - d.gallery.length)
+  return (
+    <section aria-label="Premium gallery" className="mx-auto my-10 w-full max-w-3xl px-4 text-center">
+      <p className="ov-display text-xl sm:text-2xl">Gallery</p>
+      <p className="mt-1 text-sm opacity-80">With Premium: room for {PREMIUM_GALLERY} photos.</p>
+      <ul className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {d.gallery.map((p, i) => (
+          <li key={i} className="relative aspect-square overflow-hidden rounded-lg">
+            <img src={p.small} alt={p.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: p.pos }} />
+          </li>
+        ))}
+        {Array.from({ length: empty }, (_, i) => (
+          <li key={`e${i}`} className="grid aspect-square place-items-center rounded-lg border border-dashed border-current/35 text-xs opacity-70">
+            <span aria-hidden className="text-lg leading-none">+</span>
+            <span>Your photo</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

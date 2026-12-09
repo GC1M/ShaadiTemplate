@@ -415,6 +415,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   // A save refused because another device saved since (409): the message offers a reload to that newer copy.
   const [stale, setStale] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  // "Preview with Premium": only the preview iframe is told (never part of the draft, so nothing of it is saved or published).
+  const [tryPremium, setTryPremium] = useState(false)
   // Up to the links, once they are on the page (a scroll started before that is cut short as the page grows).
   useEffect(() => {
     if (justPublished) scrollTo(0, 0)
@@ -530,8 +532,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     ro.observe(stage.current!)
     return () => ro.disconnect()
   }, [])
-  const latest = useRef<SiteData>(null)
-  latest.current = { look: draft.look, content: prep(c) }
+  const latest = useRef<SiteData & { premiumPreview?: boolean }>(null)
+  const previewing = tryPremium && !draft.premium
+  latest.current = { look: draft.look, content: prep(c), ...(previewing && { premiumPreview: true }) }
   useEffect(() => {
     const on = (e: MessageEvent) => e.origin === location.origin && e.data === 'preview-ready' && frame.current?.contentWindow?.postMessage(latest.current, location.origin)
     addEventListener('message', on)
@@ -560,7 +563,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   useEffect(() => {
     const t = setTimeout(() => frame.current?.contentWindow?.postMessage(latest.current, location.origin), 150)
     return () => clearTimeout(t)
-  }, [draft])
+  }, [draft, previewing])
 
   const photoField = (label: string, photo: Photo | undefined, set: (p: Photo | undefined) => void, alt: string) => (
     <PhotoPick label={label} photo={photo} onChange={set} alt={alt} full={count >= maxPhotos(draft.premium)} onError={setError} />
@@ -1056,6 +1059,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               Back to editing
             </button>
           </div>
+          {previewing && <PremiumPreviewBanner live={!!draft.key} onBack={() => setTryPremium(false)} />}
           <div ref={stage} className="grid min-h-0 w-full flex-1 place-items-center overflow-hidden">
             <div className={computer ? 'overflow-hidden rounded-lg border-[6px] border-[#120b0e] shadow-2xl' : 'h-full w-full lg:max-w-[402px]'} style={computer ? { width: 1280 * scale + 12, height: 800 * scale + 12 } : undefined}>
               <iframe
@@ -1085,6 +1089,15 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <button type="button" onClick={() => frame.current?.contentWindow?.postMessage('preview-replay', location.origin)} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
               Replay the opening
             </button>
+            {!draft.premium && !tryPremium && (
+              <button
+                type="button"
+                onClick={() => (track('premium_preview', { design: draft.look, published: !!draft.key }), setTryPremium(true))}
+                className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}
+              >
+                <Lock className="size-3.5" aria-hidden /> Preview with Premium
+              </button>
+            )}
           </div>
         </aside>
       </main>
@@ -1612,6 +1625,27 @@ const PremiumTag = () => (
     <Lock className="size-3" aria-hidden /> Premium {PREMIUM_PRICE}
   </span>
 )
+// Over the live preview while "Preview with Premium" is on: it says this is only a preview, and offers to pay (the pay
+// source is 'premium_preview', so premium_on says the preview sold it) or to go back. A site not yet published has nothing to pay for.
+function PremiumPreviewBanner({ live, onBack }: { live: boolean; onBack: () => void }) {
+  return (
+    <div role="status" className="mx-4 mb-2 mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-xl border border-zari/60 bg-white/10 px-4 py-2.5 text-center text-sm text-rose lg:mx-0 lg:mt-0">
+      <span>Preview only: this is your site with Premium. Nothing is saved or published.</span>
+      <span className="flex flex-wrap items-center justify-center gap-2">
+        {live ? (
+          <button type="button" onClick={() => openPremium('premium_preview')} className={`${btn} bg-zari text-ink`}>
+            Get Premium ({PREMIUM_PRICE})
+          </button>
+        ) : (
+          <span className="text-rose/80">Premium ({PREMIUM_PRICE}) can be added once you publish.</span>
+        )}
+        <button type="button" onClick={onBack} className={`${btn} border border-zari/70`}>
+          Back to my site
+        </button>
+      </span>
+    </div>
+  )
+}
 // One locked control: its name and what it does, dimmed, with a faint copy of the box it unlocks (box).
 function Locked({ feature, title, children, box }: { feature: string; title: string; children: ReactNode; box?: ReactNode }) {
   const [early, setEarly] = useState(false)
