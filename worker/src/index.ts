@@ -149,6 +149,7 @@ export default {
 }
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
+// The sends of one run must total 50 or fewer (free plan limit): remind 10 + digest 27 + finishSite 5 + rsvpNudge 5 + finishing 3. Change a cap, change this.
 async function daily(env: Env) {
   for (const job of [remind, digest, finishSite, rsvpNudge, cardQueue, finishing, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
@@ -177,8 +178,8 @@ async function expire(env: Env) {
 // SAMPLE_GRACE_DAYS after that email, the site is hidden from guests (hidden = 3, a gentle "being finished" page, the edit
 // link still works and a save with no sample words left unhides it, see update). A site whose couple can't be mailed
 // (no address, or 3 failed nights) is hidden at SAMPLE_HIDE_DAYS without a warning. Premium and Keep sites are never touched.
-// ponytail: 3 warnings a run. The nightly job's outside requests are remind 10, digest 30, another PR's 5 + 5, so with these
-// 3 it stays under the free plan's 50; the rest are warned the next night (their hiding waits for the warning).
+// ponytail: 3 warnings a run. The nightly sends are remind 10, digest 27, finishSite 5, rsvpNudge 5 and these 3, a total of 50, the
+// free plan's limit on outside requests a run; the rest are warned the next night (their hiding waits for the warning).
 const SAMPLE_WARN_DAYS = 5
 const SAMPLE_HIDE_DAYS = 7
 const SAMPLE_GRACE_DAYS = 2
@@ -221,7 +222,7 @@ async function nightly(env: Env, slug: string, sent: boolean, done: string, ...a
 // function, a Keep site REMIND_DAYS before it goes. Paying Keep puts `reminded` back to 0 (setPlan), so
 // a Keep site is reminded again before its 90 days end. The email can't carry the edit link (only its hash is stored), so
 // it points at the first email.
-// ponytail: 10 reminders and 30 reply notes a run stay under the free plan's 50 outside requests; the rest go the next
+// ponytail: 10 reminders and 27 reply notes a run (the nightly total is 50, see daily()); the rest go the next
 // day, those waiting longest first.
 async function remind(env: Env) {
   const { results } = await env.DB.prepare(
@@ -245,7 +246,7 @@ const FIRST = `(SELECT MIN(json_extract(value, '$.date')) FROM json_each(s.data,
 // site without the demo's photos, and a photo is the only thing stored with a "src" key). Only sites published in the
 // last 7 days, so the first run after deploy does not write to every older bare site. Wording left as the sample is not
 // checked: the editor's leftovers() needs every design's demo text.
-// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 30, stay under the free plan's 50 outside
+// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 27, stay under the free plan's 50 outside
 // requests; the rest go the next day, the oldest first. No unsubscribe link, as with remind() and digest(): service
 // emails about their own site.
 async function finishSite(env: Env) {
@@ -293,7 +294,7 @@ async function rsvpNudge(env: Env) {
 // Emails couples a note of guests' replies and blessings since the last note. Runs once a day.
 async function digest(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, c.nudged, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
+    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, c.nudged, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 27`,
   ).all<{ slug: string; email: string; r: number; b: number; rall: number; premium: number; nudged: number }>()
   const now = Date.now()
   for (const n of results) {
