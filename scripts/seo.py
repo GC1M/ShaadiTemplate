@@ -36,7 +36,7 @@ WINE, WINE_DEEP, ZARI, ROSE = (74, 14, 28), (44, 7, 16), (201, 164, 92), (247, 2
 TODAY = datetime.date.today().isoformat()
 HEADLINES = {
     'home': 'Free Indian wedding invitation maker',
-    'guides-gujarati-kankotri-lakhan': 'Gujarati kankotri wording (kankotri lakhan)',
+    'guides-gujarati-kankotri-lakhan': 'Kankotri lekhan in Gujarati (kankotri lakhan)',
     'guides-hindi-shadi-card-matter': 'Shadi card matter in Hindi',
     'guides-marathi-lagna-patrika': 'Marathi lagna patrika wording',
     'guides-chandla-vidhi-card-wording': 'Chandla vidhi text in Gujarati',
