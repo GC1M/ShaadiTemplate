@@ -40,6 +40,8 @@
 //   GET    /api/stats                                           -> {sites} live (not hidden) sites, for the home page
 //   GET    /api/reviews                                         -> [{stars, name, text, created}] best first, for the home page
 //   POST   /api/reviews                  {stars, name, text}    -> {ok}; shows at once
+//   GET    /api/instagram                Meta's webhook check   -> hub.challenge (igWebhook)
+//   POST   /api/instagram                Meta comment events    -> DMs the commenter once (igWebhook)
 //
 // Once a day (the cron in wrangler.toml) couples who gave an email get a note of new replies and, a week before,
 // a reminder that their site is going; then sites whose last event was more than KEEP_DAYS ago are deleted.
@@ -65,6 +67,16 @@ interface Env {
   RAZORPAY_API?: string
   // The team's key for ?unlock=<key> (teamUnlock). Without it that link does nothing.
   TEAM_UNLOCK?: string
+  // Instagram comment-to-DM (igWebhook). Without IG_TOKEN the webhook does nothing.
+  IG_TOKEN?: string // the account's token from the Meta app's "API setup with Unified login" page
+  IG_APP_SECRET?: string // checks Meta's X-Hub-Signature-256
+  IG_VERIFY?: string // any string you also type in Meta's webhook setup
+  IG_KEYWORDS?: string // comma list, e.g. "link,price"; empty = reply to every comment
+  IG_REPLY?: string // the DM text for any post not listed in IG_POSTS
+  IG_POSTS?: string // optional JSON {"<media id>": "DM text for that post"}
+  // Unified login tokens (our app) need IG_API=https://graph.facebook.com; the default suits older "Instagram login" tokens.
+  IG_API?: string
+  IG_FROM?: string // sender id; defaults to the Instagram account the event is for
 }
 
 const MAX_PHOTOS = 16
@@ -279,6 +291,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'coupon' && !sub && m === 'POST') return cardCoupon(req, env)
   if (kind === 'creators' && slug === 'stats' && !sub && m === 'POST') return creatorStats(req, env)
   if (kind === 'cards' && slug === 'unlock' && !sub && m === 'POST') return teamUnlock(req, env)
+  if (kind === 'instagram' && !slug) return igWebhook(req, env, url)
   if (kind === 'unsubscribe' && !slug && m === 'POST') return unsubscribe(req, env, url)
   if (kind !== 'sites') fail(404, 'Not found.')
   if (!slug && m === 'POST') return create(req, env, url.origin)
@@ -875,6 +888,52 @@ async function creatorStats(req: Request, env: Env) {
   ])
   return json({ ...c, sales: sales.results, payouts: payouts.results, totals })
 }
+// Instagram comment -> private DM. Meta calls this on every comment of the connected account (GET once to verify the
+// URL, POST per event). A private reply works once per comment, so a retried event can't double-send. Each event and
+// send result is logged (Workers Logs), which is also how to find a post's media id for IG_POSTS.
+async function igWebhook(req: Request, env: Env, url: URL) {
+  if (req.method === 'GET') {
+    const ok = env.IG_VERIFY && url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === env.IG_VERIFY
+    return ok ? new Response(url.searchParams.get('hub.challenge')) : new Response('Forbidden', { status: 403 })
+  }
+  if (req.method !== 'POST' || !env.IG_TOKEN || !env.IG_APP_SECRET) {
+    console.log(`instagram skipped: token=${!!env.IG_TOKEN} secret=${!!env.IG_APP_SECRET}`)
+    return new Response('ok')
+  }
+  const raw = await req.text()
+  const sig = (req.headers.get('X-Hub-Signature-256') ?? '').replace('sha256=', '')
+  const bytes = sig.match(/^[a-f0-9]{64}$/) ? Uint8Array.from(sig.match(/../g)!, (h) => parseInt(h, 16)) : null
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.IG_APP_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
+  if (!bytes || !(await crypto.subtle.verify('HMAC', k, bytes, new TextEncoder().encode(raw)))) {
+    console.log(`instagram bad signature (wrong IG_APP_SECRET?) header=${req.headers.has('X-Hub-Signature-256')}`)
+    return new Response('Forbidden', { status: 403 })
+  }
+  const words = (env.IG_KEYWORDS ?? '').toLowerCase().split(',').map((w) => w.trim()).filter(Boolean)
+  // IG_POSTS is pasted by hand: a typo falls back to IG_REPLY instead of failing every event (Meta turns off a webhook
+  // that keeps failing).
+  let posts: Record<string, string> = {}
+  try {
+    posts = JSON.parse(env.IG_POSTS || '{}')
+  } catch {
+    console.log('instagram IG_POSTS is not valid JSON, using IG_REPLY for every post')
+  }
+  for (const entry of JSON.parse(raw).entry ?? [])
+    for (const c of entry.changes ?? []) {
+      console.log(`instagram event field=${c.field} entry=${entry.id} from=${c.value?.from?.id} media=${c.value?.media?.id} comment=${c.value?.id}`)
+      if (c.field !== 'comments' || c.value?.from?.id === entry.id) continue // never answer our own comments
+      const text = String(c.value?.text ?? '').toLowerCase()
+      if (words.length && !words.some((w) => text.includes(w))) continue
+      const reply = posts[c.value?.media?.id] ?? env.IG_REPLY
+      if (!reply) continue
+      const r = await fetch(`${env.IG_API ?? 'https://graph.instagram.com'}/v21.0/${env.IG_FROM ?? entry.id}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.IG_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient: { comment_id: c.value.id }, message: { text: reply } }),
+      })
+      console.log(`instagram dm ${r.ok ? 'sent' : 'failed'} ${r.status}: ${await r.text()}`)
+    }
+  return new Response('ok')
+}
 async function signed(env: Env, data: string, sig: string) {
   const bytes = sig.match(/^[a-f0-9]{64}$/) ? Uint8Array.from(sig.match(/../g)!, (h) => parseInt(h, 16)) : null
   if (!bytes) return false
@@ -1430,7 +1489,9 @@ async function cardContact(req: Request, env: Env) {
   let tried = false
   let sent = false
   let queued = false
-  if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, now - DAY)) <= 5 && (await isDraft(draft))) {
+  // Only rows up to this one count, so the address's first 5 of the day send even when many tries land at once
+  // (counting every row let all 30 of a burst see 30 and none send).
+  if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ? AND id <= ?', email, now - DAY, id)) <= 5 && (await isDraft(draft))) {
     const held = await env.DB.prepare('UPDATE card_contacts SET sent = 1 WHERE id = ? AND (SELECT COUNT(*) FROM card_contacts WHERE sent = 1 AND at > ?) < ?').bind(id, now - DAY, MAX_CARD_MAILS).run()
     tried = held.meta.changes === 1
     if (tried) {
