@@ -150,7 +150,7 @@ export default {
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
 async function daily(env: Env) {
-  for (const job of [remind, digest, cardQueue, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
+  for (const job of [remind, digest, finishSite, rsvpNudge, cardQueue, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
@@ -198,6 +198,58 @@ async function remind(env: Env) {
         : `Keep it 90 days after your last function for ₹49 ($4 outside India), or forever with Premium for ₹149 ($9), which also removes the ShaadiTemplate footer and gives each guest their own link.`
     const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} and its photos, guest replies and blessings go on ${day}.\n\n${offer} Open your secret edit link (it is in the first email we sent you) and scroll to Premium.\n\nOr keep your guest list: in the same place, press "Download replies".\n\nThank you for celebrating with ShaadiTemplate. Congratulations again!`
     await nightly(env, r.slug, await mail(env, r.email, 'Your wedding website goes soon. Keep it?', text), 'reminded = 1')
+  }
+}
+
+// A site's first function date (YYYY-MM-DD), for rsvpNudge.
+const FIRST = `(SELECT MIN(json_extract(value, '$.date')) FROM json_each(s.data, '$.content.events') WHERE json_extract(value, '$.date') != '')`
+
+// "Finish your site", once, 2 days after publishing, to a site still bare: no photo anywhere in it (the editor starts a
+// site without the demo's photos, and a photo is the only thing stored with a "src" key). Only sites published in the
+// last 7 days, so the first run after deploy does not write to every older bare site. Wording left as the sample is not
+// checked: the editor's leftovers() needs every design's demo text.
+// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 30, stay under the free plan's 50 outside
+// requests; the rest go the next day, the oldest first. No unsubscribe link, as with remind() and digest(): service
+// emails about their own site.
+async function finishSite(env: Env) {
+  const { results } = await env.DB.prepare(
+    `SELECT c.slug, c.email, s.data FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.finish_sent = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND s.created < ? AND s.created > ? AND instr(s.data, '"src"') = 0 ORDER BY s.created LIMIT 5`,
+  )
+    .bind(Date.now() - 2 * DAY, Date.now() - 7 * DAY)
+    .all<{ slug: string; email: string; data: string }>()
+  for (const r of results) {
+    const c = JSON.parse(r.data).content
+    const todo = [
+      'Add photos: a cover photo and a few for your gallery. Guests open a site with photos far more often.',
+      c.events?.some((e: { where?: string }) => !e.where?.trim()) && 'Add the venue for each function, so guests get directions.',
+      !c.story?.some((x: { body?: string }) => x.body?.trim()) && 'Write your story in a few lines.',
+    ].filter(Boolean)
+    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} is live, but it has no photos yet.\n\nA few minutes will finish it:\n\n${todo.map((t) => `- ${t}`).join('\n')}\n\nOpen your secret edit link (it is in the first email we sent you, "Your wedding website edit link") and press Publish when you are done.`
+    await nightly(env, r.slug, await mail(env, r.email, 'Finish your wedding website', text), 'finish_sent = 1')
+  }
+}
+
+// "Remind guests who haven't replied", once, when the first function is 14 days away or less and not yet past. A site
+// published inside those 14 days gets none, and neither does a hidden one.
+// ponytail: 5 a run (see finishSite). The date is read when it runs: a couple who moves the first function later is
+// mailed at the new date, one who moves it nearer gets the email late.
+async function rsvpNudge(env: Env) {
+  const today = new Date().toISOString().slice(0, 10)
+  const { results } = await env.DB.prepare(
+    `SELECT c.slug, c.email, s.premium, ${FIRST} AS first FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.nudge_sent = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND ${FIRST} >= ? AND ${FIRST} <= date(?, '+14 days') AND date(s.created / 1000, 'unixepoch') <= date(${FIRST}, '-14 days') ORDER BY ${FIRST} LIMIT 5`,
+  )
+    .bind(today, today)
+    .all<{ slug: string; email: string; premium: number; first: string }>()
+  for (const r of results) {
+    const day = new Date(`${r.first}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    const left = Math.round((Date.parse(`${r.first}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY)
+    const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`
+    const edit = 'Open your secret edit link (it is in the first email we sent you, "Your wedding website edit link").'
+    const how = r.premium
+      ? `${edit} Under "Guest replies", "Not replied yet" lists the guests on your guest list who have not answered, and in "A link for each guest" each name has a "Send on WhatsApp" button that sends them their own link.`
+      : `${edit} "Guest replies" shows how many have answered. Press "Send on WhatsApp" to send your site link again to family and friends, and ask them to reply.\n\nPremium also has a "Not replied yet" list that shows exactly who has not answered, and gives each guest their own link. It is in your edit link.`
+    const text = `Your first function is on ${day}, ${when}. Now is a good time to remind the guests who have not replied.\n\n${how}\n\nYour website: ${env.SITE_URL}/w/${r.slug}`
+    await nightly(env, r.slug, await mail(env, r.email, 'Remind guests who have not replied', text), 'nudge_sent = 1')
   }
 }
 

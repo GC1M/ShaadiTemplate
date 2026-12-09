@@ -520,6 +520,47 @@ if (local) {
   assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
 }
 
+// The one-time site emails (finishSite, rsvpNudge; migrations/0021_site_emails.sql). With no mail key every selected
+// site's send fails and counts one in mail_fails, so that count shows which sites the nightly run picked.
+if (local) {
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+  const tag = slug.slice(-6)
+  const bare = (date) => ({ ...content, story: [], events: [{ name: 'Wedding', date, time: '18:00', where: '', note: '' }], photos: { gallery: [] } })
+  const withPhoto = (date) => ({ ...content, events: [{ ...content.events[0], date }] })
+  // name: [content, days since published, extra SQL on the site, extra SQL on the contact, picked by finishSite, picked by rsvpNudge]
+  const cases = {
+    f1: [bare(day(100)), 3, '', '', true, false],
+    f2: [bare(day(100)), 0, '', '', false, false], // published today
+    f3: [withPhoto(day(100)), 3, '', '', false, false], // has photos
+    f4: [bare(day(100)), 3, 'hidden = 1', '', false, false],
+    f5: [bare(day(100)), 10, '', '', false, false], // older than a week: not an old site's surprise
+    f6: [bare(day(100)), 3, '', 'finish_sent = 1', false, false], // already sent
+    n1: [withPhoto(day(10)), 20, '', '', false, true],
+    n2: [withPhoto(day(10)), 0, '', '', false, false], // published inside the 14 days
+    n3: [withPhoto(day(30)), 20, '', '', false, false], // not yet 14 days away
+    n4: [withPhoto(day(10)), 20, 'hidden = 1', '', false, false],
+    n5: [withPhoto(day(10)), 20, '', 'nudge_sent = 1', false, false], // already sent
+    n6: [withPhoto(day(-3)), 20, '', 'reminded = 1', false, false], // already past (reminded = 1: remind() would pick it for its own mail)
+  }
+  const made = {}
+  for (const [name, [c, age, site, contact]] of Object.entries(cases)) {
+    const s = `${name}-${tag}`
+    const r = await call('POST', '/api/sites', { slug: s, look: 'rajwada', content: c, contact: { email: `${s}@example.com` } }, undefined, anIp())
+    assert.equal(r.status, 201, `${name}: ${JSON.stringify(r.data)}`)
+    made[name] = { slug: s, key: r.data.key }
+    sql(`UPDATE sites SET created = ${Date.now() - age * 864e5 - 36e5}${site ? `, ${site}` : ''} WHERE slug = '${s}'`)
+    sql(`UPDATE contacts SET mail_fails = 0${contact ? `, ${contact}` : ''} WHERE slug = '${s}'`)
+  }
+  assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
+  await new Promise((r) => setTimeout(r, 4000))
+  for (const [name, [, , , , finish, nudge]] of Object.entries(cases))
+    assert.equal(sql(`SELECT mail_fails FROM contacts WHERE slug = '${made[name].slug}'`)[0].mail_fails, Number(finish) + Number(nudge), `${name} picked`)
+  for (const { slug: s, key } of Object.values(made)) await call('DELETE', `/api/sites/${s}`, undefined, key) // a hidden one answers 410
+  sql(`DELETE FROM sites WHERE slug LIKE '%-${tag}' AND slug != '${slug}'`)
+  sql(`DELETE FROM contacts WHERE slug LIKE '%-${tag}' AND slug != '${slug}'`)
+}
+
 // How long a site stays (sites.keep_days, migrations/0019_keep_days.sql): 5 days free, 90 with Keep, Premium forever.
 // Every site, new or old, starts at 5; the nightly run deletes by each site's own days.
 if (local) {
