@@ -410,12 +410,13 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 8 Dec 2026),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
-// (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) have no opens yet and keep their order.
+// (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) and the five 9 Dec haldi cards (four paid animated, one free still; marigold, meadow and archway featured) have no opens yet and keep their order.
 const ORDER = [
   'shehar-sketch-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri', 'sandhya-kankotri',
   'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
   'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date',
-  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'safar-save-the-date',
+  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation', 'meadow-haldi-invitation',
+  'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'watercolor-haldi-invitation', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
