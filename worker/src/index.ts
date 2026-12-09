@@ -665,11 +665,12 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 // family comes back, and keeps the unlock in that browser. A link started before OFFER_ENDS is still honored if it is
 // paid just after (due() uses the link's created_at).
 const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep in sync with src/price.ts
-const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900 }
-const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
+// mark: a free design's ₹9 to remove the small "shaaditemplate.com" mark (src/price.ts MARK_PRICE); no code, ending or bundle goes with it.
+const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900 }
+const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900, mark: 900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the 1-second "Made on shaaditemplate.com" ending (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
-const CREDIT_PAISE = 1000
+const CREDIT_PAISE = 900
 // Premium for the couple's wedding website added at the card pay step (note bundle "1"): BUNDLE_PAISE more, instead of the
 // full Premium price (PREMIUM_PAISE). The payment earns a one-time PR- code (verifyCard) that redeemPremium accepts. Keep in
 // step with BUNDLE_OFF in src/price.ts.
@@ -678,10 +679,10 @@ const due = (kind: string, createdAt?: number, credit = false, bundle = false) =
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
-  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
+  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
 }
 // A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹5 off ₹49, ₹3
-// off ₹29, ₹4 off ₹39 with the ending). The discount is written into
+// off ₹29, ₹4 off ₹40 with the ending). The discount is written into
 // the order's notes (ours alone, the browser can't change them), and verifyCard asks for the price less that.
 const REF = /^FR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
 const REF_SHARE = 0.1
@@ -708,8 +709,8 @@ async function creatorOff(req: Request, env: Env, code: string, base: number) {
   return { off: Math.round((base * c!.off) / 10000) * 100, by: c!.name, share: c!.share }
 }
 // One discount per payment, ever. Today: a friend's FR- code, a creator's code (both come as the one `code`) and the
-// video's ₹10-off ending, and the Premium bundle's price. Any new discount must be added to this list, so it can never stack with the others.
-const ONE_OFFER = "Only one offer per download: a friend's code, a creator's code, the ₹10-off ending or the Premium bundle."
+// video's ₹9-off ending, and the Premium bundle's price. Any new discount must be added to this list, so it can never stack with the others.
+const ONE_OFFER = "Only one offer per download: a friend's code, a creator's code, the ₹9-off ending or the Premium bundle."
 const oneOffer = (code: string, note: { credit?: string; bundle?: string }) => {
   if ([code, note.credit, note.bundle].filter(Boolean).length > 1) fail(400, ONE_OFFER)
 }
@@ -720,6 +721,7 @@ async function cardDiscount(req: Request, env: Env) {
   const note = cardNote(b)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   oneOffer(code || 'code', note) // a code is being asked about, so the ending can't be on too
+  if (note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
   const base = due(note.kind, undefined, false)
   const { off, by } = await codeOff(req, env, code, base)
   return json({ off: off / 100, pay: (base - off) / 100, ...(by && { by }) })
@@ -730,6 +732,7 @@ async function payCard(req: Request, env: Env) {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
+  if (code && note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
   const base = due(note.kind, undefined, !!note.credit, !!note.bundle)
   oneOffer(code, note)
   const { off, share } = code ? await codeOff(req, env, code, base) : { off: 0, share: undefined }
