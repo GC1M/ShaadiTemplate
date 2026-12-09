@@ -454,24 +454,22 @@ p,h1,h2,figure{margin:0}
   function go(i) { if (!lock) show(i); }
 
   // card 3: untie the ribbon first, then move on
-  function untie(thenGo = true) {
+  function untie() {
     if (untied || lock) return;
     untied = true; lock = true; env.classList.add('untied'); hint.classList.remove('on');
     env.getAnimations().forEach(a => a.updatePlaybackRate(5));
-    if (still.matches) { setTimeout(() => { lock = false; if (thenGo) { root.classList.add('xf'); show(3); } }, 500); return; }
+    if (still.matches) { setTimeout(() => { lock = false; root.classList.add('xf'); show(3); }, 500); return; }
     const s3 = $('#s3');
     setTimeout(() => env.classList.add('opening'), 350);
-    if (thenGo) {
-      s3.classList.add('go');
-      setTimeout(() => env.classList.add('out'), 900);
-      setTimeout(() => {
-        const r = $('.lin', env).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        s3.style.transformOrigin = cx + 'px ' + cy + 'px';
-        s3.style.setProperty('--zs', (Math.max(2 * Math.max(cx, innerWidth - cx) / r.width, 2 * Math.max(cy, innerHeight - cy) / r.height) * 1.25).toFixed(3));
-        s3.classList.add('zoom');
-      }, 1750);
-      setTimeout(() => { root.classList.add('xf'); lock = false; show(3); }, 2500);
-    } else setTimeout(() => { lock = false; }, 1200);
+    s3.classList.add('go');
+    setTimeout(() => env.classList.add('out'), 900);
+    setTimeout(() => {
+      const r = $('.lin', env).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      s3.style.transformOrigin = cx + 'px ' + cy + 'px';
+      s3.style.setProperty('--zs', (Math.max(2 * Math.max(cx, innerWidth - cx) / r.width, 2 * Math.max(cy, innerHeight - cy) / r.height) * 1.25).toFixed(3));
+      s3.classList.add('zoom');
+    }, 1750);
+    setTimeout(() => { root.classList.add('xf'); lock = false; show(3); }, 2500);
   }
   function next() { if (lock) return; if (cur === 2 && !untied) untie(); else show(cur + 1); }
   function back() { if (!lock) show(cur - 1); }

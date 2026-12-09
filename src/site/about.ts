@@ -327,7 +327,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'The ribbon and the timeline',
-      'A tap on the envelope, or a swipe past it, unties the ribbon: the bow loosens and falls, the bands slide away and the site moves to the last card. There a torn-edge timeline lays out each function with its start time, drawn in by hand as the card opens, with the date, the venue, a dress code line and a closing line below. Add as many functions as the day has; the markers spread along the line and take turns above and below it.',
+      'A tap on the envelope, or a swipe past it, unties the ribbon: the bow loosens and falls, the bands slide away, the flap folds back and a letter slides out and grows into the last card. There a torn-edge timeline lays out each function with its start time, drawn in by hand as the card opens, with the date, the venue, a dress code line and a closing line below. Add as many functions as the day has; the markers spread along the line and take turns above and below it.',
     ],
     [
       'Photos, replies and blessings',

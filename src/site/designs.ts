@@ -742,7 +742,7 @@ export const LOOKS: Look[] = [
     tradition: 'Engagement · Instant camera',
     layout: 'veil',
     bespoke: 'engagement',
-    tour: 'It plays as four cards on a crimson ground. An instant camera prints the couple’s photo under their names, a photo strip and a hand-drawn calendar with the engagement date circled slide up from behind an open ring box, a ribboned envelope unties itself when tapped, and a timeline shows the day’s functions with their times. The sample is an engagement in Bhayandar with a morning Vidhi and a Ring ceremony at 11 AM, a light-colours dress code and a closing line for guests. It suits a couple who want an engagement invitation that feels like opening a gift.',
+    tour: 'It plays as four cards on a crimson ground. An instant camera prints the couple’s photo under their names, a photo strip and a hand-drawn calendar with the engagement date circled slide up from behind an open ring box, a ribboned envelope unties when tapped and slides out a letter that becomes the last card, and a timeline shows the day’s functions with their times. The sample is an engagement in Bhayandar with a morning Vidhi and a Ring ceremony at 11 AM, a light-colours dress code and a closing line for guests. It suits a couple who want an engagement invitation that feels like opening a gift.',
     cover: '/microsites/engagement/cover.webp',
     theme: { bg: '#2a0306', raised: '#3d0710', accent: '#f0178a', text: '#ffffff', soft: '#f6d7e4', display: '"Lora", Georgia, serif', script: '"Waterfall", cursive' },
     demo: {
