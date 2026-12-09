@@ -25,7 +25,7 @@ const initial = (s: string) => [...s.trim()][0]?.toUpperCase() ?? ''
 
 // Walks every word of the card's pages (not the ids), so a name in a heading, a cut-out's words or a monogram changes too.
 function mapText<T>(v: T, f: (s: string) => string): T {
-  if (typeof v === 'string') return f(v) as T
+  if (typeof v === 'string') return (/^(https?:|\/)|\.(jpe?g|png|webp|svg|mp3|mp4)$/i.test(v) ? v : f(v)) as T // never a link or a file name
   if (Array.isArray(v)) return v.map((x) => mapText(x, f)) as T
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'id' || k === 'kind' ? x : mapText(x, f)])) as T
   return v

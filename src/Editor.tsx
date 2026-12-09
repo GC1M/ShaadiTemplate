@@ -721,7 +721,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             {(['png', 'pdf'] as const).map((k, i) => (
               <span key={k}>
                 {i > 0 && ' or '}
-                <button onClick={() => download(k)} disabled={!!busy} className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11">
+                <button onClick={() => download(k)} disabled={!!busy} className="inline-flex items-center justify-center gap-1 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:min-w-11">
                   {busy === k && <Loader2 className="size-3.5 animate-spin" />}
                   {k === 'png' ? 'image' : 'PDF'}
                 </button>
@@ -1009,7 +1009,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 text-rose max-lg:order-first">
           {split.handle}
           <div className="offer-sticky-preview flex flex-col lg:sticky">
-            {start && (
+            {start && !(API && invite.pages.some((_, i) => fixedBoxes(invite, i).length)) && ( // a payment that fixes the names closes it
               <div className="space-y-3 px-5 pt-5 text-ink sm:px-8 lg:hidden">
                 <div className="space-y-3 rounded-md bg-paper p-4">
                   <p className="font-display text-xl italic">Start with your names</p>
@@ -1154,7 +1154,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
       {preview && <PreviewAsk {...preview} template={invite.templateId} onClose={closePreview} />}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk preview={pay.need === 'video' && !pay.rename ? <div className="mx-auto mb-4 w-40"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion }) ?? invite.pages[0]} animate credit={false} /></ScaledCard><p className="mt-2 text-center text-[13px] text-ink/70">This is your video. Pay once to download it without the mark.</p></div> : null} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk preview={pay.need === 'video' && !pay.rename ? <div className="mb-4 flex items-center gap-3"><div className="w-20 shrink-0 [@media(max-height:760px)]:w-14"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion }) ?? invite.pages[0]} animate credit={false} /></ScaledCard></div><p className="text-[13px] text-ink/70">This is your video. Pay once to download it without the mark.</p></div> : null} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
