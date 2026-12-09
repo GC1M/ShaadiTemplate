@@ -31,13 +31,15 @@ const fromZones = [...new Set(zones.match(/[A-Z][a-z]+/g).filter((z) => z !== 'A
 const worker = one('worker/src/index.ts', /\[([^\]]+)\]\.includes\(m\.country\)/).match(/[A-Z]{2}/g).sort()
 assert.deepEqual(worker, fromZones, 'rupee countries in worker/src/index.ts differ from the time zones in src/price.ts')
 
-// Days a website is kept after its last event: the Worker deletes, everything else says when.
-const keep = one('worker/src/index.ts', /const KEEP_DAYS = (\d+)/)
-assert.equal(one('src/site/SiteEditor.tsx', /setUTCDate\(d\.getUTCDate\(\) \+ (\d+)\)/), keep, 'keepUntil in src/site/SiteEditor.tsx differs from KEEP_DAYS')
+// Days a website is kept after its last event: the Worker deletes, everything else says when. A free site is kept
+// FREE_DAYS, one with the Keep plan KEEP_PAID_DAYS, so a page may name either.
+const free = one('worker/src/index.ts', /const FREE_DAYS = (\d+)/)
+const paid = one('worker/src/index.ts', /const KEEP_PAID_DAYS = (\d+)/)
+assert.equal(one('src/site/SiteEditor.tsx', /const keepUntil = \(events: Content\['events'\], days = (\d+)\)/), free, 'keepUntil in src/site/SiteEditor.tsx differs from FREE_DAYS')
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]))
 for (const f of [...walk('src'), ...walk('public')].filter((f) => /\.(tsx?|html|txt)$/.test(f)))
   for (const [, n] of read(f).matchAll(/(\d+) days after (?:your|the|its|their) (?:last|final|walima)/g))
-    assert.equal(n, keep, `${f} says ${n} days, KEEP_DAYS is ${keep}`)
+    assert(n === free || n === paid, `${f} says ${n} days, FREE_DAYS is ${free} and KEEP_PAID_DAYS is ${paid}`)
 
 console.log('Shared constants match across the app, static pages, themed sites and the Worker')
 

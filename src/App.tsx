@@ -668,7 +668,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <h2 className="font-display text-[40px] leading-none tracking-[-0.015em] sm:text-[56px]">Wedding websites</h2>
           <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-rose/80">
-            One link for every guest: your story, each function with its time and venue map, RSVPs and blessings. Free, and it comes down 30 days after your last function.
+            One link for every guest: your story, each function with its time and venue map, RSVPs and blessings. Free, and it comes down 5 days after your last function (Keep it 90 days for ₹49, or forever with Premium).
           </p>
           <Suspense fallback={<div className="mt-12 h-[640px]" />}>
             <Showcase />

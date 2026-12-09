@@ -32,7 +32,7 @@ function Message({ title, children }: { title: string; children: React.ReactNode
 }
 
 function Preview() {
-  const [data, setData] = useState<SiteData | null>(null)
+  const [data, setData] = useState<(SiteData & { premiumPreview?: boolean }) | null>(null)
   const [run, setRun] = useState(0) // "Replay the opening" in the editor starts the site again from its gate
   useEffect(() => {
     const on = (e: MessageEvent) => {
@@ -57,7 +57,7 @@ function Preview() {
     parent.postMessage('preview-ready', location.origin)
     return () => (removeEventListener('message', on), removeEventListener('click', click, true))
   }, [])
-  return data ? <Site key={run} d={draw(data)} mode="preview" /> : <div className="min-h-svh bg-[#0e0a0c]" />
+  return data ? <Site key={run} d={{ ...draw(data), ...(data.premiumPreview && { premium: true }) }} mode="preview" /> : <div className="min-h-svh bg-[#0e0a0c]" />
 }
 
 // A Premium site's guest password: from a guest's own link (?p=, SiteEditor.tsx GuestList) or typed once, then kept
