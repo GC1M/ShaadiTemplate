@@ -1096,7 +1096,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
       {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => (setPay(null), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
-      {saved && (
+      {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
           <button type="button" onClick={() => setSaved('')} aria-label="Close" className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full text-ink/60 hover:bg-wine/5 hover:text-wine">
             <X className="size-4" />
@@ -1630,7 +1630,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   }
   return (
     <Modal id="pay-title" onClose={onClose}>
-        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {costMark}</h2>
+        <h2 id="pay-title" className={modalTitle}>{need === 'video' ? 'Download your video' : 'Download your card'}: {off || credit ? `₹${value}` : costMark}</h2>
         <p className="mt-1 text-ink/70">
           {need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like, on any device with your edit link.
         {!offerLive() && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
@@ -1668,7 +1668,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         </div>
         {code !== null && (
           <form onSubmit={redeem} className="mt-3 flex gap-2">
-            <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="ST-XXXX-XXXX" aria-label="Your code" autoCapitalize="characters" className={`${inputCls} flex-1 uppercase`} />
+            <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Your code" aria-label="Your code" autoCapitalize="characters" className={`${inputCls} flex-1 uppercase`} />
             <button type="submit" disabled={busy || !code.trim()} className="rounded-full px-4 py-2 text-sm text-wine ring-1 ring-wine/40 disabled:opacity-60 pointer-coarse:min-h-11 hover:bg-wine/5">
               Use code
             </button>
