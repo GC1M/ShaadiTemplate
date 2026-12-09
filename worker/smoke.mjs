@@ -500,7 +500,7 @@ if (local) {
     n3: [withPhoto(day(30)), 20, '', '', false, false], // not yet 14 days away
     n4: [withPhoto(day(10)), 20, 'hidden = 1', '', false, false],
     n5: [withPhoto(day(10)), 20, '', 'nudge_sent = 1', false, false], // already sent
-    n6: [withPhoto(day(-3)), 20, '', '', false, false], // already past
+    n6: [withPhoto(day(-3)), 20, '', 'reminded = 1', false, false], // already past (reminded = 1: remind() would pick it for its own mail)
   }
   const made = {}
   for (const [name, [c, age, site, contact]] of Object.entries(cases)) {
