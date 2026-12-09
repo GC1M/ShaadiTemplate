@@ -15,7 +15,7 @@ import { boxAt, eventMaps, hasShagun, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { forgetPremiumCode, premiumCode, price, RUPEES } from '../price'
+import { cardCover, forgetPremiumCode, premiumCode, price, RUPEES } from '../price'
 import { shrinkPhoto } from '../photo'
 import { qrPath } from '../qr'
 import { zip } from './zip'
@@ -321,10 +321,10 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   useEffect(() => {
     if (draft.key || looked.current) return
     looked.current = true
-    import('../templates').then(({ loadDrafts, templateById, typedCover }) => {
-      const d = loadDrafts().find((i) => typedCover(i))
+    import('../templates').then(({ loadDrafts, templateById }) => {
+      const d = loadDrafts().find((i) => cardCover(i))
       if (!d) return
-      const cover = typedCover(d)!
+      const cover = cardCover(d)!
       let asked = false
       try {
         asked = sessionStorage.getItem('sitefromcard') === d.templateId
@@ -633,7 +633,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             {card && !draft.key && (
               <p role="status" className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40">
                 {card.used ? (
-                  <>Filled in from your {card.name} card: the names, venue and wedding date it had. Check them below.</>
+                  <>Filled in from your {card.name} card: {card.cover.venue || card.cover.date ? 'the names, venue and wedding date it had' : 'the names'}. Check them below.</>
                 ) : (
                   <>
                     You made a {card.name} card.{' '}

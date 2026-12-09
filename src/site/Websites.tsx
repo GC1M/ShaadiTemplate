@@ -24,8 +24,8 @@ function Cover({ d, open }: { d: Design; open: boolean }) {
   )
 }
 
-function Phone({ d }: { d: Design }) {
-  const [open, setOpen] = useState(false)
+function Phone({ d, opened }: { d: Design; opened?: boolean }) {
+  const [open, setOpen] = useState(!!opened)
   const photo = <img src={d.hero.small} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.5s] group-hover:scale-105" style={{ objectPosition: d.hero.pos }} />
   const names = (
     <div className="text-center">
@@ -48,7 +48,7 @@ function Phone({ d }: { d: Design }) {
       </div>
     )
   return (
-    <div className={frame} style={themeVars(d)} onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)}>
+    <div className={frame} style={themeVars(d)} onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(!!opened)}>
       {d.layout === 'veil' && (
         <>
           {photo}
@@ -71,6 +71,19 @@ function Phone({ d }: { d: Design }) {
         </div>
       )}
       <Cover d={d} open={open} />
+    </div>
+  )
+}
+
+// After a card download (Editor.tsx): a website's home page, already open, with the couple's own names from the card,
+// at half size.
+export function SitePeek({ couple }: { couple: [string, string] }) {
+  const d = DESIGNS.find((x) => x.id === 'rajwada')!
+  return (
+    <div className="h-[250px] w-[125px] shrink-0" aria-hidden>
+      <div className="w-[250px] origin-top-left scale-50">
+        <Phone d={{ ...d, couple, city: '' }} opened />
+      </div>
     </div>
   )
 }

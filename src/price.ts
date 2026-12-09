@@ -6,7 +6,7 @@
 import { say } from './ui'
 import { toPlain } from './card/plain'
 import { api } from './site/api'
-import { samplePages, templateById } from './templates'
+import { samplePages, templateById, typedCover, type TypedCover } from './templates'
 import type { Invite } from './types'
 
 const devZone = () => {
@@ -143,6 +143,44 @@ export function coupleNames(inv: Invite, faces = true) {
   const ph = inv.photos && Object.keys(inv.photos).length ? inv.photos : null
   const f = faces ? [inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : '', ph ? photoSig(ph) : ''].filter(Boolean).join('+') : ''
   return f ? `${names}|f:${f}` : names
+}
+// The two names the family typed, for showing on a website preview (Editor.tsx SitePeek); null until both differ from the
+// sample's (one sample name next to the family's own would be a stranger's). A cover gives them as typed; other designs keep
+// them in the NAMES boxes, where one box often holds both ("~Riya~ & ~Arjun~", "Chi. Nirali with Chi. Satish", an ornament
+// between) and some designs give each its own box. A design's own grammar after a name (English 's, Gujarati ની, Hindi की)
+// is dropped where the sample has it too, so a name that merely ends the same way (ભાવના) is kept.
+export function cardCouple(inv: Invite): [string, string] | null {
+  const tidy = (v: string) => v.replace(/^(chi|ચિ|चि)\.\s*/i, '').trim()
+  const names = (pages: Invite['pages']): string[] => {
+    const cover = pages.find((p) => p.kind === 'cover')
+    const at = NAMES[inv.templateId]
+    if (at === undefined || at === 'cover') return cover ? [cover.bride.name, cover.groom.name].map((n) => tidy(toPlain(n))) : []
+    if (WORDS.has(inv.templateId)) return []
+    const parts = ([i, j]: [number, number]) => {
+      const p = pages[i]
+      const body = p?.kind === 'sections' ? (p.sections[j]?.body ?? '') : ''
+      return toPlain(body.replace(/\[\[[^\]]*\]\]/g, '\n')).split(/\s*(?:\n|&|\s(?:with|weds|and|संग|और|સંગ|અને)\s)\s*/i).map(tidy).filter(Boolean)
+    }
+    return [...parts(at[0]), ...(at[1] ? parts(at[1]) : [])].slice(0, 2)
+  }
+  const mine = names(inv.pages)
+  const was = names(samplePages(templateById(inv.templateId), inv.lang))
+  if (mine.length < 2 || !mine[0] || !mine[1]) return null
+  const out = mine.map((n, i) => {
+    // Hindi's possessive is its own word (अंकिता की), so it needs the space: a name ending in का (ऋतिका) is no possessive.
+    const tail = was[i]?.match(/(['’]s|\s(?:की|का|के)|ની)$/)?.[0]
+    return tail && n.endsWith(tail) ? n.slice(0, -tail.length).trim() : n
+  })
+  return out.every((n, i) => n && n.toLowerCase() !== (was[i] ?? '').toLowerCase()) ? (out as [string, string]) : null
+}
+// A card's names as a cover for starting a website (SiteEditor.tsx fromCard): the typed cover, or for designs without one
+// just the two names.
+export const cardCover = (inv: Invite): TypedCover | null => {
+  const t = typedCover(inv)
+  if (t) return t
+  // Names in capitals on the card (as several designs set them) go to the website in normal case.
+  const c = cardCouple(inv)?.map((n) => (/^[A-Z\s.'’-]+$/.test(n) ? n.toLowerCase().replace(/(^|[\s.'’-])\p{L}/gu, (m) => m.toUpperCase()).replace(/(['’])S$/, '$1s') : n))
+  return c ? { bride: c[0], groom: c[1], brideParents: '', groomParents: '', joiner: '&', invocation: '', venue: '', date: '', time: '' } : null
 }
 const photoSigs = new WeakMap<object, string>()
 function photoSig(photos: NonNullable<Invite['photos']>) {
