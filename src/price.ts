@@ -42,6 +42,7 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
   'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
+  'marigold-haldi-invitation': 'video', 'meadow-haldi-invitation': 'video', 'archway-haldi-invitation': 'video', 'yellow-lawn-haldi-invitation': 'video',
 })
 // A video paid in rupees can opt in to a 1-second "Made on shaaditemplate.com" ending for CREDIT_OFF rupees less
 // (CREDIT_PAISE in worker/src/index.ts). The worker confirms the choice with the payment; the browser keeps it per design.
@@ -63,6 +64,32 @@ export const setCredit = (id: string, on: boolean) => {
     /* storage off: nothing kept, the video comes out clean */
   }
 }
+// Premium for the couple's wedding website added at the card pay step, in rupees only, instead of the full Premium price
+// (BUNDLE_PAISE in worker/src/index.ts). The confirmed payment answers with a one-time PR- code, which this browser keeps
+// until the site editor's Premium section redeems it.
+export const BUNDLE_PRICE = 99
+const BUNDLE_SLOT = 'premiumcode'
+export const premiumCode = () => {
+  try {
+    return localStorage.getItem(BUNDLE_SLOT) ?? ''
+  } catch {
+    return ''
+  }
+}
+export const keepPremiumCode = (code?: string) => {
+  try {
+    if (code) localStorage.setItem(BUNDLE_SLOT, code)
+  } catch {
+    /* storage off: the code is also shown and emailed */
+  }
+}
+export const forgetPremiumCode = () => {
+  try {
+    localStorage.removeItem(BUNDLE_SLOT)
+  } catch {
+    /* storage off */
+  }
+}
 export const CURRENCY = RUPEES ? 'INR' : 'USD'
 // The number behind cardPrice, for analytics (main currency unit, intro offer included).
 export const cardValue = (k: PaidKind) => (offerLive() ? LIVE[k] : AFTER[k])[RUPEES ? 0 : 1]
@@ -82,6 +109,7 @@ const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object
   'lake-palace-save-the-date': [[0, 3]], 'meet-the-couple-save-the-date': [[0, 14], [0, 16], [0, 17]], 'tic-tac-toe-save-the-date': [[0, 3]],
   'two-cities-save-the-date': [[0, 7], [0, 9]], 'power-couple-save-the-date': [[0, 3], [0, 12]], 'we-are-next-save-the-date': [[0, 0], [0, 1], [0, 2]],
   'phoolon-ki-haldi-invitation': [[0, 4]],
+  'marigold-haldi-invitation': [[0, 1]], 'meadow-haldi-invitation': [[0, 1]], 'archway-haldi-invitation': [[0, 1]], 'yellow-lawn-haldi-invitation': [[0, 1]],
 })
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).
