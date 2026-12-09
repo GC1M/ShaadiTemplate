@@ -1096,6 +1096,9 @@ const music = (v: unknown) => {
   return `https://youtu.be/${id}${part ? `?${part}` : ''}`
 }
 
+// Same rule as UPI_ID in src/site/designs.ts.
+const UPI_ID = /^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/
+
 // Keeps only the fields the site draws, trimmed to sane lengths. Photos must be new uploads (data URLs) or ones
 // already stored for this site; any other URL is dropped. premium: the site's limits and extras (sites.premium).
 function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>(), premium = false, keep = FREE_DAYS) {
@@ -1122,6 +1125,14 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     invocation: str(c.invocation, 80) || undefined,
     note: str(c.note, 400) || undefined,
     stay: str(c.stay, 300) || undefined,
+    // Opt-in shagun by UPI: the family's own UPI ID, shown as a QR and a button. A bad ID is refused, never dropped,
+    // so the couple finds out instead of guests scanning nothing.
+    shagun: (() => {
+      if (c.shagun === undefined || c.shagun === null) return undefined
+      const upi = str(c.shagun.upi, 100).trim()
+      if (!UPI_ID.test(upi)) fail(400, 'Check the UPI ID for shagun. It looks like name@bank, for example priya@okhdfcbank.')
+      return { upi, name: str(c.shagun.name, 50), note: str(c.shagun.note, 140) || undefined }
+    })(),
     // A Premium couple's own song (addSong), stored for this site.
     music: premium && typeof c.music === 'string' && /\/song-[a-f0-9]{16}\.(mp3|m4a)$/.test(c.music) && ownPhoto(c.music) ? c.music : music(c.music),
     // A Premium couple's YouTube video, shown at the foot of the site.
