@@ -53,6 +53,8 @@ const isSite = () => sitePath(location.pathname)
 // Static template pages link to #template/<id> to open that design. Consumed once, so StrictMode's re-run is a no-op.
 // A link can set the cards' language (?lang=gu, e.g. the Instagram bio), since browsers here almost all report English.
 const urlLang = LANG_IDS.find((l) => l === new URLSearchParams(location.search).get('lang'))
+// ?event=wedding opens the gallery on that event (the website editor's "Matching card" link).
+const urlEvent = EVENT_IDS.find((e) => e === new URLSearchParams(location.search).get('event'))
 let linked = location.hash.startsWith('#template/') ? TEMPLATES.find((t) => t.id === liveId(location.hash.slice(10))) : undefined
 
 export default function App() {
@@ -410,12 +412,13 @@ const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(has
 
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 8 Dec 2026),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
-// (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) have no opens yet and keep their order.
+// (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) and the five 9 Dec haldi cards (four paid animated, one free still; marigold, meadow and archway featured) have no opens yet and keep their order.
 const ORDER = [
   'shehar-sketch-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri', 'sandhya-kankotri',
   'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
   'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date',
-  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'safar-save-the-date',
+  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation', 'meadow-haldi-invitation',
+  'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'watercolor-haldi-invitation', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
   'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
@@ -446,7 +449,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
   const saved = history.state?.gallery as { lang: Lang | 'all'; symbol: SymbolId | 'all'; event: EventType | 'all'; all: boolean } | undefined
   const [lang, setLang] = useState<Lang | 'all'>(saved?.lang ?? urlLang ?? 'all')
   const [symbol, setSymbol] = useState<SymbolId | 'all'>(saved?.symbol ?? 'all')
-  const [event, setEvent] = useState<EventType | 'all'>(saved?.event ?? 'all')
+  const [event, setEvent] = useState<EventType | 'all'>(saved?.event ?? urlEvent ?? 'all')
   // How far the prerendered hero's intro has run, so React's copy picks it up mid-way instead of replaying it.
   const [elapsed] = useState(() => performance.now())
   // Every design can be made in every language, so the language filter picks the card's language instead of hiding designs.
