@@ -420,6 +420,11 @@ if (local) {
   assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, false)
   assert.equal((await call('PUT', `/api/sites/${ps}/extras`, { pass: 'sharma2027', guests: [] }, pk)).status, 402)
   assert.equal((await call('POST', `/api/sites/${ps}/song`, { src: 'data:audio/mpeg;base64,SUQz' }, pk)).status, 402)
+  // Guest photos are Premium only: a free site refuses a guest's photo and shows an empty album.
+  const gp = `/api/sites/${ps}/guest-photos`
+  assert.equal((await call('POST', gp, { name: 'Meera', src: JPEG }, undefined, anIp())).status, 403)
+  assert.deepEqual((await call('GET', gp, undefined, pk)).data, { auto: false, photos: [] })
+  assert.equal((await call('PUT', gp, { auto: true }, pk)).status, 402)
   // Paying: without Razorpay keys in .dev.vars the editor is told to use WhatsApp (503); with test keys
   // (rzp_test_, never live ones here) a Razorpay test payment link comes back. Nothing is paid either way.
   const pay = await call('POST', `/api/sites/${ps}/premium`, undefined, pk)
@@ -435,6 +440,54 @@ if (local) {
   assert.deepEqual((await call('POST', '/api/cards/paid', { id: 'nope', template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   if (cardPay.status === 200) assert.deepEqual((await call('POST', '/api/cards/paid', { id: cardPay.data.id, template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
+  // A guest's photo: needs a name and a real image under 1.5 MB; it is held until the couple approves it.
+  assert.equal((await call('POST', gp, { src: JPEG }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'fuck', src: JPEG }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: 'https://evil.example/x.jpg' }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: `data:image/jpeg;base64,${Buffer.alloc(1_500_001).toString('base64')}` }, undefined, anIp())).status, 413)
+  const guestIp = anIp()
+  const sent = await call('POST', gp, { name: ' Meera  Shah ', src: JPEG }, undefined, guestIp)
+  assert.deepEqual([sent.status, sent.data], [201, { ok: true, shown: false }])
+  assert.equal((await call('GET', gp)).data.photos.length, 0) // hidden from guests
+  const held = (await call('GET', gp, undefined, pk)).data.photos // the couple sees it, waiting
+  assert.deepEqual([held.length, held[0].name, held[0].approved], [1, 'Meera Shah', false])
+  assert.match(held[0].src, /\/api\/photo\/prem-[a-z0-9]+\/g-[a-f0-9]{16}\.jpg$/)
+  assert.equal((await fetch(held[0].src)).status, 200)
+  // Approving, hiding and deleting need the edit key (a guest, or another site's key, is refused).
+  const other = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+  for (const k of [undefined, other.data.key]) {
+    assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, k)).status, 403)
+    assert.equal((await call('DELETE', `${gp}/${held[0].id}`, undefined, k)).status, 403)
+  }
+  assert.equal((await call('DELETE', `/api/sites/gp-other-${slug.slice(-6)}`, undefined, other.data.key)).status, 200)
+  assert.equal((await call('PUT', `${gp}/99999`, { approved: true }, pk)).status, 404)
+  assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, pk)).status, 200)
+  assert.equal((await call('GET', gp)).data.photos.length, 1)
+  assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: false }, pk)).status, 200)
+  assert.equal((await call('GET', gp)).data.photos.length, 0)
+  // "Show right away": new photos are approved when sent. Only the couple can turn it on.
+  assert.equal((await call('PUT', gp, { auto: true }, undefined)).status, 403)
+  assert.deepEqual((await call('PUT', gp, { auto: true }, pk)).data, { auto: true })
+  const shown = await call('POST', gp, { name: 'Raj', src: JPEG }, undefined, guestIp)
+  assert.deepEqual(shown.data, { ok: true, shown: true })
+  assert.equal((await call('GET', gp)).data.photos.length, 1)
+  assert.deepEqual((await call('PUT', gp, { auto: false }, pk)).data, { auto: false })
+  // Deleting takes the file out of R2, not only the row.
+  const gone = (await call('GET', gp, undefined, pk)).data.photos.find((x) => x.name === 'Raj')
+  assert.equal((await call('DELETE', `${gp}/${gone.id}`, undefined, pk)).status, 200)
+  assert.equal((await fetch(gone.src)).status, 404)
+  const keepSrc = held[0].src // stays through the saves below
+  // Limits: 60 photos an hour from one network, then 300 in all (the rows are made by hand, the cap is the same count).
+  const busyIp = anIp()
+  for (let i = 0; i < 60; i++) assert.equal((await call('POST', gp, { name: 'Many', src: JPEG }, undefined, busyIp)).status, 201)
+  const limited = await call('POST', gp, { name: 'Many', src: JPEG }, undefined, busyIp)
+  assert.deepEqual([limited.status, limited.data.error], [429, 'You have sent a lot of photos already. Please try again in an hour.'])
+  assert.equal((await call('POST', gp, { name: 'Other', src: JPEG }, undefined, anIp())).status, 201) // another network is not limited
+  const have = sql(`SELECT COUNT(*) AS n FROM guest_photos WHERE slug = '${ps}'`)[0].n
+  sql(`INSERT INTO guest_photos (slug, file, name, ip, at, approved) WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < ${300 - have}) SELECT '${ps}', 'g-fake' || n, 'x', 'x', 0, 0 FROM c`)
+  const full = await call('POST', gp, { name: 'Late', src: JPEG }, undefined, anIp())
+  assert.deepEqual([full.status, full.data.error], [429, 'This album is full. The family can make room by removing some photos.'])
+  sql(`DELETE FROM guest_photos WHERE slug = '${ps}' AND file LIKE 'g-fake%'`)
   // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
   const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data
   assert.deepEqual([fam.kids, fam.food], [2, 'jain'])
@@ -448,6 +501,8 @@ if (local) {
   assert.equal((await call('GET', `/api/sites/${ps}/blessings`)).status, 401)
   assert.equal((await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Meera' }, undefined, anIp())).status, 401)
   assert.equal((await call('POST', `/api/sites/${ps}/blessings`, { name: 'Meera', text: 'Love' }, undefined, anIp())).status, 401)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: JPEG }, undefined, anIp())).status, 401)
+  assert.equal((await call('GET', gp)).status, 401)
   const opened = await fetch(`${API}/api/sites/${ps}`, { headers: { 'X-Site-Pass': 'sharma2027' } }).then((r) => r.json())
   assert.equal(opened.premium, true)
   assert.equal(opened.pass, undefined) // only the edit key reads the password and guest list
@@ -472,11 +527,19 @@ if (local) {
   assert.equal(put.data.content.music, song.data.src)
   assert.equal(put.data.content.video, 'https://youtu.be/dQw4w9WgXcQ')
   assert.equal((await fetch(song.data.src)).status, 200) // the save's clean-up kept the song it uses
+  assert.equal((await fetch(keepSrc)).status, 200) // and the guests' photos, which are not the couple's
+  const extra = await call('POST', `/api/sites/${ps}/photos`, { src: JPEG }, pk)
+  assert.equal(extra.status, 201)
+  assert.equal((await fetch(keepSrc)).status, 200)
   // The nightly deletion skips it.
   assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
   await new Promise((r) => setTimeout(r, 1500))
   assert.equal(sql(`SELECT COUNT(*) AS n FROM sites WHERE slug = '${ps}'`)[0].n, 1)
   assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
+  // Guest photos go with the site: no rows, and no file left in R2.
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM guest_photos WHERE slug = '${ps}'`)[0].n, 0)
+  assert.equal(r2Count(ps), 0)
+  assert.equal((await fetch(keepSrc)).status, 404)
 }
 
 // How long a site stays (sites.keep_days, migrations/0019_keep_days.sql): 5 days free, 90 with Keep, Premium forever.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { mainOf, mapsUrl, type Design, type WeddingEvent } from '../designs'
 import type { Photo } from '../photos'
-import { Blessings, RsvpForm, downloadIcs, jump, reducedMotion, useLenis } from '../shared'
+import { Blessings, GuestPhotos, RsvpForm, downloadIcs, jump, reducedMotion, useLenis } from '../shared'
 import { SiteFooter, SiteNav, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
@@ -564,6 +564,7 @@ export default function Aangan({ d, mode, slug }: SiteProps) {
         </div>
       )}
       {!d.hide?.includes('blessings') && <Blessings d={d} slug={slug} />}
+      <GuestPhotos d={d} slug={slug} />
 
       {d.compliments && d.compliments.length > 0 && (
         <section className="ag-compliments" aria-labelledby="ag-comp-title">

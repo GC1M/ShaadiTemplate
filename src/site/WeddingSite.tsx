@@ -5,7 +5,7 @@ import { designByPath, designPath, designTitle, DESIGNS, MAX_GALLERY_PREMIUM, ma
 import { track } from '../analytics'
 import { api, API } from './api'
 import { Music, youTubeId } from './music'
-import { Backdrop, Blessings, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
+import { Backdrop, Blessings, GuestPhotos, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
 import './organza.css'
 import './site.css'
 
@@ -1041,6 +1041,7 @@ export function Shared({ d, mode, slug, opened = false }: SiteProps) {
 
       {!d.hide?.includes('rsvp') && <RsvpForm d={d} slug={slug} />}
       {!d.hide?.includes('blessings') && <Blessings d={d} slug={slug} />}
+      <GuestPhotos d={d} slug={slug} />
 
       {(d.compliments || d.notes.length > 0) && (
       <section className="px-6 py-[14svh]" style={{ background: bg }}>

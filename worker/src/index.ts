@@ -13,6 +13,10 @@
 //   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
 //                                        PUT to use. The editor sends photos this way, one at a time, so a weak signal
 //                                        loses one photo's upload, not all of them (POST and PUT still take data URLs).
+//   GET    /api/sites/:slug/guest-photos (Bearer key: all, else approved only) -> {auto, photos: [{id, name, at, approved, src}]}
+//   POST   /api/sites/:slug/guest-photos {name, src}            a guest's photo (Premium sites only; held until approved)
+//   PUT    /api/sites/:slug/guest-photos (Bearer key) {auto}    show new guest photos right away, or hold them
+//   PUT    /api/sites/:slug/guest-photos/:id (Bearer key) {approved}; DELETE the same path removes the photo
 //   POST   /api/sites/:slug/key          (Bearer key)           -> {key, tried, sent}; a new edit key, the old one stops working
 //   DELETE /api/sites/:slug              (Bearer key)           deletes the site, its photos, RSVPs and blessings
 //   GET    /api/sites/:slug/blessings                           -> [{id, name, text, at}]
@@ -85,6 +89,10 @@ const PREMIUM_PHOTOS = 40
 const GALLERY = 8
 const PREMIUM_GALLERY = 24
 const MAX_PHOTO_BYTES = 1_500_000
+// Guests' photos on a Premium site: at most this many per site, and this many an hour per network per site (a wedding's
+// guests share the venue's Wi-Fi or a carrier address, so the hourly limit is wide; the site's cap bounds R2 use).
+const MAX_GUEST_PHOTOS = 300
+const GUEST_PHOTOS_HOUR = 60
 // The couple's own song (Premium): about 8 minutes of a 128 kbps MP3.
 const MAX_SONG_BYTES = 8_000_000
 const MAX_BODY = 25_000_000
@@ -280,7 +288,7 @@ async function remove(env: Env, slug: string) {
   const listed = await env.PHOTOS.list({ prefix: `${slug}/` })
   if (listed.objects.length) await env.PHOTOS.delete(listed.objects.map((o) => o.key))
   await env.DB.batch([
-    ...['sites', 'blessings', 'rsvps'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE slug = ?`).bind(slug)),
+    ...['sites', 'blessings', 'rsvps', 'guest_photos'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE slug = ?`).bind(slug)),
     env.DB.prepare('DELETE FROM contacts WHERE slug = ? AND marketing = 0').bind(slug),
     env.DB.prepare("UPDATE contacts SET slug = slug || '#' || ? WHERE slug = ?").bind(String(Date.now()), slug),
   ])
@@ -357,6 +365,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (sub === 'contact' && m === 'PUT') return contact(req, env, slug)
   if (sub === 'key' && m === 'POST') return rekey(req, env, slug)
+  if (sub === 'guest-photos') return guestPhotos(req, env, slug, id, url.origin)
   if (sub === 'photos' && m === 'POST') return addPhoto(req, env, slug, url.origin)
   return fail(404, 'Not found.')
 }
@@ -463,9 +472,9 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number }
+type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
 async function site(env: Env, slug: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days FROM sites WHERE slug = ?').bind(slug).first<Site>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden) fail(410, 'This wedding website has been taken down.')
   return s!
@@ -1293,7 +1302,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   if (b.updated !== s.updated) changed()
   const saved = new Set<string>((JSON.parse(s.data).content?.events ?? []).map((e: { date: string }) => e.date))
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
-  const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
+  const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key).filter((k) => !isGuestKey(slug, k)))
   const prefix = `${origin}/api/photo/`
   const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium, s.keep_days)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
@@ -1322,7 +1331,7 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   const cap = 3 * (s.premium ? PREMIUM_PHOTOS : MAX_PHOTOS)
   const b = await body(req, MAX_PHOTO_BODY)
   if (typeof b?.src !== 'string' || !DATA_URL.test(b.src)) fail(400, 'That photo could not be read. Try a JPEG or PNG.')
-  const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects
+  const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects.filter((o) => !isGuestKey(slug, o.key))
   if (listed.length >= cap) {
     const old = listed.filter((o) => !s.data.includes(o.key) && o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
     if (listed.length - old.length >= cap) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
@@ -1331,6 +1340,87 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   const p = { src: b.src, small: b.src, alt: '', pos: 'center' }
   await storePhotos(env, slug, origin, [p])
   return json({ src: p.src }, 201)
+}
+
+// Guests' photos are kept in the site's folder as g-<16 hex> (a couple's own photos and songs never start with g), so the
+// couple's save and upload clean-ups leave them alone and remove() takes them with the site.
+const isGuestKey = (slug: string, key: string) => key.startsWith(`${slug}/g-`)
+
+// A guest's photos on a Premium site (migrations/0022_guest_photos.sql). Guests send a photo at a time (the browser shrinks
+// it first); it stays hidden until the couple approves it, or shows at once when they turned on guest_auto. The photo's
+// file name is random, like the couple's own, so a held photo's link is known only to the guest who sent it and the couple.
+async function guestPhotos(req: Request, env: Env, slug: string, id: string | undefined, origin: string) {
+  const m = req.method
+  if (!id && m === 'GET') {
+    const s = await site(env, slug)
+    const mine = await isOwner(req, s)
+    if (!mine) letIn(req, s)
+    const { results } = s.premium
+      ? await env.DB.prepare(`SELECT id, file, name, at, approved FROM guest_photos WHERE slug = ? ${mine ? '' : 'AND approved = 1'} ORDER BY at DESC LIMIT ${MAX_GUEST_PHOTOS}`).bind(slug).all<{ id: number; file: string; name: string; at: number; approved: number }>()
+      : { results: [] }
+    return json({ auto: !!s.guest_auto, photos: results.map((r) => ({ id: r.id, name: r.name, at: r.at, approved: !!r.approved, src: `${origin}/api/photo/${slug}/${r.file}` })) })
+  }
+  if (!id && m === 'POST') {
+    const s = await site(env, slug)
+    letIn(req, s)
+    if (!s.premium) fail(403, 'This wedding website is not taking guest photos.')
+    const b = await body(req, MAX_PHOTO_BODY)
+    const name = str(b?.name, 60).replace(/\s+/g, ' ')
+    if (!name) fail(400, 'Add your name so the family knows whose photos these are.')
+    if (isAbusive(name)) fail(400, 'Please use your real name.')
+    const [, type, b64] = typeof b?.src === 'string' ? (b.src.match(DATA_URL) ?? []) : []
+    if (!b64) return fail(400, 'That photo could not be read. Try a JPEG or PNG.')
+    let bytes: Uint8Array
+    try {
+      const bin = atob(b64)
+      bytes = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    } catch {
+      return fail(400, 'That photo could not be read. Try a JPEG or PNG.')
+    }
+    if (bytes.length > MAX_PHOTO_BYTES) fail(413, 'Each photo must be under 1.5 MB.')
+    const file = `g-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}.${type === 'jpeg' ? 'jpg' : type}`
+    const ip = await ipOf(req, env)
+    const at = Date.now()
+    // The site's cap and the hourly limit are counted inside the insert (one statement), so photos sent at once can't all
+    // see the old count.
+    const r = await env.DB.prepare('INSERT INTO guest_photos (slug, file, name, ip, at, approved) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM guest_photos WHERE slug = ?) < ? AND (SELECT COUNT(*) FROM guest_photos WHERE slug = ? AND ip = ? AND at > ?) < ?')
+      .bind(slug, file, name, ip, at, s.guest_auto, slug, MAX_GUEST_PHOTOS, slug, ip, at - HOUR, GUEST_PHOTOS_HOUR)
+      .run()
+    if (!r.meta.changes) {
+      if ((await count(env, 'SELECT COUNT(*) AS n FROM guest_photos WHERE slug = ?', slug)) >= MAX_GUEST_PHOTOS) fail(429, 'This album is full. The family can make room by removing some photos.')
+      fail(429, 'You have sent a lot of photos already. Please try again in an hour.')
+    }
+    try {
+      await env.PHOTOS.put(`${slug}/${file}`, bytes, { httpMetadata: { contentType: `image/${type}` } })
+    } catch (e) {
+      await env.DB.prepare('DELETE FROM guest_photos WHERE id = ?').bind(r.meta.last_row_id).run()
+      throw e
+    }
+    return json({ ok: true, shown: !!s.guest_auto }, 201)
+  }
+  const s = await owner(req, env, slug)
+  if (!id && m === 'PUT') {
+    premiumOnly(s)
+    const b = await body(req)
+    await env.DB.prepare('UPDATE sites SET guest_auto = ? WHERE slug = ?').bind(b?.auto === true ? 1 : 0, slug).run()
+    return json({ auto: b?.auto === true })
+  }
+  const n = Number(id)
+  const row = Number.isInteger(n) ? await env.DB.prepare('SELECT file FROM guest_photos WHERE slug = ? AND id = ?').bind(slug, n).first<{ file: string }>() : null
+  if (!row) return fail(404, 'That photo is not there.')
+  if (m === 'PUT') {
+    const b = await body(req)
+    await env.DB.prepare('UPDATE guest_photos SET approved = ? WHERE slug = ? AND id = ?').bind(b?.approved === true ? 1 : 0, slug, n).run()
+    return json({ approved: b?.approved === true })
+  }
+  if (m === 'DELETE') {
+    // The file first: if that fails the row stays and the couple can try again, instead of leaving a file with no row.
+    await env.PHOTOS.delete(`${slug}/${row.file}`)
+    await env.DB.prepare('DELETE FROM guest_photos WHERE slug = ? AND id = ?').bind(slug, n).run()
+    return json({ ok: true })
+  }
+  return fail(404, 'Not found.')
 }
 
 // A photo, or a couple's own song. Songs are asked for in parts (Range), and Safari plays audio only from a server

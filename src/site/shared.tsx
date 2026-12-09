@@ -7,6 +7,7 @@ import type { Photo } from './photos'
 import { api, API } from './api'
 import { zoned } from '../dates'
 import { track } from '../analytics'
+import { shrinkPhoto } from '../photo'
 
 // Shared pieces of the wedding websites. On a couple's published site (slug set) RSVPs and blessings go to the
 // sites API (worker/), so every guest sees the blessings. The demo designs and the editor preview keep them in
@@ -516,6 +517,106 @@ export function Blessings({ d, slug }: { d: Design; slug?: string }) {
               <li key={`${b.at}-${i}`} className={`border-t border-(--ov-zari)/35 py-8 ${b.at === fresh ? 'ov-rise' : ''}`}>
                 <p className="ov-display text-2xl italic leading-snug">{b.text}</p>
                 <p className="ov-meta mt-4 text-(--ov-gulab)">{b.name}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+type GuestAlbum = { auto: boolean; photos: { id: number; name: string; at: number; src: string }[] }
+const GUEST_PHOTOS_AT_ONCE = 10
+
+// "Share your photos" on a Premium site (worker/src/index.ts guestPhotos): a guest adds their name and up to 10 photos, each
+// shrunk here first. The family approves them in their editor (or turns on showing them at once); approved ones make the
+// album below. A free or Keep site, the demos and the editor's preview (no slug) show nothing. A link ending #photos (the
+// venue's QR card) scrolls here once the opening gate has been tapped.
+export function GuestPhotos({ d, slug }: { d: Design; slug?: string }) {
+  const on = !!slug && !!d.premium
+  const [album, setAlbum] = useState<GuestAlbum>({ auto: false, photos: [] })
+  const [name, setName] = useState('')
+  const [progress, setProgress] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const load = () => api<GuestAlbum>(`sites/${slug}/guest-photos`).then(setAlbum, () => {})
+  useEffect(() => {
+    if (on) load()
+  }, [slug, on]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!on || location.hash !== '#photos') return
+    // ponytail: polls for the gate opening (Shared sets overflow while it is closed); a tap on it is the only way in.
+    const t = setInterval(() => {
+      if (document.documentElement.style.overflow === 'hidden') return
+      clearInterval(t)
+      document.getElementById('photos')?.scrollIntoView()
+    }, 400)
+    return () => clearInterval(t)
+  }, [on])
+  if (!on) return null
+  const send = async (files: File[]) => {
+    if (!name.trim()) return setError('Add your name first, so the family knows whose photos these are.')
+    setBusy(true)
+    setError('')
+    setMessage('')
+    let sent = 0
+    try {
+      for (const f of files.slice(0, GUEST_PHOTOS_AT_ONCE)) {
+        setProgress(`Sending photo ${sent + 1} of ${Math.min(files.length, GUEST_PHOTOS_AT_ONCE)}…`)
+        const src = await shrinkPhoto(f).catch(() => Promise.reject(new Error('One of the photos could not be opened. Try a different one, or a screenshot of it.')))
+        const r = await api<{ shown: boolean }>(`sites/${slug}/guest-photos`, { method: 'POST', body: { name: name.trim(), src } })
+        sent++
+        if (sent === 1) track('guest_photos_upload', { from: slug })
+        if (r.shown) await load()
+      }
+      setMessage(album.auto ? 'Thank you! Your photos are on the album.' : 'Thank you! The family will look at your photos first, then they will show here.')
+    } catch (e) {
+      setError(`${sent ? `${sent} sent. ` : ''}${(e as Error).message}`)
+    } finally {
+      setBusy(false)
+      setProgress('')
+      if (input.current) input.current.value = ''
+    }
+  }
+  return (
+    <section id="photos" className="relative scroll-mt-4 overflow-hidden bg-(--ov-kohl) text-(--ov-mogra)">
+      <div className="relative mx-auto max-w-5xl px-6 py-[16svh]">
+        <h2 className="ov-display text-center text-[clamp(3rem,7vw,5.5rem)] leading-none">Share your photos</h2>
+        <p className="mx-auto mt-5 max-w-[44ch] text-center text-(--ov-mogra)/70">
+          Took some photos of the celebration? Add them here for the family. {album.auto ? 'They show in the album below.' : 'The family looks at each one before it shows in the album.'}
+        </p>
+        <div className="mx-auto mt-14 grid max-w-md gap-8">
+          <label className="block">
+            <span className="ov-label">Your name</span>
+            <input value={name} onChange={(e) => (setName(e.target.value), setError(''))} maxLength={60} placeholder="Meera Sharma" className="ov-field" />
+          </label>
+          <div>
+            <input ref={input} id="guest-photo-input" type="file" accept="image/*" multiple className="sr-only" disabled={busy} onChange={(e) => e.target.files?.length && send([...e.target.files])} />
+            <label htmlFor="guest-photo-input" className={`ov-press ov-btn-gold ${busy ? 'opacity-60' : 'cursor-pointer'}`}>
+              {busy ? progress : 'Choose photos'}
+            </label>
+            <p className="mt-3 text-sm text-(--ov-mogra)/60">Up to {GUEST_PHOTOS_AT_ONCE} at a time.</p>
+          </div>
+          <p className="ov-error !mt-0" role="alert">
+            {error}
+          </p>
+          {message && (
+            <p role="status" className="text-(--ov-zari)">
+              {message}
+            </p>
+          )}
+        </div>
+        {album.photos.length > 0 && (
+          <ul className="mt-20 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            {album.photos.map((p) => (
+              <li key={p.id}>
+                <a href={p.src} target="_blank" rel="noreferrer" aria-label={`Photo by ${p.name}`}>
+                  <img src={p.src} alt={`Shared by ${p.name}`} loading="lazy" className="aspect-square w-full rounded-md object-cover" />
+                </a>
+                <p className="ov-meta mt-2 text-(--ov-gulab)">{p.name}</p>
               </li>
             ))}
           </ul>

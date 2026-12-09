@@ -16,7 +16,9 @@ import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
 import { price, RUPEES } from '../price'
-import { openPhoto } from '../photo'
+import { shrinkPhoto } from '../photo'
+import { qrCode } from '../qr'
+import { zip } from './zip'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
 // edits a published one (the secret link from publishing; App.tsx keeps the key and takes it off the address). The form is on the left, and the live site on the
@@ -188,22 +190,14 @@ const unsentIn = (c: Content) => [...photosIn(c)].filter((src) => src.startsWith
 const swap = (c: Content, from: string, to: string): Content => JSON.parse(JSON.stringify(c), (_, v) => (v?.src === from ? { ...v, src: to, small: to } : v))
 const withoutUnsent = (c: Content): Content => JSON.parse(JSON.stringify(c, (_, v) => (typeof v?.src === 'string' && v.src.startsWith('data:') ? undefined : v)))
 
-// Phone photos are large; shrink each to 1600px JPEG under ~1 MB before it goes anywhere (16 of them fit one save).
-// iPhones cap canvas memory, so the decoded photo and the canvas are let go as soon as the JPEG exists, and a canvas
-// that could not be made fails as "could not be opened" rather than saving a blank photo.
+// Phone photos are large; each is shrunk (shrinkPhoto) before it goes anywhere.
 let shrinking = 0 // photos still being shrunk: publish() waits for them
 async function shrink(file: File, alt: string): Promise<Photo> {
   shrinking++
-  let c: HTMLCanvasElement | undefined
   try {
-    c = await openPhoto(file, 1600)
-    let q = 0.82
-    let src = c.toDataURL('image/jpeg', q)
-    while (src.length * 0.75 > 1_000_000 && q > 0.4) src = c.toDataURL('image/jpeg', (q -= 0.15))
-    if (!src.startsWith('data:image/jpeg')) throw new Error('no image')
+    const src = await shrinkPhoto(file)
     return { src, small: src, alt, pos: 'center' }
   } finally {
-    if (c) c.width = c.height = 0
     shrinking--
   }
 }
@@ -615,6 +609,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </section>
 
             {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} premium={draft.premium} guests={draft.guests} />}
+
+            {draft.key && <GuestAlbum slug={draft.slug} edit={draft.key} premium={draft.premium} couple={c.couple} pass={draft.pass} />}
 
             {card && !draft.key && (
               <p role="status" className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40">
@@ -2437,6 +2433,141 @@ function Replies({ slug, edit, events, premium, guests = [] }: { slug: string; e
           </ul>
         </Details>
       )}
+    </section>
+  )
+}
+
+type GuestPhoto = { id: number; name: string; at: number; approved: boolean; src: string }
+const saveBlob = (blob: Blob, name: string) => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+}
+const fileName = (p: GuestPhoto, n: number) => `${p.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 30) || 'guest'}-${n}.${/\.(png|webp)$/.test(p.src) ? p.src.slice(-4).replace('.', '') : 'jpg'}`
+
+// Guests' photos (Premium; worker/src/index.ts guestPhotos): approve or hide each, delete, download one by one or all as a
+// zip, and the printed "Scan to share your photos" card for the venue. A free or Keep site sees it locked.
+function GuestAlbum({ slug, edit, premium, couple, pass }: { slug: string; edit: string; premium?: boolean; couple: Content['couple']; pass?: string }) {
+  const [photos, setPhotos] = useState<GuestPhoto[] | null>(null)
+  const [auto, setAuto] = useState(false)
+  const [error, setError] = useState('')
+  const [zipping, setZipping] = useState(false)
+  const card = useRef<HTMLDivElement>(null)
+  const load = () =>
+    api<{ auto: boolean; photos: GuestPhoto[] }>(`sites/${slug}/guest-photos`, { key: edit }).then(
+      (r) => (setAuto(r.auto), setPhotos(r.photos)),
+      () => setPhotos([]),
+    )
+  useEffect(() => {
+    if (premium) load()
+  }, [slug, edit, premium]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!premium)
+    return (
+      <section className="space-y-3">
+        <h2 className="border-b border-zari/40 pb-3 font-display text-2xl">Guest photos</h2>
+        <div className="-mx-3">
+          <Locked feature="guest_photos" title="Guest photo album">
+            Guests add their own photos from your site or a QR card at the venue. You choose which ones show, and download them all.
+          </Locked>
+        </div>
+      </section>
+    )
+  const fail = (e: Error) => setError(e.message)
+  const act = (p: Promise<unknown>) => (setError(''), p.then(load, fail))
+  const approve = (p: GuestPhoto, approved: boolean) => act(api(`sites/${slug}/guest-photos/${p.id}`, { method: 'PUT', body: { approved }, key: edit }))
+  const del = (p: GuestPhoto) => act(api(`sites/${slug}/guest-photos/${p.id}`, { method: 'DELETE', key: edit }))
+  const setShowNow = (on: boolean) => api(`sites/${slug}/guest-photos`, { method: 'PUT', body: { auto: on }, key: edit }).then(() => setAuto(on), fail)
+  const fetchPhoto = (p: GuestPhoto) => fetch(p.src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('A photo could not be downloaded. Try again.'))))
+  const downloadAll = async () => {
+    setZipping(true)
+    setError('')
+    try {
+      const files = []
+      for (const [i, p] of (photos ?? []).entries()) files.push({ name: fileName(p, i + 1), data: new Uint8Array(await (await fetchPhoto(p)).arrayBuffer()) })
+      saveBlob(zip(files), `${slug}-guest-photos.zip`)
+    } catch (e) {
+      fail(e as Error)
+    } finally {
+      setZipping(false)
+    }
+  }
+  const list = photos ?? []
+  const waiting = list.filter((p) => !p.approved)
+  const names = couple.filter(Boolean).join(' & ')
+  // Guests who scan are let in with the site's password, if there is one (as a guest's own link is).
+  const link = `${liveLink(slug)}${pass ? `?p=${encodeURIComponent(pass)}` : ''}#photos`
+  const code = qrCode(link)
+  const print = () => {
+    const w = window.open('', '_blank')
+    if (!w || !card.current) return setError('Allow pop-ups to print the card, or screenshot it.')
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Scan to share your photos</title><body style="margin:0;display:grid;min-height:100vh;place-items:center">${card.current.outerHTML}`)
+    w.document.close()
+    w.focus()
+    w.print()
+  }
+  const row = (p: GuestPhoto, n: number) => (
+    <li key={p.id} className="flex items-center gap-3 py-3">
+      <img src={p.src} alt={`Shared by ${p.name}`} loading="lazy" className="size-16 shrink-0 rounded-md object-cover" />
+      <span className="min-w-0 flex-1 text-[15px]">
+        <span className="block truncate font-medium">{p.name}</span>
+        <span className="text-[13px] text-ink/60">{p.approved ? 'Showing on your site' : 'Waiting for you'}</span>
+      </span>
+      <span className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => approve(p, !p.approved)} className={small}>
+          {p.approved ? 'Hide' : 'Approve'}
+        </button>
+        <button type="button" onClick={() => fetchPhoto(p).then((b) => saveBlob(b, fileName(p, n)), fail)} className={small} aria-label={`Download the photo from ${p.name}`}>
+          <Download className="size-4" aria-hidden />
+        </button>
+        <Ask className={small} question="Delete this photo for good?" yes="Delete" onYes={() => del(p)}>
+          <Trash2 className="size-4" aria-hidden /> Delete
+        </Ask>
+      </span>
+    </li>
+  )
+  return (
+    <section className="space-y-5">
+      <h2 className="border-b border-zari/40 pb-3 font-display text-2xl">Guest photos</h2>
+      <p className="text-[15px] text-ink/75">
+        {list.length ? `${plural(list.length, 'photo')} from guests${waiting.length ? `, ${waiting.length} waiting for you` : ''}.` : 'No photos yet. Guests can add theirs from the "Share your photos" part of your site, or scan the card below.'}
+      </p>
+      <label className="flex items-start gap-3 text-[15px] text-ink/80 pointer-coarse:min-h-11">
+        <input type="checkbox" checked={auto} onChange={(e) => setShowNow(e.target.checked)} className="mt-1 size-4 accent-wine" />
+        <span>
+          Show guests’ photos on my site right away
+          <span className="block text-[13px] text-ink/60">Otherwise each photo stays hidden until you approve it. Photos already waiting stay hidden.</span>
+        </span>
+      </label>
+      {error && (
+        <p role="alert" className="text-[15px] text-maroon">
+          {error}
+        </p>
+      )}
+      {list.length > 0 && (
+        <>
+          <button type="button" onClick={downloadAll} disabled={zipping} className={small}>
+            {zipping ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />} Download all as a zip
+          </button>
+          <ul className="divide-y divide-wine/10">{list.map((p, i) => row(p, i + 1))}</ul>
+        </>
+      )}
+      <div className="space-y-3">
+        <h3 className="font-display text-xl">Scan to share your photos</h3>
+        <p className="text-[15px] text-ink/75">Print this card for the tables or the entrance. Guests scan it and land on the photo part of your site.{pass ? ' It opens with your guest password, so guests do not need to type it.' : ''}</p>
+        <div ref={card} style={{ width: 300, boxSizing: 'border-box', padding: 28, textAlign: 'center', background: '#fffaf6', color: '#2b1418', border: '3px double #9a7330', fontFamily: 'Georgia, serif' }}>
+          <div style={{ fontSize: 13, letterSpacing: '0.22em', textTransform: 'uppercase', color: '#9a7330' }}>{names}</div>
+          <div style={{ marginTop: 14, fontSize: 28, lineHeight: 1.1, color: '#4a0e1c' }}>Scan to share your photos</div>
+          <svg viewBox={`-2 -2 ${code.n + 4} ${code.n + 4}`} width={200} height={200} shapeRendering="crispEdges" role="img" aria-label="QR code to your site's photo page" style={{ display: 'block', margin: '18px auto 0', background: '#fff' }}>
+            <path d={code.d} fill="#000" />
+          </svg>
+          <div style={{ marginTop: 14, fontSize: 14 }}>Add the photos you took today</div>
+        </div>
+        <button type="button" onClick={print} className={small}>
+          Print the card
+        </button>
+      </div>
     </section>
   )
 }

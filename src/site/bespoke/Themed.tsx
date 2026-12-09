@@ -3,7 +3,7 @@ import { API } from '../api'
 import { designPath, invokesGanesh, mainOf, mapsUrl, linkIds, picked, THEME, type Design } from '../designs'
 import { Music, THEMES } from '../music'
 import { COUPLE, SHOTS } from '../photos'
-import { Blessings, RsvpForm } from '../shared'
+import { Blessings, GuestPhotos, RsvpForm } from '../shared'
 import { SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
@@ -165,7 +165,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
                   : undefined
               }
             />
-          ) : open === 'bless' ? <Blessings d={d} slug={slug} /> : <div className="h-20" />}
+          ) : open === 'bless' ? <><Blessings d={d} slug={slug} /><GuestPhotos d={d} slug={slug} /></> : <div className="h-20" />}
           <footer className="px-6 pb-16 text-center text-sm opacity-75">
             <SiteFooter d={d} mode={mode} slug={slug} />
           </footer>
