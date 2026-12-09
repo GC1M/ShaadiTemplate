@@ -26,18 +26,18 @@ import { CardPage, SIZES } from './card/Card'
 import { DESIGNS } from './card/designs'
 import Editor from './Editor'
 import { EVENTS, LANGS, SYMBOLS } from './i18n'
-import { carryDetails, fillFromSite, pairOf, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
+import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
-import { fromPlain } from './card/plain'
+import { localNames, withNames } from './galleryNames'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { keepFriendCode, NAMES, PAID, teamUnlock, unlocked } from './price'
+import { keepFriendCode, PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -146,7 +146,8 @@ export default function App() {
       if (isEdited(mine)) setResumed(t.id)
     } else {
       const base = newInvite(t, lang)
-      const named = withNames(base, sessionStorage.getItem(NAMES_KEY) ?? '') // the names typed above the gallery
+      // The names typed above the gallery, in the card's script; a failed fetch starts the card blank.
+      const named = withNames(base, await localNames(sessionStorage.getItem(NAMES_KEY) ?? '', base.lang).catch(() => []))
       const fresh = named
       // The most recently opened card that has names to share (printed-page designs have none).
       const last = named === base && drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
@@ -209,44 +210,35 @@ export default function App() {
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
 // than rendering every card live. A template without a preview yet is rendered live instead.
 
-// The names a visitor typed above the gallery ("Kunal & Shruti") written onto a fresh card's names, keeping the card's
-// formatting marks (fromPlain). Only designs whose names are on the cover (or in one section) take them; the rest
-// come back unchanged, so they keep their still. The same pair starts the card the visitor opens (open()).
+// The names typed above the gallery are kept for the visit; src/galleryNames.ts writes them onto a card.
 const NAMES_KEY = 'shaadidraft:gallery-names'
-function withNames(inv: Invite, typed: string): Invite {
-  const pair = pairOf(typed)
-  const at = NAMES[inv.templateId]
-  const [cover, ...rest] = inv.pages
-  if (pair.length !== 2) return inv
-  if (!at || at === 'cover') {
-    if (cover?.kind !== 'cover' || !cover.bride.name || !cover.groom.name) return inv
-    return { ...inv, pages: [{ ...cover, bride: { ...cover.bride, name: fromPlain(pair[0], cover.bride.name) }, groom: { ...cover.groom, name: fromPlain(pair[1], cover.groom.name) } }, ...rest] }
-  }
-  if (at.length !== 1) return inv // several name boxes (Meet the Couple, Van Utsav) keep their sample
-  const [i, j] = at[0]
-  const page = inv.pages[i]
-  if (page?.kind !== 'sections' || !page.sections[j]) return inv
-  const sections = page.sections.map((x, k) => (k === j ? { ...x, body: fromPlain(`${pair[0]} & ${pair[1]}`, x.body) } : x))
-  return { ...inv, pages: inv.pages.map((p, k) => (k === i ? { ...page, sections } : p)) }
-}
 
 function Preview({ t, names }: { t: Template; names: string }) {
   const [live, setLive] = useState(false)
   const [seen, setSeen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  const typed = useMemo(() => {
-    if (!names) return null
-    const inv = newInvite(t)
-    const out = withNames(inv, names)
-    return out === inv ? null : out
-  }, [t, names])
+  // The typed names in this card's script, fetched once the card is near the screen; until then (or if the fetch fails) the still stays.
+  const [local, setLocal] = useState<string[] | null>(null)
   useEffect(() => {
-    if (!typed || !box.current) return setSeen(false)
+    setLocal(null)
+    if (!names || !seen) return
+    let on = true
+    localNames(names, t.lang).then((n) => on && setLocal(n), () => {})
+    return () => void (on = false)
+  }, [names, seen, t.lang])
+  const typed = useMemo(() => {
+    if (!local) return null
+    const inv = newInvite(t)
+    const out = withNames(inv, local)
+    return out === inv ? null : out
+  }, [t, local])
+  useEffect(() => {
+    if (!names || !box.current) return setSeen(false)
     // Live cards only while on screen, so a phone never renders the whole grid.
     const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '200px' })
     io.observe(box.current)
     return () => io.disconnect()
-  }, [typed])
+  }, [names])
   const inv = useMemo(() => (live ? newInvite(t) : null), [live, t])
   if (inv || (typed && seen))
     return (
@@ -442,8 +434,10 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 export count per design, to 9 Dec 2026 report. Only designs with 20 or more are listed (the card shows "Downloaded N
-// times" for those, never a smaller or rounded-up number). Replace it with the latest counts whenever OPENS is replaced.
+// GA4 export count per design, to 9 Dec 2026 report. Only designs with 20 or more are listed (the card shows "N families
+// used this", never a smaller or rounded-up number). These are download events, not people (owner's call, 9 Dec): once
+// reports carry totalUsers per design (shaadi-analytics PR #6), use the export row's totalUsers instead. Replace it with
+// the latest counts whenever OPENS is replaced.
 const EXPORTS: Record<string, number> = {
   'shehar-sketch-save-the-date': 405, 'peeli-gaadi-save-the-date': 223, 'soneri-jharokha-kankotri': 46,
   'gulabi-haveli-save-the-date': 43, 'kamal-jhoola-save-the-date': 43, 'safar-save-the-date': 42,
@@ -736,7 +730,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                   <p className="mt-1 text-sm text-ink/60">
                     {EVENTS[t.event]}, {LANGS[cardLang(t)].native}
                   </p>
-                  {(EXPORTS[t.id] ?? 0) >= 20 && <p className="text-sm text-ink/60">Downloaded {EXPORTS[t.id].toLocaleString('en-IN')} times</p>}
+                  {(EXPORTS[t.id] ?? 0) >= 20 && <p className="text-sm text-ink/60">{EXPORTS[t.id].toLocaleString('en-IN')} families used this</p>}
                   <span className="mt-2.5 text-sm font-medium text-wine underline decoration-zari underline-offset-[6px] group-hover:decoration-wine">
                     Make this card
                   </span>
