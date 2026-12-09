@@ -27,7 +27,7 @@ export const GALLERY_ABOUT: Sections = [
   ],
   [
     'Free, and how long it stays up',
-    'There is no login and no charge. A finished site gets its own address to share, and it stays online until 30 days after the last function. Then it is deleted with its photos, replies and blessings; couples who left an email get a reminder first, so they can download their guest list in time. Anyone with the link can open the site, but it is not listed by search engines.',
+    'There is no login and no charge. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
   ],
 ]
 

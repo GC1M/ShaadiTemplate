@@ -893,7 +893,7 @@ export function designIntro(d: Pick<Design, 'name' | 'tradition' | 'blurb' | 'co
   const names = d.events.map((e) => e.name)
   return {
     heading: `${d.name}: a free ${designKind(d)} website`,
-    body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${and(names)} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 30 days after your last function.`,
+    body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${and(names)} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 5 days after your last function, or longer if you keep it (90 days for ₹49, forever with Premium ₹149).`,
   }
 }
 const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0])
