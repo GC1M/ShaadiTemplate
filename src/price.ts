@@ -6,7 +6,7 @@
 import { say } from './ui'
 import { toPlain } from './card/plain'
 import { api } from './site/api'
-import { samplePages, templateById } from './templates'
+import { samplePages, templateById, typedCover, type TypedCover } from './templates'
 import type { Invite } from './types'
 
 const devZone = () => {
@@ -143,6 +143,40 @@ export function coupleNames(inv: Invite, faces = true) {
   const ph = inv.photos && Object.keys(inv.photos).length ? inv.photos : null
   const f = faces ? [inv.faces && Object.keys(inv.faces).length ? faceSig(inv.faces) : '', ph ? photoSig(ph) : ''].filter(Boolean).join('+') : ''
   return f ? `${names}|f:${f}` : names
+}
+// The two names the family typed, for showing on a website preview (Editor.tsx SitePeek); null while they are the sample's.
+// A cover gives them as typed; other designs keep them in the NAMES boxes, where one box often holds both ("~Riya~ & ~Arjun~",
+// "Chi. Nirali with Chi. Satish", an ornament between) and some designs give each its own box.
+export function cardCouple(inv: Invite): [string, string] | null {
+  const tidy = (v: string) => v.replace(/^(chi|ચિ|चि)\.\s*/i, '').replace(/['’]s$/i, '').trim()
+  // A cover with either name typed: both as they stand now (one name may rightly be the sample's).
+  const cover = typedCover(inv) && inv.pages.find((p) => p.kind === 'cover')
+  if (cover) {
+    const [b, g] = [cover.bride.name, cover.groom.name].map((n) => tidy(toPlain(n)))
+    return b && g ? [b, g] : null
+  }
+  const at = NAMES[inv.templateId]
+  if (!Array.isArray(at) || WORDS.has(inv.templateId)) return null
+  const pair = (pages: Invite['pages']) => {
+    const parts = ([i, j]: [number, number]) => {
+      const p = pages[i]
+      const body = p?.kind === 'sections' ? (p.sections[j]?.body ?? '') : ''
+      return toPlain(body.replace(/\[\[[^\]]*\]\]/g, '\n')).split(/\s*(?:\n|&|\s(?:with|weds|and|संग|और|સંગ|અને)\s)\s*/i).map(tidy).filter(Boolean)
+    }
+    const two = [...parts(at[0]), ...(at[1] ? parts(at[1]) : [])]
+    return two.length >= 2 ? `${two[0]}|${two[1]}` : null
+  }
+  const mine = pair(inv.pages)
+  if (!mine || mine.toLowerCase() === pair(samplePages(templateById(inv.templateId), inv.lang))?.toLowerCase()) return null
+  return mine.split('|') as [string, string]
+}
+// A card's names as a cover for starting a website (SiteEditor.tsx fromCard): the typed cover, or for designs without one
+// just the two names.
+export const cardCover = (inv: Invite): TypedCover | null => {
+  const t = typedCover(inv)
+  if (t) return t
+  const c = cardCouple(inv)
+  return c && { bride: c[0], groom: c[1], brideParents: '', groomParents: '', joiner: '&', invocation: '', venue: '', date: '', time: '' }
 }
 const photoSigs = new WeakMap<object, string>()
 function photoSig(photos: NonNullable<Invite['photos']>) {

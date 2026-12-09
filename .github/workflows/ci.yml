@@ -36,6 +36,8 @@ jobs:
       - run: node scripts/site-boxes-check.mjs
       # Fails when a name field would pick a dictionary word over the name (Priya -> प्रिय instead of प्रिया).
       - run: node scripts/names-check.mjs
+      # Fails when the website preview after a download would show sample names, or miss the family's typed ones.
+      - run: node scripts/couple-check.mjs
       # Fails when a design page is under 500 words or over 15% of its sentences repeat on 3+ other design pages.
       - run: node scripts/unique-check.mjs
       # Fails when tagging a shared link (src/utm.ts) would break its query or its #draft= fragment.

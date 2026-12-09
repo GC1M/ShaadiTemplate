@@ -1,6 +1,6 @@
 import { Volume2, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Clapperboard, Eye, SpellCheck, Pencil, X, FileDown, ImagePlus, ImageDown, Link2, Loader2, Plus, TriangleAlert, RotateCcw, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { flushSync } from 'react-dom'
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Wordmark } from './Hero'
 import { play, stop } from './card/motion'
 import { CardPage, PHOTO_FIT, SIZES, paintedHead, photoStyle, windowsOf } from './card/Card'
@@ -20,7 +20,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -52,6 +52,9 @@ const SHOP = INDIA
   : US
     ? { store: 'amazon.com', envelopes: 'https://www.amazon.com/s?k=A7+envelopes+5x7+ivory+invitation&tag=shaaditemplat-20', paper: 'https://www.amazon.com/s?k=5x7+cardstock+110lb+inkjet&tag=shaaditemplat-20' }
     : null
+// The website's home page with the couple's names, offered after a download (loaded then, with the site's styles).
+const SitePeek = lazy(() => import('./site/Websites').then((m) => ({ default: m.SitePeek })))
+
 // A chai tip after a download, India only until Razorpay approves international cards. It opens our Razorpay Payment
 // Page (UPI, cards, netbanking; receipts say ShaadiTemplate). worker/src/index.ts mails the same link.
 const CHAI_URL = 'https://rzp.io/rzp/2831rlG'
@@ -111,7 +114,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // While the files are made, which page is being drawn: a long kankotri takes a while on a phone.
   const [progress, setProgress] = useState('')
   const step = (i: number, n: number) => n > 1 && setProgress(`Making page ${i} of ${n}`)
-  const fromCard = !!saved && !!typedCover(invite)
+  // Both names typed on the card: the website offer shows them on a site's home page instead of a plain link.
+  const peek = saved ? cardCouple(invite) : null
+  const fromCard = !!saved && (!!peek || !!typedCover(invite))
   // Deleting a page or section, or resetting the words, happens at once and can be undone for a few seconds
   // (no confirm(): some in-app browsers never show it).
   const [undo, setUndo] = useState<{ label: string; pages: Page[]; current?: string } | null>(null)
@@ -1154,10 +1159,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
       {preview && <PreviewAsk {...preview} template={invite.templateId} onClose={closePreview} />}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk preview={pay.need === 'video' && !pay.rename ? <div className="mb-4 flex items-center gap-3"><div className="w-20 shrink-0 [@media(max-height:760px)]:w-14"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion }) ?? invite.pages[0]} animate credit={false} /></ScaledCard></div><p className="text-[13px] text-ink/70">This is your video. Pay once to download it without the mark.</p></div> : null} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk preview={!pay.rename ? <div className="mb-4 flex items-center gap-3"><div className="w-20 shrink-0 [@media(max-height:760px)]:w-14"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={(pay.need === 'video' && invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion })) || invite.pages[0]} animate={pay.need === 'video'} credit={false} /></ScaledCard></div><p className="text-[13px] text-ink/70">{pay.need === 'video' ? 'This is your video. Pay once to download it without the mark.' : pay.need === 'mark' ? 'This is your card without the mark.' : 'This is your card. Pay once to download it.'}</p></div> : null} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
-        <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
+        <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[calc(100svh-2rem)] max-w-sm overflow-y-auto overscroll-contain rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
           <button type="button" onClick={() => setSaved('')} aria-label="Close" className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full text-ink/60 hover:bg-wine/5 hover:text-wine">
             <X className="size-4" />
           </button>
@@ -1260,7 +1265,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           <a
             href="/websites/"
             onClick={() => {
-              track('card_to_website', { from_card: !!fromCard })
+              track('card_to_website', { from_card: !!fromCard, ...(peek && { peek: true }) })
               track('bundle_cross_sell_click', { from: 'card', design: invite.templateId })
               // The website editor fills itself in from this card (SiteEditor.tsx).
               try {
@@ -1269,9 +1274,28 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 /* storage off: the editor still offers the card */
               }
             }}
-            className="mt-3 block text-sm font-medium text-wine underline underline-offset-2"
+            className={peek ? '-ml-4 -mr-12 mt-4 flex items-center gap-3 border-y border-zari/40 bg-zari/10 px-4 py-3 hover:bg-zari/20' : 'mt-3 block text-sm font-medium text-wine underline underline-offset-2'}
           >
-            {fromCard ? 'Make a website from this card' : 'Make a free wedding website'}
+            {peek ? (
+              <>
+                <Suspense fallback={<span className="h-[250px] w-[125px] shrink-0" />}>
+                  <SitePeek couple={peek} />
+                </Suspense>
+                <span className="min-w-0 flex-1 text-[14px] leading-snug text-ink/80">
+                  <span className="block font-medium text-ink">Your wedding website, with your names</span>
+                  {premiumCode()
+                    ? 'Your Premium is paid: every function, venue map and RSVP on one link, kept forever, with a link for each guest.'
+                    : <>Every function, venue map and RSVP on one link. Free to publish; Premium {price('₹149', '$9')} keeps it forever, takes off our footer and gives each guest their own link.</>}
+                  <span className="mt-2 inline-flex items-center gap-1 font-medium text-wine">
+                    Make it from this card <ChevronRight className="size-4" aria-hidden />
+                  </span>
+                </span>
+              </>
+            ) : fromCard ? (
+              'Make a website from this card'
+            ) : (
+              'Make a free wedding website'
+            )}
           </a>
         </div>
       )}
@@ -1715,13 +1739,16 @@ function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, 
       const r = same ? { order: same.id, key: same.key!, id: same.id, url: '' } : early ?? await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, bundle, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
       const left = () => (setBusy(false), setAgain(true))
       if (!r.order) {
+        track('checkout_fallback', { kind: need, template, script: checkout })
         savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && (friend ? { ref: true } : { creator: off.code })) }])
         return void (location.href = r.url)
       }
       // The order is kept like a link: if the page is closed while a UPI app is open, coming back asks Razorpay.
       if (!same) savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, key: r.key, ...(off && { ...(friend ? { ref: true } : { creator: off.code }), code: off.code }) }])
-      // Phones with a UPI app: intent opens GPay, PhonePe or Paytm directly. iPhones and computers: QR and UPI ID first.
-      const phone = /Android/i.test(navigator.userAgent)
+      // Phones: intent opens GPay, PhonePe or Paytm directly (Razorpay supports it on Android and iPhone mobile web);
+      // iPhones keep the UPI ID too, for in-app browsers where the app can't open. Computers: QR and UPI ID first.
+      const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      const phone = ios || /Android/i.test(navigator.userAgent)
       const rz = new window.Razorpay!({
         key: r.key,
         order_id: r.order,
@@ -1729,7 +1756,7 @@ function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, 
         description: mark ? 'Remove the mark' : `${need === 'video' ? 'Video' : 'Card'} download`,
         prefill: known(),
         theme: { color: '#5b1a2b' },
-        config: { display: { blocks: { upi: { name: 'Pay by UPI', instruments: [{ method: 'upi', flows: phone ? ['intent'] : ['qr', 'collect'] }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
+        config: { display: { blocks: { upi: { name: 'Pay by UPI', instruments: [{ method: 'upi', flows: ios ? ['intent', 'collect'] : phone ? ['intent'] : ['qr', 'collect'] }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
         handler: async (res: { razorpay_payment_id: string; razorpay_signature: string }) => {
           setBusy(true)
           setConfirming(true)
@@ -1757,10 +1784,17 @@ function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, 
             setError('Your payment was received but could not be confirmed just now. Open this card again in a minute and it unlocks.')
           }
         },
-        modal: { ondismiss: left },
+        modal: { ondismiss: () => (track('checkout_dismiss', { kind: need, template, ios, phone }), left()) },
       })
-      rz.on('payment.failed', left)
+      // Why a payment failed, as Razorpay says it (e.g. step payment_authentication, reason payment_cancelled), to see
+      // where families drop off between Pay and paid. Checkout stays open after a failure, so they can try again there.
+      rz.on('payment.failed', (f: { error?: { code?: string; reason?: string; step?: string; source?: string; metadata?: { payment_id?: string } } }) => {
+        const e = f?.error ?? {}
+        track('pay_failed', { kind: need, template, ios, phone, code: String(e.code ?? '').slice(0, 40), reason: String(e.reason ?? '').slice(0, 60), step: String(e.step ?? '').slice(0, 40), source: String(e.source ?? '').slice(0, 40) })
+        left()
+      })
       rz.open()
+      track('checkout_open', { kind: need, template, ios, phone })
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
       if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
@@ -1835,7 +1869,7 @@ function known() {
     return {}
   }
 }
-type Checkout = { open(): void; on(event: string, fn: () => void): void }
+type Checkout = { open(): void; on(event: string, fn: (r: never) => void): void }
 declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => Checkout
