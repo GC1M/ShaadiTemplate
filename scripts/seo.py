@@ -38,6 +38,7 @@ HEADLINES = {
     'home': 'Free Indian wedding invitation maker',
     'guides-gujarati-kankotri-lakhan': 'Gujarati kankotri wording (kankotri lakhan)',
     'guides-hindi-shadi-card-matter': 'Shadi card matter in Hindi',
+    'guides-shadi-card-kaise-banaye': 'Shadi card kaise banaye: make a wedding card on your phone',
     'guides-marathi-lagna-patrika': 'Marathi lagna patrika wording',
     'guides-chandla-vidhi-card-wording': 'Chandla vidhi text in Gujarati',
     'guides-simant-card-wording': 'Simant card matter in Gujarati',
