@@ -167,7 +167,8 @@ export function cardCouple(inv: Invite): [string, string] | null {
   const was = names(samplePages(templateById(inv.templateId), inv.lang))
   if (mine.length < 2 || !mine[0] || !mine[1]) return null
   const out = mine.map((n, i) => {
-    const tail = was[i]?.match(/(['’]s|\s?(?:की|का|के)|ની|નો|ના)$/)?.[0]
+    // Hindi's possessive is its own word (अंकिता की), so it needs the space: a name ending in का (ऋतिका) is no possessive.
+    const tail = was[i]?.match(/(['’]s|\s(?:की|का|के)|ની)$/)?.[0]
     return tail && n.endsWith(tail) ? n.slice(0, -tail.length).trim() : n
   })
   return out.every((n, i) => n && n.toLowerCase() !== (was[i] ?? '').toLowerCase()) ? (out as [string, string]) : null
@@ -178,7 +179,7 @@ export const cardCover = (inv: Invite): TypedCover | null => {
   const t = typedCover(inv)
   if (t) return t
   // Names in capitals on the card (as several designs set them) go to the website in normal case.
-  const c = cardCouple(inv)?.map((n) => (/^[A-Z\s.'’-]+$/.test(n) ? n.toLowerCase().replace(/(^|[\s.'’-])\p{L}/gu, (m) => m.toUpperCase()) : n))
+  const c = cardCouple(inv)?.map((n) => (/^[A-Z\s.'’-]+$/.test(n) ? n.toLowerCase().replace(/(^|[\s.'’-])\p{L}/gu, (m) => m.toUpperCase()).replace(/(['’])S$/, '$1s') : n))
   return c ? { bride: c[0], groom: c[1], brideParents: '', groomParents: '', joiner: '&', invocation: '', venue: '', date: '', time: '' } : null
 }
 const photoSigs = new WeakMap<object, string>()

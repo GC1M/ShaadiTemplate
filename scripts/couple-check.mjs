@@ -34,9 +34,13 @@ assert.deepEqual(P.cardCouple(both('yellow-lawn-haldi-invitation', 'en', ['*ANKI
 assert.deepEqual(P.cardCouple(both('yellow-lawn-haldi-invitation', 'gu', ['*અંકિત ', '*મીત '], ['અંકિતાની', 'ભાવનાની'])), ['મીત', 'ભાવના'])
 assert.deepEqual(P.cardCouple(both('marigold-haldi-invitation', 'gu', ['કુણાલ', 'મીત'], ['નેહા', 'ભાવના'])), ['મીત', 'ભાવના'])
 const hi = T.samplePages(T.templateById('yellow-lawn-haldi-invitation'), 'hi')
-if (JSON.stringify(hi).includes('अंकिता की')) assert.deepEqual(P.cardCouple(both('yellow-lawn-haldi-invitation', 'hi', ['अंकित ', 'मीत '], ['अंकिता की', 'प्रिया की'])), ['मीत', 'प्रिया'])
+assert.ok(JSON.stringify(hi).includes('अंकिता की'), 'the Hindi haldi sample still has its possessive')
+assert.deepEqual(P.cardCouple(both('yellow-lawn-haldi-invitation', 'hi', ['अंकित ', 'मीत '], ['अंकिता की', 'प्रिया की'])), ['मीत', 'प्रिया'])
+// A Hindi name ending in का keeps it when the sample's name merely ends the same way (ऋतिका).
+assert.deepEqual(P.cardCouple(both('meet-the-couple-save-the-date', 'hi', ['विहान', 'रोहन'], ['ऋतिका', 'प्रीतिका'])), ['रोहन', 'प्रीतिका'])
 // A cover card (Sandhya), both names typed.
 assert.deepEqual(P.cardCouple(both('sandhya-kankotri', 'en', ['"Ananya"', '"Riya"'], ['"Arjun"', '"Dev"'])), ['Riya', 'Dev'])
 // Capitals on the card become normal case on the website.
 assert.deepEqual([P.cardCover(both('marigold-haldi-invitation', 'en', ['KUNAL', 'MEET'], ['NEHA', "D'SOUZA"]))].map((c) => [c.bride, c.groom])[0], ['Meet', "D'Souza"])
+assert.equal(P.cardCover(both('marigold-haldi-invitation', 'en', ['KUNAL', 'MEET'], ['NEHA', "PRIYA'S"]))?.groom, "Priya's")
 console.log(`All ${n} paid samples give no names; edited cards give both`)
