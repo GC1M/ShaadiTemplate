@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ChangeEven
 import { paid as gaPaid, track } from '../analytics'
 import { Wordmark } from '../Hero'
 import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT, type Guest } from './api'
-import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
+import { go, linkIds, LOOKS, lookById, MAX_GALLERY, MAX_GALLERY_PREMIUM, THEME, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
 import { FOODS, useTitle } from './shared'
@@ -36,7 +36,7 @@ type Blessing = { id: number; name: string; text: string; at: number }
 const DRAFT = SITE_DRAFT
 // Photos across the site and in the gallery; Premium gets more (the worker checks the same).
 const maxPhotos = (premium?: boolean) => (premium ? 40 : 16)
-const maxGallery = (premium?: boolean) => (premium ? 24 : 8)
+const maxGallery = (premium?: boolean) => (premium ? MAX_GALLERY_PREMIUM : MAX_GALLERY)
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
 const small = 'inline-flex items-center gap-1.5 rounded-full border border-wine/25 px-3 py-1.5 text-sm text-wine hover:bg-wine/5 pointer-coarse:min-h-11'
