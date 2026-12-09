@@ -610,7 +610,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
               <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
-              {(!draft.key || !hasOwnPhotos(draft)) && <MadeForYou draft={draft} from={draft.key ? 'site_published' : 'site_start'} />}
+              {draft.key && !hasOwnPhotos(draft) && <MadeForYou draft={draft} from="site_published" />}
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
               {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}
             </section>
@@ -967,6 +967,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             {!draft.key && <Reach value={reach} onChange={setReach} />}
 
             <section className="space-y-3 border-t border-zari/40 pt-8">
+              {!draft.key && <MadeForYou draft={draft} from="site_start" />}
               {warned && !draft.key && checks.length > 0 && (
                 <div id="before-publish" role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
                   <p className="font-medium text-maroon">Before you publish</p>
