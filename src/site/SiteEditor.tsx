@@ -402,15 +402,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     )
     return () => ((live = false), clearTimeout(t))
   }, [draft.slug, draft.key, draft.slugTouched, draft.pending])
-  // How to reach the couple and how they found us, asked with a first publish (all optional, see Reach).
+  // How to reach the couple and how they found us, asked with a first publish (the email is required, see Reach).
   const [reach, setReach] = useState({ email: '', phone: '', marketing: false, heard: '' })
-  // What a first publish stops for once (see publish): sample words guests would read as the couple's, and no way
-  // to send the edit link again.
+  // What a first publish stops for once (see publish): sample words guests would read as the couple's. (A missing email is a hard stop, checked first.)
   const [warned, setWarned] = useState(false)
   const left = leftovers(c)
   const checks = [
     ...(left.length ? [`These still have the design's sample words, which guests will read as yours: ${left.join(', ')}.`] : []),
-    ...(!reach.email.trim() && !reach.phone.trim() ? ["There's no email or WhatsApp number to send your edit link to. If you lose it, you can't change your site."] : []),
   ]
   const [justPublished, setJustPublished] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -431,8 +429,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     e.preventDefault()
     if (shrinking) return setError('A photo is still being added. Try again in a moment.')
     // The design's sample couple never goes live: that is someone trying the editor, not a wedding (no "publish anyway").
+    // The edit link is emailed, so a first publish needs an email (the server insists too).
+    if (!draft.key && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reach.email.trim())) {
+      setTimeout(() => document.getElementById('reach-email')?.focus(), 30)
+      return setError('Add your email in step 7 so we can send you your edit link.')
+    }
     if (!draft.key && left.includes('your names')) return setError("Type your own names in step 2 before you publish. The names there are the design's sample couple.")
-    // A first publish with sample words still in, or with no way to send the edit link, stops once and lists them
+    // A first publish with sample words still in stops once and lists them
     // above the button (an in-page step: some in-app browsers skip confirm() without showing it).
     if (!draft.key && checks.length && !warned) {
       setWarned(true)
@@ -468,7 +471,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         setKept(new Set(r.content.events.map((e) => e.date)))
         setDraft((d) => ({ ...d, content: more ? d.content : stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
         setJustPublished(true)
-        track('site_publish', { design: draft.look, contact: !!(contact.email || contact.phone), heard })
+        track('site_publish', { design: draft.look, heard })
         if (!more) return setDirty(false)
       }
       // New photos go one request each, and each is swapped into the draft as it lands: a dropped connection on a phone
@@ -2129,7 +2132,7 @@ const HEARD = [
 ]
 
 // Asked before a first publish: where to send the edit link (the server emails it), and how they found us.
-// All optional; publishing without an email or number asks once (publish()). After publishing, Contact edits them.
+// The email is required to publish (publish()); the number and the rest are optional. After publishing, Contact edits them.
 function Reach({ value, onChange }: { value: { email: string; phone: string; marketing: boolean; heard: string }; onChange: (v: typeof value) => void }) {
   const set = (k: 'email' | 'phone' | 'heard') => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onChange({ ...value, [k]: e.target.value })
   return (
@@ -2138,11 +2141,11 @@ function Reach({ value, onChange }: { value: { email: string; phone: string; mar
       <p className="text-[15px] text-ink/75">Your edit link is the only way to change your site later. We'll email it to you, tell you when guests reply, and remind you before your site is deleted.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[13px] text-ink/65">
-          Email
+          Email (required)
           <input id="reach-email" type="email" autoComplete="email" maxLength={120} value={value.email} onChange={set('email')} className={inputCls} />
         </label>
         <label className="block text-[13px] text-ink/65">
-          WhatsApp number
+          WhatsApp number (optional)
           <input type="tel" autoComplete="tel" maxLength={30} placeholder="+91" value={value.phone} onChange={set('phone')} className={inputCls} />
         </label>
       </div>
