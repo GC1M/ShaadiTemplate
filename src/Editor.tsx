@@ -552,9 +552,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       // A Checkout order (order_...) answers with the payment id (pay_...) that paid it; a payment link keeps its own id.
       const paid = all.flatMap((p, i) => (rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid ? [{ ...p, pay: (rs[i] as PromiseFulfilledResult<{ pay?: string }>).value.pay ?? p.id }] : []))
       all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.paid && setCredit(p.template, !!(rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit))
-      for (const { pay: id, template, kind, names, value, ref } of paid) {
+      for (const { pay: id, template, kind, names, value, ref, creator } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
-        if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }) }) && ref) track('referral_used', { template, kind })
+        if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }), ...(creator && { creator }) }) && ref) track('referral_used', { template, kind })
         if (ref) forgetFriendCode()
         offerSoon(template)
       }
@@ -1510,7 +1510,7 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
 
 // The payments started in this browser and not yet confirmed (PENDING). An older version kept only the latest one.
 // names: the couple's names paid for (price.ts NAMES); only a card with those names stays unlocked.
-type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number; ref?: boolean; code?: string; key?: string }
+type Pending = { id: string; template: string; kind: PaidKind; at?: number; names?: string | null; value?: number; ref?: boolean; creator?: string; code?: string; key?: string }
 // The made-for-you offer after a paid unlock, once per design: 'due' from the confirmed payment or code until its first
 // download has finished, then 'done'. Per browser, like the unlock itself.
 const mfyKey = (template: string) => `mfy:${template}`
@@ -1555,20 +1555,21 @@ function savePending(all: Pending[]) {
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
 // A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
 function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
-  // A friend's code (FR-, 10% off) kept from the link it came on opens the code box already filled in and applied.
+  // A friend's code (FR-, 10% off) or a creator's code kept from the link it came on opens the code box already filled in and applied.
   const [code, setCode] = useState<string | null>(() => (RUPEES && friendCode()) || null)
-  const [off, setOff] = useState<{ code: string; off: number; pay: number } | null>(null)
-  const redeem = async (e?: React.FormEvent) => {
-    e?.preventDefault()
+  const [off, setOff] = useState<{ code: string; off: number; pay: number; by?: string } | null>(null)
+  const redeem = async (e2?: React.FormEvent) => {
+    e2?.preventDefault()
     setBusy(true)
     setError('')
     try {
-      if (/^FR-/i.test(code ?? '')) {
+      // Every code but the team's one-time ST- codes is a discount: a friend's FR- code or a creator's code.
+      if (!/^ST-/i.test(code?.trim() ?? '')) {
         const c = (code ?? '').trim().toUpperCase()
         // This family's own unpaid order with the code (Checkout closed, page reloaded): its price, without asking the
         // Worker, which refuses a code on hold, so Pay reopens that order.
         const mine = pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.code === c && x.value != null && Date.now() - (x.at ?? 0) < 30 * 60000)
-        const r = mine ? { off: cardValue(need) - mine.value!, pay: mine.value! } : await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
+        const r = mine ? { off: cardValue(need) - mine.value!, pay: mine.value! } : await api<{ off: number; pay: number; by?: string }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
         setOn(false) // a friend's code and the ₹10-off ending don't go together
         setOff({ code: c, ...r })
         return setBusy(false)
@@ -1579,8 +1580,13 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
       onCode()
     } catch (e) {
       setBusy(false)
-      setError((e as Error).message)
-      if (/already used/.test((e as Error).message)) forgetFriendCode()
+      const msg = (e as Error).message
+      // The kept code (from a link), when used up or no longer working, is forgotten so the next pay dialog doesn't try
+      // it again. Tried by itself as the dialog opened, it fails quietly: the family never typed it.
+      const kept = (code ?? '').trim().toUpperCase() === friendCode()
+      if (kept && /already used|not right/.test(msg)) forgetFriendCode()
+      if (!e2 && kept) return setCode(null)
+      setError(msg)
     }
   }
   const [busy, setBusy] = useState(false)
@@ -1617,7 +1623,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   // A friend's code and the ₹10-off ending are one or the other: with a code the box is gone (worker refuses both).
   const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0)
   const go = async () => {
-    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, ...(off && { referral: true }) })
+    const friend = !!off && off.code.startsWith('FR-')
+    track('pay_click', { kind: need, template, rupees: RUPEES, item_id: template, value, currency: CURRENCY, credit, ...(friend && { referral: true }), ...(off && !friend && { creator: off.code }) })
     if (!RUPEES) return void (location.href = whatsApp)
     setBusy(true)
     setError('')
@@ -1631,11 +1638,11 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
       const r = same ? { order: same.id, key: same.key!, id: same.id, url: '' } : early ?? await api<{ order?: string; key: string; id: string; url: string }>('cards/pay', { method: 'POST', body: { template, kind: need, credit, ...(checkout && { flow: 'checkout' }), ...(off && { code: off.code }) } })
       const left = () => (setBusy(false), setAgain(true))
       if (!r.order) {
-        savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && { ref: true }) }])
+        savePending([...pending(), { id: r.id, template, kind: need, at: Date.now(), names, value, ...(off && (friend ? { ref: true } : { creator: off.code })) }])
         return void (location.href = r.url)
       }
       // The order is kept like a link: if the page is closed while a UPI app is open, coming back asks Razorpay.
-      if (!same) savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, key: r.key, ...(off && { ref: true, code: off.code }) }])
+      if (!same) savePending([...pending(), { id: r.order, template, kind: need, at: Date.now(), names, value, key: r.key, ...(off && { ...(friend ? { ref: true } : { creator: off.code }), code: off.code }) }])
       // Phones with a UPI app: intent opens GPay, PhonePe or Paytm directly. iPhones and computers: QR and UPI ID first.
       const phone = /Android/i.test(navigator.userAgent)
       const rz = new window.Razorpay!({
@@ -1660,8 +1667,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
             const pay = res.razorpay_payment_id
             unlock(template, need, names ? `${pay}|${names}` : pay)
             setCredit(template, !!v.credit)
-            if (off) forgetFriendCode()
-            if (gaPaid(pay, template, need, value, 'INR', { template, flow: 'checkout', method: phone ? 'upi_intent' : 'checkout', ...(off && { referral: true }) }) && off) track('referral_used', { template, kind: need })
+            if (friend) forgetFriendCode()
+            if (gaPaid(pay, template, need, value, 'INR', { template, flow: 'checkout', method: phone ? 'upi_intent' : 'checkout', ...(friend && { referral: true }), ...(off && !friend && { creator: off.code }) }) && friend) track('referral_used', { template, kind: need })
             offerSoon(template)
             savePending(pending().filter((x) => x.id !== r.order))
             onPaid(pay)
@@ -1691,7 +1698,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         {!offerLive() && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">Code applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹10-off ending."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">{off.by ? `${off.by}'s code` : 'Code'} applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹10-off ending."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}

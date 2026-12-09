@@ -146,6 +146,15 @@
         "value": "italiana",
         "createdAt": "2026-12-09T00:35:41.334Z",
         "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/creator.html"
+        ],
+        "createdAt": "2026-12-09T03:17:10.353Z",
+        "reason": "Claude: page uses the shared public/legal.css brand palette (#f7edea) like every static page on the site"
       }
     ]
   }
