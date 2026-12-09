@@ -58,7 +58,14 @@ assert.deepEqual(streams.data.content.events.map((e) => e.live), ['https://youtu
 assert.equal(streams.data.content.zone, undefined)
 const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'America/Chicago' }, updated: streams.data.updated }, streams.data.key)
 assert.equal(zoned.data.content.zone, 'America/Chicago', JSON.stringify(zoned.data))
-assert.equal((await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)).data.content.zone, undefined)
+const mars = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)
+assert.equal(mars.data.content.zone, undefined)
+// Shagun by UPI: a good UPI ID is kept, a bad one is refused (400), and no shagun at all is none.
+const withShagun = (shagun) => call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, shagun }, updated: mars.data.updated }, streams.data.key)
+for (const upi of ['', 'nobank', 'a@b', 'a b@okhdfc', 'priya@okhdfc1', 'priya@ok-hdfc', '<script>@okhdfc', 'priya@okhdfc?am=1']) { const r = await withShagun({ upi, name: 'Priya' }); assert.equal(r.status, 400, JSON.stringify([upi, r.data])) }
+const shagun = await withShagun({ upi: 'priya.k-1_2@okhdfcbank', name: 'Priya & Dev', note: 'Blessings first' })
+assert.equal(shagun.status, 200, JSON.stringify(shagun.data))
+assert.deepEqual(shagun.data.content.shagun, { upi: 'priya.k-1_2@okhdfcbank', name: 'Priya & Dev', note: 'Blessings first' })
 assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefined, streams.data.key)).status, 200)
 // Fields are checked as strings: RegExp.test(["organza"]) is true, so an array once passed for a string.
 assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)

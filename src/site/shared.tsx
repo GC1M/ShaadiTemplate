@@ -1,12 +1,13 @@
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
 import './organza.css'
-import { DESIGNS, designIntro, designPath, go, type Design, type WeddingEvent } from './designs'
+import { DESIGNS, designIntro, designPath, go, upiLink, type Design, type WeddingEvent } from './designs'
 import type { Photo } from './photos'
 import { api, API } from './api'
 import { zoned } from '../dates'
 import { track } from '../analytics'
+import { qrPath } from '../qr'
 
 // Shared pieces of the wedding websites. On a couple's published site (slug set) RSVPs and blessings go to the
 // sites API (worker/), so every guest sees the blessings. The demo designs and the editor preview keep them in
@@ -520,6 +521,52 @@ export function Blessings({ d, slug }: { d: Design; slug?: string }) {
             ))}
           </ul>
         )}
+      </div>
+    </section>
+  )
+}
+
+// The opt-in Shagun section (Content.shagun), after the blessings: the family's own UPI ID as a QR (no amount, the
+// guest chooses), a button that opens the guest's UPI app and the ID with a copy button. Money goes straight from
+// the guest to the family; nothing here is sent to us except the anonymous counts shagun_view and shagun_click.
+export function Shagun({ d }: { d: Design }) {
+  const s = d.shagun
+  const ref = useRef<HTMLElement>(null)
+  const [copied, setCopied] = useState(false)
+  const link = s ? upiLink(s) : ''
+  const code = useMemo(() => (link ? qrPath(link) : null), [link])
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver !== 'function') return
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) (track('shagun_view'), io.disconnect())
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [!!s])
+  if (!s || !code) return null
+  const copy = () => {
+    track('shagun_click', { via: 'copy' })
+    navigator.clipboard?.writeText(s.upi).then(() => (setCopied(true), setTimeout(() => setCopied(false), 2500)), () => {})
+  }
+  return (
+    <section id="shagun" ref={ref} className="bg-(--ov-kohl) px-6 py-[12svh] text-(--ov-mogra)">
+      <div className="mx-auto max-w-md text-center">
+        <h2 className="ov-display text-[clamp(2.2rem,5vw,3.2rem)] leading-none">Shagun</h2>
+        <p className="mt-5 text-(--ov-mogra)/70">{s.note || 'Your presence and blessings mean the most. If you wish to send shagun, you may do so here.'}</p>
+        <svg role="img" aria-label={`UPI QR code for ${s.name}`} viewBox={`-2 -2 ${code.n + 4} ${code.n + 4}`} shapeRendering="crispEdges" className="mx-auto mt-8 size-44 rounded-md bg-white">
+          <path d={code.d} fill="#000" />
+        </svg>
+        <p className="ov-meta mt-4">{s.name}</p>
+        <a href={link} onClick={() => track('shagun_click', { via: 'app' })} className="ov-press ov-btn-gold mt-6 inline-flex justify-self-center sm:hidden">
+          Pay by UPI app
+        </a>
+        <p className="mt-6 flex items-center justify-center gap-3 text-[15px]">
+          <span className="break-all">{s.upi}</span>
+          <button type="button" onClick={copy} className="ov-press min-h-11 rounded-md border border-(--ov-zari)/50 px-3 text-[14px]" aria-live="polite">
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </p>
       </div>
     </section>
   )
