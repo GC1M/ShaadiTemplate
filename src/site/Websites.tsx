@@ -76,10 +76,10 @@ function Phone({ d }: { d: Design }) {
 
 // The themed websites (comic noir, superhero comic, armoured tech, open-world game), each its own page, get a
 // section of their own after the rest.
-const THEMED = DESIGNS.filter((d) => d.cover?.startsWith('/microsites/'))
+const THEMED = DESIGNS.filter((d) => d.cover?.startsWith('/microsites/') && d.id !== 'engagement')
 
-// The painted designs lead the page; the rest keep the order of designs.ts.
-const SHOWN = [...DESIGNS.filter((d) => d.bespoke && !THEMED.includes(d)), ...DESIGNS.filter((d) => !d.bespoke)]
+// Instant Love leads the page, then the painted designs; the rest keep the order of designs.ts.
+const SHOWN = [...DESIGNS.filter((d) => d.id === 'engagement'), ...DESIGNS.filter((d) => d.bespoke && d.id !== 'engagement' && !THEMED.includes(d)), ...DESIGNS.filter((d) => !d.bespoke)]
 
 // The home page's websites section (App.tsx, loaded on demand): the two painted designs first, as on this page,
 // then two from other traditions, then the way to the rest. Scrolls sideways on phones, where four phone frames don't fit across.
