@@ -33,3 +33,20 @@ export async function openPhoto(file: Blob, max: number) {
   }
   throw new Error('unreadable-photo')
 }
+
+// A photo from the picker as a JPEG data URL: 1600px on the longer side and under ~1 MB (16 of them fit one save). iPhones
+// cap canvas memory, so the decoded photo and the canvas are let go as soon as the JPEG exists, and a canvas that could not
+// be made fails as an error rather than saving a blank photo.
+export async function shrinkPhoto(file: Blob) {
+  let c: HTMLCanvasElement | undefined
+  try {
+    c = await openPhoto(file, 1600)
+    let q = 0.82
+    let src = c.toDataURL('image/jpeg', q)
+    while (src.length * 0.75 > 1_000_000 && q > 0.4) src = c.toDataURL('image/jpeg', (q -= 0.15))
+    if (!src.startsWith('data:image/jpeg')) throw new Error('no image')
+    return src
+  } finally {
+    if (c) c.width = c.height = 0
+  }
+}
