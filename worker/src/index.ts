@@ -909,7 +909,14 @@ async function igWebhook(req: Request, env: Env, url: URL) {
     return new Response('Forbidden', { status: 403 })
   }
   const words = (env.IG_KEYWORDS ?? '').toLowerCase().split(',').map((w) => w.trim()).filter(Boolean)
-  const posts: Record<string, string> = JSON.parse(env.IG_POSTS || '{}')
+  // IG_POSTS is pasted by hand: a typo falls back to IG_REPLY instead of failing every event (Meta turns off a webhook
+  // that keeps failing).
+  let posts: Record<string, string> = {}
+  try {
+    posts = JSON.parse(env.IG_POSTS || '{}')
+  } catch {
+    console.log('instagram IG_POSTS is not valid JSON, using IG_REPLY for every post')
+  }
   for (const entry of JSON.parse(raw).entry ?? [])
     for (const c of entry.changes ?? []) {
       console.log(`instagram event field=${c.field} entry=${entry.id} from=${c.value?.from?.id} media=${c.value?.media?.id} comment=${c.value?.id}`)
