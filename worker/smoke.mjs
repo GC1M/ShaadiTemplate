@@ -562,7 +562,7 @@ if (local) {
     assert.equal(r.status, 201, JSON.stringify(r.data))
     return { slug: `sm-${n}-${tag}`, key: r.data.key }
   }
-  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your story']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
+  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your story']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), generic: await mk('generic', ['invitation line', 'things to note']), near: await mk('near', ['your story']), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
   const row = (n) => sql(`SELECT s.sample, s.hidden, s.sample_warned AS warned, c.mail_fails AS fails FROM sites s LEFT JOIN contacts c ON c.slug = s.slug WHERE s.slug = '${sites[n].slug}'`)[0]
   // The labels are stored as sent (an old tab sends none: clean is empty), cut down to plain words.
   assert.equal(row('warn').sample, 'your story, event places and notes')
@@ -580,12 +580,17 @@ if (local) {
   created('keep', 10)
   sql(`UPDATE sites SET keep_days = 90 WHERE slug = '${sites.keep.slug}' RETURNING slug`)
   created('clean', 10)
+  created('generic', 8)
+  created('near', 8)
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5}, data = json_set(data, '$.content.events[0].date', '${new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)}') WHERE slug = '${sites.near.slug}' RETURNING slug`)
   const night = async () => (assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200), await sleep(2500))
   await night()
   // The warning: chosen at 5+ days (6 here) and tried once; a 3-day-old site is not. (No mail key: the send fails, so it counts.)
   assert.equal(row('warn').fails, 1, 'the 6-day-old site was due its warning')
   assert.equal(row('warn').hidden, 0, 'a site 6 days old is not hidden')
   assert.equal(row('young').fails, 0)
+  assert.equal(row('generic').fails, 1, 'generic leftovers still get the one warning')
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5} WHERE slug = '${sites.generic.slug}' RETURNING slug`)
   // A warned site is not warned again.
   sql(`UPDATE sites SET sample_warned = ${Date.now()} WHERE slug = '${sites.warn.slug}' RETURNING slug`)
   await night()
@@ -602,7 +607,8 @@ if (local) {
   assert.equal(mine.status, 200)
   assert.equal(mine.data.finishing, true)
   // Left alone: Premium, Keep, a site with nothing left, one not yet 7 days old.
-  for (const n of ['prem', 'keep', 'clean', 'young']) assert.equal(row(n).hidden, 0, `${n} stays up`)
+  // Generic leftovers never hide a site, and a personal one with a function 2 days away waits until after it.
+  for (const n of ['prem', 'keep', 'clean', 'young', 'generic', 'near']) assert.equal(row(n).hidden, 0, `${n} stays up`)
   for (const n of ['prem', 'keep', 'clean']) assert.equal(row(n).fails, 0, `${n} is not warned`)
   // A save still on sample words keeps it hidden; a save with none left brings it back at once.
   const save = (n, sample, updated) => call('PUT', `/api/sites/${sites[n].slug}`, { look: 'rajwada', content: mine.data.content, updated, sample }, sites[n].key)

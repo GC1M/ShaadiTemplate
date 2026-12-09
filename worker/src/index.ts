@@ -181,7 +181,16 @@ async function expire(env: Env) {
 const SAMPLE_WARN_DAYS = 5
 const SAMPLE_HIDE_DAYS = 7
 const SAMPLE_GRACE_DAYS = 2
-const FREE_SQL = `s.hidden = 0 AND s.premium = 0 AND s.keep_days <= ${FREE_DAYS} AND s.sample != ''`
+// Only these labels can hide a site: facts that are the couple's own, which a real site never keeps from the demo. The other
+// labels (invitation line, things to note, compliments, note from the two of you, reply-by date, travel and stay) are generic
+// lines real couples happily keep, so they are named in the warning email and the editor banner but never hide a site.
+// Wrongly hiding a real wedding from its guests is far worse than leaving a junk site up.
+const PERSONAL = ['family names', 'event places and notes', 'your story', 'about the two of you', 'event dates']
+const personal = `(${PERSONAL.map((l) => `(', ' || s.sample || ',') LIKE '%, ${l},%'`).join(' OR ')})`
+// Never hidden while a function is today or in the next 3 days: guests are using the site then (dates are YYYY-MM-DD text).
+const NEAR_DAYS = 3
+const nearEvent = `EXISTS (SELECT 1 FROM json_each(s.data, '$.content.events') WHERE json_extract(value, '$.date') BETWEEN date('now') AND date('now', '+${NEAR_DAYS} days'))`
+const FREE_SQL =`s.hidden = 0 AND s.premium = 0 AND s.keep_days <= ${FREE_DAYS} AND s.sample != ''`
 const mailable = `EXISTS (SELECT 1 FROM contacts c WHERE c.slug = s.slug AND c.email != '' AND c.mail_fails < 3)`
 async function finishing(env: Env) {
   const now = Date.now()
@@ -194,7 +203,7 @@ async function finishing(env: Env) {
     else await env.DB.prepare('UPDATE contacts SET mail_fails = mail_fails + 1 WHERE slug = ?').bind(r.slug).run()
   }
   const r = await env.DB.prepare(
-    `UPDATE sites AS s SET hidden = 3 WHERE ${FREE_SQL} AND s.created < ? AND ((s.sample_warned > 0 AND s.sample_warned < ?) OR NOT ${mailable})`,
+    `UPDATE sites AS s SET hidden = 3 WHERE ${FREE_SQL} AND ${personal} AND NOT ${nearEvent} AND s.created < ? AND ((s.sample_warned > 0 AND s.sample_warned < ?) OR NOT ${mailable})`,
   ).bind(now - SAMPLE_HIDE_DAYS * DAY, now - SAMPLE_GRACE_DAYS * DAY).run()
   if (r.meta.changes) console.log(`hid ${r.meta.changes} unfinished sites`)
 }
