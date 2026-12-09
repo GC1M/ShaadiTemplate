@@ -56,12 +56,15 @@ def loops(browser, ids):
                 ctx.close()
                 continue
             box = cards.nth(0).bounding_box()
-            ctx.pages[0].wait_for_timeout(4500)
+            ctx.pages[0].wait_for_timeout(13500)
             ctx.close()
             webm = next(Path(tmp).glob('*.webm'))
             w, h = round(box['width']), round(box['height'])
-            # Skip the page load (~1.5 s into the recording), keep 4 s.
-            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', '1.6', '-t', '4', '-i', str(webm), '-vf', f'crop={w}:{h}:{round(box["x"])}:{round(box["y"])},scale=270:480,fps=20',
+            # The loop opens on the finished card (names shown): the settled card from the end of the recording, held
+            # 1.5 s, then the whole intro from just after the page load (1.6 s), which ends where the loop began.
+            crop = f'crop={w}:{h}:{round(box["x"])}:{round(box["y"])},scale=270:480,fps=20,setpts=PTS-STARTPTS'
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', '12.5', '-t', '0.5', '-i', str(webm), '-ss', '1.6', '-t', '8', '-i', str(webm),
+                            '-filter_complex', f'[0:v]{crop},tpad=stop_mode=clone:stop_duration=1[a];[1:v]{crop}[b];[a][b]concat=n=2:v=1[v]', '-map', '[v]',
                             '-an', '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-crf', '30', '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{tid}.mp4')], check=True)
         print(tid, 'loop', (OUT / f'{tid}.mp4').stat().st_size // 1024, 'KB')
 
