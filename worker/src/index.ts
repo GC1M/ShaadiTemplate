@@ -576,11 +576,10 @@ async function refOff(req: Request, env: Env, code: string, base: number) {
   const right = await guessGuard(req, env, 'code')
   const c = REF.test(code) ? await env.DB.prepare('SELECT used, hold_at FROM card_refs WHERE code = ?').bind(code).first<{ used: number | null; hold_at: number | null }>() : null
   if (!c) fail(400, 'That code is not right.')
+  await right() // a real code, used or held, is not a wrong guess
   if (c!.used) fail(400, 'This code was already used.')
   if (c!.hold_at && Date.now() - c!.hold_at < 30 * 60000) fail(400, 'This code is in use for a payment just started. Try again in half an hour.')
-  const off = Math.round((base * REF_SHARE) / 100) * 100
-  await right()
-  return off
+  return Math.round((base * REF_SHARE) / 100) * 100
 }
 async function cardDiscount(req: Request, env: Env) {
   const b = await body(req)
@@ -783,9 +782,9 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     const o = await ro.json<{ amount: number; created_at: number; notes?: Notes }>()
     notes = o.notes
     if (sig && !(await signed(env, `${p.order_id}|${id}`, sig))) return false
-    // Not captured yet (the account's auto-capture is off): a signed payment for the full order is captured here, or
-    // Razorpay refunds it after 5 days.
-    if (p.status === 'authorized' && sig && p.amount === o.amount) {
+    // Not captured yet (the account's auto-capture is off): a payment for the full order is captured here, on the signed
+    // check or a later recheck (the tab closed mid-UPI), or Razorpay refunds it after 5 days. The payer already authorized it.
+    if (p.status === 'authorized' && p.amount === o.amount && mine(notes)) {
       const c = await rzp(env, `payments/${id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
       if (c?.ok) p = await c.json<Pay>()
     }

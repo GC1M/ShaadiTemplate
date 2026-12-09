@@ -54,9 +54,11 @@ export const hasCredit = (id: string) => {
     return false
   }
 }
-export const setCredit = (id: string) => {
+// Kept or cleared by each confirmed payment: a later payment without the ending (new names) gives a clean video.
+export const setCredit = (id: string, on: boolean) => {
   try {
-    localStorage.setItem(creditSlot(id), '1')
+    if (on) localStorage.setItem(creditSlot(id), '1')
+    else localStorage.removeItem(creditSlot(id))
   } catch {
     /* storage off: nothing kept, the video comes out clean */
   }
@@ -209,7 +211,7 @@ export async function recheck(inv: Invite) {
     const at = `checked:${inv.templateId}:${k}`
     if (!/^(plink|pay)_/.test(id ?? '') || Date.now() - Number(localStorage.getItem(at)) < 86400000) return false
     const r = await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id, template: inv.templateId, kind: k } })
-    if (r.paid && r.credit) setCredit(inv.templateId)
+    if (r.paid) setCredit(inv.templateId, !!r.credit)
     if (r.paid) return (localStorage.setItem(at, String(Date.now())), false)
     if (heldBy(inv.templateId, k) !== id) return false // unlocked again meanwhile (another payment)
     localStorage.removeItem(slot(inv.templateId, k))
@@ -282,6 +284,14 @@ export function keepFriendCode() {
     if (/^FR-[A-Z2-9]{4}-[A-Z2-9]{4}$/i.test(code)) localStorage.setItem('friendcode', code.toUpperCase())
   } catch {
     /* storage off: the friend types it */
+  }
+}
+// Forgotten once used (or refused as used), so later pay dialogs don't try it again.
+export const forgetFriendCode = () => {
+  try {
+    localStorage.removeItem('friendcode')
+  } catch {
+    /* storage off */
   }
 }
 export const friendCode = () => {

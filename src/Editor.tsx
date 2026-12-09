@@ -19,7 +19,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { CREDIT_OFF, CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, friendCode, hasCredit, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { CREDIT_OFF, CURRENCY, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, offerLive, owes, PAID, PENDING, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -550,10 +550,11 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     Promise.allSettled(all.map((p) => api<{ paid: boolean; pay?: string; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: p.id, template: p.template, kind: p.kind } }))).then((rs) => {
       // A Checkout order (order_...) answers with the payment id (pay_...) that paid it; a payment link keeps its own id.
       const paid = all.flatMap((p, i) => (rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean }>).value.paid ? [{ ...p, pay: (rs[i] as PromiseFulfilledResult<{ pay?: string }>).value.pay ?? p.id }] : []))
-      all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit && setCredit(p.template))
+      all.forEach((p, i) => rs[i].status === 'fulfilled' && (rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.paid && setCredit(p.template, !!(rs[i] as PromiseFulfilledResult<{ paid: boolean; credit?: boolean }>).value.credit))
       for (const { pay: id, template, kind, names, value, ref } of paid) {
         unlock(template, kind, names ? `${id}|${names}` : id)
         if (gaPaid(id, template, kind, value ?? cardValue(kind), 'INR', { template, flow: id.startsWith('pay_') ? 'checkout_return' : 'link', ...(ref && { referral: true }) }) && ref) track('referral_used', { template, kind })
+        if (ref) forgetFriendCode()
         offerSoon(template)
       }
       if (paid[0]) setReferDue({ id: paid[0].pay, template: paid[0].template, kind: paid[0].kind })
@@ -1540,7 +1541,10 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
     try {
       if (/^FR-/i.test(code ?? '')) {
         const c = (code ?? '').trim().toUpperCase()
-        const r = await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
+        // This family's own unpaid order with the code (Checkout closed, page reloaded): its price, without asking the
+        // Worker, which refuses a code on hold, so Pay reopens that order.
+        const mine = pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.code === c && x.value != null && Date.now() - (x.at ?? 0) < 30 * 60000)
+        const r = mine ? { off: cardValue(need) - mine.value!, pay: mine.value! } : await api<{ off: number; pay: number }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
         setOn(false) // a friend's code and the ₹10-off ending don't go together
         setOff({ code: c, ...r })
         return setBusy(false)
@@ -1552,6 +1556,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
     } catch (e) {
       setBusy(false)
       setError((e as Error).message)
+      if (/already used/.test((e as Error).message)) forgetFriendCode()
     }
   }
   const [busy, setBusy] = useState(false)
@@ -1630,7 +1635,8 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
             if (!v?.paid) throw new Error('not paid')
             const pay = res.razorpay_payment_id
             unlock(template, need, names ? `${pay}|${names}` : pay)
-            if (v.credit) setCredit(template)
+            setCredit(template, !!v.credit)
+            if (off) forgetFriendCode()
             if (gaPaid(pay, template, need, value, 'INR', { template, flow: 'checkout', method: phone ? 'upi_intent' : 'checkout', ...(off && { referral: true }) }) && off) track('referral_used', { template, kind: need })
             offerSoon(template)
             savePending(pending().filter((x) => x.id !== r.order))

@@ -51,7 +51,7 @@ export async function takeDraft(): Promise<Invite | null> {
     // keep it, which holds their names and faces, rather than one made from the link's card. One unlock per design.
     if (kind && names && !unlocked(inv, kind) && !/^(plink_|pay_|ST-)/.test(heldBy(inv.templateId, kind) ?? ''))
       await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: paid, template: inv.templateId, kind } }).then(
-        (r) => r.paid && (unlock(inv.templateId, kind, `${paid}|${names}${faced ? '|f:*' : ''}`), r.credit && setCredit(inv.templateId)),
+        (r) => r.paid && (unlock(inv.templateId, kind, `${paid}|${names}${faced ? '|f:*' : ''}`), setCredit(inv.templateId, !!r.credit)),
         () => {}, // not confirmed now: the download asks for the payment as usual
       )
     const ok = inv?.version === 2 && typeof inv.templateId === 'string' && Array.isArray(inv.pages) && inv.pages.length > 0 && inv.pages.every((p: { kind?: string }) => p?.kind === 'cover' || p?.kind === 'sections')
