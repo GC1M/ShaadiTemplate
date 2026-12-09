@@ -610,6 +610,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
               <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
+              {(!draft.key || !hasOwnPhotos(draft)) && <MadeForYou draft={draft} from={draft.key ? 'site_published' : 'site_start'} />}
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
               {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}
             </section>
@@ -1599,6 +1600,7 @@ function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string;
 const PREMIUM_PRICE = price('₹149', '$9')
 const KEEP_PRICE = price('₹49', '$4')
 const UPGRADE_PRICE = price('₹100', '$5') // Premium for a site that already paid for Keep
+const MADE_SITE_PRICE = price('₹999', '$49') // We build the website for them, Premium included (public/made-for-you.html#website)
 const DOMAIN_PRICE = price('₹999', '$49')
 const GUIDE = '/guides/wedding-website-guide.html' // what is free and what Premium adds, in plain words
 const WHATSAPP = '13145272428' // the business WhatsApp (public/made-for-you.html)
@@ -1688,6 +1690,24 @@ function ReplySample({ events }: { events: Content['events'] }) {
   )
 }
 const askOnWhatsApp = (text: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
+// The made-for-you offer: at the start of a new site, and after publishing while it still has no photos of the couple's own
+// (the sample's don't count). Paid only after they approve it, so the page and the message say so.
+const hasOwnPhotos = (d: Draft) => {
+  const sample = photosIn(lookById(d.look)?.demo ?? d.content)
+  return [...photosIn(d.content)].some((src) => !sample.has(src))
+}
+function MadeForYou({ draft, from }: { draft: Draft; from: string }) {
+  const asked = `Hi! Please build our wedding website for us. Design: ${lookById(draft.look)?.name ?? draft.look}.${draft.key ? ` Our site so far: ${liveLink(draft.slug)}` : ''}`
+  return (
+    <p className="text-[15px] text-ink/70">
+      Stuck, or no time for photos? <strong className="font-medium text-ink">We make it for you.</strong> Send us your details and photos on WhatsApp and we build the whole website. {MADE_SITE_PRICE}, Premium for this site included, and you pay only after you approve it.{' '}
+      <a href={askOnWhatsApp(asked)} target="_blank" rel="noreferrer" onClick={() => track('made_for_you_click', { kind: 'site', from })} className="text-wine underline underline-offset-2 pointer-coarse:inline-block pointer-coarse:min-h-11">
+        Ask on WhatsApp
+      </a>{' '}
+      or <a href="/made-for-you.html#website" target="_blank" rel="noreferrer" className="text-wine underline underline-offset-2">see how it works</a>.
+    </p>
+  )
+}
 // The couple's names as a domain: Meera and Kabir -> meerawedskabir.com (the address when the names have no Latin letters).
 const domainFor = (couple: Content['couple'], slug: string) => {
   const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
