@@ -272,9 +272,9 @@ export function RsvpForm({ d, slug, prefill: pass, onDone }: { d: Design; slug?:
               <a
                 href={`/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=rsvp#templates`}
                 onClick={() => track('site_ref_click', { to: 'card', design: d.id, from: 'rsvp' })}
-                className="mt-10 text-sm text-(--ov-mogra)/75 underline underline-offset-4 hover:text-(--ov-mogra)"
+                className="mt-10 inline-flex min-h-12 items-center rounded-full border border-(--ov-mogra)/50 bg-(--ov-mogra)/10 px-6 text-base text-(--ov-mogra) hover:bg-(--ov-mogra)/20"
               >
-                Planning a wedding too? Make your invitation free
+                Planning a wedding too? Make your invitation
               </a>
             )}
           </div>
