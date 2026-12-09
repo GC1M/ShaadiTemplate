@@ -495,12 +495,12 @@ if (local) {
   assert.match(held[0].src, /\/api\/photo\/prem-[a-z0-9]+\/g-[a-f0-9]{16}\.jpg$/)
   assert.equal((await fetch(held[0].src)).status, 200)
   // Approving, hiding and deleting need the edit key (a guest, or another site's key, is refused).
-  const other = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
-  for (const k of [undefined, other.data.key]) {
+  const gpOther = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+  for (const k of [undefined, gpOther.data.key]) {
     assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, k)).status, 403)
     assert.equal((await call('DELETE', `${gp}/${held[0].id}`, undefined, k)).status, 403)
   }
-  assert.equal((await call('DELETE', `/api/sites/gp-other-${slug.slice(-6)}`, undefined, other.data.key)).status, 200)
+  assert.equal((await call('DELETE', `/api/sites/gp-other-${slug.slice(-6)}`, undefined, gpOther.data.key)).status, 200)
   assert.equal((await call('PUT', `${gp}/99999`, { approved: true }, pk)).status, 404)
   assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, pk)).status, 200)
   assert.equal((await call('GET', gp)).data.photos.length, 1)
