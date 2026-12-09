@@ -27,12 +27,13 @@ export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 // the offer is live, then ₹49 (video MP4) / ₹29 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
 // An animated card's image and PDF stay free. The gallery shows paid designs first (see CLAUDE.md). The worker holds the
 // same rupee amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
-export type PaidKind = 'static' | 'video'
+// 'mark' is not a design's download: it is the ₹9 that removes the small "shaaditemplate.com" mark from a free design's card (rupees only).
+export type PaidKind = 'static' | 'video' | 'mark'
 // Keep in sync with worker/src/index.ts (OFFER_ENDS + CARD_PAISE). Midnight IST tonight.
 export const OFFER_ENDS = '2026-12-09T00:00:00+05:30'
 export const offerLive = (at = Date.now()) => at < Date.parse(OFFER_ENDS)
-const LIVE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9] }
-const AFTER: Record<PaidKind, [number, number]> = { static: [29, 4], video: [49, 9] }
+const LIVE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9], mark: [9, 0] }
+const AFTER: Record<PaidKind, [number, number]> = { static: [29, 4], video: [49, 9], mark: [9, 0] }
 export const CARD_PRICE: Record<PaidKind, [number, number]> = LIVE
 export const afterPrice = (k: PaidKind) => price(`₹${AFTER[k][0]}`, `$${AFTER[k][1]}`)
 // No prototype, so an id like __proto__ from a made-up link finds nothing.
@@ -44,9 +45,14 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
   'marigold-haldi-invitation': 'video', 'meadow-haldi-invitation': 'video', 'archway-haldi-invitation': 'video', 'yellow-lawn-haldi-invitation': 'video',
 })
-// A video paid in rupees can opt in to a 1-second "Made on shaaditemplate.com" ending for CREDIT_OFF rupees less
+// A video paid in rupees can opt in to keeping the small "shaaditemplate.com" mark on every frame for CREDIT_OFF rupees less
 // (CREDIT_PAISE in worker/src/index.ts). The worker confirms the choice with the payment; the browser keeps it per design.
-export const CREDIT_OFF = 10
+export const CREDIT_OFF = 9
+// A free design's card carries the small "shaaditemplate.com" mark until the family pays MARK_PRICE (worker CARD_PAISE.mark) to
+// remove it, per design, in rupees only (elsewhere the checkbox stays free). Paid designs are not asked: their ending is the
+// opt-in above. unlocked(inv, 'mark') is true once paid here (or by the team key).
+export const MARK_PRICE = 9
+export const markLocked = (inv: Invite) => RUPEES && !PAID[inv.templateId] && !unlocked(inv, 'mark')
 const creditSlot = (id: string) => `credit:${id}`
 export const hasCredit = (id: string) => {
   try {
@@ -55,7 +61,7 @@ export const hasCredit = (id: string) => {
     return false
   }
 }
-// Kept or cleared by each confirmed payment: a later payment without the ending (new names) gives a clean video.
+// Kept or cleared by each confirmed payment: a later payment without the mark (new names) gives a clean video.
 export const setCredit = (id: string, on: boolean) => {
   try {
     if (on) localStorage.setItem(creditSlot(id), '1')

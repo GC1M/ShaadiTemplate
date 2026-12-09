@@ -14,7 +14,6 @@ const FPS = 30
 const HOLD = 3 // seconds each page's finished frame stays on screen
 const W = 720 // story pages (540 x 960) come out 720 x 1280, the size of the source videos
 const H = 1280
-const ENDING = 1 // seconds of the "Made on shaaditemplate.com" ending a family chose for a lower price (see price.ts CREDIT_OFF)
 const NOTICE = 'Card design copyright ShaadiTemplate (shaaditemplate.com). Made free at https://shaaditemplate.com'
 
 export const canMakeVideo = () => typeof VideoEncoder !== 'undefined'
@@ -100,7 +99,7 @@ export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unkn
 }
 
 // undo: what to let go of when this try ends, done or failed.
-async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void, ending = false) {
+async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
   // A file that will not load (the phone lost its signal) fails after about 8 seconds of tries instead of waiting forever.
   const open = (url: string) => {
     const input = new Input({ source: new UrlSource(url, { getRetryDelay: (n) => (n > 5 ? null : Math.min(2 ** (n - 2), 8)) }), formats: ALL_FORMATS })
@@ -124,7 +123,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
       return { page, anims, track, frames: Math.round(length * FPS) }
     }),
   )
-  const total = plans.reduce((n, p) => n + p.frames, 0) + (ending ? ENDING * FPS : 0)
+  const total = plans.reduce((n, p) => n + p.frames, 0)
 
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -240,25 +239,6 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
       await (video as Frames | null)?.return(null)
     }
     anims.forEach((a) => a.finish())
-  }
-  if (ending) {
-    // The design's own paper and text colours (the card's root carries them), in the card's own lettering.
-    const look = getComputedStyle(pages[pages.length - 1])
-    ctx.fillStyle = look.backgroundColor
-    ctx.fillRect(0, 0, W, H)
-    ctx.fillStyle = look.color
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const family = look.fontFamily
-    ctx.font = `italic 44px ${family}`
-    ctx.fillText('Made on', W / 2, H / 2 - 36)
-    ctx.font = `600 52px ${family}`
-    ctx.fillText('shaaditemplate.com', W / 2, H / 2 + 36)
-    for (let i = 0; i < ENDING * FPS; i++) {
-      await shown()
-      await source.add(done / FPS, 1 / FPS)
-      progress?.(++done, total)
-    }
   }
   await fed
   await output.finalize()
