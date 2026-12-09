@@ -1731,8 +1731,18 @@ const checkoutJs = () =>
 
 // After a payment: the one "Send a friend 10% off" code that payment earns (worker referral), to share on WhatsApp or copy.
 function PreviewAsk({ file, text, url, template, onClose }: { file: File; text: string; url: string; template: string; onClose: () => void }) {
-  const files = !!navigator.canShare?.({ files: [file] })
+  // Some desktop browsers say they can share files and then refuse (or have no share menu): fall back to save and WhatsApp.
+  const [failed, setFailed] = useState(false)
+  const files = !failed && !!navigator.canShare?.({ files: [file] })
   const done = (method: string) => track('preview_share', { template, method })
+  const share = () =>
+    navigator.share({ files: [file], text }).then(
+      () => (done('share'), onClose()),
+      (e) => {
+        console.error(e)
+        if (e?.name !== 'AbortError') (setFailed(true), track('preview_share_failed', { template, error: String(e?.name ?? e).slice(0, 60) }))
+      },
+    )
   return (
     <Modal id="preview-title" onClose={onClose}>
       <h2 id="preview-title" className={modalTitle}>Share preview with family</h2>
@@ -1740,7 +1750,7 @@ function PreviewAsk({ file, text, url, template, onClose }: { file: File; text: 
       <img src={url} alt="Card preview" className="mx-auto mt-3 max-h-[45vh] w-auto rounded-md shadow" />
       <div className="mt-5 flex flex-wrap items-center gap-4">
         {files ? (
-          <button type="button" autoFocus onClick={() => navigator.share({ files: [file], title: 'Card preview', text }).then(() => (done('share'), onClose()), () => {})} className={modalPrimary}>
+          <button type="button" autoFocus onClick={share} className={modalPrimary}>
             <Share2 className="size-4" /> Share
           </button>
         ) : (
@@ -1755,7 +1765,7 @@ function PreviewAsk({ file, text, url, template, onClose }: { file: File; text: 
           Close
         </button>
       </div>
-      {!files && <p className="mt-3 text-sm text-ink/60">On a computer, attach the saved picture in the WhatsApp chat.</p>}
+      {!files && <p className="mt-3 text-sm text-ink/60">{failed ? 'This browser could not open its share menu. ' : ''}On a computer, attach the saved picture in the WhatsApp chat.</p>}
     </Modal>
   )
 }

@@ -109,25 +109,24 @@ export async function buildPreview(container: HTMLElement, baseName: string) {
   canvas.height = h
   const ctx = canvas.getContext('2d')!
   ctx.drawImage(img, 0, 0, w, h)
+  // A light tiled mark: the words stay readable for review, but it covers the whole card, so it can't be cropped or
+  // painted out the way one big stamp can.
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.lineJoin = 'round'
-  for (const y of [0.3, 0.7]) {
-    ctx.save()
-    ctx.translate(w / 2, h * y)
-    ctx.rotate(-Math.PI / 5)
-    ctx.font = '800 110px system-ui, sans-serif'
-    ctx.lineWidth = 6
-    ctx.strokeStyle = 'rgba(0,0,0,.45)'
-    ctx.strokeText('PREVIEW', 0, 0)
-    ctx.fillStyle = 'rgba(255,255,255,.6)'
-    ctx.fillText('PREVIEW', 0, 0)
-    ctx.font = '700 34px system-ui, sans-serif'
-    ctx.lineWidth = 4
-    ctx.strokeText('shaaditemplate.com', 0, 74)
-    ctx.fillText('shaaditemplate.com', 0, 74)
-    ctx.restore()
-  }
+  ctx.font = '700 22px system-ui, sans-serif'
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(0,0,0,.14)'
+  ctx.fillStyle = 'rgba(255,255,255,.32)'
+  ctx.save()
+  ctx.translate(w / 2, h / 2)
+  ctx.rotate(-Math.PI / 6)
+  const span = Math.hypot(w, h) / 2
+  for (let y = -span, row = 0; y < span; y += 70, row++)
+    for (let x = -span + (row % 2) * 200; x < span; x += 400) {
+      ctx.strokeText('PREVIEW · shaaditemplate.com', x, y)
+      ctx.fillText('PREVIEW · shaaditemplate.com', x, y)
+    }
+  ctx.restore()
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
   if (!blob) throw new Error('empty preview')
   return new File([blob], `${baseName}-preview.jpg`, { type: 'image/jpeg' })
