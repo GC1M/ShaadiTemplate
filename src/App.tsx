@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type SetStateAction } from 'react'
 // Faces only the cards use (src/card/designs-*.tsx and the script title faces in i18n.ts). The rest are in main.tsx.
 // A face a wedding website page starts to use must move there, or that page falls back to a system font.
 import '@fontsource/archivo/400.css'
@@ -23,6 +23,7 @@ import '@fontsource/noto-serif-gurmukhi/700.css'
 import '@fontsource/noto-serif-tamil/400.css'
 import '@fontsource/noto-serif-tamil/700.css'
 import { CardPage, SIZES } from './card/Card'
+import { DESIGNS } from './card/designs'
 import Editor from './Editor'
 import { EVENTS, LANGS, SYMBOLS } from './i18n'
 import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
@@ -30,11 +31,12 @@ import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
+import { localNames, namesOf, splitPair, withNames } from './galleryNames'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
-import { CardPriceMark, OfferBanner } from './OfferBanner'
+import { OfferBanner } from './OfferBanner'
 import { keepFriendCode, PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
@@ -143,9 +145,12 @@ export default function App() {
       setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
       if (isEdited(mine)) setResumed(t.id)
     } else {
-      const fresh = newInvite(t, lang)
+      const base = newInvite(t, lang)
+      // The names typed above the gallery, in the card's script; a failed fetch starts the card blank.
+      const named = withNames(base, await localNames(sessionStorage.getItem(NAMES_KEY) ?? '', base.lang).catch(() => []))
+      const fresh = named
       // The most recently opened card that has names to share (printed-page designs have none).
-      const last = drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
+      const last = named === base && drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
       const filled = last && carryDetails(last, fresh)
       const use = filled && (await say('Reuse your details?', `Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`, 'Yes, reuse them', 'No, start blank'))
       // No card to copy from: a couple who published a wedding website here can start from it.
@@ -205,16 +210,66 @@ export default function App() {
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
 // than rendering every card live. A template without a preview yet is rendered live instead.
 
-function Preview({ t }: { t: Template }) {
+// The names typed above the gallery are kept for the visit; src/galleryNames.ts writes them onto a card.
+const NAMES_KEY = 'shaadidraft:gallery-names'
+
+function Preview({ t, names }: { t: Template; names: string }) {
   const [live, setLive] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  // The typed names in this card's script, fetched once the card is near the screen; until then (or if the fetch fails) the still stays.
+  const [local, setLocal] = useState<string[] | null>(null)
+  useEffect(() => {
+    setLocal(null)
+    if (!names || !seen) return
+    let on = true
+    localNames(names, t.lang).then((n) => on && setLocal(n), () => {})
+    return () => void (on = false)
+  }, [names, seen, t.lang])
+  const typed = useMemo(() => {
+    if (!local) return null
+    const inv = newInvite(t)
+    const out = withNames(inv, local)
+    return out === inv ? null : out
+  }, [t, local])
+  useEffect(() => {
+    if (!names || !box.current) return setSeen(false)
+    // Live cards only while on screen, so a phone never renders the whole grid.
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '200px' })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [names])
   const inv = useMemo(() => (live ? newInvite(t) : null), [live, t])
-  if (inv)
+  if (inv || (typed && seen))
     return (
-      <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="design-card">
-        <CardPage invite={inv} page={inv.pages[0]} />
-      </ScaledCard>
+      <div ref={box}>
+        <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="design-card">
+          <CardPage invite={inv ?? typed!} page={(inv ?? typed!).pages[0]} animate={false} />
+        </ScaledCard>
+      </div>
     )
-  return <img src={preview(t.id)} width={540} height={960} loading="lazy" alt={`${t.name}, ${EVENTS[t.event]} invitation card`} onError={() => setLive(true)} className="design-card h-auto w-full" />
+  const alt = `${t.name}, ${EVENTS[t.event]} invitation card`
+  const still = <img src={preview(t.id)} width={540} height={960} loading="lazy" alt={alt} onError={() => setLive(true)} className="design-card h-auto w-full" />
+  return <div ref={box}>{isAnimated(t) ? <Loop t={t} alt={alt} still={still} /> : still}</div>
+}
+
+// An animated design shows a short muted loop (public/templates/previews/<id>.mp4, scripts/previews.py --loops) in
+// place of its still, playing only while on screen, and never for visitors who ask for reduced motion or less data.
+const isAnimated = (t: Template) => !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion)
+const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+function Loop({ t, alt, still }: { t: Template; alt: string; still: ReactElement }) {
+  const [failed, setFailed] = useState(false)
+  const v = useRef<HTMLVideoElement>(null)
+  const off = failed || stillOnly()
+  useEffect(() => {
+    const el = v.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? el.play().catch(() => {}) : el.pause()), { rootMargin: '100px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [off])
+  if (off) return still
+  return <video ref={v} src={`templates/previews/${t.id}.mp4`} poster={preview(t.id)} width={540} height={960} muted loop playsInline preload="none" aria-label={alt} onError={() => setFailed(true)} className="design-card h-auto w-full" />
 }
 
 // Plain facts about the maker. Downloads and live websites are the owner's real totals on 2026-11-22 (Google
@@ -379,26 +434,39 @@ function SentOnWhatsApp() {
   )
 }
 
-// GA4 template_open count per design, 28 days to 8 Dec 2026 (designs with no opens are left out).
+// GA4 export count per design, to 9 Dec 2026 report. Only designs with 20 or more are listed (the card shows "N families
+// used this", never a smaller or rounded-up number). These are download events, not people (owner's call, 9 Dec): once
+// reports carry totalUsers per design (shaadi-analytics PR #6), use the export row's totalUsers instead. Replace it with
+// the latest counts whenever OPENS is replaced.
+const EXPORTS: Record<string, number> = {
+  'shehar-sketch-save-the-date': 405, 'peeli-gaadi-save-the-date': 223, 'soneri-jharokha-kankotri': 46,
+  'gulabi-haveli-save-the-date': 43, 'kamal-jhoola-save-the-date': 43, 'safar-save-the-date': 42,
+  'van-utsav-kankotri': 42, 'lal-lehenga-save-the-date': 32, 'sandhya-kankotri': 31, 'kamal-saath-chandla': 23,
+  'raj-mahel-kankotri': 20,
+}
+
+// GA4 template_open count per design, to 9 Dec 2026 report (designs with no opens are left out).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
-  'shehar-sketch-save-the-date': 867, 'peeli-gaadi-save-the-date': 304, 'safar-save-the-date': 277,
-  'van-utsav-kankotri': 203, 'sandhya-kankotri': 135, 'gulabi-haveli-save-the-date': 131, 'soneri-jharokha-kankotri': 116,
-  'kamal-jhoola-save-the-date': 110, 'raj-mahel-kankotri': 94, 'lal-lehenga-save-the-date': 78, 'mor-bagh-kankotri': 68,
-  'meadow-vows-engagement': 56, 'kamal-saath-chandla': 53, 'missing-puzzle-save-the-date': 35, 'neel-sagar-chandla': 34,
-  'jhoomar-chandla': 33, 'rose-arch-engagement': 32, 'neel-gulab-kankotri': 27, 'gota-patti': 25,
-  'garden-terrace-mehndi': 20, 'rani-damask-mehndi': 19, 'deco-black-tie': 18, 'lantern-canopy-engagement': 17,
-  'marigold-arch-mehndi': 16, 'bagh-chhatri-chandla': 12, 'chandelier-night-engagement': 12, 'lal-soneri-kankotri': 11,
-  'paithani-peacock': 10, 'blush-watercolour-engagement': 9, 'choodi-save-the-date': 8, 'emerald-damask-mehndi': 7,
-  'jain-kalpasutra': 7, 'pietra-dura-walima': 7, 'gulabi-vinti-chandla': 6, 'lal-gulab-chandla': 6,
-  'mehndi-garden-swing': 6, 'rangeen-mor-simant': 6, 'aaina-mahal': 5, 'eucalyptus-ring-engagement': 5,
-  'harmandir-gold-leaf': 5, 'haryali-simant': 5, 'korvai-silk': 4, 'rose-window-wedding': 4, 'toran-kamal-chandla': 4,
-  'mehndi-green-lehenga': 3, 'mor-pankh-simant': 3, 'patola-sagai': 3, 'sage-script-engagement': 3,
-  'siyaram-toran-chandla': 3, 'bal-gopal-simant': 2, 'genda-haldi': 2, 'harit-mandap-chandla': 2, 'hindolo-simant': 2,
-  'mehndi-terrace-friends': 2, 'vice-nights': 2, 'gulabi-mamta-simant': 1, 'kailash-simant': 1, 'kalire-chunni': 1,
-  'mehndi-stair-lilies': 1, 'phulkari-bagh': 1, 'rose-lantern-haldi': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
+  'shehar-sketch-save-the-date': 942, 'peeli-gaadi-save-the-date': 345, 'safar-save-the-date': 314,
+  'van-utsav-kankotri': 307, 'sandhya-kankotri': 210, 'soneri-jharokha-kankotri': 156, 'gulabi-haveli-save-the-date': 143,
+  'raj-mahel-kankotri': 139, 'kamal-jhoola-save-the-date': 124, 'mor-bagh-kankotri': 111, 'lal-lehenga-save-the-date': 93,
+  'kamal-saath-chandla': 75, 'meadow-vows-engagement': 71, 'missing-puzzle-save-the-date': 49, 'neel-sagar-chandla': 46,
+  'neel-gulab-kankotri': 36, 'rose-arch-engagement': 36, 'jhoomar-chandla': 34, 'gota-patti': 31, 'rani-damask-mehndi': 23,
+  'garden-terrace-mehndi': 22, 'deco-black-tie': 20, 'lantern-canopy-engagement': 18, 'marigold-arch-mehndi': 18,
+  'paithani-peacock': 18, 'bagh-chhatri-chandla': 14, 'chandelier-night-engagement': 14, 'lal-soneri-kankotri': 13,
+  'blush-watercolour-engagement': 11, 'we-are-next-save-the-date': 11, 'choodi-save-the-date': 10, 'jain-kalpasutra': 10,
+  'korvai-silk': 9, 'pietra-dura-walima': 9, 'emerald-damask-mehndi': 8, 'harmandir-gold-leaf': 8,
+  'tic-tac-toe-save-the-date': 8, 'aaina-mahal': 7, 'gulabi-vinti-chandla': 7, 'rangeen-mor-simant': 7,
+  'bal-gopal-simant': 6, 'eucalyptus-ring-engagement': 6, 'haryali-simant': 6, 'lal-gulab-chandla': 6,
+  'mehndi-garden-swing': 6, 'toran-kamal-chandla': 6, 'mor-pankh-simant': 5, 'patola-sagai': 5,
+  'power-couple-save-the-date': 5, 'rose-window-wedding': 5, 'siyaram-toran-chandla': 5, 'genda-haldi': 4,
+  'meet-the-couple-save-the-date': 4, 'sage-script-engagement': 4, 'two-cities-save-the-date': 4, 'gulabi-mamta-simant': 3,
+  'mehndi-green-lehenga': 3, 'harit-mandap-chandla': 2, 'hindolo-simant': 2, 'kailash-simant': 2, 'kalire-chunni': 2,
+  'lake-palace-save-the-date': 2, 'mehndi-jaal': 2, 'mehndi-terrace-friends': 2, 'rose-lantern-haldi': 2, 'vice-nights': 2,
+  'mehndi-stair-lilies': 1, 'phulkari-bagh': 1, 'pithi-bandhani': 1, 'thanjavur-gilt': 1, 'thipka-rangoli': 1,
 }
-// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. 8 Dec averages: save the date 121.9,
+// Event tabs: by average opens per design in that event, most first; ties keep the EVENT_IDS order. Averages (8 Dec, not re-measured): save the date 121.9,
 // wedding 54.5, mehendi 6.8, haldi 0.6 (all four hold a paid design, so they lead), then engagement 15.3, reception 4.3,
 // baby shower 2.5, sangeet 0.7.
 const avgOpens = (e: EventType) => {
@@ -410,27 +478,27 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
-// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (28 days to 8 Dec 2026),
+// Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (to 9 Dec 2026 report),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
 // (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) and the five 9 Dec haldi cards (four paid animated, one free still; marigold, meadow and archway featured) have no opens yet and keep their order.
 const ORDER = [
   'shehar-sketch-save-the-date', 'peeli-gaadi-save-the-date', 'van-utsav-kankotri', 'sandhya-kankotri',
   'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
-  'meet-the-couple-save-the-date', 'tic-tac-toe-save-the-date', 'lake-palace-save-the-date', 'two-cities-save-the-date',
-  'power-couple-save-the-date', 'we-are-next-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation', 'meadow-haldi-invitation',
-  'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'watercolor-haldi-invitation', 'safar-save-the-date',
-  'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'meadow-vows-engagement',
-  'kamal-saath-chandla', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
+  'we-are-next-save-the-date', 'tic-tac-toe-save-the-date', 'power-couple-save-the-date', 'meet-the-couple-save-the-date',
+  'two-cities-save-the-date', 'lake-palace-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation',
+  'meadow-haldi-invitation', 'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'safar-save-the-date',
+  'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'kamal-saath-chandla',
+  'meadow-vows-engagement', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
-  'mor-bagh-kankotri', 'jhoomar-chandla', 'neel-gulab-kankotri', 'gota-patti', 'deco-black-tie',
-  'lantern-canopy-engagement', 'chandelier-night-engagement', 'bagh-chhatri-chandla', 'lal-soneri-kankotri',
-  'paithani-peacock', 'blush-watercolour-engagement', 'choodi-save-the-date', 'pietra-dura-walima', 'jain-kalpasutra',
-  'lal-gulab-chandla', 'mehndi-garden-swing', 'rangeen-mor-simant', 'gulabi-vinti-chandla', 'aaina-mahal', 'haryali-simant',
-  'eucalyptus-ring-engagement', 'harmandir-gold-leaf', 'toran-kamal-chandla', 'rose-window-wedding', 'korvai-silk',
-  'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant', 'sage-script-engagement', 'mehndi-green-lehenga',
-  'hindolo-simant', 'bal-gopal-simant', 'genda-haldi', 'harit-mandap-chandla', 'vice-nights', 'mehndi-terrace-friends',
-  'gulabi-mamta-simant', 'kailash-simant', 'thipka-rangoli', 'thanjavur-gilt', 'phulkari-bagh', 'kalire-chunni',
-  'mehndi-stair-lilies', 'mehndi-jaal',
+  'mor-bagh-kankotri', 'neel-gulab-kankotri', 'jhoomar-chandla', 'gota-patti', 'deco-black-tie',
+  'lantern-canopy-engagement', 'paithani-peacock', 'chandelier-night-engagement', 'bagh-chhatri-chandla',
+  'lal-soneri-kankotri', 'blush-watercolour-engagement', 'choodi-save-the-date', 'jain-kalpasutra', 'pietra-dura-walima',
+  'korvai-silk', 'harmandir-gold-leaf', 'rangeen-mor-simant', 'gulabi-vinti-chandla', 'aaina-mahal', 'lal-gulab-chandla',
+  'mehndi-garden-swing', 'haryali-simant', 'eucalyptus-ring-engagement', 'toran-kamal-chandla', 'bal-gopal-simant',
+  'rose-window-wedding', 'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant', 'sage-script-engagement',
+  'genda-haldi', 'mehndi-green-lehenga', 'gulabi-mamta-simant', 'hindolo-simant', 'harit-mandap-chandla', 'vice-nights',
+  'mehndi-terrace-friends', 'kailash-simant', 'kalire-chunni', 'mehndi-jaal', 'thipka-rangoli', 'thanjavur-gilt',
+  'phulkari-bagh', 'mehndi-stair-lilies', 'watercolor-haldi-invitation',
 ]
 const rank = (t: Template) => (t.id in PAID ? 0 : ORDER.length + 1) + (ORDER.includes(t.id) ? ORDER.indexOf(t.id) : ORDER.length + Number(!t.featured))
 // Every fourth card is a free design (the desktop grid is four wide), so each row holds one free card: three paid, one free,
@@ -488,6 +556,21 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
   // When a filter changes, bring the top of the grid back into view and fade the new set in.
   const top = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
+  // "Your names": once typed, the cards on screen show them (Preview) and the card opened starts with them (open()).
+  const [[bride, groom], setPair] = useState(() => namesOf(sessionStorage.getItem(NAMES_KEY) ?? '')) // kept for the visit, so Back keeps them
+  const typed = bride.trim() || groom.trim() ? `${bride.trim()}\n${groom.trim()}` : ''
+  const [liveNames, setLiveNames] = useState(typed)
+  const tracked = useRef(false)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setLiveNames(typed)
+      sessionStorage.setItem(NAMES_KEY, typed)
+      if (typed && !tracked.current) (tracked.current = true), track('gallery_names')
+    }, 400)
+    return () => clearTimeout(id)
+  }, [typed])
+  // "Neha & Shivam" typed or pasted into either box fills both.
+  const typeName = (who: 0 | 1, v: string) => setPair((p) => splitPair(v) ?? (who ? [p[0], v] : [v, p[1]]))
   const first = useRef(true)
   useEffect(() => {
     if (first.current) return void (first.current = false)
@@ -606,6 +689,18 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
           </div>
         </div>
 
+        <div className="mt-10 max-w-md">
+          <div className="grid grid-cols-2 gap-3">
+            {(['Bride', 'Groom'] as const).map((label, i) => (
+              <label key={label} className="flex flex-col gap-1.5 text-sm text-ink/70">
+                {label}
+                <input value={i ? groom : bride} onChange={(e) => typeName(i as 0 | 1, e.target.value)} placeholder={i ? 'Kunal' : 'Shruti'} maxLength={40} autoComplete="off" className="min-w-0 rounded-sm border border-wine/25 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink/40" />
+              </label>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-ink/55">See your names on the cards below. Plain words, no login.</p>
+        </div>
+
         {shown.length === 0 ? (
           <div className="mt-14 rounded-sm border border-dashed border-wine/30 px-6 py-14 text-center">
             <p className="font-display text-2xl">No design matches these filters yet.</p>
@@ -636,17 +731,14 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     {!(t.id in PAID) && (
                       <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow ring-2 ring-white">Free</span>
                     )}
-                    {t.id in PAID && (
-                      <span className="absolute right-2 top-2 z-10 rounded-full bg-paper/95 px-2.5 py-1 text-xs shadow ring-1 ring-wine/15 backdrop-blur-sm">
-                        <CardPriceMark kind={PAID[t.id]} />
-                      </span>
-                    )}
-                    <Preview t={t} />
+                    {isAnimated(t) && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white">Video</span>}
+                    <Preview t={t} names={liveNames} />
                   </div>
                   <h3 className="mt-5 font-display text-[19px] leading-snug">{t.name}</h3>
                   <p className="mt-1 text-sm text-ink/60">
                     {EVENTS[t.event]}, {LANGS[cardLang(t)].native}
                   </p>
+                  {(EXPORTS[t.id] ?? 0) >= 20 && <p className="text-sm text-ink/60">{EXPORTS[t.id].toLocaleString('en-IN')} families used this</p>}
                   <span className="mt-2.5 text-sm font-medium text-wine underline decoration-zari underline-offset-[6px] group-hover:decoration-wine">
                     Make this card
                   </span>

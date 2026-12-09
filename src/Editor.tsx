@@ -20,7 +20,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -330,6 +330,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   }
   const editCover = (patch: Partial<CoverPage>) => editPage((p) => ({ ...(p as CoverPage), ...patch }))
   const editSections = (fn: (p: SectionsPage) => SectionsPage) => editPage((p) => fn(p as SectionsPage))
+  // Phones open a card still in its sample words on a "Start with your names" panel over the card (once; Done closes it).
+  const [start, setStart] = useState(() => stacked() && invite.pages.every((_, i) => !fixedBoxes(invite, i).length) && stripIds(invite.pages) === stripIds(samplePages(t, invite.lang)) && startBoxes(invite).length > 0)
+  const startEdit = (id: string, put: StartBox['put'], v: string) => {
+    if (!edited.current) (edited.current = true), track('editor_first_edit', { template: invite.templateId })
+    setInvite((i) => i && { ...i, pages: i.pages.map((p) => (p.id === id ? put(p, v) : p)) })
+  }
   // Puts back the words the page's painting shows, so the card shows the painting again (paintedHead).
   const keepPainted = () => {
     const was = head?.sample as Record<string, string> | undefined
@@ -679,20 +685,22 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </span>
               </button>
             )}
-            {/* Image and PDF are free on every animated card, paid ones sell only the video. */}
-            <>
+            {/* Image and PDF are free on every animated card; paid ones sell only the video, so there they are a quiet line under the header. */}
+            {!stillMark && (
+              <>
                 <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
                   {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
-                  <span className="sm:hidden">{stillMark ? 'Image (free)' : <>Save{cost('png', !!(sendFirst || animated))}</>}</span>
-                  <span className="hidden sm:inline">{stillMark ? 'Still image (free)' : <>Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</>}</span>
+                  <span className="sm:hidden">Save{cost('png', !!(sendFirst || animated))}</span>
+                  <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</span>
                 </button>
                 <button onClick={() => download('pdf')} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
                   {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
                   <span>
-                    <span className="hidden sm:inline">{stillMark ? '' : 'Print '}</span>PDF{stillMark ? ' (free)' : cost('pdf', true)}
+                    <span className="hidden sm:inline">Print </span>PDF{cost('pdf', true)}
                   </span>
                 </button>
-            </>
+              </>
+            )}
             {PAID[invite.templateId] && !unlocked(invite, PAID[invite.templateId]) && (
               <button onClick={sharePreview} disabled={!!busy} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
                 {busy === 'preview' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
@@ -707,6 +715,21 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             )}
           </div>
         </div>
+        {stillMark && (
+          <p className="px-4 pb-2 text-right text-[13px] text-rose/75 sm:px-6">
+            or save a free{' '}
+            {(['png', 'pdf'] as const).map((k, i) => (
+              <span key={k}>
+                {i > 0 && ' or '}
+                <button onClick={() => download(k)} disabled={!!busy} className="inline-flex items-center justify-center gap-1 underline underline-offset-2 hover:text-rose disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+                  {busy === k && <Loader2 className="size-3.5 animate-spin" />}
+                  {k === 'png' ? 'image' : 'PDF'}
+                </button>
+              </span>
+            ))}{' '}
+            with our mark
+          </p>
+        )}
       </header>
       {replaced && (
         <Modal id="replaced-title">
@@ -986,6 +1009,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 text-rose max-lg:order-first">
           {split.handle}
           <div className="offer-sticky-preview flex flex-col lg:sticky">
+            {start && !(API && invite.pages.some((_, i) => fixedBoxes(invite, i).length)) && ( // a payment that fixes the names closes it
+              <div className="space-y-3 px-5 pt-5 text-ink sm:px-8 lg:hidden">
+                <div className="space-y-3 rounded-md bg-paper p-4">
+                  <p className="font-display text-xl italic">Start with your names</p>
+                  {startBoxes(invite).map((b) => (
+                    <Field key={`${b.id}:${b.field}`} label={b.label} field={b.field} value={b.value} onChange={(v) => startEdit(b.id, b.put, v)} lang={L} phonetic={phonetic} person={b.person} />
+                  ))}
+                  <button onClick={() => setStart(false)} className="inline-flex w-full items-center justify-center rounded-full bg-wine px-4 py-2.5 text-sm font-medium text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
+                    Done, edit everything
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
@@ -1118,7 +1154,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
       {preview && <PreviewAsk {...preview} template={invite.templateId} onClose={closePreview} />}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk preview={pay.need === 'video' && !pay.rename ? <div className="mb-4 flex items-center gap-3"><div className="w-20 shrink-0 [@media(max-height:760px)]:w-14"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion }) ?? invite.pages[0]} animate credit={false} /></ScaledCard></div><p className="text-[13px] text-ink/70">This is your video. Pay once to download it without the mark.</p></div> : null} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper p-4 pr-12 text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1353,6 +1389,30 @@ const Control = ({ label, children }: { label: string; children: ReactNode }) =>
 type FieldProps = { label: string; field: string; value: string; onChange: (v: string) => void; lang: Lang; phonetic: boolean; multiline?: boolean; rows?: number; person?: boolean; note?: ReactNode }
 type Fixed = (field: string) => ReactNode
 
+// The boxes the phone's "Start with your names" panel asks for: the couple's names, then the date and venue where the
+// design's cover has them. Names live where NAMES says (the cover, or [page, section] boxes); a design not listed there
+// has no panel. Each is a Field, so no formatting marks show (Field, plain.ts).
+type StartBox = { id: string; label: string; field: string; value: string; put: (p: Page, v: string) => Page; person?: boolean }
+function startBoxes(inv: Invite): StartBox[] {
+  const at = NAMES[inv.templateId]
+  if (!at || WORDS.has(inv.templateId)) return []
+  if (at === 'cover') {
+    const c = inv.pages.find((p): p is CoverPage => p.kind === 'cover')
+    if (!c) return []
+    const shown = new Set(boxes(inv, c))
+    const out: StartBox[] = []
+    for (const who of ['bride', 'groom'] as const)
+      if (shown.has(`${who}.name`)) out.push({ id: c.id, label: who === 'bride' ? "Bride's name" : "Groom's name", field: `${who}.name`, value: c[who].name, put: (p, name) => ({ ...(p as CoverPage), [who]: { ...(p as CoverPage)[who], name } }), person: true })
+    for (const [key, label] of [['date', 'Date'], ['venue', 'Venue']] as const)
+      if (shown.has(key)) out.push({ id: c.id, label, field: key, value: c[key], put: (p, v) => ({ ...(p as CoverPage), [key]: v }) })
+    return out
+  }
+  return at.flatMap(([i, j]) => {
+    const p = inv.pages[i]
+    return p?.kind === 'sections' && p.sections[j] ? [{ id: p.id, label: at.length > 1 ? `Names on page ${i + 1}` : 'Names', field: `sections.${j}.body`, value: p.sections[j].body, put: (q: Page, body: string) => ({ ...(q as SectionsPage), sections: (q as SectionsPage).sections.map((s, n) => (n === j ? { ...s, body } : s)) }), person: true }] : []
+  })
+}
+
 // The box shows plain words; the card's formatting marks stay in the saved text around them (plain.ts).
 function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person, note }: FieldProps) {
   return (
@@ -1567,7 +1627,7 @@ function savePending(all: Pending[]) {
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
 // A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
-function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }: { need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
+function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, onPaid }: { preview?: React.ReactNode; need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
   // A friend's code (FR-, 10% off) or a creator's code kept from the link it came on opens the code box already filled in and applied.
   const [code, setCode] = useState<string | null>(() => (RUPEES && need !== 'mark' && friendCode()) || null)
   const [off, setOff] = useState<{ code: string; off: number; pay: number; by?: string } | null>(null)
@@ -1710,6 +1770,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   }
   return (
     <Modal id="pay-title" onClose={onClose}>
+        {preview}
         <h2 id="pay-title" className={modalTitle}>{mark ? 'Remove the mark' : need === 'video' ? 'Download your video' : 'Download your card'}: {off || credit || bundle ? `₹${value}` : costMark}</h2>
         <p className="mt-1 text-ink/70">
           {mark ? 'Takes the small “shaaditemplate.com” line off the foot of this card, in every image, PDF and video you make from it.' : need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like{mark ? ' on this browser' : ', on any device with your edit link'}.

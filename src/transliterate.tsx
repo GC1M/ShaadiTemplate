@@ -16,7 +16,7 @@ const failed = (reason: string, lang: Lang) => {
   track('transliterate_failed', { reason: reason.slice(0, 80), lang })
 }
 
-async function suggest(word: string, lang: Lang): Promise<string[]> {
+export async function suggest(word: string, lang: Lang): Promise<string[]> {
   const key = `${lang}:${word.toLowerCase()}`
   const hit = cache.get(key)
   if (hit) return hit
@@ -282,4 +282,19 @@ export function TransliterateInput({ value, onChange, lang, enabled = true, mult
       )}
     </div>
   )
+}
+
+// A typed name in Latin letters written in `lang`'s script, word by word, the way the editor's name boxes do. Words
+// already in a script stay as typed. Throws when the endpoint fails or has no answer, so the caller can keep the Latin out.
+export async function nativeName(name: string, lang: Lang): Promise<string> {
+  if (lang === 'en') return name
+  const words = await Promise.all(
+    name.split(/\s+/).map(async (w) => {
+      if (!/^[A-Za-z]+$/.test(w)) return w
+      const best = nameFirst(await suggest(w, lang), w, lang)[0]
+      if (!best) throw new Error('no transliteration')
+      return best
+    }),
+  )
+  return words.join(' ')
 }
