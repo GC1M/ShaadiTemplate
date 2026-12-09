@@ -1484,7 +1484,9 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
 // A photo, or a couple's own song. Songs are asked for in parts (Range), and Safari plays audio only from a server
 // that answers those with 206.
 async function photo(req: Request, env: Env, slug: string, file: string) {
-  await site(env, slug) // a deleted or taken-down site's photos go with it
+  // A deleted or taken-down site's photos go with it. A site being finished (hidden = 3) still serves them: the owner's
+  // editor loads them with no key, and their names are random.
+  await site(env, slug, true)
   const ranged = req.headers.has('Range')
   const obj = await env.PHOTOS.get(`${slug}/${file}`, ranged ? { range: req.headers } : {})
   if (!obj) return fail(404, 'Not found.')
