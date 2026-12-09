@@ -1,4 +1,4 @@
-import { coupleNames, heldBy, PAID, paidBy, paidFaces, unlock, unlocked } from './price'
+import { coupleNames, heldBy, PAID, paidBy, paidFaces, setCredit, unlock, unlocked } from './price'
 import { api } from './site/api'
 import type { Invite } from './types'
 import { tag } from './utm'
@@ -49,9 +49,9 @@ export async function takeDraft(): Promise<Invite | null> {
     const names = kind && typeof paid === 'string' && inv.pages ? coupleNames(inv, false) : null
     // A payment or code already unlocks this design here (the family's own link, an older link of theirs, a relative's):
     // keep it, which holds their names and faces, rather than one made from the link's card. One unlock per design.
-    if (kind && names && !unlocked(inv, kind) && !/^(plink_|ST-)/.test(heldBy(inv.templateId, kind) ?? ''))
-      await api<{ paid: boolean }>('cards/paid', { method: 'POST', body: { id: paid, template: inv.templateId, kind } }).then(
-        (r) => r.paid && unlock(inv.templateId, kind, `${paid}|${names}${faced ? '|f:*' : ''}`),
+    if (kind && names && !unlocked(inv, kind) && !/^(plink_|pay_|ST-)/.test(heldBy(inv.templateId, kind) ?? ''))
+      await api<{ paid: boolean; credit?: boolean }>('cards/paid', { method: 'POST', body: { id: paid, template: inv.templateId, kind } }).then(
+        (r) => r.paid && (unlock(inv.templateId, kind, `${paid}|${names}${faced ? '|f:*' : ''}`), setCredit(inv.templateId, !!r.credit)),
         () => {}, // not confirmed now: the download asks for the payment as usual
       )
     const ok = inv?.version === 2 && typeof inv.templateId === 'string' && Array.isArray(inv.pages) && inv.pages.length > 0 && inv.pages.every((p: { kind?: string }) => p?.kind === 'cover' || p?.kind === 'sections')

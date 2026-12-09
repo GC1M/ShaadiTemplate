@@ -836,9 +836,9 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           {/* Every guest is a cousin or friend with a wedding of their own coming. */}
           {/* Tagged with the design only, never the couple's names or link. */}
           {mode === 'hosted' && !plain && (
-            <aside aria-label="Make your own" className="mx-auto mb-8 max-w-sm rounded-2xl border border-(--ov-zari)/40 px-5 py-5 sm:mb-10 sm:max-w-md sm:px-6 sm:py-7">
-              <p className="ov-display text-lg leading-snug sm:text-2xl">Planning a wedding or function too?</p>
-              <p className="mt-1.5 text-[13px] opacity-85 sm:mt-2 sm:text-base">Make your invitation card free, or a website like this one.</p>
+            <aside aria-label="Make your own" className="mx-auto mb-8 max-w-sm rounded-2xl border border-(--ov-zari)/60 bg-(--ov-zari)/10 px-5 py-6 sm:mb-10 sm:max-w-lg sm:px-8 sm:py-9">
+              <p className="ov-display text-xl leading-snug sm:text-3xl">Getting married too?</p>
+              <p className="mt-1.5 text-sm opacity-90 sm:mt-2 sm:text-lg">Make your own card and website.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2.5 text-sm sm:mt-5 sm:gap-3 sm:text-base">
                 {(
                   [
@@ -846,7 +846,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
                     ['website', '/websites/', 'Make your website', ''],
                   ] as const
                 ).map(([to, path, label, hash]) => (
-                  <a key={to} href={`${path}?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}${hash}`} onClick={() => track('site_ref_click', { to, design: d.id })} className="inline-flex min-h-10 items-center rounded-full border border-(--ov-zari) px-4 hover:bg-(--ov-zari)/15 sm:min-h-11 sm:px-5">
+                  <a key={to} href={`${path}?utm_source=couple_site&utm_medium=footer&utm_campaign=${d.id}${hash}`} onClick={() => track('site_ref_click', { to, design: d.id })} className="inline-flex min-h-11 items-center rounded-full border border-(--ov-zari) bg-(--ov-zari)/15 px-5 hover:bg-(--ov-zari)/30 sm:min-h-12 sm:px-6">
                     {label}
                   </a>
                 ))}

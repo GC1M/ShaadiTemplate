@@ -35,7 +35,7 @@ import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { PAID, teamUnlock, unlocked } from './price'
+import { keepFriendCode, PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -47,6 +47,7 @@ const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.
 if (new URLSearchParams(location.search).has('razorpay_payment_link_status')) history.replaceState(null, '', '/#edit')
 // ?unlock=<key>: the team's free paid downloads (teamUnlock in src/price.ts).
 teamUnlock()
+keepFriendCode() // ?code=<friend's 10%-off code> (src/price.ts)
 const isEditor = () => location.hash === '#edit'
 const isSite = () => sitePath(location.pathname)
 // Static template pages link to #template/<id> to open that design. Consumed once, so StrictMode's re-run is a no-op.

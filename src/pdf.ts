@@ -92,6 +92,46 @@ async function capture(container: HTMLElement, format: Format, kind: 'png' | 'jp
   return out
 }
 
+// The card's cover as a small picture for a family to show relatives before paying (Editor "Share preview with family"):
+// 540 px wide, with big diagonal PREVIEW words and the site's name across it, so it cannot stand in for the real card.
+export async function buildPreview(container: HTMLElement, baseName: string) {
+  await document.fonts.ready
+  const page = container.firstElementChild as HTMLElement
+  const fontEmbedCSS = await fonts(container)
+  const shot = () => timed(toJpeg(page, { pixelRatio: 540 / page.offsetWidth, quality: 0.85, fontEmbedCSS, ...lenient }))
+  if (webkit) await shot().catch(() => {})
+  const img = new Image()
+  img.src = await shot()
+  await img.decode()
+  const [w, h] = [540, Math.round((540 * img.height) / img.width)]
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(img, 0, 0, w, h)
+  // A light tiled mark: the words stay readable for review, but it covers the whole card, so it can't be cropped or
+  // painted out the way one big stamp can.
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '700 22px system-ui, sans-serif'
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgba(0,0,0,.14)'
+  ctx.fillStyle = 'rgba(255,255,255,.32)'
+  ctx.save()
+  ctx.translate(w / 2, h / 2)
+  ctx.rotate(-Math.PI / 6)
+  const span = Math.hypot(w, h) / 2
+  for (let y = -span, row = 0; y < span; y += 70, row++)
+    for (let x = -span + (row % 2) * 200; x < span; x += 400) {
+      ctx.strokeText('PREVIEW · shaaditemplate.com', x, y)
+      ctx.fillText('PREVIEW · shaaditemplate.com', x, y)
+    }
+  ctx.restore()
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85))
+  if (!blob) throw new Error('empty preview')
+  return new File([blob], `${baseName}-preview.jpg`, { type: 'image/jpeg' })
+}
+
 const toFile = async (url: string, name: string, type: string) => new File([await (await fetch(url)).blob()], name, { type })
 
 // Who made the design, written into each download where image viewers and file properties show it. The card stays
