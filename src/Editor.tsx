@@ -434,7 +434,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       } else {
         const files =
           kind === 'video'
-            ? [await v!.buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`), hasCredit(invite.templateId))]
+            ? [await v!.buildMp4(el, `${slug}-invitation`, ownMusic && !invite.music ? ownMusic : undefined, (i, n) => setProgress(`Making your video ${Math.floor((i * 100) / n)}%`))]
             : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
         // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
@@ -1062,7 +1062,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         <div ref={exportRef} aria-hidden className="pointer-events-none fixed top-0" style={{ left: -100000 }}>
           {invite.pages.map((p) => (
             <div key={p.id}>
-              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={credit && !(stillMark && busy === 'video')} animate={busy === 'video'} />
+              <CardPage invite={{ ...invite, format: exportFormat }} page={p} credit={busy === 'video' && PAID[invite.templateId] === 'video' ? hasCredit(invite.templateId) : credit} animate={busy === 'video'} />
             </div>
           ))}
         </div>
@@ -1583,7 +1583,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         // Worker, which refuses a code on hold, so Pay reopens that order.
         const mine = pending().find((x) => x.id.startsWith('order_') && x.key && x.template === template && x.kind === need && x.code === c && x.value != null && Date.now() - (x.at ?? 0) < 30 * 60000)
         const r = mine ? { off: cardValue(need) - mine.value!, pay: mine.value! } : await api<{ off: number; pay: number; by?: string }>('cards/discount', { method: 'POST', body: { code: c, template, kind: need } })
-        setOn(false) // a friend's code, the ₹9-off ending and the Premium bundle don't go together
+        setOn(false) // a friend's code, the ₹9 mark discount and the Premium bundle don't go together
         setBundle(false)
         setOff({ code: c, ...r })
         return setBusy(false)
@@ -1618,9 +1618,9 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
     return () => removeEventListener('pageshow', back)
   }, [])
   const [error, setError] = useState('')
-  // The video's lower price in rupees, for the 1-second ending (worker payCard); off unless the family ticks it.
+  // The video's lower price in rupees, for keeping the mark on the whole video (worker payCard); off unless the family ticks it.
   const [credit, setOn] = useState(false)
-  // The Premium website bundle (rupees, worker BUNDLE_PAISE): one offer per payment, so ticking it hides the ending and the code box.
+  // The Premium website bundle (rupees, worker BUNDLE_PAISE): one offer per payment, so ticking it hides the mark discount and the code box.
   const [bundle, setBundle] = useState(false)
   // Checkout's script loads as soon as this opens, and the order is made ahead (a plain one, once per ending choice; a
   // friend's code holds its order, so that one is made on Pay), so Pay opens Razorpay at once.
@@ -1637,7 +1637,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
   const what = need === 'video' ? 'video' : 'card'
   const mark = need === 'mark'
   const whatsApp = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi! I'd like to ${mark ? 'remove the mark from' : 'download'} my ${name} ${what} (${cost}).`)}`
-  // A friend's code and the ₹9-off ending are one or the other: with a code the box is gone (worker refuses both).
+  // A friend's code and the ₹9 mark discount are one or the other: with a code the box is gone (worker refuses both).
   const value = off ? off.pay : cardValue(need) - (credit ? CREDIT_OFF : 0) + (bundle ? BUNDLE_PRICE : 0)
   const go = async () => {
     const friend = !!off && off.code.startsWith('FR-')
@@ -1716,7 +1716,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         {!offerLive() && !mark && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
         </p>
         {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
-        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">{off.by ? `${off.by}'s code` : 'Code'} applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹9-off ending."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
+        {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">{off.by ? `${off.by}'s code` : 'Code'} applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹9 mark discount."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
             Your payment has not come through yet. If UPI did not open or kept loading, press Pay again and choose a card or netbanking, or{' '}
@@ -1729,7 +1729,7 @@ function PayAsk({ need, name, template, names, retry, onClose, onCode, onPaid }:
         {need === 'video' && RUPEES && !off && !bundle && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
             <input type="checkbox" checked={credit} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-4 accent-wine" />
-            Keep a 1-second 'Made on shaaditemplate.com' ending and pay ₹{CREDIT_OFF} less
+            Keep the small 'shaaditemplate.com' mark on the whole video and pay ₹{CREDIT_OFF} less
           </label>
         )}
         {RUPEES && !mark && !off && !credit && (

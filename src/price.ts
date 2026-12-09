@@ -45,7 +45,7 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
   'marigold-haldi-invitation': 'video', 'meadow-haldi-invitation': 'video', 'archway-haldi-invitation': 'video', 'yellow-lawn-haldi-invitation': 'video',
 })
-// A video paid in rupees can opt in to a 1-second "Made on shaaditemplate.com" ending for CREDIT_OFF rupees less
+// A video paid in rupees can opt in to keeping the small "shaaditemplate.com" mark on every frame for CREDIT_OFF rupees less
 // (CREDIT_PAISE in worker/src/index.ts). The worker confirms the choice with the payment; the browser keeps it per design.
 export const CREDIT_OFF = 9
 // A free design's card carries the small "shaaditemplate.com" mark until the family pays MARK_PRICE (worker CARD_PAISE.mark) to
@@ -61,7 +61,7 @@ export const hasCredit = (id: string) => {
     return false
   }
 }
-// Kept or cleared by each confirmed payment: a later payment without the ending (new names) gives a clean video.
+// Kept or cleared by each confirmed payment: a later payment without the mark (new names) gives a clean video.
 export const setCredit = (id: string, on: boolean) => {
   try {
     if (on) localStorage.setItem(creditSlot(id), '1')

@@ -447,8 +447,8 @@ if (local) {
   assert.deepEqual((await call('POST', '/api/cards/paid', { id: 'nope', template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   if (cardPay.status === 200) assert.deepEqual((await call('POST', '/api/cards/paid', { id: cardPay.data.id, template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   // The Premium bundle at the card pay step (₹99 more, one offer per payment): never with a friend's code, a creator's code or
-  // the video ending. The discount route checks it before anything else; the pay route needs Razorpay keys (503 without).
-  const one = "Only one offer per download: a friend's code, a creator's code, the ₹9-off ending or the Premium bundle."
+  // the video mark discount. The discount route checks it before anything else; the pay route needs Razorpay keys (503 without).
+  const one = "Only one offer per download: a friend's code, a creator's code, the ₹9 mark discount or the Premium bundle."
   const disc = await call('POST', '/api/cards/discount', { code: 'FR-AAAA-BBBB', template: 'van-utsav-kankotri', kind: 'static', bundle: true }, undefined, anIp())
   assert.deepEqual([disc.status, disc.data.error], [400, one])
   const keys = cardPay.status === 200
