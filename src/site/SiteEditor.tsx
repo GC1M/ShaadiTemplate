@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ChangeEven
 import { paid as gaPaid, track } from '../analytics'
 import { Wordmark } from '../Hero'
 import { api, editKey, editLink, forgetKey, keepKey, lean, liveLink, SITE_DRAFT, type Guest } from './api'
-import { go, linkIds, LOOKS, lookById, THEME, type Content, type Look } from './designs'
+import { go, linkIds, LOOKS, lookById, MAX_GALLERY, MAX_GALLERY_PREMIUM, THEME, type Content, type Look } from './designs'
 import type { SiteData } from './HostedSite'
 import type { Photo } from './photos'
 import { FOODS, useTitle } from './shared'
@@ -27,8 +27,8 @@ import { openPhoto } from '../photo'
 // sends, made and saved before the request, so a publish whose reply was lost is sent again with it and gets its own
 // site back (create in worker/src/index.ts). updated: the server's stamp of the copy this draft started from, sent
 // with each save so an older copy can't overwrite a newer one from another device.
-// premium, pass, guests: a Premium site's own (read with the edit key; Premium below).
-type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; pass?: string; guests?: Guest[] }
+// keepDays: days the site stays after its last function (5 free, 90 with Keep). premium, pass, guests: a Premium site's own (read with the edit key; Premium below).
+type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; keepDays?: number; pass?: string; guests?: Guest[] }
 // by: 'couple' for a reply the couple noted themselves (it came by phone or WhatsApp).
 type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; kids?: number; food?: string; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
@@ -36,7 +36,7 @@ type Blessing = { id: number; name: string; text: string; at: number }
 const DRAFT = SITE_DRAFT
 // Photos across the site and in the gallery; Premium gets more (the worker checks the same).
 const maxPhotos = (premium?: boolean) => (premium ? 40 : 16)
-const maxGallery = (premium?: boolean) => (premium ? 24 : 8)
+const maxGallery = (premium?: boolean) => (premium ? MAX_GALLERY_PREMIUM : MAX_GALLERY)
 const inputCls = 'mt-1.5 w-full rounded-md border border-wine/20 bg-paper px-3.5 py-2.5 text-base outline-none transition-colors hover:border-wine/40 focus:border-wine focus:ring-2 focus:ring-zari/40'
 const btn = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium disabled:opacity-60 pointer-coarse:min-h-11'
 const small = 'inline-flex items-center gap-1.5 rounded-full border border-wine/25 px-3 py-1.5 text-sm text-wine hover:bg-wine/5 pointer-coarse:min-h-11'
@@ -415,6 +415,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   // A save refused because another device saved since (409): the message offers a reload to that newer copy.
   const [stale, setStale] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  // "Preview with Premium": only the preview iframe is told (never part of the draft, so nothing of it is saved or published).
+  const [tryPremium, setTryPremium] = useState(false)
   // Up to the links, once they are on the page (a scroll started before that is cut short as the page grows).
   useEffect(() => {
     if (justPublished) scrollTo(0, 0)
@@ -530,8 +532,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     ro.observe(stage.current!)
     return () => ro.disconnect()
   }, [])
-  const latest = useRef<SiteData>(null)
-  latest.current = { look: draft.look, content: prep(c) }
+  const latest = useRef<SiteData & { premiumPreview?: boolean }>(null)
+  const previewing = tryPremium && !draft.premium
+  latest.current = { look: draft.look, content: prep(c), ...(previewing && { premiumPreview: true }) }
   useEffect(() => {
     const on = (e: MessageEvent) => e.origin === location.origin && e.data === 'preview-ready' && frame.current?.contentWindow?.postMessage(latest.current, location.origin)
     addEventListener('message', on)
@@ -560,7 +563,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   useEffect(() => {
     const t = setTimeout(() => frame.current?.contentWindow?.postMessage(latest.current, location.origin), 150)
     return () => clearTimeout(t)
-  }, [draft])
+  }, [draft, previewing])
 
   const photoField = (label: string, photo: Photo | undefined, set: (p: Photo | undefined) => void, alt: string) => (
     <PhotoPick label={label} photo={photo} onChange={set} alt={alt} full={count >= maxPhotos(draft.premium)} onError={setError} />
@@ -978,13 +981,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free')}
               </button>
-              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
+              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to keep it forever, remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}
                 <a href="/terms.html" className="underline underline-offset-2">
                   terms
                 </a>
-                . Your site can be seen by anyone with its link{draft.pass ? ' and password' : ''} and is not listed by search engines{draft.premium ? '' : ', and it is deleted 30 days after your last function'}. See our{' '}
+                . Your site can be seen by anyone with its link{draft.pass ? ' and password' : ''} and is not listed by search engines{draft.premium ? '' : `, and it is deleted ${draft.keepDays ?? 5} days after your last function`}. See our{' '}
                 <a href="/privacy.html" className="underline underline-offset-2">
                   privacy policy
                 </a>
@@ -1056,6 +1059,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               Back to editing
             </button>
           </div>
+          {previewing && <PremiumPreviewBanner live={!!draft.key} onBack={() => setTryPremium(false)} />}
           <div ref={stage} className="grid min-h-0 w-full flex-1 place-items-center overflow-hidden">
             <div className={computer ? 'overflow-hidden rounded-lg border-[6px] border-[#120b0e] shadow-2xl' : 'h-full w-full lg:max-w-[402px]'} style={computer ? { width: 1280 * scale + 12, height: 800 * scale + 12 } : undefined}>
               <iframe
@@ -1085,6 +1089,15 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             <button type="button" onClick={() => frame.current?.contentWindow?.postMessage('preview-replay', location.origin)} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
               Replay the opening
             </button>
+            {!draft.premium && !tryPremium && (
+              <button
+                type="button"
+                onClick={() => (track('premium_preview', { design: draft.look, published: !!draft.key }), setTryPremium(true))}
+                className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}
+              >
+                <Lock className="size-3.5" aria-hidden /> Preview with Premium
+              </button>
+            )}
           </div>
         </aside>
       </main>
@@ -1476,12 +1489,12 @@ function PhotoPick({ label, photo, onChange, alt, full, onError }: { label: stri
   )
 }
 
-// The day a site is deleted: 30 days after its last event (KEEP_DAYS in worker/src/index.ts). Empty with no dates.
-const keepUntil = (events: Content['events']) => {
+// The day a site is deleted: 5 days after its last event, 90 with Keep (keep_days in worker/src/index.ts). Empty with no dates.
+const keepUntil = (events: Content['events'], days = 5) => {
   const last = events.map((e) => e.date).filter(Boolean).sort().at(-1)
   if (!last) return ''
   const d = new Date(`${last}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + 30)
+  d.setUTCDate(d.getUTCDate() + days)
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
@@ -1578,12 +1591,14 @@ function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string;
   )
 }
 
-// Premium (₹49 or $9, one time) and the couple's own domain (₹999 or $49 the first year), in rupees in India and its
+// Premium (₹149 or $9, one time), Keep (₹49 or $4: holds a free site 90 days instead of 5, nothing else) and the couple's own domain (₹999 or $49 the first year), in rupees in India and its
 // neighbours, dollars elsewhere (price.ts). Rupees: one tap opens a Razorpay payment page (UPI, card, netbanking) made
 // for this site, which sends the couple back here, and Premium switches on as soon as Razorpay confirms it
 // (payPremium and checkPremium in worker/src/index.ts). Dollars, or before the worker has Razorpay keys: WhatsApp, and
 // the owner switches it on by hand (worker/README.md "Premium"). The domain is set up by hand.
-const PREMIUM_PRICE = price('₹49', '$9')
+const PREMIUM_PRICE = price('₹149', '$9')
+const KEEP_PRICE = price('₹49', '$4')
+const UPGRADE_PRICE = price('₹100', '$5') // Premium for a site that already paid for Keep
 const DOMAIN_PRICE = price('₹999', '$49')
 const GUIDE = '/guides/wedding-website-guide.html' // what is free and what Premium adds, in plain words
 const WHATSAPP = '13145272428' // the business WhatsApp (public/made-for-you.html)
@@ -1612,6 +1627,27 @@ const PremiumTag = () => (
     <Lock className="size-3" aria-hidden /> Premium {PREMIUM_PRICE}
   </span>
 )
+// Over the live preview while "Preview with Premium" is on: it says this is only a preview, and offers to pay (the pay
+// source is 'premium_preview', so premium_on says the preview sold it) or to go back. A site not yet published has nothing to pay for.
+function PremiumPreviewBanner({ live, onBack }: { live: boolean; onBack: () => void }) {
+  return (
+    <div role="status" className="mx-4 mb-2 mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-xl border border-zari/60 bg-white/10 px-4 py-2.5 text-center text-sm text-rose lg:mx-0 lg:mt-0">
+      <span>Preview only: this is your site with Premium. Nothing is saved or published.</span>
+      <span className="flex flex-wrap items-center justify-center gap-2">
+        {live ? (
+          <button type="button" onClick={() => openPremium('premium_preview')} className={`${btn} bg-zari text-ink`}>
+            Get Premium ({PREMIUM_PRICE})
+          </button>
+        ) : (
+          <span className="text-rose/80">Premium ({PREMIUM_PRICE}) can be added once you publish.</span>
+        )}
+        <button type="button" onClick={onBack} className={`${btn} border border-zari/70`}>
+          Back to my site
+        </button>
+      </span>
+    </div>
+  )
+}
 // One locked control: its name and what it does, dimmed, with a faint copy of the box it unlocks (box).
 function Locked({ feature, title, children, box }: { feature: string; title: string; children: ReactNode; box?: ReactNode }) {
   const [early, setEarly] = useState(false)
@@ -1666,7 +1702,7 @@ const PERKS = [
   'Headcount for each function, and who hasn’t replied yet',
   'Counts for the caterer: adults, children and food choice (veg, Jain, no onion or garlic, non-veg) for each function',
   'Updates on the wedding day, shown at the top of every guest’s site',
-  'Kept after the wedding as a memory, instead of deleted 30 days later',
+  'Kept forever as a memory, instead of deleted 5 days after your last function',
   '40 photos (24 in the gallery), your own song file and a video',
 ]
 
@@ -1675,26 +1711,30 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const domain = domainFor(draft.content.couple, draft.slug)
   const [pass, setPass] = useState(draft.pass ?? '')
   const [note, setNote] = useState('')
-  // idle; opening: on the way to Razorpay; checking: asking whether it was paid; waiting: not paid (yet); on: just switched on.
-  const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on'>('idle')
+  // idle; opening: on the way to Razorpay; checking: asking whether it was paid; waiting: not paid (yet); on: Premium just
+  // switched on; kept: Keep just switched on.
+  const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on' | 'kept'>('idle')
   const links = linkIds(draft.content.events)
-  const whatsApp = askOnWhatsApp(`Hi! I'd like Premium (${PREMIUM_PRICE}) for our wedding website ${live}`)
+  const kept = (draft.keepDays ?? 5) >= 90 // Keep already paid: Premium costs the difference
+  const premiumCost = kept ? UPGRADE_PRICE : PREMIUM_PRICE
+  const whatsApp = (plan: 'premium' | 'keep') => askOnWhatsApp(plan === 'keep' ? `Hi! I'd like Keep (${KEEP_PRICE}) for our wedding website ${live}` : `Hi! I'd like Premium (${premiumCost}) for our wedding website ${live}`)
   // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link. The
   // Worker sends a link id only when that call verified a payment, so sites switched on for free (early couples, by hand)
   // or already on log nothing.
-  const premiumPaid = (id?: string) => {
-    if (id && gaPaid(id, 'premium', 'premium', 49, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, from: sessionStorage.getItem('premium_from') ?? 'unknown', item_id: 'premium', value: 49, currency: 'INR' })
+  const premiumPaid = (id?: string, plan: 'premium' | 'keep' = 'premium') => {
+    const value = plan === 'keep' ? 49 : kept ? 100 : 149
+    if (id && gaPaid(id, plan, plan, value, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, from: sessionStorage.getItem('premium_from') ?? 'unknown', item_id: plan, value, currency: 'INR' })
   }
   // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
   // paid and closed the tab), and with a message when they come back from Razorpay or press "Check again".
   const check = async (loud: boolean) => {
     if (loud) setState('checking')
     try {
-      const r = await api<{ premium: boolean; id?: string }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
-      if (r.premium) {
-        setDraft((d) => ({ ...d, premium: true }))
-        setState('on')
-        premiumPaid(r.id)
+      const r = await api<{ premium: boolean; keepDays: number; id?: string; plan?: 'premium' | 'keep' }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      if (r.premium || r.keepDays > (draft.keepDays ?? 5)) {
+        setDraft((d) => ({ ...d, premium: r.premium, keepDays: r.keepDays }))
+        setState(r.premium ? 'on' : 'kept')
+        premiumPaid(r.id, r.plan)
       } else if (loud) setState('waiting')
     } catch (e) {
       if (loud) (setState('waiting'), setNote((e as Error).message))
@@ -1712,26 +1752,27 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // from: the lock, popup or card that was tapped. Kept for the day Razorpay sends them back, so premium_on says what sold it.
-  const pay = async (from: string) => {
-    track('premium_click', { design: draft.look, rupees: RUPEES, from, item_id: 'premium', value: RUPEES ? 49 : 9, currency: RUPEES ? 'INR' : 'USD' })
+  const pay = async (from: string, plan: 'premium' | 'keep' = 'premium') => {
+    const value = plan === 'keep' ? (RUPEES ? 49 : 4) : RUPEES ? (kept ? 100 : 149) : kept ? 5 : 9
+    track('premium_click', { design: draft.look, rupees: RUPEES, from, item_id: plan, value, currency: RUPEES ? 'INR' : 'USD' })
     sessionStorage.setItem('premium_from', from)
     setNote('')
-    if (!RUPEES) return void (location.href = whatsApp)
+    if (!RUPEES) return void (location.href = whatsApp(plan))
     setState('opening')
     try {
-      const r = await api<{ url?: string; premium?: boolean; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key })
-      // Already paid (an earlier link, another tab, or switched on by hand): Premium goes on here, no payment page.
-      if (r.premium || !r.url) {
+      const r = await api<{ url?: string; premium?: boolean; keepDays?: number; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key, body: { plan } })
+      // Already paid (an earlier link, another tab, or switched on by hand): the plan goes on here, no payment page.
+      if (!r.url) {
         popup.current?.close()
-        setDraft((d) => ({ ...d, premium: true }))
-        setState('on')
-        return void premiumPaid(r.id)
+        setDraft((d) => ({ ...d, premium: !!r.premium, keepDays: r.keepDays ?? d.keepDays }))
+        setState(r.premium ? 'on' : 'kept')
+        return void premiumPaid(r.id, r.premium ? 'premium' : 'keep')
       }
       keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
       location.href = r.url
     } catch (e) {
       // Not set up yet (503): the WhatsApp way still works.
-      if ((e as { status?: number }).status === 503) return void (location.href = whatsApp)
+      if ((e as { status?: number }).status === 503) return void (location.href = whatsApp(plan))
       setState('idle')
       setNote((e as Error).message)
       document.getElementById('premium')?.scrollIntoView({ block: 'start' }) // the message shows in the card
@@ -1790,7 +1831,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </button>
             <button type="button" onClick={() => pay('popup')} disabled={busy} className={`${btn} zari-button mt-3 w-full py-3.5 text-[16px] text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${PREMIUM_PRICE}`}
+              {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${premiumCost}`}
             </button>
             <p className="mt-2 text-center text-[13px] text-ink/60">{RUPEES ? 'Pay once by UPI, card or netbanking. No subscription.' : 'Pay once. We send a card or PayPal link on WhatsApp.'}</p>
             {note && (
@@ -1808,13 +1849,17 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             Make it fully yours
           </h2>
           <p className="shrink-0 font-display text-2xl text-wine">
-            {PREMIUM_PRICE}
+            {premiumCost}
             <span className="ml-1.5 font-sans text-[13px] text-ink/60">one time</span>
           </p>
         </div>
         {/* Just published: the best moment, and a password or guest links are best set before the link goes out. */}
         <p className="mt-1.5 text-[15px] text-ink/75">
-          {fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept after the wedding.
+          {fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept forever.
+        </p>
+        <p className="mt-1 text-[13px] text-ink/60">
+          {kept ? `Keep is paid, so Premium is ${UPGRADE_PRICE} more. ` : 'A free site is deleted 5 days after your last function. '}
+          {keepUntil(draft.content.events, draft.keepDays) && <>It goes on {keepUntil(draft.content.events, draft.keepDays)} unless you choose below.</>}
         </p>
         <div className="mt-4" aria-live="polite">
           {state === 'waiting' ? (
@@ -1825,7 +1870,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                   Check again
                 </button>
                 <button type="button" onClick={() => pay('card')} className={small}>
-                  Pay {PREMIUM_PRICE}
+                  Pay {premiumCost}
                 </button>
               </div>
             </div>
@@ -1833,8 +1878,14 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             <>
               <button type="button" onClick={() => pay('card')} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `Get Premium for ${PREMIUM_PRICE}`}
+                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `${kept ? 'Upgrade to Premium' : 'Get Premium'} for ${premiumCost}`}
               </button>
+              {/* The smaller option: only holds the site, nothing else from Premium. Gone once paid. */}
+              {!kept && (
+                <button type="button" onClick={() => pay('card', 'keep')} disabled={busy} className={`${small} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`}>
+                  Just keep my site 90 days for {KEEP_PRICE}
+                </button>
+              )}
               <p className="mt-2 text-[13px] text-ink/60">
                 {RUPEES ? 'Pay by UPI, card or netbanking on Razorpay. Premium switches on as soon as you pay.' : 'We send you a card or PayPal link on WhatsApp, and switch Premium on as soon as you pay.'}
               </p>
@@ -2107,9 +2158,9 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
       )}
       {draft.premium ? (
         <p className="text-[13px] text-ink/65">With Premium your website stays up after the wedding, with its photos, replies and blessings.</p>
-      ) : keepUntil(draft.content.events) && (
+      ) : keepUntil(draft.content.events, draft.keepDays) && (
         <p className="text-[13px] text-ink/65">
-          Your website stays up until <span className="font-medium text-ink">{keepUntil(draft.content.events)}</span>, 30 days after your last function. Then it is deleted with its photos, replies and blessings, so download your guest replies before that.
+          Your website stays up until <span className="font-medium text-ink">{keepUntil(draft.content.events, draft.keepDays)}</span>, {draft.keepDays ?? 5} days after your last function. Then it is deleted with its photos, replies and blessings, so download your guest replies before that.
         </p>
       )}
       <p className="text-[13px] text-wine" aria-live="polite">

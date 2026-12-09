@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Emblem } from '../card/motifs'
 import { zoned } from '../dates'
-import { designByPath, designPath, designTitle, DESIGNS, mainOf, mapsUrl, type Design } from './designs'
+import { designByPath, designPath, designTitle, DESIGNS, MAX_GALLERY_PREMIUM, mainOf, mapsUrl, type Design } from './designs'
 import { track } from '../analytics'
 import { api, API } from './api'
 import { Music, youTubeId } from './music'
@@ -824,7 +824,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
   if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return film || null
   // Premium: no "make your own" box and no credit line. Report this site stays (abuse), and so do photo credits (the
   // licences ask for them).
-  const plain = mode === 'hosted' && d.premium && !d.credit
+  const plain = (mode === 'hosted' || mode === 'preview') && d.premium && !d.credit
   return (
     <>
           {film}
@@ -833,6 +833,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
               <SeeAlso d={d} />
             </div>
           )}
+          {mode === 'preview' && d.premium && <PremiumGalleryPreview d={d} />}
           {/* Every guest is a cousin or friend with a wedding of their own coming. */}
           {/* Tagged with the design only, never the couple's names or link. */}
           {mode === 'hosted' && !plain && (
@@ -865,6 +866,25 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           <PhotoCredits d={d} />
           {mode === 'demo' && <DesignAbout d={d} />}
     </>
+  )
+}
+
+// The editor's "Preview with Premium" only: the Premium gallery places the couple has not filled yet, drawn as invitations
+// to fill them (their own photos are already in the design's gallery above). Never on a real site.
+function PremiumGalleryPreview({ d }: { d: Design }) {
+  const empty = Math.max(0, MAX_GALLERY_PREMIUM - d.gallery.length)
+  if (!empty) return null
+  return (
+    <section aria-label="Premium gallery places" className="mx-auto mb-10 w-full max-w-3xl px-4 text-center">
+      <p className="ov-display text-xl sm:text-2xl">{d.gallery.length ? `With Premium: room for ${empty} more photos` : `Add your photos: Premium gives you ${MAX_GALLERY_PREMIUM} places`}</p>
+      <ul className="mt-5 grid grid-cols-4 gap-2 sm:grid-cols-6">
+        {Array.from({ length: empty }, (_, i) => (
+          <li key={i} className="grid aspect-square place-items-center rounded-lg border border-dashed border-(--ov-zari)/50 bg-(--ov-zari)/5 text-lg leading-none text-(--ov-zari)">
+            <span aria-hidden>+</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

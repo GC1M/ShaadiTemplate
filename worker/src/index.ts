@@ -3,12 +3,12 @@
 //
 //   POST   /api/sites                    {slug, look, content, key?, contact: {email, ...}, source?, heard?} -> {slug, key, look, content, updated, sent}
 //                                        201 new; 200 when the same key made this site already (a publish sent again)
-//   GET    /api/sites/:slug              (X-Site-Pass when locked) -> {look, content, updated, premium}; 401 {locked} without
+//   GET    /api/sites/:slug              (X-Site-Pass when locked) -> {look, content, updated, premium, keepDays (owner)}; 401 {locked} without
 //                                        the password. With the edit key: also {pass, guests}, and never locked.
 //   PUT    /api/sites/:slug/extras       (Bearer key, Premium) {pass, guests} -> {pass, guests}
 //   POST   /api/sites/:slug/song         (Bearer key, Premium) {src} -> {src}; the couple's own song (an MP3 or M4A data URL)
-//   POST   /api/sites/:slug/premium      (Bearer key)           -> {url}: a Razorpay payment page for Premium (503 if not set up)
-//   POST   /api/sites/:slug/premium/check (Bearer key)          -> {premium}; switches Premium on once Razorpay says it was paid
+//   POST   /api/sites/:slug/premium      (Bearer key) {plan}    -> {url}: a Razorpay payment page for Premium (₹149) or Keep (₹49, plan 'keep'; 503 if not set up)
+//   POST   /api/sites/:slug/premium/check (Bearer key)          -> {premium, keepDays}; switches the plan on once Razorpay says it was paid
 //   PUT    /api/sites/:slug              (Bearer key) {look, content, updated} -> {look, content, updated}; 409 if saved since
 //   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
 //                                        PUT to use. The editor sends photos this way, one at a time, so a weak signal
@@ -44,7 +44,7 @@
 //   POST   /api/instagram                Meta comment events    -> DMs the commenter once (igWebhook)
 //
 // Once a day (the cron in wrangler.toml) couples who gave an email get a note of new replies and, a week before,
-// a reminder that their site is going; then sites whose last event was more than KEEP_DAYS ago are deleted.
+// a reminder that their site is going; then sites whose last event was more than their keep_days ago are deleted.
 
 interface Env {
   DB: D1Database
@@ -94,10 +94,15 @@ const HOUR = 36e5
 const DAY = 24 * HOUR
 // The chai tip's Razorpay Payment Page (src/Editor.tsx has the same link). Empty hides the tip.
 const CHAI_URL = 'https://rzp.io/rzp/2831rlG'
-// Days a site stays up after its last event. The editor says the same date (keepUntil in src/site/SiteEditor.tsx).
-const KEEP_DAYS = 30
-// The deletion reminder goes this many days before the site is deleted.
+// Days a site stays up after its last event, per site (sites.keep_days, migrations/0019_keep_days.sql): FREE_DAYS for a free site,
+// KEEP_PAID_DAYS once the Keep plan (₹49) is paid (the column's DEFAULT is FREE_DAYS, so every site has it).
+// The editor says the same date (keepUntil in src/site/SiteEditor.tsx).
+const FREE_DAYS = 5
+const KEEP_PAID_DAYS = 90
+// The deletion reminder goes this many days before the site is deleted, except on a FREE_DAYS site, which is reminded the
+// day after its last event (7 days before 5 would come before the wedding).
 const REMIND_DAYS = 7
+const REMIND_SQL = `CASE WHEN s.keep_days > ${FREE_DAYS} THEN s.keep_days - ${REMIND_DAYS} ELSE 0 END`
 // How far ahead an event date may be: a year, plus a day so "a year from today" passes in India at any hour and in
 // leap years. The editor limits its date boxes to 365 days.
 const MAX_AHEAD_DAYS = 366
@@ -149,18 +154,19 @@ async function daily(env: Env) {
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
 const LAST = `(SELECT MAX(json_extract(value, '$.date')) FROM json_each(s.data, '$.content.events') WHERE json_extract(value, '$.date') != '')`
-const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10)
-const deleteDay = (last: string) => {
+// A site is over, or due its reminder, when its last event is before today less some days (SQLite's date('now') is UTC, like toISOString).
+const before = (days: string) => `${LAST} < date('now', '-' || (${days}) || ' days')`
+const deleteDay = (last: string, keep: number) => {
   const d = new Date(`${last}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + KEEP_DAYS)
+  d.setUTCDate(d.getUTCDate() + keep)
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-// Deletes sites whose latest event date is more than KEEP_DAYS ago, and sites the owner marked as junk (hidden = 2,
+// Deletes sites whose latest event date is more than their keep_days ago, and sites the owner marked as junk (hidden = 2,
 // see worker/junk.sql), with their photos. Premium sites stay after the wedding.
 // ponytail: 50 sites a run keeps one run well inside the Worker's limits; any left over go the next day.
 async function expire(env: Env) {
-  const { results } = await env.DB.prepare(`SELECT slug FROM sites s WHERE s.hidden = 2 OR (s.premium = 0 AND ${LAST} < ?) LIMIT 50`).bind(daysAgo(KEEP_DAYS)).all<{ slug: string }>()
+  const { results } = await env.DB.prepare(`SELECT slug FROM sites s WHERE s.hidden = 2 OR (s.premium = 0 AND ${before('s.keep_days')}) LIMIT 50`).all<{ slug: string }>()
   for (const { slug } of results) await remove(env, slug)
   if (results.length) console.log(`expired ${results.length} sites`)
 }
@@ -173,18 +179,24 @@ async function nightly(env: Env, slug: string, sent: boolean, done: string, ...a
   else await env.DB.prepare('UPDATE contacts SET mail_fails = mail_fails + 1 WHERE slug = ?').bind(slug).run()
 }
 
-// Emails couples whose site goes within REMIND_DAYS, once.
+// Emails couples whose site is going, once, and offers them the way to keep it: a free site the day after its last
+// function, a Keep site REMIND_DAYS before it goes. Paying Keep puts `reminded` back to 0 (setPlan), so
+// a Keep site is reminded again before its 90 days end. The email can't carry the edit link (only its hash is stored), so
+// it points at the first email.
 // ponytail: 10 reminders and 30 reply notes a run stay under the free plan's 50 outside requests; the rest go the next
 // day, those waiting longest first.
 async function remind(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT c.slug, c.email, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND s.premium = 0 AND ${LAST} < ? ORDER BY c.notified LIMIT 10`,
-  )
-    .bind(daysAgo(KEEP_DAYS - REMIND_DAYS))
-    .all<{ slug: string; email: string; last: string }>()
+    `SELECT c.slug, c.email, s.keep_days AS keep, ${LAST} AS last FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.reminded = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND s.premium = 0 AND ${before(REMIND_SQL)} ORDER BY c.notified LIMIT 10`,
+  ).all<{ slug: string; email: string; keep: number; last: string }>()
   for (const r of results) {
-    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} will be deleted on ${deleteDay(r.last)}, ${KEEP_DAYS} days after your last function, with its photos, guest replies and blessings.\n\nTo keep your guest list, open your secret edit link (it is in the first email we sent you) and press "Download replies".\n\nThank you for celebrating with ShaadiTemplate. Congratulations again!`
-    await nightly(env, r.slug, await mail(env, r.email, 'Your wedding website will be deleted soon', text), 'reminded = 1')
+    const day = deleteDay(r.last, r.keep)
+    const offer =
+      r.keep >= KEEP_PAID_DAYS
+        ? `Keep it forever with Premium for ₹149 ($9 outside India), pay just ₹100 more as you already have Keep.`
+        : `Keep it 90 days after your last function for ₹49 ($4 outside India), or forever with Premium for ₹149 ($9), which also removes the ShaadiTemplate footer and gives each guest their own link.`
+    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} and its photos, guest replies and blessings go on ${day}.\n\n${offer} Open your secret edit link (it is in the first email we sent you) and scroll to Premium.\n\nOr keep your guest list: in the same place, press "Download replies".\n\nThank you for celebrating with ShaadiTemplate. Congratulations again!`
+    await nightly(env, r.slug, await mail(env, r.email, 'Your wedding website goes soon. Keep it?', text), 'reminded = 1')
   }
 }
 
@@ -243,15 +255,17 @@ async function rsvpNudge(env: Env) {
 // Emails couples a note of guests' replies and blessings since the last note. Runs once a day.
 async function digest(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
-  ).all<{ slug: string; email: string; r: number; b: number; rall: number; premium: number }>()
+    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, c.nudged, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
+  ).all<{ slug: string; email: string; r: number; b: number; rall: number; premium: number; nudged: number }>()
   const now = Date.now()
   for (const n of results) {
     const what = [n.r && plural(n.r, 'new reply', 'new replies'), n.b && plural(n.b, 'new blessing', 'new blessings')].filter(Boolean).join(' and ')
-    // Once, in the first note that carries replies, to a free site: the site is working, so this is when Premium is worth asking for.
-    const nudge = !n.premium && n.r === n.rall ? `\n\nYour guests are replying. For a one-time ₹49 (India), Premium removes the ShaadiTemplate footer, gives each guest their own link, adds a password and keeps your site past 30 days after your last function. It is in your edit link.` : ''
+    // To a free site, once at each step (contacts.nudged): the first note that carries replies, then at 20 replies and at 50.
+    // The site is working, so this is when Premium is worth asking for.
+    const step = n.rall >= 50 ? 3 : n.rall >= 20 ? 2 : n.r > 0 && n.r === n.rall ? 1 : 0
+    const nudge = !n.premium && step > n.nudged ? `\n\nYour guests are replying. For a one-time ₹149 (₹100 more if you have Keep; $9 outside India), Premium removes the ShaadiTemplate footer, gives each guest their own link, adds a password and keeps your site forever. Keep, ₹49, only holds it 90 days after your last function. Both are in your edit link.` : ''
     const text = `Your wedding website has ${what} since our last note.\n\nOpen your secret edit link (it is in the first email we sent you) to see who is coming and download the list.${nudge}\n\nYour website: ${env.SITE_URL}/w/${n.slug}`
-    await nightly(env, n.slug, await mail(env, n.email, `${what[0].toUpperCase()}${what.slice(1)} on your wedding website`, text), 'notified = ?', now)
+    await nightly(env, n.slug, await mail(env, n.email, `${what[0].toUpperCase()}${what.slice(1)} on your wedding website`, text), 'notified = ?, nudged = ?', now, nudge ? step : n.nudged)
   }
 }
 
@@ -352,7 +366,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     const s = await site(env, slug)
     const mine = await isOwner(req, s)
     if (!mine) letIn(req, s)
-    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests) }) })
+    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests), keepDays: s.keep_days }) })
   }
   if (sub === 'extras' && m === 'PUT') return extras(req, env, slug)
   if (sub === 'song' && m === 'POST') return addSong(req, env, slug, url.origin)
@@ -501,9 +515,9 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string }
+type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number }
 async function site(env: Env, slug: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink FROM sites WHERE slug = ?').bind(slug).first<Site>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden) fail(410, 'This wedding website has been taken down.')
   return s!
@@ -542,35 +556,61 @@ async function extras(req: Request, env: Env, slug: string) {
   return json({ pass, guests })
 }
 
-// Premium payment: a Razorpay Payment Link for this site (₹49, UPI, cards and netbanking on Razorpay's own page),
-// which sends the couple back to their editor; the editor then asks checkPremium, which asks Razorpay and switches
-// Premium on. The amount is set here, never by the browser. Rupees only: dollar prices go through WhatsApp until
-// Razorpay takes international payments.
-const PREMIUM_PAISE = 4900
+// Premium payment: a Razorpay Payment Link for this site (Premium ₹149, or the Keep plan ₹49 that holds a free site 90
+// days after its last function; UPI, cards and netbanking on Razorpay's own page), which sends the couple back to their
+// editor; the editor then asks checkPremium, which asks Razorpay and switches the plan on. A Keep site that goes on to
+// Premium pays the difference. The amount is set here, never by the browser. Rupees only: dollar prices ($9 Premium, $4
+// Keep, $5 upgrade) go through WhatsApp until Razorpay takes international payments.
+const PREMIUM_PAISE = 14900
+const KEEP_PAISE = 4900
+const OLD_PREMIUM_PAISE = 4900 // a Premium link opened before ₹149 (no plan in its notes) is still honored if paid just after
 const rzp = (env: Env, path: string, init: RequestInit = {}) =>
   fetch(`${env.RAZORPAY_API ?? 'https://api.razorpay.com'}/v1/${path}`, {
     ...init,
     headers: { Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`, 'Content-Type': 'application/json' },
   })
 
-type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string } }
-// Paid in full, in rupees, for this site.
-const paidFor = (l: RzpLink, slug: string) => l.status === 'paid' && l.currency === 'INR' && l.amount_paid >= PREMIUM_PAISE && l.notes?.slug === slug
+type Plan = 'keep' | 'premium'
+type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string; plan?: string; up?: string } }
+// What a plan costs this site (paise): Premium less what a Keep site already paid.
+const planDue = (plan: Plan, keepDays: number) => (plan === 'keep' ? KEEP_PAISE : keepDays === KEEP_PAID_DAYS ? PREMIUM_PAISE - KEEP_PAISE : PREMIUM_PAISE)
+// The plan a link was paid for, in full, in rupees, for this site; null if not. The link's notes are ours alone (set when it was made).
+const paidFor = (l: RzpLink, slug: string): Plan | null => {
+  if (l.status !== 'paid' || l.currency !== 'INR' || l.notes?.slug !== slug) return null
+  const plan = l.notes.plan
+  const due = plan === 'keep' ? KEEP_PAISE : plan === 'premium' ? (l.notes.up === '1' ? PREMIUM_PAISE - KEEP_PAISE : PREMIUM_PAISE) : OLD_PREMIUM_PAISE
+  return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : 'premium') : null
+}
+// Switches a paid plan on. Keep holds the site 90 days from its last function and asks for the deletion reminder again
+// (remind() sends it before those 90 days end).
+async function setPlan(env: Env, slug: string, plan: Plan) {
+  if (plan === 'premium') return void (await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run())
+  const r = await env.DB.prepare('UPDATE sites SET keep_days = ? WHERE slug = ? AND keep_days < ?').bind(KEEP_PAID_DAYS, slug, KEEP_PAID_DAYS).run()
+  if (r.meta.changes) await env.DB.prepare('UPDATE contacts SET reminded = 0 WHERE slug = ?').bind(slug).run()
+}
+const planState = async (env: Env, slug: string) => {
+  const s = await site(env, slug)
+  return { premium: !!s.premium, keepDays: s.keep_days }
+}
 
 async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
-  if (s.premium) return json({ premium: true })
+  const plan: Plan = (await body(req).catch(() => null))?.plan === 'keep' ? 'keep' : 'premium'
+  if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS)) return json(await planState(env, slug))
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
   // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
   if (/^plink_[A-Za-z0-9]+$/.test(s.paylink)) {
     const old = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
     const l = old?.ok ? await old.json<RzpLink>() : null
-    if (l && paidFor(l, slug)) {
-      await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
-      return json({ premium: true, id: s.paylink })
+    const paid = l && paidFor(l, slug)
+    if (paid) {
+      await setPlan(env, slug, paid)
+      return json({ ...(await planState(env, slug)), id: s.paylink })
     }
-    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url) return json({ url: l.short_url })
+    // Open and for the same plan and price: the couple gets it back. (A link for the other plan, or from before the
+    // plans, is left behind.)
+    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url && l.notes?.plan === plan && (l.notes.up === '1') === (plan === 'premium' && s.keep_days === KEEP_PAID_DAYS)) return json({ url: l.short_url })
   }
   // Back to the editor the couple paid from: our site, or a local copy while testing. The edit key stays in that
   // tab (sessionStorage), so the address carries none.
@@ -585,11 +625,11 @@ async function payPremium(req: Request, env: Env, slug: string) {
     method: 'POST',
     body: JSON.stringify({
       ...(Object.keys(customer).length && { customer, notify: { sms: false, email: false } }),
-      amount: PREMIUM_PAISE,
+      amount: planDue(plan, s.keep_days),
       currency: 'INR',
-      description: `Premium wedding website ${slug}`,
+      description: `${plan === 'keep' ? 'Keep' : 'Premium'} wedding website ${slug}`,
       reference_id: `p${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
-      notes: { slug },
+      notes: { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }) },
       callback_url: `${back}/w/${slug}/edit`,
       callback_method: 'get',
     }),
@@ -603,16 +643,17 @@ async function payPremium(req: Request, env: Env, slug: string) {
   return json({ url: link.short_url })
 }
 
-// Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches Premium on.
+// Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches its plan on.
 async function checkPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
-  if (s.premium) return json({ premium: true })
-  if (!/^plink_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ premium: false })
+  const now = { premium: !!s.premium, keepDays: s.keep_days }
+  if (s.premium || !/^plink_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
   const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
   if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const paid = paidFor(await r.json<RzpLink>(), slug)
-  if (paid) await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
-  return json({ premium: paid, ...(paid && { id: s.paylink }) })
+  if (!paid) return json(now)
+  await setPlan(env, slug, paid)
+  return json({ ...(await planState(env, slug)), id: s.paylink, plan: paid })
 }
 
 // A paid card download (src/price.ts PAID): INR follows OFFER_ENDS (same constant as src/price.ts) — ₹19 / ₹9 before the
@@ -1109,7 +1150,7 @@ const music = (v: unknown) => {
 
 // Keeps only the fields the site draws, trimmed to sane lengths. Photos must be new uploads (data URLs) or ones
 // already stored for this site; any other URL is dropped. premium: the site's limits and extras (sites.premium).
-function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>(), premium = false) {
+function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>(), premium = false, keep = FREE_DAYS) {
   const photos: Photo[] = []
   const photo = (v: any): Photo | undefined => {
     const src = v?.src
@@ -1192,8 +1233,8 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
   if (far) fail(400, `${far.name || 'One of your events'} is more than a year away. Check the year, or add it closer to the day.`)
   // expire() would delete such a site the same night: most likely a mistyped year. A Premium site is kept, so its
   // couple can still edit it after the wedding.
-  if (!premium && content.events.every((e) => e.date < new Date(Date.now() - KEEP_DAYS * DAY).toISOString().slice(0, 10)))
-    fail(400, `Your last event was more than ${KEEP_DAYS} days ago, so the site would be deleted tonight. Check the dates and the year.`)
+  if (!premium && content.events.every((e) => e.date < new Date(Date.now() - keep * DAY).toISOString().slice(0, 10)))
+    fail(400, `Your last event was more than ${keep} days ago, so the site would be deleted tonight. Check the dates and the year.`)
   if (content.mainEvent !== undefined && content.mainEvent >= content.events.length) content.mainEvent = undefined
   const most = premium ? PREMIUM_PHOTOS : MAX_PHOTOS
   if (new Set(photos.map((p) => p.src)).size > most) fail(400, `A site can have up to ${most} photos.`)
@@ -1306,7 +1347,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
   const prefix = `${origin}/api/photo/`
-  const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium)
+  const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium, s.keep_days)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
   if (content.music?.startsWith(prefix)) keep.add(content.music.slice(prefix.length)) // the couple's own song
   const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond
