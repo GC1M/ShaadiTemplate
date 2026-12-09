@@ -28,7 +28,7 @@ import { openPhoto } from '../photo'
 // site back (create in worker/src/index.ts). updated: the server's stamp of the copy this draft started from, sent
 // with each save so an older copy can't overwrite a newer one from another device.
 // keepDays: days the site stays after its last function (5 free, 90 with Keep). premium, pass, guests: a Premium site's own (read with the edit key; Premium below).
-type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; keepDays?: number; pass?: string; guests?: Guest[] }
+type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; keepDays?: number; pass?: string; guests?: Guest[]; finishing?: boolean }
 // by: 'couple' for a reply the couple noted themselves (it came by phone or WhatsApp).
 type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; kids?: number; food?: string; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
@@ -454,7 +454,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     setError('')
     setStale(false)
     setSaved(false)
-    const body = { slug: draft.slug, look: draft.look, content: prep(c, lookById(draft.look)) }
+    // sample: the boxes still on the design's sample words; the Worker warns, then hides the site from guests (finishing in worker/src/index.ts).
+    const body = { slug: draft.slug, look: draft.look, content: prep(c, lookById(draft.look)), sample: leftovers(prep(c, lookById(draft.look))) }
     // Set by a first publish below, so its photos and save go to the site it just made.
     let { key, updated } = draft
     try {
@@ -496,9 +497,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         setDraft((d) => ({ ...d, content: swap(d.content, src, sent.src) }))
       }
       setSending('')
-      const s = await api<SiteData & { updated: number }>(`sites/${draft.slug}`, { method: 'PUT', key, body: { ...body, updated } })
+      const s = await api<SiteData & { updated: number; finishing?: boolean }>(`sites/${draft.slug}`, { method: 'PUT', key, body: { ...body, updated } })
       setKept(new Set(s.content.events.map((e) => e.date)))
-      setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated }))
+      setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated, finishing: !!s.finishing }))
       if (draft.key) setSaved(true)
       setDirty(false)
     } catch (err) {
@@ -622,6 +623,16 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </section>
 
             {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} premium={draft.premium} guests={draft.guests} />}
+
+            {draft.finishing && (
+              <div role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
+                <p className="font-medium text-maroon">Your website is hidden from guests for now</p>
+                <p className="text-[15px] text-ink/80">It still has the design's sample words, so guests see a "being finished" page instead. Change these below and press Save changes, and it goes back up at once:</p>
+                <ul className="list-disc space-y-1 pl-5 text-[15px] text-ink/80">
+                  {left.length ? left.map((x) => <li key={x}>{x}</li>) : <li>Nothing left to change. Press Save changes.</li>}
+                </ul>
+              </div>
+            )}
 
             {card && !draft.key && (
               <p role="status" className="rounded-md bg-zari/15 px-4 py-3 text-[15px] text-ink/85 ring-1 ring-zari/40">

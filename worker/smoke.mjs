@@ -11,7 +11,7 @@ const API = process.argv[2] ?? 'http://localhost:8787'
 const call = async (method, path, body, key, ip) => {
   // A first publish needs an email, so a test that doesn't care gets one; pass its own contact to override.
   if (method === 'POST' && path === '/api/sites' && body && !('contact' in body)) body = { ...body, contact: { email: 'smoke@example.com' } }
-  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
+  const res = await fetch(API + path, { method, headers: { Connection: 'close', 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
   return { status: res.status, data: res.headers.get('Content-Type')?.includes('json') ? await res.json() : await res.arrayBuffer() }
 }
 // A 1x1 JPEG.
@@ -630,6 +630,83 @@ if (local) {
   // Nothing paid, so the plan does not move.
   assert.deepEqual((await call('POST', `/api/sites/${names.free3}/premium/check`, undefined, keys[names.free3])).data, { premium: false, keepDays: 5 })
   for (const n of have) await call('DELETE', `/api/sites/${n}`, undefined, keys[n])
+}
+
+// Sites left on a design's sample words (migrations/0023_sample_sites.sql): the editor sends the labels, the nightly run warns
+// at 5 days and hides at 7 (hidden = 3, "being finished"). The local Worker has no mail key, so a send fails: that counts
+// in contacts.mail_fails, and sample_warned is set by hand to stand for a sent one.
+if (local) {
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const tag = slug.slice(-6)
+  const mk = async (n, sample) => {
+    const r = await call('POST', '/api/sites', { slug: `sm-${n}-${tag}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] }, ...(sample && { sample }) }, undefined, anIp())
+    assert.equal(r.status, 201, JSON.stringify(r.data))
+    return { slug: `sm-${n}-${tag}`, key: r.data.key }
+  }
+  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your names']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), generic: await mk('generic', ['invitation line', 'things to note']), near: await mk('near', ['your story']), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
+  const row = (n) => sql(`SELECT s.sample, s.hidden, s.sample_warned AS warned, c.mail_fails AS fails FROM sites s LEFT JOIN contacts c ON c.slug = s.slug WHERE s.slug = '${sites[n].slug}'`)[0]
+  // The labels are stored as sent (an old tab sends none: clean is empty), cut down to plain words.
+  assert.equal(row('warn').sample, 'your story, event places and notes')
+  assert.equal(row('clean').sample, '')
+  assert.equal(row('junk').sample, 'bx/b, your story')
+  const created = (n, days) => sql(`UPDATE sites SET created = ${Date.now() - days * 864e5} WHERE slug = '${sites[n].slug}' RETURNING slug`)
+  created('warn', 6)
+  created('young', 3)
+  created('hide', 8)
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5} WHERE slug = '${sites.hide.slug}' RETURNING slug`)
+  created('nomail', 8)
+  sql(`DELETE FROM contacts WHERE slug = '${sites.nomail.slug}' RETURNING slug`)
+  created('prem', 10)
+  sql(`UPDATE sites SET premium = 1 WHERE slug = '${sites.prem.slug}' RETURNING slug`)
+  created('keep', 10)
+  sql(`UPDATE sites SET keep_days = 90 WHERE slug = '${sites.keep.slug}' RETURNING slug`)
+  created('clean', 10)
+  // finishSite() also mails bare sites 2 to 7 days old and counts a failed send in the same mail_fails: switch it off for these.
+  sql(`UPDATE contacts SET finish_sent = 1 WHERE slug LIKE 'sm-%-${tag}' RETURNING slug`)
+  created('generic', 8)
+  created('near', 8)
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5}, data = json_set(data, '$.content.events[0].date', '${new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)}') WHERE slug = '${sites.near.slug}' RETURNING slug`)
+  // Connection: close here and in call(): the blocking sql() calls leave a kept-alive socket unread for seconds, the Worker closes it, and the next request on it fails with "other side closed" (ECONNRESET) before reaching the Worker.
+  const night = async () => (assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`, { headers: { Connection: 'close' } })).status, 200), await sleep(2500))
+  await night()
+  // The warning: chosen at 5+ days (6 here) and tried once; a 3-day-old site is not. (No mail key: the send fails, so it counts.)
+  assert.equal(row('warn').fails, 1, 'the 6-day-old site was due its warning')
+  assert.equal(row('warn').hidden, 0, 'a site 6 days old is not hidden')
+  assert.equal(row('young').fails, 0)
+  assert.equal(row('generic').fails, 1, 'generic leftovers still get the one warning')
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5} WHERE slug = '${sites.generic.slug}' RETURNING slug`)
+  // A warned site is not warned again.
+  sql(`UPDATE sites SET sample_warned = ${Date.now()} WHERE slug = '${sites.warn.slug}' RETURNING slug`)
+  await night()
+  assert.equal(row('warn').fails, 1, 'a warned site is not mailed again')
+  assert.equal(row('warn').hidden, 0, 'warned today, so still shown')
+  // Hiding: 7+ days and warned 2+ days ago, or no address to warn. A guest gets the gentle page (423), the owner still gets in.
+  assert.equal(row('hide').hidden, 3)
+  assert.equal(row('nomail').hidden, 3, 'no address to warn, so hidden at 7 days')
+  const guest = await call('GET', `/api/sites/${sites.hide.slug}`)
+  assert.equal(guest.status, 423)
+  assert.match(guest.data.error, /still finishing/)
+  assert.equal((await call('POST', `/api/sites/${sites.hide.slug}/blessings`, { name: 'Meera', text: 'Much love!' }, undefined, anIp())).status, 423)
+  const mine = await call('GET', `/api/sites/${sites.hide.slug}`, undefined, sites.hide.key)
+  assert.equal(mine.status, 200)
+  assert.equal(mine.data.finishing, true)
+  // Left alone: Premium, Keep, a site with nothing left, one not yet 7 days old.
+  // Generic leftovers never hide a site, and a personal one with a function 2 days away waits until after it.
+  for (const n of ['prem', 'keep', 'clean', 'young', 'generic', 'near']) assert.equal(row(n).hidden, 0, `${n} stays up`)
+  for (const n of ['prem', 'keep', 'clean']) assert.equal(row(n).fails, 0, `${n} is not warned`)
+  // A save still on sample words keeps it hidden; a save with none left brings it back at once.
+  const save = (n, sample, updated) => call('PUT', `/api/sites/${sites[n].slug}`, { look: 'rajwada', content: mine.data.content, updated, sample }, sites[n].key)
+  const still = await save('hide', ['your story'], mine.data.updated)
+  assert.equal(still.status, 200, JSON.stringify(still.data))
+  assert.equal(still.data.finishing, true)
+  assert.equal((await call('GET', `/api/sites/${sites.hide.slug}`)).status, 423)
+  const done = await save('hide', [], still.data.updated)
+  assert.equal(done.status, 200, JSON.stringify(done.data))
+  assert.equal(done.data.finishing, false)
+  assert.equal((await call('GET', `/api/sites/${sites.hide.slug}`)).status, 200)
+  assert.deepEqual({ ...row('hide'), fails: 0 }, { sample: '', hidden: 0, warned: 0, fails: 0 })
+  for (const n of Object.keys(sites)) await call('DELETE', `/api/sites/${sites[n].slug}`, undefined, sites[n].key)
 }
 
 console.log(`ok: ${slug}`)
