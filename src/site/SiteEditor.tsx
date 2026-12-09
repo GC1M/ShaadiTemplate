@@ -402,10 +402,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     )
     return () => ((live = false), clearTimeout(t))
   }, [draft.slug, draft.key, draft.slugTouched, draft.pending])
-  // How to reach the couple and how they found us, asked with a first publish (all optional, see Reach).
+  // How to reach the couple and how they found us, asked with a first publish (the email is required, see Reach).
   const [reach, setReach] = useState({ email: '', phone: '', marketing: false, heard: '' })
-  // What a first publish stops for once (see publish): sample words guests would read as the couple's, and no way
-  // to send the edit link again.
+  // What a first publish stops for once (see publish): sample words guests would read as the couple's. (A missing email is a hard stop, checked first.)
   const [warned, setWarned] = useState(false)
   const left = leftovers(c)
   const checks = [
@@ -436,7 +435,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       return setError('Add your email in step 7 so we can send you your edit link.')
     }
     if (!draft.key && left.includes('your names')) return setError("Type your own names in step 2 before you publish. The names there are the design's sample couple.")
-    // A first publish with sample words still in, or with no way to send the edit link, stops once and lists them
+    // A first publish with sample words still in stops once and lists them
     // above the button (an in-page step: some in-app browsers skip confirm() without showing it).
     if (!draft.key && checks.length && !warned) {
       setWarned(true)
@@ -472,7 +471,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         setKept(new Set(r.content.events.map((e) => e.date)))
         setDraft((d) => ({ ...d, content: more ? d.content : stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
         setJustPublished(true)
-        track('site_publish', { design: draft.look, contact: !!(contact.email || contact.phone), heard })
+        track('site_publish', { design: draft.look, heard })
         if (!more) return setDirty(false)
       }
       // New photos go one request each, and each is swapped into the draft as it lands: a dropped connection on a phone
@@ -2143,7 +2142,7 @@ function Reach({ value, onChange }: { value: { email: string; phone: string; mar
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-[13px] text-ink/65">
           Email (required)
-          <input id="reach-email" type="email" required autoComplete="email" maxLength={120} value={value.email} onChange={set('email')} className={inputCls} />
+          <input id="reach-email" type="email" autoComplete="email" maxLength={120} value={value.email} onChange={set('email')} className={inputCls} />
         </label>
         <label className="block text-[13px] text-ink/65">
           WhatsApp number (optional)
