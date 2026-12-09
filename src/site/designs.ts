@@ -126,6 +126,10 @@ export type Design = Omit<Look, 'demo'> &
 // (worker/src/index.ts).
 export const THEME = 'track:theme'
 
+// Photos in the gallery: free sites and Premium (the worker checks the same).
+export const MAX_GALLERY = 8
+export const MAX_GALLERY_PREMIUM = 24
+
 const CORMORANT = '"Cormorant Garamond", Georgia, serif'
 const PINYON = '"Pinyon Script", cursive'
 const GREAT_VIBES = '"Great Vibes", cursive'

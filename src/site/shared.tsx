@@ -196,6 +196,38 @@ function Knot() {
   )
 }
 
+// Shown only after a guest's reply is saved (RSVP or blessing), so it never gets in the reply's way. The warmest moment to
+// ask: the footer's invite is seen by few (about 21 clicks from 1,000 guest views by 4 Dec 2026). Couples' sites only,
+// and not Premium ones (no "make your own" box there, unless the couple kept the credit). The link names the design
+// only, never the couple's names or link; GA gets the slug from the event, as it already has it in the page address.
+function GuestCta({ d, slug, what }: { d: Design; slug: string; what: 'rsvp' | 'blessing' }) {
+  const show = !d.premium || d.credit
+  useEffect(() => {
+    if (show) track('guest_cta_view', { from: slug, design: d.id, after: what })
+  }, [show, slug, d.id, what])
+  if (!show) return null
+  return (
+    <aside aria-label="Make your own" className="mt-10 max-w-sm rounded-2xl border border-(--ov-mogra)/35 bg-(--ov-mogra)/10 px-6 py-6 text-center">
+      <p className="ov-display text-2xl leading-snug">Wedding in your family soon?</p>
+      <p className="mt-2 text-(--ov-mogra)/80">Make a site like this one, free.</p>
+      <a
+        href={`${designPath(d)}edit/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=${what}`}
+        onClick={() => track('guest_cta_click', { from: slug, design: d.id, after: what })}
+        className="mt-5 inline-flex min-h-12 items-center rounded-full border border-(--ov-mogra)/50 bg-(--ov-mogra)/10 px-6 text-base hover:bg-(--ov-mogra)/20"
+      >
+        Make your own site
+      </a>
+      <a
+        href={`/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=${what}#templates`}
+        onClick={() => track('site_ref_click', { to: 'card', design: d.id, from: what })}
+        className="mt-3 block text-sm text-(--ov-mogra)/80 underline underline-offset-4 hover:text-(--ov-mogra)"
+      >
+        or make your invitation card
+      </a>
+    </aside>
+  )
+}
+
 // prefill: a guest pass's name and functions (bespoke/Themed.tsx), until the guest has replied. onDone: after a reply
 // is saved, instead of showing it here.
 export function RsvpForm({ d, slug, prefill: pass, onDone }: { d: Design; slug?: string; prefill?: { name: string; events: string[] }; onDone?: (r: Rsvp) => void }) {
@@ -266,17 +298,7 @@ export function RsvpForm({ d, slug, prefill: pass, onDone }: { d: Design; slug?:
             <button type="button" onClick={() => setEditing(true)} className="ov-link mt-8">
               Change your reply
             </button>
-            {/* A guest who just replied is the warmest moment to ask: the footer's invite is seen by few (about 21
-                clicks from 1,000 guest views by 4 Dec 2026). Couples' sites only (slug), tagged with the design only. */}
-            {slug && (!d.premium || d.credit) && (
-              <a
-                href={`/?utm_source=couple_site&utm_medium=guest_cta&utm_content=${d.id}&utm_term=rsvp#templates`}
-                onClick={() => track('site_ref_click', { to: 'card', design: d.id, from: 'rsvp' })}
-                className="mt-10 inline-flex min-h-12 items-center rounded-full border border-(--ov-mogra)/50 bg-(--ov-mogra)/10 px-6 text-base text-(--ov-mogra) hover:bg-(--ov-mogra)/20"
-              >
-                Planning a wedding too? Make your invitation
-              </a>
-            )}
+            {slug && <GuestCta d={d} slug={slug} what="rsvp" />}
           </div>
         ) : (
           <form onSubmit={submit} noValidate className="mt-14 space-y-10">
@@ -483,6 +505,11 @@ export function Blessings({ d, slug }: { d: Design; slug?: string }) {
             <p className="ov-meta mt-6 text-(--ov-gulab)">{name || 'Your name'}</p>
           </figure>
         </div>
+        {slug && fresh > 0 && (
+          <div className="mt-12 flex justify-center" aria-live="polite">
+            <GuestCta d={d} slug={slug} what="blessing" />
+          </div>
+        )}
         {list.length > 0 && (
           <ul className="mt-20 grid gap-x-12 sm:grid-cols-2">
             {list.map((b, i) => (
