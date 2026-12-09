@@ -37,6 +37,7 @@ TODAY = datetime.date.today().isoformat()
 HEADLINES = {
     'home': 'Free Indian wedding invitation maker',
     'guides-gujarati-kankotri-lakhan': 'Kankotri lekhan in Gujarati (kankotri lakhan)',
+    'guides-kankotri-tahuko': 'Kankotri tahuko for Gujarati wedding cards',
     'guides-hindi-shadi-card-matter': 'Shadi card matter in Hindi',
     'guides-shadi-card-kaise-banaye': 'Shadi card kaise banaye: make a wedding card on your phone',
     'guides-marathi-lagna-patrika': 'Marathi lagna patrika wording',
