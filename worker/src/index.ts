@@ -1102,6 +1102,14 @@ async function igWebhook(req: Request, env: Env, url: URL) {
         body: JSON.stringify({ recipient: { comment_id: c.value.id }, message: { text: reply } }),
       })
       console.log(`instagram dm ${r.ok ? 'sent' : 'failed'} ${r.status}: ${await r.text()}`)
+      if (!r.ok) continue
+      // Public reply under the comment, only once the DM went out. Needs the instagram_manage_comments permission.
+      const t = await fetch(`${env.IG_API ?? 'https://graph.instagram.com'}/v21.0/${c.value.id}/replies`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.IG_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Thank you, check DM' }),
+      })
+      console.log(`instagram thanks ${t.ok ? 'sent' : 'failed'} ${t.status}: ${await t.text()}`)
     }
   return new Response('ok')
 }
