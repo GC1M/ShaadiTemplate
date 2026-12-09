@@ -28,6 +28,13 @@ td.n, th.n { text-align: right; }
 tr.void td { color: #9a8a8d; text-decoration: line-through; }
 .share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fbf4f1; border-left: 3px solid #c9a24a; padding: 10px 14px; }
 .share code { font-size: 16px; word-break: break-all; }
+.chart { display: flex; align-items: flex-end; gap: 3px; height: 140px; margin: 12px 0 4px; padding-bottom: 1px; border-bottom: 1px solid #d9c9c5; }
+.chart div { flex: 1; min-width: 0; background: #4a0e1c; border-radius: 2px 2px 0 0; min-height: 1px; }
+.chart div.zero { background: #ead9d4; }
+.axis { display: flex; justify-content: space-between; font-size: 13px; color: #6b5b5e; }
+.state { font-size: 13px; white-space: nowrap; }
+.state.wait { color: #8a5a00; } .state.ok { color: #2f6b3a; } .state.void { color: #9a8a8d; }
+.scroll { overflow-x: auto; }
 button { font: inherit; font-size: 15px; background: #4a0e1c; color: #f7edea; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; }
 </style>
 <!-- seo -->
@@ -52,11 +59,17 @@ button { font: inherit; font-size: 15px; background: #4a0e1c; color: #f7edea; bo
   <div class="share"><span>Your link:</span> <code id="link"></code> <button id="copy" type="button">Copy</button></div>
   <div class="kpis" id="kpis"></div>
   <p class="muted">We pay by UPI once a month. A sale counts towards a payout once it is 7 days old, after the refund window. A refunded sale is struck through and not paid.</p>
+  <h2>Last 30 days</h2>
+  <p class="muted" id="chartSum"></p>
+  <div class="chart" id="chart" role="img"></div>
+  <div class="axis"><span id="from"></span><span>Today</span></div>
+  <h2>By month</h2>
+  <div class="scroll"><table id="months"></table></div>
   <h2>By design</h2>
-  <table id="designs"></table>
+  <div class="scroll"><table id="designs"></table></div>
   <h2>Every sale</h2>
-  <p class="muted">Newest first. We never show who bought, only the design, the date and the amount.</p>
-  <table id="sales"></table>
+  <p class="muted">Newest first, with the time of each sale. We never show who bought, only the design, the time and the amount. A sale is ready to pay 7 days after it was made.</p>
+  <div class="scroll"><table id="sales"></table></div>
   <h2>Payouts</h2>
   <table id="payouts"></table>
 </div>
@@ -88,11 +101,33 @@ else fetch(API + '/api/creators/stats', { method: 'POST', headers: { 'Content-Ty
     var kpi = function (n, label, main) { return '<div class="kpi' + (main ? ' main' : '') + '"><b>' + n + '</b><span>' + label + '</span></div>' }
     $('kpis').innerHTML = kpi(rs(Math.max(0, earned - paid)), 'Owed to you', true) + kpi(rs(ready), 'Ready to pay now') + kpi(t.n, 'Sales') +
       kpi(rs(t.paid), 'Families paid') + kpi(rs(earned), 'You earned in all') + kpi(rs(paid), 'Paid to you')
+    // Last 30 days: one bar per day, height = what you earned that day.
+    var DAY = 86400000, start = new Date(); start.setHours(0, 0, 0, 0); start = start.getTime() - 29 * DAY
+    var days = []; for (var i = 0; i < 30; i++) days.push({ n: 0, e: 0 })
+    live.forEach(function (s) { var i = Math.floor((s.at - start) / DAY); if (i >= 0 && i < 30) { days[i].n++; days[i].e += earn(s) } })
+    var top = Math.max.apply(null, days.map(function (x) { return x.e })) || 1
+    var n30 = days.reduce(function (n, x) { return n + x.n }, 0), e30 = days.reduce(function (n, x) { return n + x.e }, 0)
+    $('chartSum').textContent = n30 + (n30 === 1 ? ' sale' : ' sales') + ' and ' + rs(e30) + ' earned in the last 30 days. Each bar is one day; hover or tap for the numbers.'
+    $('chart').setAttribute('aria-label', 'Earnings per day for the last 30 days: ' + rs(e30) + ' from ' + n30 + ' sales. The table by month has the numbers.')
+    $('chart').innerHTML = days.map(function (x, i) { var t = day(start + i * DAY) + ': ' + x.n + (x.n === 1 ? ' sale, ' : ' sales, ') + rs(x.e); return '<div' + (x.e ? '' : ' class="zero"') + ' style="height:' + (x.e ? Math.max(4, (x.e / top) * 100) : 1) + '%" title="' + t + '"></div>' }).join('')
+    $('from').textContent = day(start)
+    // By month: sales, cards and videos, what families paid, what you earned, and what we paid you that month.
+    var mk = function (t) { var d = new Date(t); return d.getFullYear() * 100 + d.getMonth() }
+    var months = {}
+    var month = function (k) { return months[k] = months[k] || { n: 0, c: 0, v: 0, a: 0, e: 0, p: 0 } }
+    live.forEach(function (s) { var m = month(mk(s.at)); m.n++; s.kind === 'video' ? m.v++ : m.c++; m.a += s.amount; m.e += earn(s) })
+    d.payouts.forEach(function (p) { month(mk(p.at)).p += p.amount })
+    var mkeys = Object.keys(months).sort().reverse()
+    var mname = function (k) { return new Date(Math.floor(k / 100), k % 100, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) }
+    $('months').innerHTML = mkeys.length ? '<tr><th>Month</th><th class="n">Sales</th><th class="n">Cards</th><th class="n">Videos</th><th class="n">Families paid</th><th class="n">You earned</th><th class="n">Paid to you</th></tr>' + mkeys.map(function (k) { var m = months[k]; return '<tr><td>' + mname(+k) + '</td><td class="n">' + m.n + '</td><td class="n">' + m.c + '</td><td class="n">' + m.v + '</td><td class="n">' + rs(m.a) + '</td><td class="n">' + rs(m.e) + '</td><td class="n">' + rs(m.p) + '</td></tr>' }).join('') : '<tr><td>No sales yet.</td></tr>'
     var by = {}
     live.forEach(function (s) { var k = design(s.template) + (s.kind === 'video' ? ' (video)' : ''); (by[k] = by[k] || { n: 0, a: 0, e: 0 }); by[k].n++; by[k].a += s.amount; by[k].e += earn(s) })
     var rows = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n })
     $('designs').innerHTML = rows.length ? '<tr><th>Design</th><th class="n">Sales</th><th class="n">Paid</th><th class="n">You earned</th></tr>' + rows.map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="n">' + by[k].n + '</td><td class="n">' + rs(by[k].a) + '</td><td class="n">' + rs(by[k].e) + '</td></tr>' }).join('') : '<tr><td>No sales yet. Share your link and code to start.</td></tr>'
-    $('sales').innerHTML = d.sales.length ? '<tr><th>Date</th><th>Design</th><th class="n">Paid</th><th class="n">You earn</th></tr>' + d.sales.map(function (s) { return '<tr' + (s.void ? ' class="void"' : '') + '><td>' + day(s.at) + '</td><td>' + esc(design(s.template)) + (s.kind === 'video' ? ' (video)' : '') + '</td><td class="n">' + rs(s.amount) + '</td><td class="n">' + rs(earn(s)) + '</td></tr>' }).join('') : '<tr><td>None yet.</td></tr>'
+    var when = function (t) { return new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }
+    var state = function (s) { return s.void ? '<span class="state void">Refunded</span>' : s.at < week ? '<span class="state ok">Ready</span>' : '<span class="state wait">Ready ' + day(s.at + 7 * DAY) + '</span>' }
+    var week = Date.now() - 7 * DAY
+    $('sales').innerHTML = d.sales.length ? '<tr><th>When</th><th>Design</th><th>Type</th><th class="n">Family paid</th><th class="n">Your share</th><th class="n">You earn</th><th>Status</th></tr>' + d.sales.map(function (s) { return '<tr' + (s.void ? ' class="void"' : '') + '><td>' + when(s.at) + '</td><td>' + esc(design(s.template)) + '</td><td>' + (s.kind === 'video' ? 'Video' : 'Card') + '</td><td class="n">' + rs(s.amount) + '</td><td class="n">' + s.share + '%</td><td class="n">' + rs(earn(s)) + '</td><td>' + state(s) + '</td></tr>' }).join('') : '<tr><td>None yet.</td></tr>'
     $('payouts').innerHTML = d.payouts.length ? '<tr><th>Date</th><th class="n">Amount</th><th>Note</th></tr>' + d.payouts.map(function (p) { return '<tr><td>' + day(p.at) + '</td><td class="n">' + rs(p.amount) + '</td><td>' + esc(p.note) + '</td></tr>' }).join('') : '<tr><td>None yet.</td></tr>'
     said.hidden = true
     $('body').hidden = false
