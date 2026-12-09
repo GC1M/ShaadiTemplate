@@ -562,7 +562,7 @@ if (local) {
     assert.equal(r.status, 201, JSON.stringify(r.data))
     return { slug: `sm-${n}-${tag}`, key: r.data.key }
   }
-  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your story']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), generic: await mk('generic', ['invitation line', 'things to note']), near: await mk('near', ['your story']), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
+  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your names']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), generic: await mk('generic', ['invitation line', 'things to note']), near: await mk('near', ['your story']), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
   const row = (n) => sql(`SELECT s.sample, s.hidden, s.sample_warned AS warned, c.mail_fails AS fails FROM sites s LEFT JOIN contacts c ON c.slug = s.slug WHERE s.slug = '${sites[n].slug}'`)[0]
   // The labels are stored as sent (an old tab sends none: clean is empty), cut down to plain words.
   assert.equal(row('warn').sample, 'your story, event places and notes')

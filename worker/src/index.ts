@@ -181,11 +181,11 @@ async function expire(env: Env) {
 const SAMPLE_WARN_DAYS = 5
 const SAMPLE_HIDE_DAYS = 7
 const SAMPLE_GRACE_DAYS = 2
-// Only these labels can hide a site: facts that are the couple's own, which a real site never keeps from the demo. The other
+// Only these labels can hide a site: facts that are the couple's own (the demo couple's names, the city and venue, family, places, story, bios, dates), which a real site never keeps from the demo. The other
 // labels (invitation line, things to note, compliments, note from the two of you, reply-by date, travel and stay) are generic
 // lines real couples happily keep, so they are named in the warning email and the editor banner but never hide a site.
 // Wrongly hiding a real wedding from its guests is far worse than leaving a junk site up.
-const PERSONAL = ['family names', 'event places and notes', 'your story', 'about the two of you', 'event dates']
+const PERSONAL = ['your names', 'city and venue', 'family names', 'event places and notes', 'your story', 'about the two of you', 'event dates']
 const personal = `(${PERSONAL.map((l) => `(', ' || s.sample || ',') LIKE '%, ${l},%'`).join(' OR ')})`
 // Never hidden while a function is today or in the next 3 days: guests are using the site then (dates are YYYY-MM-DD text).
 const NEAR_DAYS = 3
