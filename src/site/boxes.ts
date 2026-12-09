@@ -11,10 +11,14 @@ const LISTS = ['notes', 'compliments']
 // script, no "meet" letters, no time-and-place line per function.
 const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
 // Vice Nights has no compliments and no directions per function (only the main venue's).
-const THEMED_NONE: Record<string, RegExp> = { vicenights: /^(compliments|events\.\d+\.map)$/ }
+const THEMED_NONE: Record<string, RegExp> = {
+  vicenights: /^(compliments|events\.\d+\.map)$/,
+  // Instant Love shows the names, one line of welcome and one of closing, the date, venue, dress code (notes), reply-by and each function's name and time.
+  engagement: /^(families\.\d|parents\.\d|invocation|stay|compliments|events\.\d+\.(note|map|live))$/,
+}
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Web Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0 }
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
 
 export function siteBoxes(look: Look | undefined, c: Content): string[] {

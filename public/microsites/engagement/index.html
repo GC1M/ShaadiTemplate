@@ -1,0 +1,519 @@
+<!doctype html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it free at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Divya &amp; Raj, engagement on 14 February 2027 · Instant Love engagement website</title>
+<meta name="description" content="Divya and Raj are getting engaged on 14 February 2027 in Bhayandar: an engagement website where an instant camera prints the couple's photo, a ring box opens onto a calendar, a ribboned envelope unties and a timeline shows the day, with RSVP.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a0306">
+<script src="/microsites/fill.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;700&family=Italiana&family=Waterfall&family=Chewy&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* Instant Love: a four-card engagement story on a crimson ground. Each card is drawn on a fixed design canvas
+   (2576x1448 landscape, 1000x1800 portrait) that is scaled to fit, so nothing reflows, overlaps or clips on any device.
+   Lora for the details, Waterfall for the names and the closing line, Italiana for the tracked captions. */
+:root{--k:1;--W:2576px;--H:1448px;--ink:#fff;--accent:#f0178a;--serif:"Lora",Georgia,serif;--cap:"Italiana","Cormorant Garamond",Georgia,serif;--script:"Waterfall","Snell Roundhand",cursive}
+html.p{--W:1000px;--H:1800px}
+*,*:before,*:after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a0306;color:var(--ink);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+img{display:block;width:100%;height:auto;-webkit-user-drag:none;pointer-events:none}
+p,h1,h2,figure{margin:0}
+:focus-visible{outline:2px solid #fff;outline-offset:6px}
+
+#bg{position:fixed;inset:-5%;background:#3a0408 url(img/bg.jpg) center/cover;animation:drift 50s ease-in-out infinite alternate;will-change:transform}
+#bg:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 45%,#12000266 100%)}
+@keyframes drift{from{transform:scale(1.03) translate3d(-1.2%,0,0)}to{transform:scale(1.08) translate3d(1.2%,-.8%,0)}}
+
+.scene{position:fixed;inset:0;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,7%,0);
+  transition:opacity .75s ease,transform 1s cubic-bezier(.65,0,.3,1),visibility 0s 1s}
+.scene.above{transform:translate3d(0,-7%,0)}
+.scene.active{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .8s ease .1s,transform 1s cubic-bezier(.65,0,.3,1),visibility 0s}
+.frame{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);margin:calc(var(--H)/-2) 0 0 calc(var(--W)/-2);transform:scale(var(--k));transform-origin:50% 50%}
+
+/* an item is centred on --x/--y (portrait: --px/--py); position and scale use the individual properties so entrance animations can use transform */
+.it{position:absolute;left:var(--x);top:var(--y);width:var(--w);translate:-50% -50%;scale:var(--sc,1)}
+.p .it{left:var(--px);top:var(--py);width:var(--pw);scale:var(--psc,1)}
+.g{height:var(--h)}
+.g>*{position:absolute}
+
+.fx{opacity:0}
+.play .fx{animation:var(--an,rise) var(--t,1.3s) var(--e,cubic-bezier(.22,1,.36,1)) var(--d,0s) both}
+@keyframes rise{from{opacity:0;transform:translate3d(0,var(--ry,34px),0)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes settle{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes fromleft{from{opacity:0;transform:translate3d(-170px,0,0)}to{opacity:1;transform:none}}
+@keyframes slowfade{from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translate3d(0,var(--ry,170px),0)}to{opacity:1;transform:none}}
+
+/* names: a script, with the ampersand lighter. Card 1 tilts each name like a signature. */
+.nm{font-family:var(--script);font-weight:400;display:flex;justify-content:center;align-items:baseline;white-space:nowrap;line-height:1;font-size:var(--fs,420px);gap:.16em}
+.nm .amp{font-size:.62em;opacity:.9}
+.nm1{display:grid;grid-template-columns:1fr 450px 1fr;align-items:baseline;gap:0}
+.p .nm1{grid-template-columns:1fr 200px 1fr}
+.nm1 .a{justify-self:end;rotate:-9deg;translate:0 .06em}
+.nm1 .b{justify-self:start;rotate:8deg;translate:0 -.03em}
+.nm1 .amp{justify-self:center;translate:0 -.4em}
+
+/* ---- card 1 ---- */
+.invited{font:700 76px/1 var(--serif);text-align:center;white-space:nowrap;letter-spacing:-.01em}
+.pol{--dy:410px;opacity:0}.p .pol{--dy:445px}
+.play .pol{animation:eject 1.7s cubic-bezier(.3,.7,.2,1) 3.05s both}
+@keyframes eject{0%{opacity:0;transform:translate3d(0,var(--dy),0)}1%{opacity:1}18%{transform:translate3d(0,calc(var(--dy) - 20px),0)}100%{opacity:1;transform:none}}
+.pcard{inset:0;background:linear-gradient(#f6f5f2,#ecebe6);border-radius:3px;box-shadow:0 0 0 1px #0001,0 18px 40px #0006}
+.pphoto{left:17px;top:20px;width:319px;height:319px;overflow:hidden;background:#3a0a10;box-shadow:inset 0 0 0 1px #0002}
+.pphoto img{width:100%;height:100%;object-fit:cover;filter:brightness(1.7) contrast(.55) saturate(.15) sepia(.4)}
+.play .pphoto img{animation:develop 4.2s ease-out 3.4s both}
+@keyframes develop{from{filter:brightness(1.7) contrast(.55) saturate(.15) sepia(.4)}to{filter:none}}
+.mono{inset:0;display:grid;place-items:center;font:400 130px/1 var(--script);color:#f6e9ea;background:radial-gradient(circle at 50% 40%,#8a1620,#3d070d)}
+.cam{opacity:0}
+.play .cam{animation:fade 1s ease 2s both,whirr .5s ease-in-out 2.95s both}
+@keyframes whirr{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(0,3px,0) scale(.994)}60%{transform:translate3d(0,-2px,0) scale(1.006)}}
+.flash{position:absolute;left:19%;top:5.5%;width:17%;height:15%;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff9 35%,transparent 70%);opacity:0;mix-blend-mode:screen;pointer-events:none}
+.play .flash{animation:flash .7s ease-out 2.75s both}
+@keyframes flash{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(2.4)}100%{opacity:0;transform:scale(3.4)}}
+.tap{cursor:pointer}
+
+/* ---- card 2: photo strip, calendar, ring box ---- */
+.play .ring{animation:settle 1.2s cubic-bezier(.22,1,.36,1) .15s both}
+.play .strip{animation:up 1.6s cubic-bezier(.22,1,.36,1) 1.15s both;--ry:150px}
+.play .cal{animation:up 1.6s cubic-bezier(.22,1,.36,1) 1.4s both;--ry:150px}
+.stripbody{inset:0;rotate:-4.2deg;background:linear-gradient(100deg,#ecebe7,#e2e0da);padding:24px;display:flex;flex-direction:column;gap:22px;box-shadow:0 0 0 1px #0002,0 24px 50px #0007}
+.ph{position:relative;flex:1;overflow:hidden;background:#222;box-shadow:inset 0 0 0 1px #0003}
+.ph img{width:100%;height:100%;object-fit:cover;filter:contrast(1.04) saturate(.92)}
+.ph .tile{position:absolute;inset:0;display:none;place-items:center;background:radial-gradient(circle at 50% 45%,#7d121c,#34060b);color:#f6dfe2}
+.ph .tile svg{width:34%;opacity:.8}
+.nophoto .ph img{display:none}.nophoto .ph .tile{display:grid}
+.calcard{inset:0;rotate:4.5deg;background:linear-gradient(#f3dff0,#efd8e8);box-shadow:0 0 0 1px #0002,0 24px 50px #0007;overflow:hidden}
+.calttl{position:absolute;left:34px;top:40px;width:460px;font:500 52px/1.32 var(--serif);letter-spacing:.04em;color:var(--accent);rotate:4deg;transform-origin:0 0;white-space:nowrap}
+.calblk{position:absolute;left:34px;top:310px;width:424px}
+.rings{position:absolute;left:0;right:0;top:-72px;height:96px;display:flex;justify-content:space-around;padding:0 18px}
+.rings i{width:60px;height:98px;border:15px solid #8a5a96;border-bottom:0;border-radius:44px 44px 0 0;position:relative;top:0}
+.calhead{position:relative;height:104px;margin:0 -12px;border-radius:14px 14px 4px 4px;background:#ee8c9d;color:#fde8c4;font:400 84px/104px Chewy,"Patrick Hand",cursive;text-align:center}
+.calbody{margin-top:-2px;padding:20px 12px 28px;background:#8b5a96;border-radius:0 0 40px 40px;color:#fbe9c9;font:400 33px/1 "Patrick Hand",cursive;min-height:440px}
+.wk,.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.wk{margin-bottom:12px;font-size:32px}.wk span:first-child{color:#f39cac}
+.days span{position:relative;height:60px;line-height:60px}
+.days span.sun{color:#f39cac}
+.days span.on svg{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;overflow:visible}
+.days span.on svg path{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.play .days span.on svg path{animation:draw 1.1s ease 3s forwards}
+.heartdoodle{position:absolute;left:215px;top:880px;width:260px;height:260px;overflow:visible;rotate:12deg}
+.heartdoodle path{fill:none;stroke:#e8978f;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.play .heartdoodle path{animation:draw 1.6s cubic-bezier(.5,0,.2,1) 2.3s forwards}
+.spark{position:absolute;left:222px;top:250px;width:90px;height:90px;margin:-45px 0 0 -45px;pointer-events:none;opacity:0}
+.play .spark{animation:twinkle 3.4s ease-in-out 2.4s infinite}
+@keyframes twinkle{0%,55%,100%{opacity:0;transform:scale(.3) rotate(0)}70%{opacity:1;transform:scale(1.15) rotate(25deg)}85%{opacity:.5;transform:scale(.8) rotate(45deg)}}
+
+/* ---- card 3: the envelope ---- */
+.caps{font-family:var(--cap);text-transform:uppercase;text-align:center;white-space:nowrap;font-weight:400}
+.env{cursor:pointer}
+.env .bob{position:absolute;inset:0;animation:bob 6s ease-in-out infinite}
+.bob>*{position:absolute}
+@keyframes bob{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(0,-7px,0) rotate(.35deg)}}
+.env .rb{pointer-events:none;transform-origin:50% 50%;z-index:4}
+.rbs{z-index:4;inset:0;pointer-events:none;clip-path:inset(20px 20px 21px 14px)}
+.rbs>*{position:absolute}
+.env .envbody{pointer-events:auto}
+.untied .bob{animation-play-state:paused}
+.untied .rb-bow{animation:bowOff .9s cubic-bezier(.33,1,.68,1) both}
+.untied .rb-l{animation:offL .8s cubic-bezier(.33,1,.68,1) .1s both}
+.untied .rb-r{animation:offR .8s cubic-bezier(.33,1,.68,1) .1s both}
+.untied .rb-t{animation:offT .8s cubic-bezier(.33,1,.68,1) .1s both}
+.untied .rb-b{animation:offB .8s cubic-bezier(.33,1,.68,1) .1s both}
+@keyframes bowOff{0%{transform:none;opacity:1}30%{transform:rotate(-4deg) scale(1.06);opacity:1}100%{transform:translate3d(0,-40px,0) rotate(10deg) scale(.15);opacity:0}}
+@keyframes offL{0%{opacity:1}85%{opacity:1}to{transform:translate3d(-260px,6px,0);opacity:0}}
+@keyframes offR{0%{opacity:1}85%{opacity:1}to{transform:translate3d(260px,6px,0);opacity:0}}
+@keyframes offT{0%{opacity:1}85%{opacity:1}to{transform:translate3d(0,-220px,0);opacity:0}}
+@keyframes offB{0%{opacity:1}85%{opacity:1}to{transform:translate3d(0,220px,0);opacity:0}}
+/* opening: the flap folds back, the invitation slides out and grows into the next page */
+.eshadow{left:30px;top:520px;width:760px;height:110px;background:radial-gradient(closest-side,#0009,#0000);filter:blur(6px)}
+.flap{left:18px;top:23px;width:784px;height:300px;pointer-events:none}
+.flap{z-index:3;transform-origin:50% 0;transform-style:preserve-3d}
+.flap i{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flap .ff{background:url(img/envelope.webp) -18px -23px/820px auto no-repeat}
+.flap .fb{transform:rotateX(180deg);clip-path:polygon(0 100%,100% 100%,50% 0);background:linear-gradient(#e9b3c1,#f8dde3 70%,#fbe8ec)}
+.opening .flap{animation:flapOpen .75s cubic-bezier(.5,0,.25,1) both}
+.flap .ff:after{content:"";position:absolute;inset:0;background:#000;opacity:0}
+.opening .flap .ff:after{animation:dim .75s cubic-bezier(.5,0,.25,1) both}
+@keyframes flapOpen{0%,40%{z-index:3}41%,100%{z-index:1}from{transform:perspective(1600px) rotateX(0)}to{transform:perspective(1600px) rotateX(180deg)}}
+@keyframes dim{to{opacity:.3}}
+.vin,.fedge{left:18px;top:23px;width:784px;height:300px;pointer-events:none;clip-path:polygon(0 0,100% 0,50% 100%)}
+.vin{background:linear-gradient(#4a0f1f55,#4a0f1f00 75%);opacity:0;transition:opacity .45s .2s}
+.opening .vin{opacity:1}
+.fedge{top:26px;background:#5a1a2a33}
+.opening .fedge{opacity:0;transition:opacity .25s}
+.lwrap{z-index:2;inset:0;pointer-events:none;clip-path:polygon(-600px -3000px,1500px -3000px,1500px 25px,-600px 25px)}
+.letter{position:absolute;left:60px;top:60px;width:700px;height:420px;padding:12px;border-radius:3px;background:linear-gradient(165deg,#fdf9f5,#efe5dd);box-shadow:0 -1px 3px #0002,0 14px 34px #0006}
+.lin{height:100%;display:grid;place-items:center;background:#3a0408 url(img/bg.jpg) center/cover;box-shadow:inset 0 0 50px #0008}
+.lnm{font:400 96px/1 var(--script);color:#fff;white-space:nowrap}
+.lip{z-index:3;left:18px;top:-20px;width:784px;height:45px;pointer-events:none;background:linear-gradient(#0000,#2a050c99);opacity:0;transition:opacity .4s}
+.opening .lip{opacity:1;transition:opacity .4s .4s}
+.out .bob{translate:0 240px;transition:translate .85s cubic-bezier(.3,.1,.2,1)}
+.out .letter{animation:pull .85s cubic-bezier(.3,.1,.2,1) both,tilt .85s ease-in-out both}
+@keyframes pull{to{transform:translate3d(0,-480px,0)}}
+@keyframes tilt{50%{rotate:-.8deg}}
+#s3.go{will-change:scale}
+#s3.zoom{scale:var(--zs);transition:scale 1.25s cubic-bezier(.55,0,.25,1)}
+.s3t{position:absolute;inset:0;pointer-events:none}
+#s3.go .s3t{opacity:0;transition:opacity .6s ease}
+#s3.zoom .bob>:not(.lwrap,.rbs,.rb){opacity:0;transition:opacity .5s ease}
+#s3.zoom .lnm{opacity:0;transition:opacity .45s}
+@keyframes out{from{opacity:1}to{opacity:0}}
+.xf .scene,.xf .scene.above,.xf .scene.active{transform:none!important;transition:opacity .7s cubic-bezier(.4,0,.2,1),visibility 0s .7s,scale 1.25s cubic-bezier(.55,0,.25,1)!important}
+.xf .scene.active{transition:opacity .8s cubic-bezier(.4,0,.2,1) .15s,visibility 0s!important}
+.play .more.fx{animation:slowfade 2.4s ease 3.2s both,breathe 3.2s ease-in-out 5.6s infinite}
+@keyframes breathe{50%{opacity:.55}}
+
+/* ---- card 4: timeline and details ---- */
+.tl{opacity:0}
+.play .tl{animation:fromleft 1.4s cubic-bezier(.22,1,.36,1) .3s both}
+.tl .bn{left:0;top:0;width:1300px}
+.tl svg{left:0;top:0;overflow:visible}
+.dr{fill:none;stroke:#0d0d0d;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.play .dr{animation:draw 1s cubic-bezier(.5,0,.2,1) var(--d,1.6s) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tlab{position:absolute;color:#111;font:500 46px/1.12 var(--serif);opacity:0;margin:0;padding:0;list-style:none}
+.play .tlab{animation:fade 1s ease var(--d,1.6s) both}
+.tlist{position:absolute;left:0;top:0;margin:0;padding:0;list-style:none}
+.tl .lbl{position:absolute;left:93px;top:42px;font:500 38px/1 var(--serif);color:#111;opacity:0}
+.play .tl .lbl{animation:fade 1s ease 1.2s both}
+.t{font-family:var(--serif);font-weight:500;text-align:center;text-wrap:balance}
+.det div{white-space:nowrap}
+.det .rest:before{content:", "}
+.script{font-family:var(--script);text-align:center;white-space:nowrap;line-height:1;font-size:var(--fs,118px)}
+.pill{display:inline-block;font:400 38px/1 var(--cap);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:#fff;border:2px solid #fffa;border-radius:999px;padding:30px 52px 28px;background:#ffffff10;white-space:nowrap;cursor:pointer;transition:background .3s,border-color .3s}
+.pill:hover{background:#ffffff26;border-color:#fff}
+.reply{font:400 32px/1.3 var(--cap);letter-spacing:.04em;color:#ffffffcc;text-align:center;margin-top:22px}
+.rsb{text-align:center}
+.p .pill{letter-spacing:.12em;padding:30px 44px 28px}
+.p .reply{max-width:330px;margin:16px auto 0;font-size:30px}
+
+/* ---- chrome ---- */
+#dots{position:fixed;right:max(6px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0;z-index:10}
+#dots button{all:unset;cursor:pointer;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#fff5 4.5px,#0000 5px);transition:transform .4s}
+#dots button.on{background:radial-gradient(circle,#fff 4.5px,#0000 5px);transform:scale(1.35)}
+#dots button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.frame :focus-visible{outline-width:calc(3px / var(--k));outline-offset:calc(8px / var(--k))}
+#hint{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;opacity:0;transition:opacity .8s;color:#fffc;font:400 13px/1 var(--cap);letter-spacing:.3em;text-transform:uppercase;text-align:center}
+#hint.on{opacity:1}
+#hint i{display:block;width:12px;height:12px;margin:0 auto 8px;border-right:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(45deg);animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0) rotate(45deg);opacity:.4}50%{transform:translateY(7px) rotate(45deg);opacity:1}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){
+  #bg{animation:none}.scene,.scene.active{transition-duration:.01s}
+  .play .fx,.play .pol,.play .cam,.play .ring,.play .strip,.play .cal,.play .tl,.play .tlab,.play .lbl,.play .dr,.play .flash,.play .pphoto img,.play .heartdoodle path,.play .days span.on svg path,.play .more.fx{animation-duration:.01s!important;animation-delay:0s!important}
+  .env .bob,.spark{animation:none!important}
+  .play .more.fx{animation-iteration-count:1!important}
+  .untied .rb{animation:out .4s ease both!important}
+  #hint i{animation:none}
+}
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<h1 class="sr"><span data-f="couple.0">Divya</span> and <span data-f="couple.1">Raj</span> are getting engaged</h1>
+
+<main id="deck">
+
+<!-- 1. cover and instant camera -->
+<section class="scene" id="s1" aria-label="You are invited">
+ <div class="frame">
+  <h2 class="it nm nm1 fit fx" aria-hidden="true" style="--x:1377px;--y:235px;--w:1980px;--px:500px;--py:225px;--pw:1470px;--psc:.64;--fs:300px;--t:1.6s;--d:.1s"><span class="a" data-f="couple.0">Divya</span><span class="amp">&amp;</span><span class="b" data-f="couple.1">Raj</span></h2>
+  <p class="it invited fx" style="--x:1375px;--y:1350px;--w:700px;--px:500px;--py:1650px;--pw:700px;--psc:.74;--t:1.6s;--d:.7s;--ry:24px">You are invited</p>
+  <div class="it pol tap g" data-go style="--x:1377px;--y:555px;--w:353px;--h:543px;--px:500px;--py:756px;--pw:353px;--psc:1.037">
+   <div class="pcard"></div>
+   <div class="pphoto"><img src="img/couple.jpg" data-f-src="photo" data-f-if="photo" alt="" style="pointer-events:auto"><div class="mono" data-f-if="!photo" id="mono">D&amp;R</div></div>
+  </div>
+  <div class="it cam tap" data-go style="--x:1350px;--y:982px;--w:540px;--px:500px;--py:1199px;--pw:540px;--psc:1.037"><img src="img/camera.webp" alt="Instant camera. Tap to open the invitation." width="760" height="865" style="pointer-events:auto"><span class="flash"></span></div>
+ </div>
+</section>
+
+<!-- 2. photo strip, calendar, ring box -->
+<section class="scene" id="s2" aria-label="Save the date">
+ <div class="frame">
+  <div class="it strip fx g" id="strip" style="--x:970px;--y:687px;--w:400px;--h:1250px;--px:237px;--py:866px;--pw:400px;--psc:.9">
+   <div class="stripbody">
+    <figure class="ph"><img src="img/strip1.jpg" alt=""><div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 5 6.2 5c2.1 0 3.9 1.2 5.8 3.4C13.9 6.2 15.7 5 17.8 5 21 5 23.1 8.3 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg></div></figure>
+    <figure class="ph"><img src="img/strip2.jpg" alt=""><div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 5 6.2 5c2.1 0 3.9 1.2 5.8 3.4C13.9 6.2 15.7 5 17.8 5 21 5 23.1 8.3 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg></div></figure>
+    <figure class="ph"><img src="img/strip3.jpg" alt=""><div class="tile"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 5 6.2 5c2.1 0 3.9 1.2 5.8 3.4C13.9 6.2 15.7 5 17.8 5 21 5 23.1 8.3 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg></div></figure>
+   </div>
+  </div>
+  <div class="it cal fx g" style="--x:1512px;--y:702px;--w:490px;--h:1230px;--px:725px;--py:879px;--pw:490px;--psc:.9">
+   <div class="calcard">
+    <p class="calttl">We are getting<br>Engaged on</p>
+    <div class="calblk">
+     <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+     <div class="calhead" id="calmonth">February</div>
+     <div class="calbody"><div class="wk" aria-hidden="true"><span>s</span><span>m</span><span>t</span><span>w</span><span>t</span><span>f</span><span>s</span></div><div class="days" id="caldays"></div></div>
+    </div>
+    <svg class="heartdoodle" viewBox="0 0 260 260" aria-hidden="true"><path pathLength="1" d="M120 238C60 190 22 140 30 92C38 46 98 36 124 84C146 38 210 34 226 84C240 130 190 190 120 238M120 238L70 262"/></svg>
+   </div>
+  </div>
+  <div class="it ring fx g" style="--x:1279px;--y:1105px;--w:382px;--h:578px;--px:515px;--py:1242px;--pw:382px;--psc:.9">
+   <img src="img/ringbox.webp" alt="An open ring box with a diamond ring" width="646" height="978" style="inset:0">
+   <svg class="spark" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M0-50C3-12 12-3 50 0 12 3 3 12 0 50-3 12-12 3-50 0-12-3-3-12 0-50Z" fill="#fff"/></svg>
+  </div>
+ </div>
+</section>
+
+<!-- 3. sealed envelope -->
+<section class="scene" id="s3" aria-label="Open the envelope">
+ <div class="frame">
+  <div class="s3t">
+   <h2 class="it nm fit fx" aria-hidden="true" style="--x:1210px;--y:262px;--w:1460px;--px:500px;--py:330px;--pw:1460px;--psc:.65;--fs:370px;--t:2.6s;--e:ease;--an:slowfade"><span data-f="couple.0">Divya</span><span class="amp">&amp;</span><span data-f="couple.1">Raj</span></h2>
+   <p class="it caps fx" style="--x:1288px;--y:535px;--w:1700px;--px:500px;--py:600px;--pw:1700px;--psc:.56;font-size:100px;letter-spacing:.2em;--t:2.6s;--d:.5s;--e:ease;--an:slowfade">Are getting engaged on</p>
+   <p class="it caps more fx" style="--x:1288px;--y:1355px;--w:900px;--px:500px;--py:1480px;--pw:900px;font-size:56px;letter-spacing:.04em;text-transform:none">here to see more</p>
+  </div>
+  <div class="it env fx g" id="env" role="button" tabindex="0" aria-label="Untie the ribbon to open the invitation" style="--x:1290px;--y:960px;--w:820px;--px:500px;--py:1030px;--pw:820px;--psc:.98;--h:610px;--t:2.8s;--d:1s;--e:ease;--an:slowfade">
+   <div class="bob">
+    <div class="eshadow"></div>
+    <img class="envbody" src="img/envelope.webp" alt="" width="900" height="669" style="left:0;top:0;width:820px">
+    <i class="fedge"></i><i class="vin"></i>
+    <div class="lwrap" aria-hidden="true"><div class="letter"><div class="lin"><span class="lnm"><span data-f="couple.0">Divya</span> &amp; <span data-f="couple.1">Raj</span></span></div></div></div>
+    <div class="lip" aria-hidden="true"></div>
+    <div class="flap" aria-hidden="true"><i class="ff"></i><i class="fb"></i></div>
+    <div class="rbs">
+     <img class="rb rb-b" src="img/rb_bot.webp" alt="" style="left:402px;top:540px;width:48px">
+     <img class="rb rb-t" src="img/rb_top.webp" alt="" style="left:400px;top:24px;width:50px">
+     <img class="rb rb-l" src="img/rb_left.webp" alt="" style="left:17px;top:285px;width:193px">
+     <img class="rb rb-r" src="img/rb_right.webp" alt="" style="left:620px;top:285px;width:177px">
+    </div>
+    <img class="rb rb-bow" src="img/rb_bow.webp" alt="" style="left:210px;top:230px;width:410px">
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 4. timeline and details -->
+<section class="scene" id="s4" aria-label="Event details">
+ <div class="frame">
+  <h2 class="it nm fit fx" aria-hidden="true" style="--x:1282px;--y:160px;--w:753px;--px:500px;--py:170px;--pw:753px;--psc:1.01;--fs:215px;--d:1.1s;--t:1.4s"><span data-f="couple.0">Divya</span><span class="amp">&amp;</span><span data-f="couple.1">Raj</span></h2>
+  <p class="it t fx" style="--x:1355px;--y:413px;--w:900px;--px:500px;--py:405px;--pw:900px;--psc:1;text-wrap:wrap;font-size:68px;line-height:97px;--d:1.25s;--t:1.4s" data-f="note">We can’t wait to celebrate with you</p>
+
+  <div class="it tl g" style="--x:1385px;--y:745px;--w:1300px;--h:490px;--px:500px;--py:790px;--pw:1300px;--psc:.72">
+   <img class="bn" src="img/banner.webp" alt="" width="1500" height="565">
+   <span class="lbl">Event Timeline</span>
+   <svg id="tlsvg" width="1300" height="490" viewBox="0 0 1300 490" fill="none" aria-hidden="true"></svg>
+   <ol class="tlist" id="tlist" data-f-each="events">
+    <li class="tlab" data-f-item><span data-f=".name">Vidhi</span> starts <span data-f=".clock">9 AM</span></li>
+    <li class="tlab" data-f-item data-main="true"><span data-f=".name">Ring ceremony</span> starts <span data-f=".clock">11 AM</span></li>
+   </ol>
+  </div>
+
+  <div class="it t det fx" style="--x:1385px;--y:1150px;--w:1500px;--px:500px;--py:1215px;--pw:1500px;--psc:.68;font-size:68px;line-height:97px;--d:1.6s;--t:1.4s">
+   <div id="dateline">Date: 14<sup style="font-size:.5em;line-height:0;vertical-align:.75em">th</sup> February 2027</div>
+   <div>Venue: <span data-f="venueName">Agarwal Ground</span><span class="rest" data-f="venueRest" data-f-opt>Bhayandar(West)</span></div>
+   <div data-f-each="notes"><div data-f-item data-f=".">Dress Code: Light colors</div></div>
+  </div>
+  <p class="it script fx" style="--x:1410px;--y:1352px;--w:1500px;--px:500px;--py:1480px;--pw:1500px;--psc:.62;--fs:118px;letter-spacing:.04em;--d:2s;--t:1.6s" data-f="invite" data-f-fit>See you at engagement ceremony</p>
+
+  <div class="it rsb fx" data-f-hide="rsvp" style="--x:300px;--y:1325px;--w:520px;--px:240px;--py:1690px;--pw:520px;--psc:1;--d:2.4s;--t:1.4s">
+   <a class="pill" data-act="rsvp" href="#rsvp">RSVP</a>
+   <p class="reply" data-f-if="rsvpBy">Kindly reply by <span data-f="rsvpBy">1 February</span></p>
+  </div>
+  <div class="it rsb fx" data-f-hide="blessings" style="--x:2275px;--y:1325px;--w:520px;--px:720px;--py:1690px;--pw:520px;--psc:1;--d:2.6s;--t:1.4s">
+   <a class="pill" data-act="bless" href="#" data-f-if="couple">Leave a blessing</a>
+  </div>
+ </div>
+</section>
+</main>
+
+<nav id="dots" aria-label="Pages"></nav>
+<div id="hint" aria-hidden="true"><i></i>swipe</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const scenes = $$('.scene'), root = document.documentElement, hint = $('#hint'), env = $('#env');
+  const dotsEl = $('#dots');
+  let cur = -1, lock = false, untied = false, moved = 0, hintT;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // scale the fixed design canvas to the screen: landscape 2576x1448, portrait 1000x1800
+  function fit() {
+    const w = innerWidth, h = innerHeight, portrait = w / h < 1;
+    root.classList.toggle('p', portrait);
+    const W = portrait ? 1000 : 2576, H = portrait ? 1800 : 1448;
+    root.style.setProperty('--k', Math.min(w / W, h / H).toFixed(5));
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
+
+  // long names: shrink a line to the width it was given (names, the closing line)
+  function fitText() {
+    $$('.fit, [data-f-fit]').forEach(el => {
+      el.style.fontSize = '';
+      const max = el.clientWidth, w = el.scrollWidth;
+      if (w > max + 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * max / w + 'px';
+    });
+  }
+
+  // ---------- the couple's words and dates, drawn from the content (fill.js) or the sample in the page
+  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const HEART = 'M34 56C14 42 6 32 6 22C6 12 14 7 22 9C28 11 32 16 34 22C37 14 44 8 52 11C60 14 62 24 56 33C51 41 42 49 34 56Z';
+
+  function calendar(date) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(date || '') || ['', '2027', '02', '14'];
+    const y = +m[1], mo = +m[2] - 1, d = +m[3];
+    $('#calmonth').textContent = MONTH[mo];
+    const first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
+    let h = '<span></span>'.repeat(first);
+    for (let i = 1; i <= n; i++) {
+      const sun = (first + i - 1) % 7 === 0;
+      h += `<span class="${sun ? 'sun' : ''}${i === d ? ' on' : ''}">${i}${i === d ? `<svg viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="${HEART}"/></svg>` : ''}</span>`;
+    }
+    $('#caldays').innerHTML = h;
+  }
+
+  function dateLine(main) {
+    const el = $('#dateline'), m = /^(\d{4})-(\d\d)-(\d\d)/.exec(main && main.date || '');
+    if (!main) return;
+    if (!m) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `Date: ${+m[3]}<sup style="font-size:.5em;line-height:0;vertical-align:.75em">${ord(+m[3]).slice(-2)}</sup> ${MONTH[+m[2] - 1]} ${m[1]}`;
+  }
+
+  // the timeline: markers spread along the line, labels alternating below and above
+  function timeline() {
+    const items = $$('#tlist > li'), svg = $('#tlsvg'), N = items.length;
+    const L = 206, R = 1120, Y = 266, gap = N > 1 ? 0.62 * (R - L) / (N - 1) : 0;
+    let paths = `<path class="dr" pathLength="1" stroke-width="7" d="M${L} ${Y}H${R}" style="--d:1.2s"/>`;
+    items.forEach((li, i) => {
+      const mx = Math.round(N === 1 ? (L + R) / 2 : L + (R - L) * (0.17 + 0.62 * i / (N - 1)));
+      const below = i % 2 === 0, d = (1.7 + i * .45).toFixed(2) + 's';
+      const fs = N <= 2 ? 46 : N === 3 ? 40 : 34;
+      const w = N <= 2 ? 780 : Math.max(220, Math.round(2 * gap - 30));
+      li.style.cssText = `font-size:${fs}px;width:${w}px;--d:${(1.9 + i * .45).toFixed(2)}s;text-align:${below ? 'left' : 'right'}`;
+      if (below) {
+        li.style.left = Math.max(40, mx - 205) + 'px'; li.style.top = Y + 112 + 'px';
+        paths += `<path class="dr" pathLength="1" stroke-width="6" style="--d:${d}" d="M${mx} ${Y}c-24 26-20 76 34 90M${mx - 34} ${Y + 106}l70-16l-6-42"/>`;
+      } else {
+        li.style.left = Math.min(1250 - w, mx + 310 - w) + 'px';
+        paths += `<path class="dr" pathLength="1" stroke-width="6" style="--d:${d}" d="M${mx} ${Y}c26-17 28-57 6-73l-32-8M${mx - 31} ${Y - 85}h68M${mx - 31} ${Y - 85}l-1 46"/>`;
+      }
+    });
+    svg.innerHTML = paths;
+    // an above-label sits on top of its arrow once it has its real height
+    items.forEach((li, i) => { if (i % 2) li.style.top = Y - 85 - 14 - li.offsetHeight + 'px'; });
+  }
+
+  // the couple's own photo goes in the polaroid and the strip; with none, hearts and their initials stand in
+  function photos(d) {
+    const strip = $('#strip'), imgs = $$('.ph img', strip);
+    if (!d) return;
+    const ph = d.photo, g = d.gallery || [];
+    strip.classList.toggle('nophoto', !ph);
+    const srcs = [ph, g[0] || ph, g[1] || ph], zoom = [1, g[0] ? 1 : 1.5, g[1] ? 1 : 2.1], origin = ['50% 30%', '50% 30%', '60% 70%'];
+    imgs.forEach((im, i) => {
+      if (ph) im.src = srcs[i];
+      im.style.transform = zoom[i] > 1 ? `scale(${zoom[i]})` : '';
+      im.style.transformOrigin = origin[i];
+    });
+    const c = d.couple || [];
+    $('#mono').textContent = ((c[0] || '').trim()[0] || '') + '&' + ((c[1] || '').trim()[0] || '');
+  }
+
+  function render(d) {
+    if (d) { calendar(d.main && d.main.date); dateLine(d.main); photos(d); } else calendar('2027-02-14');
+    timeline(); fitText();
+  }
+  document.addEventListener('microsite:content', e => render(e.detail));
+  addEventListener('DOMContentLoaded', () => render(null));
+  if (document.fonts) document.fonts.ready.then(() => { timeline(); fitText(); });
+
+  scenes.forEach((_, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Page ' + (i + 1)); b.onclick = () => go(i); dotsEl.append(b); });
+
+  function show(i) {
+    if (i === cur || i < 0 || i >= scenes.length) return;
+    const prev = scenes[cur], next = scenes[i];
+    lock = true; clearTimeout(hintT); hint.classList.remove('on');
+    scenes.forEach((s, j) => { if (s !== next) s.classList.toggle('above', j < i); });
+    if (prev) prev.classList.remove('active');
+    void next.offsetWidth;
+    next.classList.add('active'); cur = i;
+    $$('button', dotsEl).forEach((b, j) => b.classList.toggle('on', j === i));
+    setTimeout(() => next.classList.add('play'), 450);
+    setTimeout(() => { if (prev) { prev.classList.remove('play'); if (prev.id === 's3') { untied = false; env.classList.remove('untied', 'opening', 'out'); prev.classList.remove('zoom', 'go'); root.classList.remove('xf'); } } lock = false; }, 1150);
+    if (i < scenes.length - 1) hintT = setTimeout(() => hint.classList.add('on'), i === 0 ? 6500 : 4500);
+  }
+  function go(i) { if (!lock) show(i); }
+
+  // card 3: untie the ribbon first, then move on
+  function untie(thenGo = true) {
+    if (untied || lock) return;
+    untied = true; lock = true; env.classList.add('untied'); hint.classList.remove('on');
+    env.getAnimations().forEach(a => a.updatePlaybackRate(5));
+    if (still.matches) { setTimeout(() => { lock = false; if (thenGo) { root.classList.add('xf'); show(3); } }, 500); return; }
+    const s3 = $('#s3');
+    setTimeout(() => env.classList.add('opening'), 350);
+    if (thenGo) {
+      s3.classList.add('go');
+      setTimeout(() => env.classList.add('out'), 900);
+      setTimeout(() => {
+        const r = $('.lin', env).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        s3.style.transformOrigin = cx + 'px ' + cy + 'px';
+        s3.style.setProperty('--zs', (Math.max(2 * Math.max(cx, innerWidth - cx) / r.width, 2 * Math.max(cy, innerHeight - cy) / r.height) * 1.25).toFixed(3));
+        s3.classList.add('zoom');
+      }, 1750);
+      setTimeout(() => { root.classList.add('xf'); lock = false; show(3); }, 2500);
+    } else setTimeout(() => { lock = false; }, 1200);
+  }
+  function next() { if (lock) return; if (cur === 2 && !untied) untie(); else show(cur + 1); }
+  function back() { if (!lock) show(cur - 1); }
+
+  document.addEventListener('click', e => {
+    if (Date.now() - moved < 350) return;
+    const t = e.target.closest('[data-go], #env');
+    if (!t) return;
+    if (t.id === 'env') untie(); else next();
+  });
+  env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); untie(); } });
+
+  // swipe up / left (or drag with a mouse) advances, the opposite goes back
+  let sx, sy;
+  addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  addEventListener('pointerup', e => {
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy, ax = Math.abs(dx), ay = Math.abs(dy); sx = null;
+    if (Math.max(ax, ay) < 42) return;
+    moved = Date.now();
+    (ay >= ax ? dy : dx) < 0 ? next() : back();
+  });
+  addEventListener('pointercancel', () => { sx = null; });
+
+  let acc = 0, accT;
+  addEventListener('wheel', e => {
+    e.preventDefault();
+    if (lock) { acc = 0; return; }
+    acc += Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    clearTimeout(accT); accT = setTimeout(() => acc = 0, 160);
+    if (Math.abs(acc) > 36) { const f = acc > 0; acc = 0; f ? next() : back(); }
+  }, { passive: false });
+
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('dialog')) return;
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.closest && e.target.closest('a,button,[role=button],input,textarea,select')) return;
+    if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); }
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

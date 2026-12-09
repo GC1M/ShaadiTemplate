@@ -116,6 +116,36 @@
         ],
         "createdAt": "2026-12-08T16:09:28.324Z",
         "reason": "agent decision: pre-existing site-wide static-page cream, I only edited listing text in these pages"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "waterfall",
+        "createdAt": "2026-12-09T00:35:41.196Z",
+        "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "chewy",
+        "createdAt": "2026-12-09T00:35:41.238Z",
+        "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "patrick hand",
+        "createdAt": "2026-12-09T00:35:41.277Z",
+        "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "lora",
+        "createdAt": "2026-12-09T00:35:41.302Z",
+        "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "italiana",
+        "createdAt": "2026-12-09T00:35:41.334Z",
+        "reason": "Themed website fonts chosen to match the supplied reference design; each public/microsites theme carries its own type, the app DESIGN.md does not govern them"
       }
     ]
   }
