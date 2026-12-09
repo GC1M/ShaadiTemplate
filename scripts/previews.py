@@ -102,6 +102,7 @@ def main(ids):
                 img.resize((540, 960), Image.LANCZOS).save(OUT / f'{tid}-{lang}.webp', quality=82, method=6)
                 print(tid, lang, 'hero cover')
                 ctx.close()
+        loops(browser, ids)  # the gallery loop of every animated card among them, so still and video never drift apart
         browser.close()
     # Record these previews as fresh for the CI check.
     subprocess.run(['node', 'scripts/previews-check.mjs', '--write', *ids], cwd=OUT.parents[2], check=True)

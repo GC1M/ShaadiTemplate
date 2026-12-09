@@ -244,7 +244,7 @@ function Preview({ t, names }: { t: Template; names: string }) {
     return (
       <div ref={box}>
         <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="design-card">
-          <CardPage invite={inv ?? typed!} page={(inv ?? typed!).pages[0]} animate={!inv && !stillOnly()} />
+          <CardPage invite={inv ?? typed!} page={(inv ?? typed!).pages[0]} animate={false} />
         </ScaledCard>
       </div>
     )
