@@ -1,7 +1,7 @@
 // API for couples' wedding websites: publish and edit a site, its photos, guests' RSVPs and blessings, and
 // "report this site". No accounts: publishing returns a secret edit key, and only its SHA-256 is stored.
 //
-//   POST   /api/sites                    {slug, look, content, key?, contact?, source?, heard?} -> {slug, key, look, content, updated, sent}
+//   POST   /api/sites                    {slug, look, content, key?, contact: {email, ...}, source?, heard?} -> {slug, key, look, content, updated, sent}
 //                                        201 new; 200 when the same key made this site already (a publish sent again)
 //   GET    /api/sites/:slug              (X-Site-Pass when locked) -> {look, content, updated, premium}; 401 {locked} without
 //                                        the password. With the edit key: also {pass, guests}, and never locked.
@@ -1202,6 +1202,8 @@ async function create(req: Request, env: Env, origin: string) {
   if ((await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE ip = ? AND created > ?', ip, Date.now() - DAY)) >= 5) busy()
   // Checked before anything is stored, so a mistyped email stops the publish rather than losing the contact.
   const reach = contactOf(b.contact)
+  // The edit link is the only way back into a site, so a first publish needs an email to send it to.
+  if (!reach.email) fail(400, 'Add your email so we can send you your edit link.')
   const { content, photos } = clean(b.content, () => false)
   const { added: saved } = await storePhotos(env, b.slug, origin, photos)
   const now = Date.now()

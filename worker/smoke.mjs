@@ -9,6 +9,8 @@ const API = process.argv[2] ?? 'http://localhost:8787'
 // ip: the address the Worker sees (CF-Connecting-IP; wrangler dev passes it through, Cloudflare sets it itself), so
 // rate limit checks start from a fresh network each run.
 const call = async (method, path, body, key, ip) => {
+  // A first publish needs an email, so a test that doesn't care gets one; pass its own contact to override.
+  if (method === 'POST' && path === '/api/sites' && body && !('contact' in body)) body = { ...body, contact: { email: 'smoke@example.com' } }
   const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
   return { status: res.status, data: res.headers.get('Content-Type')?.includes('json') ? await res.json() : await res.arrayBuffer() }
 }
@@ -85,6 +87,8 @@ assert.equal((await call('DELETE', `/api/sites/hide-${slug.slice(-6)}`, undefine
 const withContact = { slug: `meera-raj-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, source: 'instagram.com', heard: 'instagram' }
 assert.equal((await call('POST', '/api/sites', { ...withContact, contact: { email: 'nope' } })).status, 400)
 assert.equal((await call('GET', `/api/sites/${withContact.slug}`)).status, 404)
+assert.equal((await call('POST', '/api/sites', { ...withContact, contact: {} })).status, 400) // no email, no site
+assert.equal((await call('POST', '/api/sites', { ...withContact, contact: { phone: '+919876543210' } })).status, 400) // a number alone is not enough
 const meera = await call('POST', '/api/sites', { ...withContact, contact: { email: 'Meera@Example.com', phone: '', marketing: false } })
 assert.equal(meera.status, 201, JSON.stringify(meera.data))
 assert.equal(meera.data.sent, false) // no mail key locally
@@ -94,7 +98,7 @@ assert.equal((await call('DELETE', `/api/sites/${withContact.slug}`, undefined, 
 // The address is free again; the kept (marketing) contact must not come with it.
 const again = await call('POST', '/api/sites', { ...withContact, slug: withContact.slug })
 assert.equal(again.status, 201, JSON.stringify(again.data))
-assert.deepEqual((await call('GET', `/api/sites/${withContact.slug}/contact`, undefined, again.data.key)).data, { email: '', phone: '', marketing: false })
+assert.deepEqual((await call('GET', `/api/sites/${withContact.slug}/contact`, undefined, again.data.key)).data, { email: 'smoke@example.com', phone: '', marketing: false })
 assert.equal((await call('DELETE', `/api/sites/${withContact.slug}`, undefined, again.data.key)).status, 200)
 assert.equal((await call('DELETE', `/api/sites/pornima-rahul-${slug.slice(-6)}`, undefined, pornima.data.key)).status, 200)
 assert.equal((await call('POST', '/api/sites', { slug, look: 'rajwada', content })).status, 409)
@@ -307,7 +311,7 @@ assert.ok(listed.every((r) => r.name.length <= 40 && r.name && !Number.isNaN(Dat
 
 // Contact: owner only, checked, and removed with the site (kept only with the news box ticked).
 assert.equal((await call('GET', `/api/sites/${slug}/contact`)).status, 403)
-assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: '', phone: '', marketing: false })
+assert.deepEqual((await call('GET', `/api/sites/${slug}/contact`, undefined, key)).data, { email: 'smoke@example.com', phone: '', marketing: false })
 assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { email: 'not-an-email' }, key)).status, 400)
 assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { phone: '12' }, key)).status, 400)
 const saved = await call('PUT', `/api/sites/${slug}/contact`, { email: 'Asha@Example.com', phone: '+91 98765 43210', marketing: true }, key)
