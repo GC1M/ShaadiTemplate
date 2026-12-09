@@ -1,8 +1,9 @@
 import { SiteHeader } from '../Hero'
-import { DESIGNS, WEBSITES_TITLE, designPath, type Design } from './designs'
+import { DESIGNS, WEBSITES_TITLE, designPath, lookById, type Design } from './designs'
+import { track } from '../analytics'
 import { API } from './api'
 import { useTitle } from './shared'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Gate, themeVars } from './WeddingSite'
 import './organza.css'
 import './site.css'
@@ -139,6 +140,47 @@ function About() {
   )
 }
 
+// What a guest sees, live at the top of the page: one real design with its sample words, in the same frame the editor
+// previews a site in (/websites/preview/, HostedSite.tsx), so it opens on the gate and scrolls and taps like the site.
+// The frame loads once the page is idle, behind a still of the design. Its song is left out, so nothing plays.
+const DEMO = 'mahal'
+function Demo() {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [src, setSrc] = useState('')
+  const [ready, setReady] = useState(false)
+  const look = lookById(DEMO)!
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== frame.current?.contentWindow || e.data !== 'preview-ready') return
+      frame.current.contentWindow?.postMessage({ look: look.id, content: { ...look.demo, music: undefined } }, location.origin)
+      setReady(true)
+    }
+    addEventListener('message', on)
+    const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 800))
+    idle(() => setSrc('/websites/preview/'))
+    return () => removeEventListener('message', on)
+  }, [look])
+  return (
+    <section aria-labelledby="websites-demo" className="mt-6 grid items-center gap-8 sm:grid-cols-[auto_1fr] sm:gap-14">
+      <div className="ov relative mx-auto h-[min(640px,78svh)] w-[min(320px,86vw)] overflow-hidden rounded-[2rem] border-[6px] border-[#120b0e] bg-[#0e0a0c] shadow-2xl">
+        {look.cover && <img src={look.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+        {src && <iframe ref={frame} src={src} title={`Live sample: the ${look.name} wedding website`} className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`} />}
+      </div>
+      <div className="text-center sm:text-left">
+        <h2 id="websites-demo" className="font-display text-[clamp(1.8rem,4vw,2.6rem)] leading-[1.1]">
+          This is what your guests see
+        </h2>
+        <p className="mt-4 max-w-[40ch] text-rose/80 max-sm:mx-auto">Tap the gate, scroll the story, try the RSVP. Every design works like this on any phone, with your names, photos and functions.</p>
+        {API && (
+          <a href={`${designPath(look)}edit/?utm_source=websites_demo`} onClick={() => track('websites_demo_click', { design: look.id })} className="zari-button mt-6 inline-flex min-h-12 items-center rounded-full px-7 text-[15px] font-medium text-wine-deep">
+            Make yours free
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function Websites() {
   useTitle(WEBSITES_TITLE)
   return (
@@ -146,7 +188,8 @@ export default function Websites() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
         <h1 className="mt-10 max-w-[18ch] font-display text-[clamp(2.4rem,6vw,4rem)] leading-[1.05]">Wedding website designs</h1>
-        <p className="mt-5 max-w-[58ch] text-lg text-rose/80">One link for every guest: your story, every function, the venue, RSVPs and blessings, on any phone. Guests invited to only some functions get a link that shows just theirs. Open a design to try the live sample{API && ', then make it yours for free'}.</p>
+        <Demo />
+        <p className="mt-12 max-w-[58ch] text-lg text-rose/80">One link for every guest: your story, every function, the venue, RSVPs and blessings, on any phone. Guests invited to only some functions get a link that shows just theirs. Open a design to try the live sample{API && ', then make it yours for free'}.</p>
         <ul className="mt-6 flex flex-wrap gap-2" aria-label="Every design includes">
           {FEATURES.map((f) => (
             <li key={f} className="rounded-full border border-zari/40 px-3 py-1 text-sm text-rose/85">
