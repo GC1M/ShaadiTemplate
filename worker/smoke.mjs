@@ -11,7 +11,7 @@ const API = process.argv[2] ?? 'http://localhost:8787'
 const call = async (method, path, body, key, ip) => {
   // A first publish needs an email, so a test that doesn't care gets one; pass its own contact to override.
   if (method === 'POST' && path === '/api/sites' && body && !('contact' in body)) body = { ...body, contact: { email: 'smoke@example.com' } }
-  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
+  const res = await fetch(API + path, { method, headers: { Connection: 'close', 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
   return { status: res.status, data: res.headers.get('Content-Type')?.includes('json') ? await res.json() : await res.arrayBuffer() }
 }
 // A 1x1 JPEG.
@@ -583,7 +583,8 @@ if (local) {
   created('generic', 8)
   created('near', 8)
   sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5}, data = json_set(data, '$.content.events[0].date', '${new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)}') WHERE slug = '${sites.near.slug}' RETURNING slug`)
-  const night = async () => (assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200), await sleep(2500))
+  // Connection: close here and in call(): the blocking sql() calls leave a kept-alive socket unread for seconds, the Worker closes it, and the next request on it fails with "other side closed" (ECONNRESET) before reaching the Worker.
+  const night = async () => (assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`, { headers: { Connection: 'close' } })).status, 200), await sleep(2500))
   await night()
   // The warning: chosen at 5+ days (6 here) and tried once; a 3-day-old site is not. (No mail key: the send fails, so it counts.)
   assert.equal(row('warn').fails, 1, 'the 6-day-old site was due its warning')
