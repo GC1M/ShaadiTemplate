@@ -46,16 +46,24 @@ export async function fonts(container: HTMLElement) {
       for (const c of used) if (c >= lo && c <= hi) return true
       return false
     })
-  const css = (await getFontEmbedCSS(container))
-    .split(/(?=@font-face)/)
-    .filter((face) => {
-      const range = face.match(/unicode-range:\s*([^;}]+)/)?.[1]
-      return !range || holds(range)
-    })
-    .join('')
+  const read = async () =>
+    (await getFontEmbedCSS(container))
+      .split(/(?=@font-face)/)
+      .filter((face) => {
+        const range = face.match(/unicode-range:\s*([^;}]+)/)?.[1]
+        return !range || holds(range)
+      })
+      .join('')
   // A font file that could not be read (a lost signal) is left as its address, which a capture cannot load, so the
-  // words would come out in the system's font with no error: fail instead, so the family can try again.
-  if (/url\((?!\s*["']?data:)/.test(css)) throw new Error('a font of this card could not be loaded')
+  // words would come out in the system's font with no error. A weak signal usually returns within a moment, so read
+  // again twice before failing (one family hit this 13 times in a row on Neel Gulab with no retry).
+  const bad = (c: string) => /url\((?!\s*["']?data:)/.test(c)
+  let css = await read()
+  for (let i = 0; i < 2 && bad(css); i++) {
+    await new Promise((r) => setTimeout(r, 1500))
+    css = await read()
+  }
+  if (bad(css)) throw new Error('a font of this card could not be loaded')
   return css
 }
 
