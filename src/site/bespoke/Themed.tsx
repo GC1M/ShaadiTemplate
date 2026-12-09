@@ -62,7 +62,7 @@ function guestPass(d: Design) {
 
 export default function Themed({ d, mode, slug }: SiteProps) {
   const frame = useRef<HTMLIFrameElement>(null)
-  const [open, setOpen] = useState<'rsvp' | 'bless' | 'about' | null>(null)
+  const [open, setOpen] = useState<'rsvp' | 'bless' | 'about' | null>(() => (mode === 'hosted' && slug && d.premium && location.hash === '#photos' ? 'bless' : null)) // the venue QR card's link (#photos) opens the pane the photo section sits in
   const back = useRef<Element | null>(null)
   const data = useMemo(() => (mode === 'demo' ? null : content(d, mode === 'preview')), [d, mode])
   const pass = useMemo(() => (mode === 'preview' ? null : guestPass(d)), [d, mode])
