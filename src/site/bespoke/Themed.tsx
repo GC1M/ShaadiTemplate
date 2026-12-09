@@ -3,7 +3,7 @@ import { API } from '../api'
 import { designPath, invokesGanesh, mainOf, mapsUrl, linkIds, picked, THEME, type Design } from '../designs'
 import { Music, THEMES } from '../music'
 import { COUPLE, SHOTS } from '../photos'
-import { Blessings, RsvpForm } from '../shared'
+import { Blessings, GuestPhotos, RsvpForm } from '../shared'
 import { SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
@@ -62,7 +62,7 @@ function guestPass(d: Design) {
 
 export default function Themed({ d, mode, slug }: SiteProps) {
   const frame = useRef<HTMLIFrameElement>(null)
-  const [open, setOpen] = useState<'rsvp' | 'bless' | 'about' | null>(null)
+  const [open, setOpen] = useState<'rsvp' | 'bless' | 'about' | null>(() => (mode === 'hosted' && slug && d.premium && location.hash === '#photos' ? 'bless' : null)) // the venue QR card's link (#photos) opens the pane the photo section sits in
   const back = useRef<Element | null>(null)
   const data = useMemo(() => (mode === 'demo' ? null : content(d, mode === 'preview')), [d, mode])
   const pass = useMemo(() => (mode === 'preview' ? null : guestPass(d)), [d, mode])
@@ -165,7 +165,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
                   : undefined
               }
             />
-          ) : open === 'bless' ? <Blessings d={d} slug={slug} /> : <div className="h-20" />}
+          ) : open === 'bless' ? <><Blessings d={d} slug={slug} /><GuestPhotos d={d} slug={slug} /></> : <div className="h-20" />}
           <footer className="px-6 pb-16 text-center text-sm opacity-75">
             <SiteFooter d={d} mode={mode} slug={slug} />
           </footer>

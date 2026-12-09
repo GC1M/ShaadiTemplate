@@ -13,6 +13,10 @@
 //   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
 //                                        PUT to use. The editor sends photos this way, one at a time, so a weak signal
 //                                        loses one photo's upload, not all of them (POST and PUT still take data URLs).
+//   GET    /api/sites/:slug/guest-photos (Bearer key: all, else approved only) -> {auto, photos: [{id, name, at, approved, src}]}
+//   POST   /api/sites/:slug/guest-photos {name, src}            a guest's photo (Premium sites only; held until approved)
+//   PUT    /api/sites/:slug/guest-photos (Bearer key) {auto}    show new guest photos right away, or hold them
+//   PUT    /api/sites/:slug/guest-photos/:id (Bearer key) {approved}; DELETE the same path removes the photo
 //   POST   /api/sites/:slug/key          (Bearer key)           -> {key, tried, sent}; a new edit key, the old one stops working
 //   DELETE /api/sites/:slug              (Bearer key)           deletes the site, its photos, RSVPs and blessings
 //   GET    /api/sites/:slug/blessings                           -> [{id, name, text, at}]
@@ -86,6 +90,10 @@ const PREMIUM_PHOTOS = 40
 const GALLERY = 8
 const PREMIUM_GALLERY = 24
 const MAX_PHOTO_BYTES = 1_500_000
+// Guests' photos on a Premium site: at most this many per site, and this many an hour per network per site (a wedding's
+// guests share the venue's Wi-Fi or a carrier address, so the hourly limit is wide; the site's cap bounds R2 use).
+const MAX_GUEST_PHOTOS = 300
+const GUEST_PHOTOS_HOUR = 60
 // The couple's own song (Premium): about 8 minutes of a 128 kbps MP3.
 const MAX_SONG_BYTES = 8_000_000
 const MAX_BODY = 25_000_000
@@ -149,8 +157,9 @@ export default {
 }
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
+// The sends of one run must total 50 or fewer (free plan limit): remind 10 + digest 27 + finishSite 5 + rsvpNudge 5 + finishing 3. Change a cap, change this.
 async function daily(env: Env) {
-  for (const job of [remind, digest, finishSite, rsvpNudge, cardQueue, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
+  for (const job of [remind, digest, finishSite, rsvpNudge, cardQueue, finishing, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
@@ -172,6 +181,43 @@ async function expire(env: Env) {
   if (results.length) console.log(`expired ${results.length} sites`)
 }
 
+// Sites still on a design's sample words (sites.sample, sent by the editor; migrations/0023_sample_sites.sql) look bad when
+// shared. At SAMPLE_WARN_DAYS after publishing the couple gets one email naming the boxes; at SAMPLE_HIDE_DAYS, and at least
+// SAMPLE_GRACE_DAYS after that email, the site is hidden from guests (hidden = 3, a gentle "being finished" page, the edit
+// link still works and a save with no sample words left unhides it, see update). A site whose couple can't be mailed
+// (no address, or 3 failed nights) is hidden at SAMPLE_HIDE_DAYS without a warning. Premium and Keep sites are never touched.
+// ponytail: 3 warnings a run. The nightly sends are remind 10, digest 27, finishSite 5, rsvpNudge 5 and these 3, a total of 50, the
+// free plan's limit on outside requests a run; the rest are warned the next night (their hiding waits for the warning).
+const SAMPLE_WARN_DAYS = 5
+const SAMPLE_HIDE_DAYS = 7
+const SAMPLE_GRACE_DAYS = 2
+// Only these labels can hide a site: facts that are the couple's own (the demo couple's names, the city and venue, family, places, story, bios, dates), which a real site never keeps from the demo. The other
+// labels (invitation line, things to note, compliments, note from the two of you, reply-by date, travel and stay) are generic
+// lines real couples happily keep, so they are named in the warning email and the editor banner but never hide a site.
+// Wrongly hiding a real wedding from its guests is far worse than leaving a junk site up.
+const PERSONAL = ['your names', 'city and venue', 'family names', 'event places and notes', 'your story', 'about the two of you', 'event dates']
+const personal = `(${PERSONAL.map((l) => `(', ' || s.sample || ',') LIKE '%, ${l},%'`).join(' OR ')})`
+// Never hidden while a function is today or in the next 3 days: guests are using the site then (dates are YYYY-MM-DD text).
+const NEAR_DAYS = 3
+const nearEvent = `EXISTS (SELECT 1 FROM json_each(s.data, '$.content.events') WHERE json_extract(value, '$.date') BETWEEN date('now') AND date('now', '+${NEAR_DAYS} days'))`
+const FREE_SQL =`s.hidden = 0 AND s.premium = 0 AND s.keep_days <= ${FREE_DAYS} AND s.sample != ''`
+const mailable = `EXISTS (SELECT 1 FROM contacts c WHERE c.slug = s.slug AND c.email != '' AND c.mail_fails < 3)`
+async function finishing(env: Env) {
+  const now = Date.now()
+  const { results } = await env.DB.prepare(
+    `SELECT s.slug, s.sample, c.email FROM sites s JOIN contacts c ON c.slug = s.slug WHERE ${FREE_SQL} AND s.sample_warned = 0 AND s.created < ? AND c.email != '' AND c.mail_fails < 3 ORDER BY s.created LIMIT 3`,
+  ).bind(now - SAMPLE_WARN_DAYS * DAY).all<{ slug: string; sample: string; email: string }>()
+  for (const r of results) {
+    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} still has the design's sample words in: ${r.sample}.\n\nGuests would read them as yours. Please replace them with your own. If they are still there in ${SAMPLE_GRACE_DAYS} days, we will hide your website from guests until you do, so it never looks unfinished when you share it. Nothing is deleted, and your edit link keeps working.\n\nOpen your secret edit link (it is in the first email we sent you), change those boxes and press Save changes. It goes back up the moment they are done.`
+    if (await mail(env, r.email, 'Your wedding website still has sample words', text)) await env.DB.prepare('UPDATE sites SET sample_warned = ? WHERE slug = ?').bind(now, r.slug).run()
+    else await env.DB.prepare('UPDATE contacts SET mail_fails = mail_fails + 1 WHERE slug = ?').bind(r.slug).run()
+  }
+  const r = await env.DB.prepare(
+    `UPDATE sites AS s SET hidden = 3 WHERE ${FREE_SQL} AND ${personal} AND NOT ${nearEvent} AND s.created < ? AND ((s.sample_warned > 0 AND s.sample_warned < ?) OR NOT ${mailable})`,
+  ).bind(now - SAMPLE_HIDE_DAYS * DAY, now - SAMPLE_GRACE_DAYS * DAY).run()
+  if (r.meta.changes) console.log(`hid ${r.meta.changes} unfinished sites`)
+}
+
 // Records a nightly email's outcome: a sent one runs `done` and clears the failures, a failed one counts (mail_fails
 // in migrations/0006_mail_fails.sql), so an address that keeps failing is skipped after 3 nights instead of starving
 // the couples behind it.
@@ -184,7 +230,7 @@ async function nightly(env: Env, slug: string, sent: boolean, done: string, ...a
 // function, a Keep site REMIND_DAYS before it goes. Paying Keep puts `reminded` back to 0 (setPlan), so
 // a Keep site is reminded again before its 90 days end. The email can't carry the edit link (only its hash is stored), so
 // it points at the first email.
-// ponytail: 10 reminders and 30 reply notes a run stay under the free plan's 50 outside requests; the rest go the next
+// ponytail: 10 reminders and 27 reply notes a run (the nightly total is 50, see daily()); the rest go the next
 // day, those waiting longest first.
 async function remind(env: Env) {
   const { results } = await env.DB.prepare(
@@ -208,7 +254,7 @@ const FIRST = `(SELECT MIN(json_extract(value, '$.date')) FROM json_each(s.data,
 // site without the demo's photos, and a photo is the only thing stored with a "src" key). Only sites published in the
 // last 7 days, so the first run after deploy does not write to every older bare site. Wording left as the sample is not
 // checked: the editor's leftovers() needs every design's demo text.
-// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 30, stay under the free plan's 50 outside
+// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 27, stay under the free plan's 50 outside
 // requests; the rest go the next day, the oldest first. No unsubscribe link, as with remind() and digest(): service
 // emails about their own site.
 async function finishSite(env: Env) {
@@ -256,7 +302,7 @@ async function rsvpNudge(env: Env) {
 // Emails couples a note of guests' replies and blessings since the last note. Runs once a day.
 async function digest(env: Env) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, c.nudged, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 30`,
+    `SELECT * FROM (SELECT c.slug, c.email, c.notified, s.premium, c.nudged, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug) AS rall, (SELECT COUNT(*) FROM rsvps r WHERE r.slug = c.slug AND r.at > c.notified) AS r, (SELECT COUNT(*) FROM blessings b WHERE b.slug = c.slug AND b.at > c.notified) AS b FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.mail_fails < 3 AND s.hidden = 0) WHERE r > 0 OR b > 0 ORDER BY notified LIMIT 27`,
   ).all<{ slug: string; email: string; r: number; b: number; rall: number; premium: number; nudged: number }>()
   const now = Date.now()
   for (const n of results) {
@@ -333,7 +379,7 @@ async function remove(env: Env, slug: string) {
   const listed = await env.PHOTOS.list({ prefix: `${slug}/` })
   if (listed.objects.length) await env.PHOTOS.delete(listed.objects.map((o) => o.key))
   await env.DB.batch([
-    ...['sites', 'blessings', 'rsvps'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE slug = ?`).bind(slug)),
+    ...['sites', 'blessings', 'rsvps', 'guest_photos'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE slug = ?`).bind(slug)),
     env.DB.prepare('DELETE FROM contacts WHERE slug = ? AND marketing = 0').bind(slug),
     env.DB.prepare("UPDATE contacts SET slug = slug || '#' || ? WHERE slug = ?").bind(String(Date.now()), slug),
   ])
@@ -364,10 +410,11 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (!slug && m === 'POST') return create(req, env, url.origin)
   if (!slug) fail(404, 'Not found.')
   if (!sub && m === 'GET') {
-    const s = await site(env, slug)
+    const s = await site(env, slug, true)
     const mine = await isOwner(req, s)
+    if (s.hidden === 3 && !mine) fail(423, FINISHING)
     if (!mine) letIn(req, s)
-    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests), keepDays: s.keep_days }) })
+    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests), keepDays: s.keep_days, finishing: s.hidden === 3 }) })
   }
   if (sub === 'extras' && m === 'PUT') return extras(req, env, slug)
   if (sub === 'song' && m === 'POST') return addSong(req, env, slug, url.origin)
@@ -411,6 +458,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (sub === 'contact' && m === 'PUT') return contact(req, env, slug)
   if (sub === 'key' && m === 'POST') return rekey(req, env, slug)
+  if (sub === 'guest-photos') return guestPhotos(req, env, slug, id, url.origin)
   if (sub === 'photos' && m === 'POST') return addPhoto(req, env, slug, url.origin)
   return fail(404, 'Not found.')
 }
@@ -517,11 +565,13 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number }
-async function site(env: Env, slug: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days FROM sites WHERE slug = ?').bind(slug).first<Site>()
+type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
+const FINISHING = 'The couple are still finishing this wedding website. Please check back soon.'
+// editing: the owner's routes, which a site being finished (hidden = 3) still answers.
+async function site(env: Env, slug: string, editing = false) {
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
-  if (s!.hidden) fail(410, 'This wedding website has been taken down.')
+  if (s!.hidden === 3 ? !editing : s!.hidden) fail(s!.hidden === 3 ? 423 : 410, s!.hidden === 3 ? FINISHING : 'This wedding website has been taken down.')
   return s!
 }
 
@@ -531,7 +581,7 @@ const isOwner = async (req: Request, s: Site) => {
 }
 
 async function owner(req: Request, env: Env, slug: string) {
-  const s = await site(env, slug)
+  const s = await site(env, slug, true)
   if (!(await isOwner(req, s))) fail(403, 'This edit link is not right. Open the full link from your email.')
   return s
 }
@@ -586,7 +636,9 @@ const paidFor = (l: RzpLink, slug: string): Plan | null => {
 // Switches a paid plan on. Keep holds the site 90 days from its last function and asks for the deletion reminder again
 // (remind() sends it before those 90 days end).
 async function setPlan(env: Env, slug: string, plan: Plan) {
-  if (plan === 'premium') return void (await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run())
+  // A site being finished (hidden = 3) comes back once it is Premium or Keep, which the nightly check leaves alone.
+  if (plan === 'premium') return void (await env.DB.prepare('UPDATE sites SET premium = 1, hidden = CASE WHEN hidden = 3 THEN 0 ELSE hidden END WHERE slug = ?').bind(slug).run())
+  await env.DB.prepare('UPDATE sites SET hidden = 0 WHERE slug = ? AND hidden = 3').bind(slug).run()
   const r = await env.DB.prepare('UPDATE sites SET keep_days = ? WHERE slug = ? AND keep_days < ?').bind(KEEP_PAID_DAYS, slug, KEEP_PAID_DAYS).run()
   if (r.meta.changes) await env.DB.prepare('UPDATE contacts SET reminded = 0 WHERE slug = ?').bind(slug).run()
 }
@@ -1329,6 +1381,11 @@ async function storePhotos(env: Env, slug: string, origin: string, photos: Photo
   return { keep: new Set(photos.map((p) => p.src.slice(prefix.length))), added: [...fresh.values()].map((f) => f.key) }
 }
 
+// The labels of the boxes still holding a design's sample words, sent by the editor (leftovers in src/site/SiteEditor.tsx).
+// Kept as short plain text for the warning email; nothing sent, or anything that is not a list, counts as none.
+const sampleOf = (v: unknown) =>
+  Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 12).map((x) => x.replace(/[^\p{L}\p{N} &'/()-]/gu, '').trim().slice(0, 40)).filter(Boolean).join(', ') : ''
+
 // RegExp.test turns its argument into a string, so ["organza"] would pass: every check on sent fields asks typeof first.
 const LOOK = /^[a-z0-9-]{2,30}$/
 const isLook = (v: unknown) => typeof v === 'string' && LOOK.test(v)
@@ -1360,8 +1417,8 @@ async function create(req: Request, env: Env, origin: string) {
   let added = 0
   try {
     added = (
-      await env.DB.prepare('INSERT INTO sites (slug, data, key_hash, ip, created, updated, source, heard) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM sites WHERE ip = ? AND created > ?) < 5')
-        .bind(b.slug, JSON.stringify({ look: b.look, content }), await sha256(key), ip, now, now, str(b.source, 60), str(b.heard, 30), ip, now - DAY)
+      await env.DB.prepare('INSERT INTO sites (slug, data, key_hash, ip, created, updated, source, heard, sample) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM sites WHERE ip = ? AND created > ?) < 5')
+        .bind(b.slug, JSON.stringify({ look: b.look, content }), await sha256(key), ip, now, now, str(b.source, 60), str(b.heard, 30), sampleOf(b.sample), ip, now - DAY)
         .run()
     ).meta.changes
   } catch (e) {
@@ -1402,13 +1459,15 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   if (b.updated !== s.updated) changed()
   const saved = new Set<string>((JSON.parse(s.data).content?.events ?? []).map((e: { date: string }) => e.date))
   // A photo is kept only if it is still in this site's folder: an old copy of the site can name ones since deleted.
-  const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key))
+  const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key).filter((k) => !isGuestKey(slug, k)))
   const prefix = `${origin}/api/photo/`
   const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium, s.keep_days)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
   if (content.music?.startsWith(prefix)) keep.add(content.music.slice(prefix.length)) // the couple's own song
   const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond
-  const r = await env.DB.prepare('UPDATE sites SET data = ?, updated = ? WHERE slug = ? AND updated = ?').bind(JSON.stringify({ look: b.look, content }), updated, slug, s.updated).run()
+  // The editor's sample-word labels: none left unhides a site being finished and lets a later warning come again.
+  const sample = sampleOf(b.sample)
+  const r = await env.DB.prepare(`UPDATE sites SET data = ?, updated = ?, sample = ?, hidden = CASE WHEN hidden = 3 AND ? = '' THEN 0 ELSE hidden END, sample_warned = CASE WHEN ? = '' THEN 0 ELSE sample_warned END WHERE slug = ? AND updated = ?`).bind(JSON.stringify({ look: b.look, content }), updated, sample, sample, sample, slug, s.updated).run()
   if (!r.meta.changes) {
     // Another save won while this one uploaded: only this request's own photos come out, never the other's.
     if (added.length) await env.PHOTOS.delete(added)
@@ -1417,7 +1476,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // Delete photos the site no longer uses.
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
-  return json({ look: b.look, content, updated })
+  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample })
 }
 
 // One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the
@@ -1431,7 +1490,7 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   const cap = 3 * (s.premium ? PREMIUM_PHOTOS : MAX_PHOTOS)
   const b = await body(req, MAX_PHOTO_BODY)
   if (typeof b?.src !== 'string' || !DATA_URL.test(b.src)) fail(400, 'That photo could not be read. Try a JPEG or PNG.')
-  const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects
+  const listed = (await env.PHOTOS.list({ prefix: `${slug}/` })).objects.filter((o) => !isGuestKey(slug, o.key))
   if (listed.length >= cap) {
     const old = listed.filter((o) => !s.data.includes(o.key) && o.uploaded.getTime() < Date.now() - HOUR).map((o) => o.key)
     if (listed.length - old.length >= cap) fail(429, 'Too many photos are waiting to be saved. Try again in an hour.')
@@ -1442,10 +1501,93 @@ async function addPhoto(req: Request, env: Env, slug: string, origin: string) {
   return json({ src: p.src }, 201)
 }
 
+// Guests' photos are kept in the site's folder as g-<16 hex> (a couple's own photos and songs never start with g), so the
+// couple's save and upload clean-ups leave them alone and remove() takes them with the site.
+const isGuestKey = (slug: string, key: string) => key.startsWith(`${slug}/g-`)
+
+// A guest's photos on a Premium site (migrations/0022_guest_photos.sql). Guests send a photo at a time (the browser shrinks
+// it first); it stays hidden until the couple approves it, or shows at once when they turned on guest_auto. The photo's
+// file name is random, like the couple's own, so a held photo's link is known only to the guest who sent it and the couple.
+async function guestPhotos(req: Request, env: Env, slug: string, id: string | undefined, origin: string) {
+  const m = req.method
+  if (!id && m === 'GET') {
+    const s = await site(env, slug)
+    const mine = await isOwner(req, s)
+    if (!mine) letIn(req, s)
+    const { results } = s.premium
+      ? await env.DB.prepare(`SELECT id, file, name, at, approved FROM guest_photos WHERE slug = ? ${mine ? '' : 'AND approved = 1'} ORDER BY at DESC LIMIT ${MAX_GUEST_PHOTOS}`).bind(slug).all<{ id: number; file: string; name: string; at: number; approved: number }>()
+      : { results: [] }
+    return json({ auto: !!s.guest_auto, photos: results.map((r) => ({ id: r.id, name: r.name, at: r.at, approved: !!r.approved, src: `${origin}/api/photo/${slug}/${r.file}` })) })
+  }
+  if (!id && m === 'POST') {
+    const s = await site(env, slug)
+    letIn(req, s)
+    if (!s.premium) fail(403, 'This wedding website is not taking guest photos.')
+    const b = await body(req, MAX_PHOTO_BODY)
+    const name = str(b?.name, 60).replace(/\s+/g, ' ')
+    if (!name) fail(400, 'Add your name so the family knows whose photos these are.')
+    if (isAbusive(name)) fail(400, 'Please use your real name.')
+    const [, type, b64] = typeof b?.src === 'string' ? (b.src.match(DATA_URL) ?? []) : []
+    if (!b64) return fail(400, 'That photo could not be read. Try a JPEG or PNG.')
+    let bytes: Uint8Array
+    try {
+      const bin = atob(b64)
+      bytes = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    } catch {
+      return fail(400, 'That photo could not be read. Try a JPEG or PNG.')
+    }
+    if (bytes.length > MAX_PHOTO_BYTES) fail(413, 'Each photo must be under 1.5 MB.')
+    const file = `g-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}.${type === 'jpeg' ? 'jpg' : type}`
+    const ip = await ipOf(req, env)
+    const at = Date.now()
+    // The site's cap and the hourly limit are counted inside the insert (one statement), so photos sent at once can't all
+    // see the old count.
+    const r = await env.DB.prepare('INSERT INTO guest_photos (slug, file, name, ip, at, approved) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM guest_photos WHERE slug = ?) < ? AND (SELECT COUNT(*) FROM guest_photos WHERE slug = ? AND ip = ? AND at > ?) < ?')
+      .bind(slug, file, name, ip, at, s.guest_auto, slug, MAX_GUEST_PHOTOS, slug, ip, at - HOUR, GUEST_PHOTOS_HOUR)
+      .run()
+    if (!r.meta.changes) {
+      if ((await count(env, 'SELECT COUNT(*) AS n FROM guest_photos WHERE slug = ?', slug)) >= MAX_GUEST_PHOTOS) fail(429, 'This album is full. The family can make room by removing some photos.')
+      fail(429, 'You have sent a lot of photos already. Please try again in an hour.')
+    }
+    try {
+      await env.PHOTOS.put(`${slug}/${file}`, bytes, { httpMetadata: { contentType: `image/${type}` } })
+    } catch (e) {
+      await env.DB.prepare('DELETE FROM guest_photos WHERE id = ?').bind(r.meta.last_row_id).run()
+      throw e
+    }
+    return json({ ok: true, shown: !!s.guest_auto }, 201)
+  }
+  const s = await owner(req, env, slug)
+  if (!id && m === 'PUT') {
+    premiumOnly(s)
+    const b = await body(req)
+    await env.DB.prepare('UPDATE sites SET guest_auto = ? WHERE slug = ?').bind(b?.auto === true ? 1 : 0, slug).run()
+    return json({ auto: b?.auto === true })
+  }
+  const n = Number(id)
+  const row = Number.isInteger(n) ? await env.DB.prepare('SELECT file FROM guest_photos WHERE slug = ? AND id = ?').bind(slug, n).first<{ file: string }>() : null
+  if (!row) return fail(404, 'That photo is not there.')
+  if (m === 'PUT') {
+    const b = await body(req)
+    await env.DB.prepare('UPDATE guest_photos SET approved = ? WHERE slug = ? AND id = ?').bind(b?.approved === true ? 1 : 0, slug, n).run()
+    return json({ approved: b?.approved === true })
+  }
+  if (m === 'DELETE') {
+    // The file first: if that fails the row stays and the couple can try again, instead of leaving a file with no row.
+    await env.PHOTOS.delete(`${slug}/${row.file}`)
+    await env.DB.prepare('DELETE FROM guest_photos WHERE slug = ? AND id = ?').bind(slug, n).run()
+    return json({ ok: true })
+  }
+  return fail(404, 'Not found.')
+}
+
 // A photo, or a couple's own song. Songs are asked for in parts (Range), and Safari plays audio only from a server
 // that answers those with 206.
 async function photo(req: Request, env: Env, slug: string, file: string) {
-  await site(env, slug) // a deleted or taken-down site's photos go with it
+  // A deleted or taken-down site's photos go with it. A site being finished (hidden = 3) still serves them: the owner's
+  // editor loads them with no key, and their names are random.
+  await site(env, slug, true)
   const ranged = req.headers.has('Range')
   const obj = await env.PHOTOS.get(`${slug}/${file}`, ranged ? { range: req.headers } : {})
   if (!obj) return fail(404, 'Not found.')

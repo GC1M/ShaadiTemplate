@@ -11,7 +11,7 @@ const API = process.argv[2] ?? 'http://localhost:8787'
 const call = async (method, path, body, key, ip) => {
   // A first publish needs an email, so a test that doesn't care gets one; pass its own contact to override.
   if (method === 'POST' && path === '/api/sites' && body && !('contact' in body)) body = { ...body, contact: { email: 'smoke@example.com' } }
-  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
+  const res = await fetch(API + path, { method, headers: { Connection: 'close', 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }), ...(ip && { 'CF-Connecting-IP': ip }) }, body: body && JSON.stringify(body) })
   return { status: res.status, data: res.headers.get('Content-Type')?.includes('json') ? await res.json() : await res.arrayBuffer() }
 }
 // A 1x1 JPEG.
@@ -427,6 +427,11 @@ if (local) {
   assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, false)
   assert.equal((await call('PUT', `/api/sites/${ps}/extras`, { pass: 'sharma2027', guests: [] }, pk)).status, 402)
   assert.equal((await call('POST', `/api/sites/${ps}/song`, { src: 'data:audio/mpeg;base64,SUQz' }, pk)).status, 402)
+  // Guest photos are Premium only: a free site refuses a guest's photo and shows an empty album.
+  const gp = `/api/sites/${ps}/guest-photos`
+  assert.equal((await call('POST', gp, { name: 'Meera', src: JPEG }, undefined, anIp())).status, 403)
+  assert.deepEqual((await call('GET', gp, undefined, pk)).data, { auto: false, photos: [] })
+  assert.equal((await call('PUT', gp, { auto: true }, pk)).status, 402)
   // Paying: without Razorpay keys in .dev.vars the editor is told to use WhatsApp (503); with test keys
   // (rzp_test_, never live ones here) a Razorpay test payment link comes back. Nothing is paid either way.
   const pay = await call('POST', `/api/sites/${ps}/premium`, undefined, pk)
@@ -476,6 +481,54 @@ if (local) {
   assert.equal((await call('GET', `/api/sites/${other}`)).data.premium, false)
   assert.equal((await call('DELETE', `/api/sites/${other}`, undefined, otherMade.data.key)).status, 200)
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
+  // A guest's photo: needs a name and a real image under 1.5 MB; it is held until the couple approves it.
+  assert.equal((await call('POST', gp, { src: JPEG }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'fuck', src: JPEG }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: 'https://evil.example/x.jpg' }, undefined, anIp())).status, 400)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: `data:image/jpeg;base64,${Buffer.alloc(1_500_001).toString('base64')}` }, undefined, anIp())).status, 413)
+  const guestIp = anIp()
+  const sent = await call('POST', gp, { name: ' Meera  Shah ', src: JPEG }, undefined, guestIp)
+  assert.deepEqual([sent.status, sent.data], [201, { ok: true, shown: false }])
+  assert.equal((await call('GET', gp)).data.photos.length, 0) // hidden from guests
+  const held = (await call('GET', gp, undefined, pk)).data.photos // the couple sees it, waiting
+  assert.deepEqual([held.length, held[0].name, held[0].approved], [1, 'Meera Shah', false])
+  assert.match(held[0].src, /\/api\/photo\/prem-[a-z0-9]+\/g-[a-f0-9]{16}\.jpg$/)
+  assert.equal((await fetch(held[0].src)).status, 200)
+  // Approving, hiding and deleting need the edit key (a guest, or another site's key, is refused).
+  const gpOther = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+  for (const k of [undefined, gpOther.data.key]) {
+    assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, k)).status, 403)
+    assert.equal((await call('DELETE', `${gp}/${held[0].id}`, undefined, k)).status, 403)
+  }
+  assert.equal((await call('DELETE', `/api/sites/gp-other-${slug.slice(-6)}`, undefined, gpOther.data.key)).status, 200)
+  assert.equal((await call('PUT', `${gp}/99999`, { approved: true }, pk)).status, 404)
+  assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, pk)).status, 200)
+  assert.equal((await call('GET', gp)).data.photos.length, 1)
+  assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: false }, pk)).status, 200)
+  assert.equal((await call('GET', gp)).data.photos.length, 0)
+  // "Show right away": new photos are approved when sent. Only the couple can turn it on.
+  assert.equal((await call('PUT', gp, { auto: true }, undefined)).status, 403)
+  assert.deepEqual((await call('PUT', gp, { auto: true }, pk)).data, { auto: true })
+  const shown = await call('POST', gp, { name: 'Raj', src: JPEG }, undefined, guestIp)
+  assert.deepEqual(shown.data, { ok: true, shown: true })
+  assert.equal((await call('GET', gp)).data.photos.length, 1)
+  assert.deepEqual((await call('PUT', gp, { auto: false }, pk)).data, { auto: false })
+  // Deleting takes the file out of R2, not only the row.
+  const gone = (await call('GET', gp, undefined, pk)).data.photos.find((x) => x.name === 'Raj')
+  assert.equal((await call('DELETE', `${gp}/${gone.id}`, undefined, pk)).status, 200)
+  assert.equal((await fetch(gone.src)).status, 404)
+  const keepSrc = held[0].src // stays through the saves below
+  // Limits: 60 photos an hour from one network, then 300 in all (the rows are made by hand, the cap is the same count).
+  const busyIp = anIp()
+  for (let i = 0; i < 60; i++) assert.equal((await call('POST', gp, { name: 'Many', src: JPEG }, undefined, busyIp)).status, 201)
+  const limited = await call('POST', gp, { name: 'Many', src: JPEG }, undefined, busyIp)
+  assert.deepEqual([limited.status, limited.data.error], [429, 'You have sent a lot of photos already. Please try again in an hour.'])
+  assert.equal((await call('POST', gp, { name: 'Other', src: JPEG }, undefined, anIp())).status, 201) // another network is not limited
+  const have = sql(`SELECT COUNT(*) AS n FROM guest_photos WHERE slug = '${ps}'`)[0].n
+  sql(`INSERT INTO guest_photos (slug, file, name, ip, at, approved) WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < ${300 - have}) SELECT '${ps}', 'g-fake' || n, 'x', 'x', 0, 0 FROM c`)
+  const full = await call('POST', gp, { name: 'Late', src: JPEG }, undefined, anIp())
+  assert.deepEqual([full.status, full.data.error], [429, 'This album is full. The family can make room by removing some photos.'])
+  sql(`DELETE FROM guest_photos WHERE slug = '${ps}' AND file LIKE 'g-fake%'`)
   // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
   const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data
   assert.deepEqual([fam.kids, fam.food], [2, 'jain'])
@@ -489,6 +542,8 @@ if (local) {
   assert.equal((await call('GET', `/api/sites/${ps}/blessings`)).status, 401)
   assert.equal((await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Meera' }, undefined, anIp())).status, 401)
   assert.equal((await call('POST', `/api/sites/${ps}/blessings`, { name: 'Meera', text: 'Love' }, undefined, anIp())).status, 401)
+  assert.equal((await call('POST', gp, { name: 'Meera', src: JPEG }, undefined, anIp())).status, 401)
+  assert.equal((await call('GET', gp)).status, 401)
   const opened = await fetch(`${API}/api/sites/${ps}`, { headers: { 'X-Site-Pass': 'sharma2027' } }).then((r) => r.json())
   assert.equal(opened.premium, true)
   assert.equal(opened.pass, undefined) // only the edit key reads the password and guest list
@@ -513,11 +568,19 @@ if (local) {
   assert.equal(put.data.content.music, song.data.src)
   assert.equal(put.data.content.video, 'https://youtu.be/dQw4w9WgXcQ')
   assert.equal((await fetch(song.data.src)).status, 200) // the save's clean-up kept the song it uses
+  assert.equal((await fetch(keepSrc)).status, 200) // and the guests' photos, which are not the couple's
+  const extra = await call('POST', `/api/sites/${ps}/photos`, { src: JPEG }, pk)
+  assert.equal(extra.status, 201)
+  assert.equal((await fetch(keepSrc)).status, 200)
   // The nightly deletion skips it.
   assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
   await new Promise((r) => setTimeout(r, 1500))
   assert.equal(sql(`SELECT COUNT(*) AS n FROM sites WHERE slug = '${ps}'`)[0].n, 1)
   assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
+  // Guest photos go with the site: no rows, and no file left in R2.
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM guest_photos WHERE slug = '${ps}'`)[0].n, 0)
+  assert.equal(r2Count(ps), 0)
+  assert.equal((await fetch(keepSrc)).status, 404)
 }
 
 // The one-time site emails (finishSite, rsvpNudge; migrations/0021_site_emails.sql). With no mail key every selected
@@ -630,6 +693,83 @@ if (local) {
   // Nothing paid, so the plan does not move.
   assert.deepEqual((await call('POST', `/api/sites/${names.free3}/premium/check`, undefined, keys[names.free3])).data, { premium: false, keepDays: 5 })
   for (const n of have) await call('DELETE', `/api/sites/${n}`, undefined, keys[n])
+}
+
+// Sites left on a design's sample words (migrations/0023_sample_sites.sql): the editor sends the labels, the nightly run warns
+// at 5 days and hides at 7 (hidden = 3, "being finished"). The local Worker has no mail key, so a send fails: that counts
+// in contacts.mail_fails, and sample_warned is set by hand to stand for a sent one.
+if (local) {
+  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const tag = slug.slice(-6)
+  const mk = async (n, sample) => {
+    const r = await call('POST', '/api/sites', { slug: `sm-${n}-${tag}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] }, ...(sample && { sample }) }, undefined, anIp())
+    assert.equal(r.status, 201, JSON.stringify(r.data))
+    return { slug: `sm-${n}-${tag}`, key: r.data.key }
+  }
+  const sites = { warn: await mk('warn', ['your story', 'event places and notes']), young: await mk('young', ['your story']), hide: await mk('hide', ['your names']), nomail: await mk('nomail', ['your story']), prem: await mk('prem', ['your story']), keep: await mk('keep', ['your story']), clean: await mk('clean'), generic: await mk('generic', ['invitation line', 'things to note']), near: await mk('near', ['your story']), junk: await mk('junk', ['<b>x</b>', 7, 'your story']) }
+  const row = (n) => sql(`SELECT s.sample, s.hidden, s.sample_warned AS warned, c.mail_fails AS fails FROM sites s LEFT JOIN contacts c ON c.slug = s.slug WHERE s.slug = '${sites[n].slug}'`)[0]
+  // The labels are stored as sent (an old tab sends none: clean is empty), cut down to plain words.
+  assert.equal(row('warn').sample, 'your story, event places and notes')
+  assert.equal(row('clean').sample, '')
+  assert.equal(row('junk').sample, 'bx/b, your story')
+  const created = (n, days) => sql(`UPDATE sites SET created = ${Date.now() - days * 864e5} WHERE slug = '${sites[n].slug}' RETURNING slug`)
+  created('warn', 6)
+  created('young', 3)
+  created('hide', 8)
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5} WHERE slug = '${sites.hide.slug}' RETURNING slug`)
+  created('nomail', 8)
+  sql(`DELETE FROM contacts WHERE slug = '${sites.nomail.slug}' RETURNING slug`)
+  created('prem', 10)
+  sql(`UPDATE sites SET premium = 1 WHERE slug = '${sites.prem.slug}' RETURNING slug`)
+  created('keep', 10)
+  sql(`UPDATE sites SET keep_days = 90 WHERE slug = '${sites.keep.slug}' RETURNING slug`)
+  created('clean', 10)
+  // finishSite() also mails bare sites 2 to 7 days old and counts a failed send in the same mail_fails: switch it off for these.
+  sql(`UPDATE contacts SET finish_sent = 1 WHERE slug LIKE 'sm-%-${tag}' RETURNING slug`)
+  created('generic', 8)
+  created('near', 8)
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5}, data = json_set(data, '$.content.events[0].date', '${new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)}') WHERE slug = '${sites.near.slug}' RETURNING slug`)
+  // Connection: close here and in call(): the blocking sql() calls leave a kept-alive socket unread for seconds, the Worker closes it, and the next request on it fails with "other side closed" (ECONNRESET) before reaching the Worker.
+  const night = async () => (assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`, { headers: { Connection: 'close' } })).status, 200), await sleep(2500))
+  await night()
+  // The warning: chosen at 5+ days (6 here) and tried once; a 3-day-old site is not. (No mail key: the send fails, so it counts.)
+  assert.equal(row('warn').fails, 1, 'the 6-day-old site was due its warning')
+  assert.equal(row('warn').hidden, 0, 'a site 6 days old is not hidden')
+  assert.equal(row('young').fails, 0)
+  assert.equal(row('generic').fails, 1, 'generic leftovers still get the one warning')
+  sql(`UPDATE sites SET sample_warned = ${Date.now() - 3 * 864e5} WHERE slug = '${sites.generic.slug}' RETURNING slug`)
+  // A warned site is not warned again.
+  sql(`UPDATE sites SET sample_warned = ${Date.now()} WHERE slug = '${sites.warn.slug}' RETURNING slug`)
+  await night()
+  assert.equal(row('warn').fails, 1, 'a warned site is not mailed again')
+  assert.equal(row('warn').hidden, 0, 'warned today, so still shown')
+  // Hiding: 7+ days and warned 2+ days ago, or no address to warn. A guest gets the gentle page (423), the owner still gets in.
+  assert.equal(row('hide').hidden, 3)
+  assert.equal(row('nomail').hidden, 3, 'no address to warn, so hidden at 7 days')
+  const guest = await call('GET', `/api/sites/${sites.hide.slug}`)
+  assert.equal(guest.status, 423)
+  assert.match(guest.data.error, /still finishing/)
+  assert.equal((await call('POST', `/api/sites/${sites.hide.slug}/blessings`, { name: 'Meera', text: 'Much love!' }, undefined, anIp())).status, 423)
+  const mine = await call('GET', `/api/sites/${sites.hide.slug}`, undefined, sites.hide.key)
+  assert.equal(mine.status, 200)
+  assert.equal(mine.data.finishing, true)
+  // Left alone: Premium, Keep, a site with nothing left, one not yet 7 days old.
+  // Generic leftovers never hide a site, and a personal one with a function 2 days away waits until after it.
+  for (const n of ['prem', 'keep', 'clean', 'young', 'generic', 'near']) assert.equal(row(n).hidden, 0, `${n} stays up`)
+  for (const n of ['prem', 'keep', 'clean']) assert.equal(row(n).fails, 0, `${n} is not warned`)
+  // A save still on sample words keeps it hidden; a save with none left brings it back at once.
+  const save = (n, sample, updated) => call('PUT', `/api/sites/${sites[n].slug}`, { look: 'rajwada', content: mine.data.content, updated, sample }, sites[n].key)
+  const still = await save('hide', ['your story'], mine.data.updated)
+  assert.equal(still.status, 200, JSON.stringify(still.data))
+  assert.equal(still.data.finishing, true)
+  assert.equal((await call('GET', `/api/sites/${sites.hide.slug}`)).status, 423)
+  const done = await save('hide', [], still.data.updated)
+  assert.equal(done.status, 200, JSON.stringify(done.data))
+  assert.equal(done.data.finishing, false)
+  assert.equal((await call('GET', `/api/sites/${sites.hide.slug}`)).status, 200)
+  assert.deepEqual({ ...row('hide'), fails: 0 }, { sample: '', hidden: 0, warned: 0, fails: 0 })
+  for (const n of Object.keys(sites)) await call('DELETE', `/api/sites/${sites[n].slug}`, undefined, sites[n].key)
 }
 
 console.log(`ok: ${slug}`)
