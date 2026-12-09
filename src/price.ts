@@ -108,7 +108,7 @@ export const cardPrice = (k: PaidKind) => {
 // CLAUDE.md). A card unlocked through its edit link on another device stays unlocked only while these names match the
 // paid card's, so a forwarded link is no free card for another wedding. We Are Next shows no names, so all its words are
 // fixed instead (WORDS): a forwarded link gives only the same card the family already sends.
-const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
+export const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
   'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
   'garden-terrace-mehndi': [[1, 0]], 'missing-puzzle-save-the-date': [[1, 3]],

@@ -311,7 +311,7 @@ const SCRIPT_OF: Partial<Record<Lang, RegExp>> = { hi: /\p{Script=Devanagari}/u,
 // "सुरभि संग अनुभव" as its two names: split on the joining word (or &, +), else two single words. Anything else is
 // not trusted (a name of two words can't be told from two names).
 const JOINERS = /\s+(?:संग|समवेत|सह|और|एवं|व|weds|અને|સંગ|સાથે|ਸੰਗ|ਅਤੇ|ਤੇ|உடன்|மற்றும்)\s+|\s*[&+]\s*/
-const pairOf = (v: string) => {
+export const pairOf = (v: string) => {
   const parts = v.trim().split(JOINERS).map((x) => x.trim()).filter(Boolean)
   return parts.length === 2 ? parts : parts.length === 1 && v.trim().split(/\s+/).length === 2 ? v.trim().split(/\s+/) : []
 }

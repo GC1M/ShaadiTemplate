@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type SetStateAction } from 'react'
 // Faces only the cards use (src/card/designs-*.tsx and the script title faces in i18n.ts). The rest are in main.tsx.
 // A face a wedding website page starts to use must move there, or that page falls back to a system font.
 import '@fontsource/archivo/400.css'
@@ -23,19 +23,21 @@ import '@fontsource/noto-serif-gurmukhi/700.css'
 import '@fontsource/noto-serif-tamil/400.css'
 import '@fontsource/noto-serif-tamil/700.css'
 import { CardPage, SIZES } from './card/Card'
+import { DESIGNS } from './card/designs'
 import Editor from './Editor'
 import { EVENTS, LANGS, SYMBOLS } from './i18n'
-import { carryDetails, fillFromSite, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
+import { carryDetails, fillFromSite, pairOf, publishedSite, isEdited, liveId, loadDrafts, newInvite, saveDrafts, stripIds, templateById, TEMPLATES, type Template } from './templates'
 import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang, type SymbolId } from './types'
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
+import { fromPlain } from './card/plain'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { keepFriendCode, PAID, teamUnlock, unlocked } from './price'
+import { keepFriendCode, NAMES, PAID, teamUnlock, unlocked } from './price'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -143,9 +145,11 @@ export default function App() {
       setDrafts((d) => [mine, ...d.filter((x) => x !== mine)])
       if (isEdited(mine)) setResumed(t.id)
     } else {
-      const fresh = newInvite(t, lang)
+      const base = newInvite(t, lang)
+      const named = withNames(base, sessionStorage.getItem(NAMES_KEY) ?? '') // the names typed above the gallery
+      const fresh = named
       // The most recently opened card that has names to share (printed-page designs have none).
-      const last = drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
+      const last = named === base && drafts.find((d) => isEdited(d) && carryDetails(d, fresh))
       const filled = last && carryDetails(last, fresh)
       const use = filled && (await say('Reuse your details?', `Start ${t.name} with the names, venue and phone from your ${templateById(last.templateId).name} card?`, 'Yes, reuse them', 'No, start blank'))
       // No card to copy from: a couple who published a wedding website here can start from it.
@@ -205,16 +209,75 @@ export default function App() {
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
 // than rendering every card live. A template without a preview yet is rendered live instead.
 
-function Preview({ t }: { t: Template }) {
+// The names a visitor typed above the gallery ("Kunal & Shruti") written onto a fresh card's names, keeping the card's
+// formatting marks (fromPlain). Only designs whose names are on the cover (or in one section) take them; the rest
+// come back unchanged, so they keep their still. The same pair starts the card the visitor opens (open()).
+const NAMES_KEY = 'shaadidraft:gallery-names'
+function withNames(inv: Invite, typed: string): Invite {
+  const pair = pairOf(typed)
+  const at = NAMES[inv.templateId]
+  const [cover, ...rest] = inv.pages
+  if (pair.length !== 2) return inv
+  if (!at || at === 'cover') {
+    if (cover?.kind !== 'cover' || !cover.bride.name || !cover.groom.name) return inv
+    return { ...inv, pages: [{ ...cover, bride: { ...cover.bride, name: fromPlain(pair[0], cover.bride.name) }, groom: { ...cover.groom, name: fromPlain(pair[1], cover.groom.name) } }, ...rest] }
+  }
+  if (at.length !== 1) return inv // several name boxes (Meet the Couple, Van Utsav) keep their sample
+  const [i, j] = at[0]
+  const page = inv.pages[i]
+  if (page?.kind !== 'sections' || !page.sections[j]) return inv
+  const sections = page.sections.map((x, k) => (k === j ? { ...x, body: fromPlain(`${pair[0]} & ${pair[1]}`, x.body) } : x))
+  return { ...inv, pages: inv.pages.map((p, k) => (k === i ? { ...page, sections } : p)) }
+}
+
+function Preview({ t, names }: { t: Template; names: string }) {
   const [live, setLive] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const typed = useMemo(() => {
+    if (!names) return null
+    const inv = newInvite(t)
+    const out = withNames(inv, names)
+    return out === inv ? null : out
+  }, [t, names])
+  useEffect(() => {
+    if (!typed || !box.current) return setSeen(false)
+    // Live cards only while on screen, so a phone never renders the whole grid.
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '200px' })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [typed])
   const inv = useMemo(() => (live ? newInvite(t) : null), [live, t])
-  if (inv)
+  if (inv || (typed && seen))
     return (
-      <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="design-card">
-        <CardPage invite={inv} page={inv.pages[0]} />
-      </ScaledCard>
+      <div ref={box}>
+        <ScaledCard w={SIZES.story.w} h={SIZES.story.h} className="design-card">
+          <CardPage invite={inv ?? typed!} page={(inv ?? typed!).pages[0]} animate={!inv && !stillOnly()} />
+        </ScaledCard>
+      </div>
     )
-  return <img src={preview(t.id)} width={540} height={960} loading="lazy" alt={`${t.name}, ${EVENTS[t.event]} invitation card`} onError={() => setLive(true)} className="design-card h-auto w-full" />
+  const alt = `${t.name}, ${EVENTS[t.event]} invitation card`
+  const still = <img src={preview(t.id)} width={540} height={960} loading="lazy" alt={alt} onError={() => setLive(true)} className="design-card h-auto w-full" />
+  return <div ref={box}>{isAnimated(t) ? <Loop t={t} alt={alt} still={still} /> : still}</div>
+}
+
+// An animated design shows a short muted loop (public/templates/previews/<id>.mp4, scripts/previews.py --loops) in
+// place of its still, playing only while on screen, and never for visitors who ask for reduced motion or less data.
+const isAnimated = (t: Template) => !!DESIGNS[t.design].pages?.some((p) => p.motion || p.plain?.motion)
+const stillOnly = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+function Loop({ t, alt, still }: { t: Template; alt: string; still: ReactElement }) {
+  const [failed, setFailed] = useState(false)
+  const v = useRef<HTMLVideoElement>(null)
+  const off = failed || stillOnly()
+  useEffect(() => {
+    const el = v.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? el.play().catch(() => {}) : el.pause()), { rootMargin: '100px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [off])
+  if (off) return still
+  return <video ref={v} src={`templates/previews/${t.id}.mp4`} poster={preview(t.id)} width={540} height={960} muted loop playsInline preload="none" aria-label={alt} onError={() => setFailed(true)} className="design-card h-auto w-full" />
 }
 
 // Plain facts about the maker. Downloads and live websites are the owner's real totals on 2026-11-22 (Google
@@ -379,6 +442,15 @@ function SentOnWhatsApp() {
   )
 }
 
+// GA4 export count per design, to 9 Dec 2026 report. Only designs with 20 or more are listed (the card shows "Downloaded N
+// times" for those, never a smaller or rounded-up number). Replace it with the latest counts whenever OPENS is replaced.
+const EXPORTS: Record<string, number> = {
+  'shehar-sketch-save-the-date': 405, 'peeli-gaadi-save-the-date': 223, 'soneri-jharokha-kankotri': 46,
+  'gulabi-haveli-save-the-date': 43, 'kamal-jhoola-save-the-date': 43, 'safar-save-the-date': 42,
+  'van-utsav-kankotri': 42, 'lal-lehenga-save-the-date': 32, 'sandhya-kankotri': 31, 'kamal-saath-chandla': 23,
+  'raj-mahel-kankotri': 20,
+}
+
 // GA4 template_open count per design, to 9 Dec 2026 report (designs with no opens are left out).
 // Replace it whenever a new report lands (see CLAUDE.md); it ranks the event tabs and, by hand, ORDER below.
 const OPENS: Record<string, number> = {
@@ -490,6 +562,19 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
   // When a filter changes, bring the top of the grid back into view and fade the new set in.
   const top = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
+  // "Your names": once typed, the cards on screen show them (Preview) and the card opened starts with them (open()).
+  const [typed, setTyped] = useState(() => sessionStorage.getItem(NAMES_KEY) ?? '') // kept for the visit, so Back keeps them
+  const [liveNames, setLiveNames] = useState(typed)
+  const tracked = useRef(false)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const v = typed.trim()
+      setLiveNames(v)
+      sessionStorage.setItem(NAMES_KEY, v)
+      if (v && !tracked.current) (tracked.current = true), track('gallery_names')
+    }, 400)
+    return () => clearTimeout(id)
+  }, [typed])
   const first = useRef(true)
   useEffect(() => {
     if (first.current) return void (first.current = false)
@@ -608,6 +693,12 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
           </div>
         </div>
 
+        <label className="mt-10 flex max-w-md flex-col gap-1.5 text-sm text-ink/70">
+          Your names
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Kunal & Shruti" maxLength={60} autoComplete="off" className="rounded-sm border border-wine/25 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink/40" />
+          <span className="text-xs text-ink/55">See your names on the cards below. Plain words, no login.</span>
+        </label>
+
         {shown.length === 0 ? (
           <div className="mt-14 rounded-sm border border-dashed border-wine/30 px-6 py-14 text-center">
             <p className="font-display text-2xl">No design matches these filters yet.</p>
@@ -638,12 +729,14 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     {!(t.id in PAID) && (
                       <span className="absolute right-2 top-2 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow ring-2 ring-white">Free</span>
                     )}
-                    <Preview t={t} />
+                    {isAnimated(t) && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white">Video</span>}
+                    <Preview t={t} names={liveNames} />
                   </div>
                   <h3 className="mt-5 font-display text-[19px] leading-snug">{t.name}</h3>
                   <p className="mt-1 text-sm text-ink/60">
                     {EVENTS[t.event]}, {LANGS[cardLang(t)].native}
                   </p>
+                  {(EXPORTS[t.id] ?? 0) >= 20 && <p className="text-sm text-ink/60">Downloaded {EXPORTS[t.id].toLocaleString('en-IN')} times</p>}
                   <span className="mt-2.5 text-sm font-medium text-wine underline decoration-zari underline-offset-[6px] group-hover:decoration-wine">
                     Make this card
                   </span>
