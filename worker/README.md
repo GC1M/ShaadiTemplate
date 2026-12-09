@@ -84,6 +84,8 @@ Payment in rupees is automatic. "Get Premium" asks the Worker for a Razorpay Pay
 
 No webhook is needed. `RAZORPAY_API` exists only to point a local Worker at a stand-in server.
 
+Bundle: at the rupee pay step of a paid card download a family can add Premium for ₹99 more (`BUNDLE_PAISE` in `src/index.ts`, `BUNDLE_PRICE` in `src/price.ts`, note `bundle` on the order, one offer per payment like the other discounts). When `verifyCard` confirms the payment it makes one `PR-XXXX-XXXX` code (`migrations/0019_premium_codes.sql`, one per payment) and `/api/cards/paid` returns it; the site editor's Premium section redeems it with `POST /api/sites/:slug/premium/redeem` (Bearer key), which switches that site to Premium once.
+
 Free paid downloads for the team: `npx wrangler secret put TEAM_UNLOCK` (a long random string, e.g. `openssl rand -hex 16`), deploy, then open `https://shaaditemplate.com/?unlock=<that string>` once in each browser. `POST /api/cards/unlock` checks the key and the editor then keeps every paid design unlocked in that browser (it takes the key off the address first). Keep the link private; set a new secret to cancel it.
 
 Every site published before Premium launched got it free, with the ShaadiTemplate footer kept on until the couple hides it (`migrations/0012_premium_for_early_sites.sql`, applied by the launch deploy).

@@ -434,6 +434,40 @@ if (local) {
   assert.ok(cardPay.status === 503 || (cardPay.status === 200 && /^https:\/\//.test(cardPay.data.url) && /^plink_/.test(cardPay.data.id)), JSON.stringify(cardPay))
   assert.deepEqual((await call('POST', '/api/cards/paid', { id: 'nope', template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
   if (cardPay.status === 200) assert.deepEqual((await call('POST', '/api/cards/paid', { id: cardPay.data.id, template: 'van-utsav-kankotri', kind: 'static' })).data, { paid: false })
+  // The Premium bundle at the card pay step (₹99 more, one offer per payment): never with a friend's code, a creator's code or
+  // the video ending. The discount route checks it before anything else; the pay route needs Razorpay keys (503 without).
+  const one = "Only one offer per download: a friend's code, a creator's code, the ₹10-off ending or the Premium bundle."
+  const disc = await call('POST', '/api/cards/discount', { code: 'FR-AAAA-BBBB', template: 'van-utsav-kankotri', kind: 'static', bundle: true }, undefined, anIp())
+  assert.deepEqual([disc.status, disc.data.error], [400, one])
+  const keys = cardPay.status === 200
+  const bad = keys ? 400 : 503
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', bundle: true, code: 'FR-AAAA-BBBB' }, undefined, anIp())).status, bad)
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', bundle: true, code: 'PRIYA10' }, undefined, anIp())).status, bad)
+  const both = await call('POST', '/api/cards/pay', { template: 'shehar-sketch-save-the-date', kind: 'video', bundle: true, credit: true }, undefined, anIp())
+  assert.equal(both.status, bad)
+  if (keys) {
+    assert.equal(both.data.error, one)
+    // The order's amount is the card price plus 9900 paise (and plain without it); the introductory prices end at OFFER_ENDS.
+    const card = Date.now() < Date.parse('2026-12-09T00:00:00+05:30') ? 900 : 2900
+    const order = (b) => call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'static', flow: 'checkout', ...b }, undefined, anIp())
+    assert.equal((await order({ bundle: true })).data.amount, card + 9900)
+    assert.equal((await order({})).data.amount, card)
+  }
+  // A bundle's PR- code (made by verifyCard once the payment is confirmed) switches one site to Premium, once.
+  const four = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[byte() % 32]).join('')
+  const code = `PR-${four()}-${four()}`
+  sql(`INSERT INTO premium_codes (code, pay, made) VALUES ('${code}', 'pay_smoke${slug}', 0)`)
+  const other = `prem2-${slug.slice(-6)}`
+  const otherMade = await call('POST', '/api/sites', { slug: other, look: 'rajwada', content }, undefined, anIp())
+  assert.equal(otherMade.status, 201, JSON.stringify(otherMade.data))
+  assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code }, undefined, anIp())).status, 403) // needs the edit key
+  assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code: 'PR-ZZZZ-ZZZZ' }, pk, anIp())).status, 400)
+  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/redeem`, { code }, pk, anIp())).data, { premium: true })
+  assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, true)
+  const second = await call('POST', `/api/sites/${other}/premium/redeem`, { code }, otherMade.data.key, anIp())
+  assert.deepEqual([second.status, second.data.error], [400, 'This code was already used.'])
+  assert.equal((await call('GET', `/api/sites/${other}`)).data.premium, false)
+  assert.equal((await call('DELETE', `/api/sites/${other}`, undefined, otherMade.data.key)).status, 200)
   sql(`UPDATE sites SET premium = 1 WHERE slug = '${ps}'`)
   // Children and food for the caterer: children fewer than the party (someone is an adult), food only from the list.
   const fam = (await call('POST', `/api/sites/${ps}/rsvps`, { name: 'Kids', side: 'a', events: ['e0'], party: 3, kids: 9, food: 'jain' }, undefined, anIp())).data

@@ -63,6 +63,32 @@ export const setCredit = (id: string, on: boolean) => {
     /* storage off: nothing kept, the video comes out clean */
   }
 }
+// Premium for the couple's wedding website added at the card pay step, in rupees only, instead of the full Premium price
+// (BUNDLE_PAISE in worker/src/index.ts). The confirmed payment answers with a one-time PR- code, which this browser keeps
+// until the site editor's Premium section redeems it.
+export const BUNDLE_PRICE = 99
+const BUNDLE_SLOT = 'premiumcode'
+export const premiumCode = () => {
+  try {
+    return localStorage.getItem(BUNDLE_SLOT) ?? ''
+  } catch {
+    return ''
+  }
+}
+export const keepPremiumCode = (code?: string) => {
+  try {
+    if (code) localStorage.setItem(BUNDLE_SLOT, code)
+  } catch {
+    /* storage off: the code is also shown and emailed */
+  }
+}
+export const forgetPremiumCode = () => {
+  try {
+    localStorage.removeItem(BUNDLE_SLOT)
+  } catch {
+    /* storage off */
+  }
+}
 export const CURRENCY = RUPEES ? 'INR' : 'USD'
 // The number behind cardPrice, for analytics (main currency unit, intro offer included).
 export const cardValue = (k: PaidKind) => (offerLive() ? LIVE[k] : AFTER[k])[RUPEES ? 0 : 1]

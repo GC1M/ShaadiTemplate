@@ -53,6 +53,8 @@ const isSite = () => sitePath(location.pathname)
 // Static template pages link to #template/<id> to open that design. Consumed once, so StrictMode's re-run is a no-op.
 // A link can set the cards' language (?lang=gu, e.g. the Instagram bio), since browsers here almost all report English.
 const urlLang = LANG_IDS.find((l) => l === new URLSearchParams(location.search).get('lang'))
+// ?event=wedding opens the gallery on that event (the website editor's "Matching card" link).
+const urlEvent = EVENT_IDS.find((e) => e === new URLSearchParams(location.search).get('event'))
 let linked = location.hash.startsWith('#template/') ? TEMPLATES.find((t) => t.id === liveId(location.hash.slice(10))) : undefined
 
 export default function App() {
@@ -446,7 +448,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
   const saved = history.state?.gallery as { lang: Lang | 'all'; symbol: SymbolId | 'all'; event: EventType | 'all'; all: boolean } | undefined
   const [lang, setLang] = useState<Lang | 'all'>(saved?.lang ?? urlLang ?? 'all')
   const [symbol, setSymbol] = useState<SymbolId | 'all'>(saved?.symbol ?? 'all')
-  const [event, setEvent] = useState<EventType | 'all'>(saved?.event ?? 'all')
+  const [event, setEvent] = useState<EventType | 'all'>(saved?.event ?? urlEvent ?? 'all')
   // How far the prerendered hero's intro has run, so React's copy picks it up mid-way instead of replaying it.
   const [elapsed] = useState(() => performance.now())
   // Every design can be made in every language, so the language filter picks the card's language instead of hiding designs.
