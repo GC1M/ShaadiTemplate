@@ -79,6 +79,9 @@ export type Content = {
   video?: string
   // Premium: a line for the wedding day ("Baraat leaves at 4:30"), shown at the top of the site.
   update?: string
+  // Opt-in "Shagun" section near the end: the family's own UPI ID as a QR, a "Pay by UPI app" button and a copy
+  // button. No amount, and no money ever passes through us. Absent means off.
+  shagun?: { upi: string; name: string; note?: string }
   // Premium: true shows the ShaadiTemplate footer anyway (the couple unticked "Hide the ShaadiTemplate footer").
   credit?: true
   // Sections the couple turned off. Only the ones a design draws whatever the couple writes; the rest go away
@@ -925,3 +928,9 @@ export const go = (path: string) => {
   history.pushState(null, '', path)
   dispatchEvent(new PopStateEvent('popstate'))
 }
+
+// A UPI ID (VPA): letters, digits, dots, hyphens and underscores, an @, then the bank's handle in letters
+// (worker/src/index.ts keeps the same rule).
+export const UPI_ID = /^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/
+// The payment link a UPI app opens, and the QR holds. No amount: the guest chooses.
+export const upiLink = (s: { upi: string; name: string }) => `upi://pay?pa=${encodeURIComponent(s.upi)}&pn=${encodeURIComponent(s.name)}&cu=INR`

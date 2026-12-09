@@ -19,6 +19,8 @@ const THEMED_NONE: Record<string, RegExp> = {
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Web Line two.
 const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0 }
+// The themed websites (public/microsites/) have no Shagun section; every React design does.
+export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
 
 export function siteBoxes(look: Look | undefined, c: Content): string[] {
