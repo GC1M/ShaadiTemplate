@@ -25,8 +25,9 @@
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
-//   POST   /api/cards/pay                {template, kind, code?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
-//   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid}: asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
+//   POST   /api/cards/pay                {template, kind, code?, credit?, bundle?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
+//   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid, credit?, bundle?}: bundle = the one-time Premium code of a payment that added it; asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
+//   POST   /api/sites/:slug/premium/redeem (Bearer key) {code} -> {premium}: a bundle's PR- code switches that site to Premium, once
 //   POST   /api/cards/discount           {code, template, kind} -> {off, pay, by?}: what a friend's FR- code or a creator's code (by = their name) takes off, in rupees
 //   POST   /api/creators/stats           {token} -> {code, name, off, share, sales, payouts}: a creator's own page (public/creator.html)
 //   POST   /api/cards/referral           {id, template, kind} -> {code}: the one "Send a friend 10% off" code of a verified payment
@@ -149,7 +150,7 @@ export default {
 
 // Each job runs even if another fails, so one bad email never stops the night's deletions.
 async function daily(env: Env) {
-  for (const job of [remind, digest, cardQueue, finishing, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
+  for (const job of [remind, digest, finishSite, rsvpNudge, cardQueue, finishing, expire, expireCards]) await job(env).catch((e) => console.error(`${job.name} failed: ${e}`))
 }
 
 // A site's latest event date. Dates are YYYY-MM-DD, so they compare as text.
@@ -234,6 +235,58 @@ async function remind(env: Env) {
         : `Keep it 90 days after your last function for ₹49 ($4 outside India), or forever with Premium for ₹149 ($9), which also removes the ShaadiTemplate footer and gives each guest their own link.`
     const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} and its photos, guest replies and blessings go on ${day}.\n\n${offer} Open your secret edit link (it is in the first email we sent you) and scroll to Premium.\n\nOr keep your guest list: in the same place, press "Download replies".\n\nThank you for celebrating with ShaadiTemplate. Congratulations again!`
     await nightly(env, r.slug, await mail(env, r.email, 'Your wedding website goes soon. Keep it?', text), 'reminded = 1')
+  }
+}
+
+// A site's first function date (YYYY-MM-DD), for rsvpNudge.
+const FIRST = `(SELECT MIN(json_extract(value, '$.date')) FROM json_each(s.data, '$.content.events') WHERE json_extract(value, '$.date') != '')`
+
+// "Finish your site", once, 2 days after publishing, to a site still bare: no photo anywhere in it (the editor starts a
+// site without the demo's photos, and a photo is the only thing stored with a "src" key). Only sites published in the
+// last 7 days, so the first run after deploy does not write to every older bare site. Wording left as the sample is not
+// checked: the editor's leftovers() needs every design's demo text.
+// ponytail: 5 a run, with 5 nudges, on top of remind()'s 10 and digest()'s 30, stay under the free plan's 50 outside
+// requests; the rest go the next day, the oldest first. No unsubscribe link, as with remind() and digest(): service
+// emails about their own site.
+async function finishSite(env: Env) {
+  const { results } = await env.DB.prepare(
+    `SELECT c.slug, c.email, s.data FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.finish_sent = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND s.created < ? AND s.created > ? AND instr(s.data, '"src"') = 0 ORDER BY s.created LIMIT 5`,
+  )
+    .bind(Date.now() - 2 * DAY, Date.now() - 7 * DAY)
+    .all<{ slug: string; email: string; data: string }>()
+  for (const r of results) {
+    const c = JSON.parse(r.data).content
+    const todo = [
+      'Add photos: a cover photo and a few for your gallery. Guests open a site with photos far more often.',
+      c.events?.some((e: { where?: string }) => !e.where?.trim()) && 'Add the venue for each function, so guests get directions.',
+      !c.story?.some((x: { body?: string }) => x.body?.trim()) && 'Write your story in a few lines.',
+    ].filter(Boolean)
+    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} is live, but it has no photos yet.\n\nA few minutes will finish it:\n\n${todo.map((t) => `- ${t}`).join('\n')}\n\nOpen your secret edit link (it is in the first email we sent you, "Your wedding website edit link") and press Publish when you are done.`
+    await nightly(env, r.slug, await mail(env, r.email, 'Finish your wedding website', text), 'finish_sent = 1')
+  }
+}
+
+// "Remind guests who haven't replied", once, when the first function is 14 days away or less and not yet past. A site
+// published inside those 14 days gets none, and neither does a hidden one.
+// ponytail: 5 a run (see finishSite). The date is read when it runs: a couple who moves the first function later is
+// mailed at the new date, one who moves it nearer gets the email late.
+async function rsvpNudge(env: Env) {
+  const today = new Date().toISOString().slice(0, 10)
+  const { results } = await env.DB.prepare(
+    `SELECT c.slug, c.email, s.premium, ${FIRST} AS first FROM contacts c JOIN sites s ON s.slug = c.slug WHERE c.email != '' AND c.nudge_sent = 0 AND c.mail_fails < 3 AND s.hidden = 0 AND ${FIRST} >= ? AND ${FIRST} <= date(?, '+14 days') AND date(s.created / 1000, 'unixepoch') <= date(${FIRST}, '-14 days') ORDER BY ${FIRST} LIMIT 5`,
+  )
+    .bind(today, today)
+    .all<{ slug: string; email: string; premium: number; first: string }>()
+  for (const r of results) {
+    const day = new Date(`${r.first}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    const left = Math.round((Date.parse(`${r.first}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY)
+    const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`
+    const edit = 'Open your secret edit link (it is in the first email we sent you, "Your wedding website edit link").'
+    const how = r.premium
+      ? `${edit} Under "Guest replies", "Not replied yet" lists the guests on your guest list who have not answered, and in "A link for each guest" each name has a "Send on WhatsApp" button that sends them their own link.`
+      : `${edit} "Guest replies" shows how many have answered. Press "Send on WhatsApp" to send your site link again to family and friends, and ask them to reply.\n\nPremium also has a "Not replied yet" list that shows exactly who has not answered, and gives each guest their own link. It is in your edit link.`
+    const text = `Your first function is on ${day}, ${when}. Now is a good time to remind the guests who have not replied.\n\n${how}\n\nYour website: ${env.SITE_URL}/w/${r.slug}`
+    await nightly(env, r.slug, await mail(env, r.email, 'Remind guests who have not replied', text), 'nudge_sent = 1')
   }
 }
 
@@ -358,6 +411,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (sub === 'song' && m === 'POST') return addSong(req, env, slug, url.origin)
   if (sub === 'premium' && m === 'POST' && !id) return payPremium(req, env, slug)
   if (sub === 'premium' && m === 'POST' && id === 'check') return checkPremium(req, env, slug)
+  if (sub === 'premium' && m === 'POST' && id === 'redeem') return redeemPremium(req, env, slug)
   if (!sub && m === 'PUT') return update(req, env, slug, url.origin)
   if (!sub && m === 'DELETE') {
     await owner(req, env, slug)
@@ -658,11 +712,15 @@ const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the 1-second "Made on shaaditemplate.com" ending (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
 const CREDIT_PAISE = 1000
-const due = (kind: string, createdAt?: number, credit = false) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : Date.now()) - (credit && kind === 'video' ? CREDIT_PAISE : 0)
+// Premium for the couple's wedding website added at the card pay step (note bundle "1"): BUNDLE_PAISE more, instead of the
+// full Premium price (PREMIUM_PAISE). The payment earns a one-time PR- code (verifyCard) that redeemPremium accepts. Keep in
+// step with BUNDLE_OFF in src/price.ts.
+const BUNDLE_PAISE = 9900
+const due = (kind: string, createdAt?: number, credit = false, bundle = false) => CARD_PAISE(kind, createdAt != null ? createdAt * 1000 : Date.now()) - (credit && kind === 'video' ? CREDIT_PAISE : 0) + (bundle ? BUNDLE_PAISE : 0)
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
-  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }) } : fail(400, 'Choose a card to download.')
+  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
 }
 // A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹5 off ₹49, ₹3
 // off ₹29, ₹4 off ₹39 with the ending). The discount is written into
@@ -692,10 +750,10 @@ async function creatorOff(req: Request, env: Env, code: string, base: number) {
   return { off: Math.round((base * c!.off) / 10000) * 100, by: c!.name, share: c!.share }
 }
 // One discount per payment, ever. Today: a friend's FR- code, a creator's code (both come as the one `code`) and the
-// video's ₹10-off ending. Any new discount must be added to this list, so it can never stack with the others.
-const ONE_OFFER = "Only one offer per download: a friend's code, a creator's code or the ₹10-off ending."
-const oneOffer = (code: string, note: { credit?: string }) => {
-  if ([code, note.credit].filter(Boolean).length > 1) fail(400, ONE_OFFER)
+// video's ₹10-off ending, and the Premium bundle's price. Any new discount must be added to this list, so it can never stack with the others.
+const ONE_OFFER = "Only one offer per download: a friend's code, a creator's code, the ₹10-off ending or the Premium bundle."
+const oneOffer = (code: string, note: { credit?: string; bundle?: string }) => {
+  if ([code, note.credit, note.bundle].filter(Boolean).length > 1) fail(400, ONE_OFFER)
 }
 // What any code takes off (paise): a friend's FR- code or a creator's code (with the creator's share when it was opened).
 const codeOff = async (req: Request, env: Env, code: string, base: number): Promise<{ off: number; by: string; share?: number }> => (REF.test(code) ? { off: await refOff(req, env, code, base), by: '' } : creatorOff(req, env, code, base))
@@ -714,7 +772,7 @@ async function payCard(req: Request, env: Env) {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
-  const base = due(note.kind, undefined, !!note.credit)
+  const base = due(note.kind, undefined, !!note.credit, !!note.bundle)
   oneOffer(code, note)
   const { off, share } = code ? await codeOff(req, env, code, base) : { off: 0, share: undefined }
   const friend = REF.test(code)
@@ -801,7 +859,7 @@ async function isTeamKey(req: Request, env: Env, key: unknown) {
 // payment (the editor ties it to the couple's names). Made with the team key (scripts/coupon.mjs), ST-XXXX-XXXX from
 // letters and digits that can't be misread, 40 bits each.
 const COUPON = /^ST-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
-const newCode = (prefix: 'ST' | 'FR') => {
+const newCode = (prefix: 'ST' | 'FR' | 'PR') => {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const c = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => abc[x % 32]).join('')
   return `${prefix}-${c.slice(0, 4)}-${c.slice(4)}`
@@ -870,29 +928,30 @@ async function checkCard(req: Request, env: Env) {
     if (!r?.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
     for (const p of (await r.json<{ items?: { id: string }[] }>()).items ?? []) {
       const v = await verifyCard(env, p.id, note)
-      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }) })
+      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }), ...(v.bundle && { bundle: v.bundle }) })
     }
     return json({ paid: false })
   }
   const v = await verifyCard(env, b.id, note, typeof b.sig === 'string' ? b.sig : undefined)
-  return json({ paid: !!v, ...(v && v.credit && { credit: true }) })
+  return json({ paid: !!v, ...(v && v.credit && { credit: true }), ...(v && v.bundle && { bundle: v.bundle }) })
 }
 // Is this payment (pay_, from Standard Checkout) or Payment Link (plink_, started before Checkout) paid in full for this
 // design and kind? Asks Razorpay, which is the only source of truth. A Checkout payment first needs its signature
 // (HMAC-SHA256 of "order|payment" with the key secret) when the browser has just paid and sends it; later rechecks
 // by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
-async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean }> {
-  type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string }
-  type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string }
+async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string }> {
+  type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string; bundle?: string }
+  type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string; email?: string }
   const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
   const bad = () => fail(502, 'Could not check the payment just now. Please try again in a minute.')
   // What is kept of a payment still has to cover the price: a refund takes it back.
   const kept = (p: Pay) => (p.status === 'captured' || p.status === 'refunded' ? p.amount - (p.amount_refunded ?? 0) : 0)
-  const price = (n: Notes | undefined, at?: number) => due(note.kind, at, n?.credit === '1') - (Number(n?.disc) || 0) // the price the order or link was opened at (the offer still counts if paid just after OFFER_ENDS)
+  const price = (n: Notes | undefined, at?: number) => due(note.kind, at, n?.credit === '1', n?.bundle === '1') - (Number(n?.disc) || 0) // the price the order or link was opened at (the offer still counts if paid just after OFFER_ENDS)
   const mine = (n: Notes | undefined) => n?.template === note.template && n?.kind === note.kind
   let paid = false
   let notes: Notes | undefined
   let amount = 0 // paise the family paid and we kept, for a creator's share
+  let email = '' // the payer's, as Razorpay Checkout has it, for the bundle's code
   let refunded = false // this design's payment, taken and then refunded: its creator sale no longer counts
   if (id.startsWith('pay_')) {
     const r = await rzp(env, `payments/${id}`).catch(() => null)
@@ -916,6 +975,7 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     paid = whole && kept(p) >= price(notes, o.created_at)
     refunded = whole && (p.status === 'captured' || p.status === 'refunded') && !paid
     amount = Math.min(o.amount, kept(p))
+    email = p.email ?? ''
   } else {
     const r = await rzp(env, `payment_links/${id}`).catch(() => null)
     if (gone(r)) return false
@@ -950,7 +1010,34 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
       ? env.DB.prepare('INSERT OR IGNORE INTO creator_sales (pay, code, template, kind, amount, share, at) SELECT ?, code, ?, ?, ?, COALESCE(?, share), ? FROM creators WHERE code = ?').bind(id, note.template, note.kind, amount, Number.isInteger(sh) && sh >= 0 && sh <= 90 ? sh : null, Date.now(), notes.creator)
       : env.DB.prepare('UPDATE creator_sales SET void = 1 WHERE pay = ?').bind(id)
     ).run().catch((e) => console.error(`creator sale ${id}: ${e}`))
-  return paid && { credit: notes?.credit === '1' }
+  // The bundle's Premium code, made once per payment (a recheck or another browser gets the same one) and mailed when it is
+  // first made and Razorpay has the payer's email. ponytail: a payment refunded later keeps its code; check the refund before redeeming.
+  let bundle: string | undefined
+  if (paid && notes?.bundle === '1') {
+    const made = await env.DB.prepare('INSERT OR IGNORE INTO premium_codes (code, pay, made) VALUES (?, ?, ?)').bind(newCode('PR'), id, Date.now()).run()
+    bundle = (await env.DB.prepare('SELECT code FROM premium_codes WHERE pay = ?').bind(id).first<{ code: string }>())?.code
+    if (bundle && made.meta.changes && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+      await mail(env, email, 'Your Premium wedding website code', `Thank you for your card. Your one-time Premium code for your wedding website is ${bundle}.\n\nOpen the website editor at ${env.SITE_URL}/websites/, publish your site, and enter the code in its Premium section. It works for one site, once.`).catch((e) => console.error(`bundle mail ${id}: ${e}`))
+  }
+  return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }) }
+}
+
+// A bundle's PR- code, redeemed in the site editor's Premium section: the first use switches that site to Premium, any
+// later use is refused. Wrong tries count at the card codes' hourly limit (guessGuard).
+const PCODE = /^PR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
+async function redeemPremium(req: Request, env: Env, slug: string) {
+  const s = await owner(req, env, slug)
+  if (s.premium) return json({ premium: true })
+  const code = str((await body(req))?.code, 20).trim().toUpperCase()
+  const right = await guessGuard(req, env, 'code')
+  const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
+  if (r?.meta.changes !== 1) {
+    const c = PCODE.test(code) ? await env.DB.prepare('SELECT used FROM premium_codes WHERE code = ?').bind(code).first<{ used: number | null }>() : null
+    return fail(400, c ? 'This code was already used.' : 'That code is not right.')
+  }
+  await right()
+  await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
+  return json({ premium: true })
 }
 
 // A creator's own page (public/creator.html#<token>): their sales, what they earned and what was paid. No family's
@@ -1138,6 +1225,9 @@ const music = (v: unknown) => {
   return `https://youtu.be/${id}${part ? `?${part}` : ''}`
 }
 
+// Same rule as UPI_ID in src/site/designs.ts.
+const UPI_ID = /^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/
+
 // Keeps only the fields the site draws, trimmed to sane lengths. Photos must be new uploads (data URLs) or ones
 // already stored for this site; any other URL is dropped. premium: the site's limits and extras (sites.premium).
 function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<string>(), premium = false, keep = FREE_DAYS) {
@@ -1164,6 +1254,14 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     invocation: str(c.invocation, 80) || undefined,
     note: str(c.note, 400) || undefined,
     stay: str(c.stay, 300) || undefined,
+    // Opt-in shagun by UPI: the family's own UPI ID, shown as a QR and a button. A bad ID is refused, never dropped,
+    // so the couple finds out instead of guests scanning nothing.
+    shagun: (() => {
+      if (c.shagun === undefined || c.shagun === null) return undefined
+      const upi = str(c.shagun.upi, 100).trim()
+      if (!UPI_ID.test(upi)) fail(400, 'Check the UPI ID for shagun. It looks like name@bank, for example priya@okhdfcbank.')
+      return { upi, name: str(c.shagun.name, 50), note: str(c.shagun.note, 140) || undefined }
+    })(),
     // A Premium couple's own song (addSong), stored for this site.
     music: premium && typeof c.music === 'string' && /\/song-[a-f0-9]{16}\.(mp3|m4a)$/.test(c.music) && ownPhoto(c.music) ? c.music : music(c.music),
     // A Premium couple's YouTube video, shown at the foot of the site.
