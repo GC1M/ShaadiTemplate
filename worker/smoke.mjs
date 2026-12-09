@@ -479,7 +479,7 @@ if (local) {
   assert.equal((await call('DELETE', `/api/sites/${ps}`, undefined, pk)).status, 200)
 }
 
-// The one-time site emails (finishSite, rsvpNudge; migrations/0019_site_emails.sql). With no mail key every selected
+// The one-time site emails (finishSite, rsvpNudge; migrations/0021_site_emails.sql). With no mail key every selected
 // site's send fails and counts one in mail_fails, so that count shows which sites the nightly run picked.
 if (local) {
   const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results

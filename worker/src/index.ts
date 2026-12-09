@@ -229,11 +229,13 @@ async function rsvpNudge(env: Env) {
     .all<{ slug: string; email: string; premium: number; first: string }>()
   for (const r of results) {
     const day = new Date(`${r.first}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    const left = Math.round((Date.parse(`${r.first}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY)
+    const when = left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`
     const edit = 'Open your secret edit link (it is in the first email we sent you, "Your wedding website edit link").'
     const how = r.premium
       ? `${edit} Under "Guest replies", "Not replied yet" lists the guests on your guest list who have not answered, and in "A link for each guest" each name has a "Send on WhatsApp" button that sends them their own link.`
-      : `${edit} "Guest replies" shows how many have answered. Press "Send on WhatsApp" to send your site link again to family and friends, and ask them to reply.`
-    const text = `Your first function is on ${day}, about two weeks away. Now is a good time to remind the guests who have not replied.\n\n${how}\n\nYour website: ${env.SITE_URL}/w/${r.slug}`
+      : `${edit} "Guest replies" shows how many have answered. Press "Send on WhatsApp" to send your site link again to family and friends, and ask them to reply.\n\nPremium also has a "Not replied yet" list that shows exactly who has not answered, and gives each guest their own link. It is in your edit link.`
+    const text = `Your first function is on ${day}, ${when}. Now is a good time to remind the guests who have not replied.\n\n${how}\n\nYour website: ${env.SITE_URL}/w/${r.slug}`
     await nightly(env, r.slug, await mail(env, r.email, 'Remind guests who have not replied', text), 'nudge_sent = 1')
   }
 }
