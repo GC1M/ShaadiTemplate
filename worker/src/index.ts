@@ -1489,7 +1489,9 @@ async function cardContact(req: Request, env: Env) {
   let tried = false
   let sent = false
   let queued = false
-  if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ?', email, now - DAY)) <= 5 && (await isDraft(draft))) {
+  // Only rows up to this one count, so the address's first 5 of the day send even when many tries land at once
+  // (counting every row let all 30 of a burst see 30 and none send).
+  if (draft && (await count(env, 'SELECT COUNT(*) AS n FROM card_contacts WHERE email = ? AND at > ? AND id <= ?', email, now - DAY, id)) <= 5 && (await isDraft(draft))) {
     const held = await env.DB.prepare('UPDATE card_contacts SET sent = 1 WHERE id = ? AND (SELECT COUNT(*) FROM card_contacts WHERE sent = 1 AND at > ?) < ?').bind(id, now - DAY, MAX_CARD_MAILS).run()
     tried = held.meta.changes === 1
     if (tried) {
