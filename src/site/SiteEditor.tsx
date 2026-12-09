@@ -15,7 +15,7 @@ import { boxAt, eventMaps, siteBoxes, storyMax } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { price, RUPEES } from '../price'
+import { forgetPremiumCode, premiumCode, price, RUPEES } from '../price'
 import { openPhoto } from '../photo'
 
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
@@ -1727,6 +1727,47 @@ const PERKS = [
   '40 photos (24 in the gallery), your own song file and a video',
 ]
 
+// A one-time Premium code from a card's pay step (the bundle, worker redeemPremium): kept in this browser by the card
+// editor, and also shown and emailed there. Switches this site to Premium once.
+function PremiumCode({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void }) {
+  const [code, setCode] = useState<string | null>(() => premiumCode() || null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!RUPEES && code === null) return null
+  const use = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api(`sites/${draft.slug}/premium/redeem`, { method: 'POST', key: draft.key, body: { code } })
+      forgetPremiumCode()
+      track('premium_on', { design: draft.look, from: 'bundle_code', item_id: 'premium' })
+      setDraft((d) => ({ ...d, premium: true }))
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  return code === null ? (
+    <button type="button" onClick={() => setCode('')} className="mt-3 text-[14px] text-ink/65 underline underline-offset-2 pointer-coarse:min-h-11">
+      Have a Premium code?
+    </button>
+  ) : (
+    <form onSubmit={use} className="mt-3 space-y-2">
+      <label className="block text-[14px] text-ink/75" htmlFor="premium-code">
+        Your Premium code (from your card payment)
+      </label>
+      <div className="flex gap-2">
+        <input id="premium-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" className="min-w-0 flex-1 rounded-md px-3 py-2 uppercase ring-1 ring-wine/30" />
+        <button type="submit" disabled={busy || !code.trim()} className={small}>
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Use code
+        </button>
+      </div>
+      {error && <p role="alert" className="text-[14px] text-wine">{error}</p>}
+    </form>
+  )
+}
+
 function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft; setDraft: (f: (d: Draft) => Draft) => void; fresh: boolean; onCredit: (show: boolean) => void; onUpdate: (text: string) => void }) {
   const live = liveLink(draft.slug)
   const domain = domainFor(draft.content.couple, draft.slug)
@@ -1918,6 +1959,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
+        <PremiumCode draft={draft} setDraft={setDraft} />
         <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
@@ -2056,6 +2098,11 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
       {fresh && <p className="font-display text-2xl">Your website is live.</p>}
+      {fresh && (
+        <a href="/?event=wedding" onClick={() => track('bundle_cross_sell_click', { from: 'site', design: draft.look })} className="block text-[14px] text-wine underline underline-offset-2 pointer-coarse:py-2">
+          Matching card: pick a wedding card for the same day (it starts with the names from this website)
+        </a>
+      )}
       <div>
         <span className="text-[13px] text-ink/65">Share this link with guests</span>
         <p className="mt-1 break-all font-medium">{live}</p>
