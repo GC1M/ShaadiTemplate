@@ -82,6 +82,7 @@ interface Env {
   // Unified login tokens (our app) need IG_API=https://graph.facebook.com; the default suits older "Instagram login" tokens.
   IG_API?: string
   IG_FROM?: string // sender id; defaults to the Instagram account the event is for
+  IG_GIVEAWAY?: string // a post's shortcode (or media id) whose commenters get a code from ig_gifts (igGift)
 }
 
 const MAX_PHOTOS = 16
@@ -1105,8 +1106,9 @@ async function igWebhook(req: Request, env: Env, url: URL) {
       console.log(`instagram event field=${c.field} entry=${entry.id} from=${c.value?.from?.id} media=${c.value?.media?.id} comment=${c.value?.id}`)
       if (c.field !== 'comments' || c.value?.from?.id === entry.id) continue // never answer our own comments
       const text = String(c.value?.text ?? '').toLowerCase()
-      if (words.length && !words.some((w) => text.includes(w))) continue
-      const reply = posts[c.value?.media?.id] ?? env.IG_REPLY
+      const gift = await igGift(env, c.value)
+      if (!gift && words.length && !words.some((w) => text.includes(w))) continue
+      const reply = gift ? gift.reply : (posts[c.value?.media?.id] ?? env.IG_REPLY)
       if (!reply) continue
       const r = await fetch(`${env.IG_API ?? 'https://graph.instagram.com'}/v21.0/${env.IG_FROM ?? entry.id}/messages`, {
         method: 'POST',
@@ -1114,6 +1116,7 @@ async function igWebhook(req: Request, env: Env, url: URL) {
         body: JSON.stringify({ recipient: { comment_id: c.value.id }, message: { text: reply } }),
       })
       console.log(`instagram dm ${r.ok ? 'sent' : 'failed'} ${r.status}: ${await r.text()}`)
+      if (!r.ok && gift?.code) await env.DB.prepare('UPDATE ig_gifts SET user = NULL, comment = NULL, at = NULL WHERE code = ?').bind(gift.code).run() // not delivered: back in the pool
       if (!r.ok) continue
       // Public reply under the comment, only once the DM went out. Needs the instagram_manage_comments permission.
       const t = await fetch(`${env.IG_API ?? 'https://graph.instagram.com'}/v21.0/${c.value.id}/replies`, {
@@ -1124,6 +1127,33 @@ async function igWebhook(req: Request, env: Env, url: URL) {
       console.log(`instagram thanks ${t.ok ? 'sent' : 'failed'} ${t.status}: ${await t.text()}`)
     }
   return new Response('ok')
+}
+// A giveaway post (IG_GIVEAWAY, its rows in ig_gifts): the first commenters each get one unused code, one per person;
+// once the codes run out everyone gets THANKS25 (25% off, a creators row). null = not the giveaway post, reply as usual; reply '' = no DM
+// (this person already won).
+// ponytail: one Graph lookup per comment while IG_GIVEAWAY is a shortcode; set it to the media id (logged) to skip it.
+async function igGift(env: Env, v: any): Promise<{ reply: string; code?: string } | null> {
+  const g = env.IG_GIVEAWAY
+  const id = v?.media?.id
+  if (!g || !id || !v?.from?.id) return null
+  if (id !== g) {
+    const r = await fetch(`${env.IG_API ?? 'https://graph.instagram.com'}/v21.0/${id}?fields=shortcode`, { headers: { Authorization: `Bearer ${env.IG_TOKEN}` } })
+    const sc = ((await r.json().catch(() => ({}))) as { shortcode?: string }).shortcode
+    console.log(`instagram media ${id} shortcode=${sc}`)
+    if (sc !== g) return null
+  }
+  const had = await env.DB.prepare('SELECT code FROM ig_gifts WHERE media = ? AND user = ?').bind(g, v.from.id).first()
+  if (had) return { reply: '' }
+  const thanks = "Thank you so much for commenting! 💛 We've already given away all 10 free invites, but as a thank you, here's 25% off any design: open https://shaaditemplate.com, make your card, tap Download, then \"Have a code?\" and enter THANKS25."
+  const left = await env.DB.prepare('SELECT COUNT(*) AS n FROM ig_gifts WHERE media = ? AND user IS NULL').bind(g).first<{ n: number }>()
+  if (!left?.n) return { reply: thanks }
+  const won = await env.DB.prepare('UPDATE ig_gifts SET user = ?, comment = ?, at = ? WHERE code = (SELECT code FROM ig_gifts WHERE media = ? AND user IS NULL LIMIT 1) AND user IS NULL RETURNING code')
+    .bind(v.from.id, String(v.id ?? ''), Date.now(), g).first<{ code: string }>().catch(() => null)
+  if (!won) return { reply: thanks }
+  return {
+    code: won.code,
+    reply: `Congratulations, you're one of our 10 families! 🎉 Thank you for following and joining in.\n\nHere's your free wedding video invite:\n1. Open https://shaaditemplate.com and pick any design (any language).\n2. Type your names, date and venue.\n3. Tap Download video, then "Have a code?" and enter: ${won.code}\n\nThe code works once, for your names, so fill those in first. Send me the finished video, I'd love to share it (only with your OK) 💛`,
+  }
 }
 async function signed(env: Env, data: string, sig: string) {
   const bytes = sig.match(/^[a-f0-9]{64}$/) ? Uint8Array.from(sig.match(/../g)!, (h) => parseInt(h, 16)) : null
