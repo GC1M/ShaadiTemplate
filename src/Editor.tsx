@@ -20,7 +20,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, offerLive, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, cardCover, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -415,6 +415,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setBusy(kind)
     if (kind !== 'share') setSaved('')
     track('export_start', { kind, template: invite.templateId, inapp: inApp })
+    const t0 = performance.now() // how long a file takes to make (ms on the export event), so the pay screen's "a minute or two" stays true
     // The PDF is for printing, so it always comes out 5x7 in, even from a card shaped for phones. The video is for
     // phones, so it is always 9:16 (only that shape animates).
     const format = kind === 'pdf' ? 'print' : kind === 'video' ? 'story' : invite.format
@@ -449,7 +450,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             : await m.buildPngs(el, format, `${slug}-invitation`, step)
         made.current = files
         // Counted once the files are made: the share menu below may never come back (the phone closes the page in WhatsApp).
-        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit && !(stillMark && kind === 'video') ? 'on' : 'off', ...(stillMark && kind !== 'video' && { free_still: true }) })
+        track('export', { kind, format, pages: invite.pages.length, template: invite.templateId, credit: credit && !(stillMark && kind === 'video') ? 'on' : 'off', ...(stillMark && kind !== 'video' && { free_still: true }), ms: Math.round(performance.now() - t0) })
         if ((kind === 'share' || ios) && navigator.canShare?.({ files })) {
           // (A share menu that fails to open is not a failed download: the files are made, and the panel's button shares them.)
           const r = await shareFiles(files, kind === 'share').catch(() => 'blocked' as const)
@@ -657,6 +658,19 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // Faces (Shehar Sketch) are fixed with the names: their buttons hide while any name box is fixed (price.ts facesFixed).
   const facesFixed = API && fixedFaces(invite)
   const what = WORDS.has(invite.templateId) ? 'words' : 'names' // Safar fixes its words, having no names
+  // A paid card whose two names are now the family's own shows, above the card, that it is ready, its price and one tap
+  // to pay, so nobody has to find the download button. It waits until the names have rested a moment (not mid-word) and
+  // until the phone's "Start with your names" panel is closed; once per visit, "Keep editing" closes it.
+  const readyKind = paidKind === 'video' ? 'video' : 'pdf'
+  const couple = useMemo(() => { const c = cardCover(invite); return c?.bride && c.groom ? ([c.bride, c.groom] as [string, string]) : null }, [invite]) // both names typed (a cover counts one as typed); capitals in name boxes read in normal case
+  const sellable = !!API && !!owes(invite, readyKind) && (readyKind !== 'video' || animated)
+  const [ready, setReady] = useState<'' | 'open' | 'shut'>('')
+  useEffect(() => {
+    if (ready || !sellable || !couple || start) return
+    const id = setTimeout(() => (setReady('open'), track('ready_shown', { kind: readyKind, template: invite.templateId })), 1200)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, sellable, couple?.join('|'), start])
   const fixedNote = (field: string) =>
     fixed.includes(field) && (
       <p className="mt-1.5 text-[13px] text-ink/65">
@@ -1027,6 +1041,27 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 </div>
               </div>
             )}
+            {ready === 'open' && sellable && couple && (
+              <div className="px-5 pt-5 text-ink sm:px-8">
+                <div role="status" className="rounded-md bg-paper p-4">
+                  <p className="font-display text-xl italic">
+                    {couple[0]} &amp; {couple[1]}, your {readyKind === 'video' ? 'video' : 'card'} is ready
+                  </p>
+                  <p className="mt-1 text-[14px] text-ink/70">{readyKind === 'video' ? 'HD video with music, made in a minute or two. Send it on WhatsApp.' : 'Print-ready PDF and pictures. Send it on WhatsApp.'}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button onClick={() => (track('ready_click', { kind: readyKind, template: invite.templateId }), download(readyKind))} disabled={!!busy} className="inline-flex items-center justify-center gap-2 rounded-full bg-wine px-5 py-2.5 text-sm font-medium text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
+                      {readyKind === 'video' ? <Clapperboard className="size-4" aria-hidden /> : <FileDown className="size-4" aria-hidden />}
+                      <span>
+                        Get my {readyKind === 'video' ? 'video' : 'card'} <CardPriceMark kind={paidKind} dark />
+                      </span>
+                    </button>
+                    <button onClick={() => setReady('shut')} className="py-2 text-sm text-ink/65 underline underline-offset-2 pointer-coarse:min-h-11 hover:text-wine">
+                      Keep editing
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between px-5 pb-3 pt-5 sm:px-8">
               <p className="text-sm text-rose/70">
                 Page {index + 1} of {invite.pages.length}
@@ -1159,7 +1194,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       )}
       {preview && <PreviewAsk {...preview} template={invite.templateId} onClose={closePreview} />}
       {refer && <ReferAsk {...refer} onClose={() => setRefer(null)} />}
-      {pay && <PayAsk preview={pay.rename ? undefined : (keep) => <div className="mb-4 flex items-center gap-3"><div className="w-20 shrink-0 [@media(max-height:760px)]:w-14"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={(pay.need === 'video' && invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion })) || invite.pages[0]} animate={pay.need === 'video'} credit={keep} /></ScaledCard></div><p className="text-[13px] text-ink/70">{pay.need === 'video' ? (keep ? 'This is your video, with the small mark on every frame.' : 'This is your video. Pay once to download it without the mark.') : pay.need === 'mark' ? 'This is your card without the mark.' : 'This is your card. Pay once to download it.'}</p></div>} need={pay.need} name={t.name} template={invite.templateId} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
+      {pay && <PayAsk preview={pay.rename ? undefined : (keep) => <div className="mb-4 flex flex-col items-center gap-2"><div className="w-36 sm:w-44 [@media(max-height:760px)]:w-28 [@media(max-height:620px)]:w-20"><ScaledCard w={w} h={h} className="shadow-lg"><CardPage invite={invite} page={(pay.need === 'video' && invite.pages.find((_, i) => { const a = DESIGNS[t.design].pages; const g = a?.[i % a.length]; return g?.motion || g?.plain?.motion })) || invite.pages[0]} animate={pay.need === 'video'} credit={keep} /></ScaledCard></div><p className="text-center text-[13px] text-ink/70">{pay.need === 'video' ? (keep ? 'Your video, with the small mark on every frame.' : 'Your video, without the mark.') : pay.need === 'mark' ? 'Your card without the mark.' : 'With your names, as it prints.'}</p></div>} need={pay.need} name={t.name} template={invite.templateId} couple={pay.need === 'mark' || pay.rename ? null : couple} names={pay.need === 'mark' ? null : pay.rename ? '*' : coupleNames(invite)} retry={pay.retry} onClose={() => setPay(null)} onPaid={(id) => pay.need === 'mark' ? (setPay(null), celebrate(), setToast('Payment received, thank you. The mark is gone from this card.')) : (setPay(null), celebrate(), fixNames(invite), setReferDue({ id, template: invite.templateId, kind: pay.need }), pay.rename ? setToast(`Payment received, thank you. Type the new ${what} now: they are fixed again at your next download.`) : (setToast(`Payment received, thank you.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`), pay.kind === 'share' ? setSendNow(true) : download(pay.kind, true)))} onCode={() => (setPay(null), offerSoon(invite.templateId), setToast(pay.rename ? `Code accepted. Type the new ${what} now: they are fixed again at your next download.` : `Code accepted. Tap Download to get your card.${coupleNames(invite) ? ` The ${what} on this card are now fixed.` : ''}`))} />}
 
       {saved && !refer && ( // the friend-code box goes first; this note shows once it is closed
         <div role="status" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg bg-paper text-[15px] text-ink/85 shadow-xl ring-1 ring-zari/50">
@@ -1654,7 +1689,7 @@ function savePending(all: Pending[]) {
 // The payment before a paid design's download: rupees by Razorpay (UPI, card, netbanking) in India and its
 // neighbours; elsewhere, or before the worker has its keys, a WhatsApp message and the owner sends the file.
 // A one-time code from the team (worker cardCoupon) unlocks it like a payment, for families who had trouble paying.
-function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, onPaid }: { preview?: (credit: boolean) => React.ReactNode; need: PaidKind; name: string; template: string; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
+function PayAsk({ preview, need, name, template, couple, names, retry, onClose, onCode, onPaid }: { preview?: (credit: boolean) => React.ReactNode; need: PaidKind; name: string; template: string; couple?: [string, string] | null; names: string | null; retry?: boolean; onClose: () => void; onCode: () => void; onPaid: (id: string) => void }) {
   // A friend's code (FR-, 10% off) or a creator's code kept from the link it came on opens the code box already filled in and applied.
   const [code, setCode] = useState<string | null>(() => (RUPEES && need !== 'mark' && friendCode()) || null)
   const [off, setOff] = useState<{ code: string; off: number; pay: number; by?: string } | null>(null)
@@ -1808,12 +1843,16 @@ function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, 
   return (
     <Modal id="pay-title" onClose={onClose}>
         {preview?.(credit)}
-        <h2 id="pay-title" className={modalTitle}>{mark ? 'Remove the mark' : need === 'video' ? 'Download your video' : 'Download your card'}: {off || credit || bundle ? `₹${value}` : costMark}</h2>
-        <p className="mt-1 text-ink/70">
-          {mark ? 'Takes the small “shaaditemplate.com” line off the foot of this card, in every image, PDF and video you make from it.' : need === 'video' ? 'A 9:16 MP4 with the animation and music, ready for WhatsApp and Instagram.' : 'The print-ready PDF and the PNG pictures, and Send, for this design.'} Pay once, then edit and download as often as you like{mark ? ' on this browser' : ', on any device with your edit link'}.
-        {!offerLive() && !mark && <span className="mt-1 block text-[13px] text-ink/60">{need === 'video' ? 'HD video for WhatsApp, with your names.' : 'Print-ready file for the press, with your names.'} One payment, no subscription.</span>}
+        <h2 id="pay-title" className={modalTitle}>{mark ? 'Remove the mark' : need === 'video' ? 'Your video' : 'Your card'}: {off || credit || bundle ? `₹${value}` : costMark}</h2>
+        {!mark && <p className="mt-1 font-medium text-ink">{need === 'video' ? 'Ready in a minute or two. Send it on WhatsApp.' : 'Print-ready PDF and pictures. Send it on WhatsApp.'}</p>}
+        <p className="mt-1 text-[14px] text-ink/70">
+          {mark ? 'Takes the small “shaaditemplate.com” line off the foot of this card, in every image, PDF and video you make from it. ' : need === 'video' ? 'HD 9:16 video with the animation and music. ' : ''}Pay once, then edit and download as often as you like{mark ? ' on this browser' : ', on any device with your edit link'}.
         </p>
-        {names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
+        {couple && !WORDS.has(template) && names !== '*' ? (
+          <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">
+            Names on it: <span className="font-medium">{couple[0]} &amp; {couple[1]}</span>. Check the spelling: they lock once you pay.
+          </p>
+        ) : names && <p className="mt-2 rounded-md bg-zari/15 px-3 py-2 text-[14px] text-ink">{WORDS.has(template) ? (names === '*' ? 'After you pay, type the new words. They are fixed again at your next download.' : "Check the card's words first. Once you pay, they can't be changed on this card without paying again.") : names === '*' ? 'After you pay, type the new names. They are fixed again at your next download.' : "Check the couple's names first. Once you pay, they can't be changed on this card without paying again."}</p>}
         {RUPEES ? <p className="mt-2 text-[13px] text-ink/60">Pay by UPI, card or netbanking, right here. {off ? <span className="font-medium text-wine">{off.by ? `${off.by}'s code` : 'Code'} applied: ₹{off.off} off, you pay ₹{off.pay}.{need === 'video' && " Not with the ₹9 mark discount."}</span> : null}</p> : <p className="mt-2 text-[13px] text-ink/60">Message us on WhatsApp. Once you have paid, we send you a code that unlocks it here.</p>}
         {again && RUPEES && (
           <p role="status" className="mt-2 rounded-md bg-rose/40 p-2.5 text-[14px] text-ink/80">
@@ -1824,17 +1863,22 @@ function PayAsk({ preview, need, name, template, names, retry, onClose, onCode, 
             . If money left your account, it unlocks here in a few minutes or comes back to you.
           </p>
         )}
-        {need === 'video' && RUPEES && !off && !bundle && (
+        {RUPEES && !mark && !off && (
+          <details className="mt-3 text-[14px] text-ink/80">
+            <summary className="cursor-pointer py-1 text-ink/60 pointer-coarse:min-h-11 pointer-coarse:py-3 hover:text-wine">More options</summary>
+        {need === 'video' && !bundle && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
             <input type="checkbox" checked={credit} onChange={(e) => setOn(e.target.checked)} className="mt-1 size-4 accent-wine" />
             Keep the small 'shaaditemplate.com' mark on the whole video and pay ₹{CREDIT_OFF} less
           </label>
         )}
-        {RUPEES && !mark && !off && !credit && (
+        {!credit && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
             <input type="checkbox" checked={bundle} onChange={(e) => setBundle(e.target.checked)} className="mt-1 size-4 accent-wine" />
             Add Premium for your wedding website, ₹{BUNDLE_PRICE} (instead of the full Premium price)
           </label>
+        )}
+          </details>
         )}
         {error && <p role="alert" className="mt-2 text-[14px] text-wine">{error}</p>}
         <div className="mt-6 flex flex-wrap items-center gap-4">
