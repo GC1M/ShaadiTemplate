@@ -662,7 +662,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   // to pay, so nobody has to find the download button. It waits until the names have rested a moment (not mid-word) and
   // until the phone's "Start with your names" panel is closed; once per visit, "Keep editing" closes it.
   const readyKind = paidKind === 'video' ? 'video' : 'pdf'
-  const couple = useMemo(() => { const c = cardCover(invite); return c ? ([c.bride, c.groom] as [string, string]) : null }, [invite]) // names in capitals read in normal case
+  const couple = useMemo(() => { const c = cardCover(invite); return c?.bride && c.groom ? ([c.bride, c.groom] as [string, string]) : null }, [invite]) // both names typed (a cover counts one as typed); capitals in name boxes read in normal case
   const sellable = !!API && !!owes(invite, readyKind) && (readyKind !== 'video' || animated)
   const [ready, setReady] = useState<'' | 'open' | 'shut'>('')
   useEffect(() => {
