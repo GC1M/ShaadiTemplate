@@ -22,7 +22,8 @@
           return
         }
         // "/" as well: couples' sites (/w/<slug>) reach the app through public/404.html, which sends them to "/".
-        fetch('/', { cache: 'reload' }).finally(() => location.reload())
+        // (.then with both arms: .finally alone passes a failed fetch on as an unhandled "Failed to fetch" on a weak signal.)
+        fetch('/', { cache: 'reload' }).then(() => location.reload(), () => location.reload())
       }
       addEventListener('vite:preloadError', renew)
       addEventListener('error', (e) => /\/assets\//.test(e.target.src || e.target.href || '') && renew(), true)

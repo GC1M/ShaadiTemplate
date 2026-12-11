@@ -60,7 +60,7 @@ export const unclock = (v: string) => {
 }
 
 // YouTube's player script, loaded once, for looping just the chosen part (its own loop goes back to 0:00).
-type YTPlayer = { getCurrentTime(): number; seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo(): void; isMuted(): boolean; unMute(): void; getPlayerState(): number; loadVideoById(o: { videoId: string; startSeconds?: number; endSeconds?: number }): void; destroy(): void }
+type YTPlayer = { getCurrentTime(): number; seekTo(s: number, ahead: boolean): void; playVideo(): void; pauseVideo?(): void; isMuted(): boolean; unMute(): void; getPlayerState(): number; loadVideoById(o: { videoId: string; startSeconds?: number; endSeconds?: number }): void; destroy(): void }
 type YTApi = { Player: new (el: HTMLElement, o: object) => YTPlayer; PlayerState: { ENDED: number } }
 let api: Promise<YTApi> | undefined
 const loadYT = () =>
@@ -255,10 +255,10 @@ function ClipPill({ id, start, end, name, hold }: { id: string; start: number; e
   }, [played, player])
   useEffect(() => {
     // A guest who switches to WhatsApp shouldn't keep hearing it.
-    const hide = () => document.hidden && player.current?.pauseVideo()
+    const hide = () => document.hidden && player.current?.pauseVideo?.()
     document.addEventListener('visibilitychange', hide)
     // Paused for the editor's song sample, it starts again with the next tap or scroll in the preview.
-    const unpause = onPause(() => (player.current?.pauseVideo(), setPlayed(false)))
+    const unpause = onPause(() => (player.current?.pauseVideo?.(), setPlayed(false)))
     return () => {
       unpause()
       document.removeEventListener('visibilitychange', hide)
@@ -323,11 +323,11 @@ function ClipPill({ id, start, end, name, hold }: { id: string; start: number; e
         <div ref={card} data-music className={`fixed bottom-3 left-3 z-50 w-[200px] border border-(--ov-zari)/35 bg-(--ov-kohl) text-(--ov-mogra) shadow-lg ${away ? 'invisible' : ''}`}>
           <div ref={box} className="size-[200px] bg-black" />
           <div className="flex items-center gap-2 py-1.5 pl-1.5 pr-1">
-            <button type="button" onClick={() => (on ? player.current?.pauseVideo() : play())} aria-pressed={on} aria-label={on ? 'Pause our song' : 'Play our song'} className="grid size-8 shrink-0 place-items-center rounded-full bg-(--ov-mogra)/10 text-[13px] pointer-coarse:size-11">
+            <button type="button" onClick={() => (on ? player.current?.pauseVideo?.() : play())} aria-pressed={on} aria-label={on ? 'Pause our song' : 'Play our song'} className="grid size-8 shrink-0 place-items-center rounded-full bg-(--ov-mogra)/10 text-[13px] pointer-coarse:size-11">
               <span aria-hidden>{on ? '❚❚' : '♪'}</span>
             </button>
             <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{name}</span>
-            <button type="button" onClick={() => (player.current?.pauseVideo(), (resume.current = false), setFolded(true))} aria-label="Hide the video and stop the song" className="grid size-8 shrink-0 place-items-center rounded-full text-base opacity-75 hover:opacity-100 pointer-coarse:size-11">
+            <button type="button" onClick={() => (player.current?.pauseVideo?.(), (resume.current = false), setFolded(true))} aria-label="Hide the video and stop the song" className="grid size-8 shrink-0 place-items-center rounded-full text-base opacity-75 hover:opacity-100 pointer-coarse:size-11">
               ×
             </button>
           </div>
@@ -342,7 +342,7 @@ function ClipPill({ id, start, end, name, hold }: { id: string; start: number; e
   return (
     <>
       <div ref={box} aria-hidden className="pointer-events-none fixed bottom-0 left-0 -z-10 size-[200px] opacity-0" />
-      <button type="button" data-music onClick={() => (on ? player.current?.pauseVideo() : play())} aria-pressed={on} className={pill}>
+      <button type="button" data-music onClick={() => (on ? player.current?.pauseVideo?.() : play())} aria-pressed={on} className={pill}>
         <span aria-hidden>{on ? '❚❚' : '♪'}</span> {on ? 'Pause our song' : 'Play our song'}
       </button>
     </>
