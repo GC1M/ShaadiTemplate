@@ -1864,7 +1864,7 @@ function PayAsk({ preview, need, name, template, couple, names, retry, onClose, 
           </p>
         )}
         {RUPEES && !mark && !off && (
-          <details open={credit || bundle} className="mt-3 text-[14px] text-ink/80">
+          <details className="mt-3 text-[14px] text-ink/80">
             <summary className="cursor-pointer py-1 text-ink/60 pointer-coarse:min-h-11 pointer-coarse:py-3 hover:text-wine">More options</summary>
         {need === 'video' && !bundle && (
           <label className="mt-3 flex items-start gap-2 text-[14px] text-ink/80 pointer-coarse:min-h-11">
