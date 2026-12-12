@@ -507,6 +507,13 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       running.current = false
     }
   }
+  // The design's own public page (no names in it), to send someone who asks for exactly this design.
+  const copyDesignLink = async () => {
+    const link = tag(`${location.origin}/templates/${invite.templateId}.html`, 'copy', 'design_link', 'design_link')
+    const ok = await navigator.clipboard?.writeText(link).then(() => true, () => false)
+    track('design_link', { template: invite.templateId, copied: !!ok })
+    setToast(ok ? 'Design link copied. Anyone who opens it sees this design, without your names.' : `Copy this link: ${link}`)
+  }
   const closePreview = () => (preview && URL.revokeObjectURL(preview.url), setPreview(null))
 
   // On phones the share menu goes straight to WhatsApp; elsewhere the link is copied and shown, to paste into the
@@ -728,6 +735,10 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                 <span>Share preview<span className="hidden sm:inline"> with family</span></span>
               </button>
             )}
+            <button onClick={copyDesignLink} className={`${btn} border border-zari/70 text-rose hover:bg-white/10`}>
+              <Link2 className="size-4" />
+              <span><span className="hidden sm:inline">Copy design </span>link</span>
+            </button>
             {canShare && (
               <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
