@@ -57,6 +57,8 @@ export const SAMPLE_NAMES: Record<string, Partial<Record<Lang, string[]>>> = {
   'watercolor-haldi-invitation': { en: ['Kunal', 'Riya'], hi: ['कुणाल', 'रिया'], mr: ['कुणाल', 'रिया'], gu: ['કુણાલ', 'રિયા'], pa: ['ਕੁਣਾਲ', 'ਰੀਆ'], ta: ['குணால்', 'ரியா'] },
   'phoolon-ki-haldi-invitation': { en: ['Harika', 'Arjun'], hi: ['हरिका', 'अर्जुन'], mr: ['हरिका', 'अर्जुन'], gu: ['હરિકા', 'અર્જુન'], pa: ['ਹਰਿਕਾ', 'ਅਰਜੁਨ'], ta: ['ஹரிகா', 'அர்ஜுன்'] },
   'gulabi-haveli-save-the-date': { en: ['Krish Parmar', 'Riya Solanki'], hi: ['क्रिश परमार', 'रिया सोलंकी'], mr: ['क्रिश परमार', 'रिया सोळंकी'], gu: ['ક્રિશ પરમાર', 'રિયા સોલંકી'], pa: ['ਕ੍ਰਿਸ਼ ਪਰਮਾਰ', 'ਰੀਆ ਸੋਲੰਕੀ'], ta: ['கிரிஷ் பர்மார்', 'ரியா சோலங்கி'] },
+  'dancing-couple-mehndi': { en: ['Aarya', 'Deepal'], hi: ['आर्या', 'दीपल'], mr: ['आर्या', 'दीपल'], gu: ['આર્યા', 'દીપલ'], pa: ['ਆਰਿਆ', 'ਦੀਪਲ'], ta: ['ஆர்யா', 'தீபல்'] },
+  'mehendi-mehfil': { en: ['Sanjana'], hi: ['संजना'], mr: ['संजना'], gu: ['સંજના'], pa: ['ਸੰਜਨਾ'], ta: ['சஞ்சனா'] },
   'garden-terrace-mehndi': { en: ['Maanvita', 'Darsh'], hi: ['मानविता', 'दर्श'], mr: ['मानविता', 'दर्श'], gu: ['માનવિતા', 'દર્શ'], pa: ['ਮਾਨਵਿਤਾ', 'ਦਰਸ਼'], ta: ['மான்விதா', 'தர்ஷ்'] },
   'lake-palace-save-the-date': { en: ['Richa', 'Harsh'], hi: ['रिचा', 'हर्ष'], mr: ['रिचा', 'हर्ष'], gu: ['રિચા', 'હર્ષ'], pa: ['ਰਿਚਾ', 'ਹਰਸ਼'], ta: ['ரிச்சா', 'ஹர்ஷ்'] },
   'peeli-gaadi-save-the-date': { en: ['Tanmay', 'Sejal'], hi: ['तन्मय', 'सेजल'], mr: ['तन्मय', 'सेजल'], gu: ['તન્મય', 'સેજલ'], pa: ['ਤਨਮਯ', 'ਸੇਜਲ'], ta: ['தன்மய்', 'சேஜல்'] },

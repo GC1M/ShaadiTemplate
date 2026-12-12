@@ -44,6 +44,7 @@ export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null),
   'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
   'power-couple-save-the-date': 'video', 'we-are-next-save-the-date': 'video', 'phoolon-ki-haldi-invitation': 'video',
   'marigold-haldi-invitation': 'video', 'meadow-haldi-invitation': 'video', 'archway-haldi-invitation': 'video', 'yellow-lawn-haldi-invitation': 'video',
+  'mehendi-mehfil': 'video',
 })
 // A video paid in rupees can opt in to keeping the small "shaaditemplate.com" mark on every frame for CREDIT_OFF rupees less
 // (CREDIT_PAISE in worker/src/index.ts). The worker confirms the choice with the payment; the browser keeps it per design.
@@ -116,6 +117,7 @@ export const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign
   'two-cities-save-the-date': [[0, 7], [0, 9]], 'power-couple-save-the-date': [[0, 3], [0, 12]], 'we-are-next-save-the-date': [[0, 0], [0, 1], [0, 2]],
   'phoolon-ki-haldi-invitation': [[0, 4]],
   'marigold-haldi-invitation': [[0, 1]], 'meadow-haldi-invitation': [[0, 1]], 'archway-haldi-invitation': [[0, 1]], 'yellow-lawn-haldi-invitation': [[0, 1]],
+  'mehendi-mehfil': [[0, 4]],
 })
 // Designs whose fixed boxes hold the card's words rather than names, for what the editor calls them. Their own sample
 // words count as one value ("sample") in every language, so a paid card keeps switching language (CLAUDE.md).

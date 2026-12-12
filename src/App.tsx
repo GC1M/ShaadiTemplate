@@ -478,6 +478,7 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
+// The two 11 Dec mehndi cards (mehendi-mehfil paid, dancing-couple-mehndi free and featured) have no opens yet, so they close their groups.
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (to 9 Dec 2026 report),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
 // (see CLAUDE.md). Safar went free on 8 Dec, so it ranks with the featured free designs. The four 4 Dec cards (rose-lantern x2, haldi-kunku x2) stay featured for a week; the seven 8 Dec paid animated cards (meet-the-couple and tic-tac-toe featured) and the five 9 Dec haldi cards (four paid animated, one free still; marigold, meadow and archway featured) have no opens yet and keep their order.
@@ -486,11 +487,11 @@ const ORDER = [
   'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
   'we-are-next-save-the-date', 'tic-tac-toe-save-the-date', 'power-couple-save-the-date', 'meet-the-couple-save-the-date',
   'two-cities-save-the-date', 'lake-palace-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation',
-  'meadow-haldi-invitation', 'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'safar-save-the-date',
+  'meadow-haldi-invitation', 'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'mehendi-mehfil', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'kamal-saath-chandla',
   'meadow-vows-engagement', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
-  'mor-bagh-kankotri', 'neel-gulab-kankotri', 'jhoomar-chandla', 'gota-patti', 'deco-black-tie',
+  'dancing-couple-mehndi', 'mor-bagh-kankotri', 'neel-gulab-kankotri', 'jhoomar-chandla', 'gota-patti', 'deco-black-tie',
   'lantern-canopy-engagement', 'paithani-peacock', 'chandelier-night-engagement', 'bagh-chhatri-chandla',
   'lal-soneri-kankotri', 'blush-watercolour-engagement', 'choodi-save-the-date', 'jain-kalpasutra', 'pietra-dura-walima',
   'korvai-silk', 'harmandir-gold-leaf', 'rangeen-mor-simant', 'gulabi-vinti-chandla', 'aaina-mahal', 'lal-gulab-chandla',
