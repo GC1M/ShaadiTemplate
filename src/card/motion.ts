@@ -100,10 +100,56 @@ function buildPlain(root: HTMLElement, m: Motion) {
       for (const k of ['mask-image', 'mask-size', 'mask-repeat', '-webkit-mask-image', '-webkit-mask-size', '-webkit-mask-repeat']) art.style.removeProperty(k)
     }
   }
+  drawCities(root, at)
   // Every line of every section, in reading order.
   if (m.start !== undefined || m.pace) return typeBlocks(root, m)
   const lines = root.querySelectorAll<HTMLElement>('[data-text] span[style*="display: block"]')
   for (const l of lines) at = typeLine(l, at, m.rows)
+}
+
+// Line-art cities (the city-lines design): each landmark's colour wash grows and the landmark slides in from its own corner
+// (the first from the lower left, the second from the lower right), its strokes draw one after another and its colours
+// fill in; then the dashed line lays down dash by dash while the heart rides it up to the top, where it pulses.
+// One landmark scene, starting t0 ms from now; k picks the corner it slides in from. Also run alone (Card.tsx) when a
+// family picks another city, so the new scene draws itself instead of popping in.
+export function drawCity(svg: SVGSVGElement, t0: number, k = 0) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const ease = { fill: 'backwards' as const, easing: 'ease-in-out' }
+  svg.animate([{ transform: `translate(${k % 2 ? 22 : -22}px, 22px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: t0, ...ease, easing: 'ease-out' })
+  svg.querySelectorAll<SVGElement>(':scope > ellipse').forEach((e, i) => {
+    e.style.transformBox = 'fill-box'
+    e.style.transformOrigin = 'center'
+    e.animate([{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: t0 + i * 150, ...ease })
+  })
+  const lines = [...svg.querySelectorAll<SVGGeometryElement>('g path')].filter((p) => p.getTotalLength() > 1)
+  lines.forEach((p, i) => {
+    const len = p.getTotalLength()
+    p.animate([{ strokeDasharray: `${len}`, strokeDashoffset: len }, { strokeDasharray: `${len}`, strokeDashoffset: 0 }], { duration: 700, delay: t0 + 200 + (i * 1800) / lines.length, ...ease })
+  })
+  const fills = svg.querySelectorAll<SVGElement>(':scope > path[fill]')
+  fills.forEach((f, i) => f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: t0 + 1200 + (i * 1000) / fills.length, ...ease }))
+}
+
+function drawCities(root: HTMLElement, at: number) {
+  const ease = { fill: 'backwards' as const, easing: 'ease-in-out' }
+  root.querySelectorAll<SVGSVGElement>('svg[data-city]').forEach((svg, k) => drawCity(svg, at + 2000 + k * 900, k))
+  root.querySelectorAll<SVGSVGElement>('svg[data-arc]').forEach((svg) => {
+    const t0 = at + 4300
+    svg.querySelectorAll<SVGElement>('.d').forEach((d, i, all) => d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: t0 + (i * 1500) / all.length, ...ease }))
+    const heart = svg.querySelector<SVGElement>('.h')
+    const track = svg.querySelector<SVGGeometryElement>('.t')
+    if (!heart || !track) return
+    heart.style.transformBox = 'fill-box'
+    heart.style.transformOrigin = 'center'
+    const len = track.getTotalLength()
+    const top = track.getPointAtLength(len / 2)
+    const at50 = (i: number) => {
+      const p = track.getPointAtLength((len / 2) * (i / 12))
+      return `translate(${p.x - top.x}px, ${p.y - top.y}px)`
+    }
+    const flight = Array.from({ length: 13 }, (_, i) => ({ offset: (i / 12) * 0.55, transform: `${at50(i)} scale(${0.7 + 0.3 * (i / 12)})`, opacity: i ? 1 : 0 }))
+    heart.animate([...flight, { offset: 0.7, transform: 'scale(1.4)' }, { offset: 0.85, transform: 'scale(0.95)' }, { offset: 1, transform: 'none' }], { duration: 2000, delay: t0, fill: 'backwards', easing: 'linear' })
+  })
 }
 
 // A page copied whole from a video. Every animation starts with the video's first real frame, so the words keep time

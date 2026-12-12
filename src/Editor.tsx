@@ -8,6 +8,7 @@ import { boxes } from './boxes'
 import { DESIGNS } from './card/designs'
 import { DATE_FORMATS, formatDate, type DateFormat } from './dates'
 import { LANGS, SAMPLES } from './i18n'
+import { CITIES, cityNames, cityOf, setCity } from './cities'
 import { keepEdits, samplePages, sectionsPage, stripIds, templateById, typedCover } from './templates'
 import { TransliterateInput } from './transliterate'
 import { fromPlain, toPlain } from './card/plain'
@@ -349,7 +350,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   // Swap the sample wording into the new language and keep everything the family typed (names, venue, phone).
   const changeLang = (lang: Lang) => {
-    const pages = keepNames(invite, keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang)))
+    let pages = keepNames(invite, keepEdits(invite.pages, samplePages(t, invite.lang), samplePages(t, lang)))
+    if (t.cities) pages = cityNames(pages, t.cities, invite.lang, lang)
     const kept = stripIds(pages) !== stripIds(samplePages(t, lang))
     set({ lang, pages })
     if (kept) setToast(`Switched the wording to ${LANGS[lang].name}. Your names and details are kept as you typed them.`)
@@ -942,6 +944,18 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     ))}
                   </select>
                 </label>
+                {t.cities && t.cities.slots.map((c, k) => (
+                  <label key={c.who} className="block">
+                    <span className="text-[13px] text-ink/65">{c.who}’s city</span>
+                    <select value={cityOf(invite.pages, t.cities!, k)} onChange={(e) => set({ pages: setCity(invite.pages, t.cities!, k, e.target.value, L) })} className={`${inputCls} select-chevron w-auto pr-10`}>
+                      {CITIES.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.id === 'other' ? 'Other (type it)' : x.n[L]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
                 <Control label="Card shape">
                   <Segmented<Format>
                     label="Card shape"
