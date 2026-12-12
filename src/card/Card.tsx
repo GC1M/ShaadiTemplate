@@ -6,7 +6,7 @@ import type { CoverPage, Format, Invite, Lang, Page, Photo, SectionsPage, Symbol
 import { DESIGNS, FACE, type Design, type FacePos, type Ornaments } from './designs'
 import { bodyBox, retone } from './skin'
 import { Emblem, Flourish } from './motifs'
-import { play, stop } from './motion'
+import { drawCity, play, stop } from './motion'
 
 // Where a photo sits in its frame until the couple moves it: centred, near the top so heads are not cut.
 export const PHOTO_FIT: Photo = { x: 50, y: 0, zoom: 1 }
@@ -102,6 +102,7 @@ function Rich({ text, accent, big, inline, at = 0 }: { text: string; accent: str
             const bare = words?.replace(/[*~]/g, '') ?? ''
             const chars = a?.stack ? Math.max(...bare.split(/\s+/).map((x) => x.length)) : bare.length
             const fill = words ? Math.min(1.6, Math.max(0.8, (a?.w ?? 0) * 0.85 / (chars * 0.55 * (/^\*\*[^*]/.test(words) ? 1.6 : 1)))) : 1
+            if (a?.svg) return <span key={j} style={{ display: 'inline-block', width: `${a.w}em`, verticalAlign: 'middle', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: a.svg }} />
             return a && !src ? (
               <span key={j} style={{ fontSize: `${fill.toFixed(2)}em`, ...(a.stack && { display: 'inline-block', width: 'min-content', lineHeight: 1.1, whiteSpace: 'normal' }) }}>{say}</span>
             ) : a && say && a.at ? (
@@ -483,6 +484,16 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
     }
     // Not on every keystroke: only a new page, language or shape replays it.
   }, [motion, page.id, invite.lang])
+  // A family picks another city (a landmark scene of the city-lines design): the new scene draws itself.
+  const cities = useRef<string[]>([])
+  useEffect(() => {
+    const el = root.current
+    if (!motion || !el) return
+    const all = [...el.querySelectorAll<SVGSVGElement>('svg[data-city]')]
+    const now = all.map((v) => v.dataset.city ?? '')
+    if (cities.current.length) all.forEach((v, i) => cities.current[i] !== now[i] && drawCity(v, 0, i))
+    cities.current = now
+  })
 
   // Shrink text until it fits the safe area, so long family lists never spill onto the artwork.
   // Designs with type.grow start larger, so sparse pages fill their band as a designer would.

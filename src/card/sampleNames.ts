@@ -48,7 +48,10 @@ export const SAMPLE_NAMES: Record<string, Partial<Record<Lang, string[]>>> = {
   'lal-lehenga-save-the-date': { en: ['Deepal', 'Jyoti'], hi: ['दीपल', 'ज्योति'], mr: ['दीपल', 'ज्योती'], gu: ['દીપલ', 'જ્યોતિ'], pa: ['ਦੀਪਲ', 'ਜੋਤੀ'], ta: ['தீபல்', 'ஜோதி'] },
   'tic-tac-toe-save-the-date': { en: ['Pallavi', 'Sanskar'], hi: ['पल्लवी', 'संस्कार'], mr: ['पल्लवी', 'संस्कार'], gu: ['પલ્લવી', 'સંસ્કાર'], pa: ['ਪੱਲਵੀ', 'ਸੰਸਕਾਰ'], ta: ['பல்லவி', 'சம்ஸ்கார்'] },
   'two-cities-save-the-date': { en: ['Sakshu', 'Aishu'], hi: ['साक्षु', 'ऐशु'], mr: ['साक्षू', 'ऐशू'], gu: ['સાક્ષુ', 'ઐશુ'], pa: ['ਸਾਕਸ਼ੂ', 'ਐਸ਼ੂ'], ta: ['சாக்ஷு', 'ஐஷு'] },
+  'two-cities-line-art-save-the-date': { en: ['Sakshu', 'Aishu'], hi: ['साक्षु', 'ऐशु'], mr: ['साक्षू', 'ऐशू'], gu: ['સાક્ષુ', 'ઐશુ'], pa: ['ਸਾਕਸ਼ੂ', 'ਐਸ਼ੂ'], ta: ['சாக்ஷு', 'ஐஷு'] },
+  'two-cities-diagonal-save-the-date': { en: ['Sakshu', 'Aishu'], hi: ['साक्षु', 'ऐशु'], mr: ['साक्षू', 'ऐशू'], gu: ['સાક્ષુ', 'ઐશુ'], pa: ['ਸਾਕਸ਼ੂ', 'ਐਸ਼ੂ'], ta: ['சாக்ஷு', 'ஐஷு'] },
   'power-couple-save-the-date': { en: ['Aarav', 'Ananya'], hi: ['आरव', 'अनन्या'], mr: ['आरव', 'अनन्या'], gu: ['આરવ', 'અનન્યા'], pa: ['ਆਰਵ', 'ਨਾਲ'], ta: ['ஆரவ்', 'அனன்யா'] },
+  'lake-palace-save-the-date': { en: ['Richa', 'Harsh'], hi: ['रिचा', 'हर्ष'], mr: ['रिचा', 'हर्ष'], gu: ['રિચા', 'હર્ષ'], pa: ['ਰਿਚਾ', 'ਹਰਸ਼'], ta: ['ரிச்சா', 'ஹர்ஷ்'] },
   'meet-the-couple-save-the-date': { en: ['Vihan', 'Ritika'], hi: ['विहान', 'ऋतिका'], mr: ['विहान', 'रितिका'], gu: ['વિહાન', 'રિતિકા'], pa: ['ਵਿਹਾਨ', 'ਰਿਤਿਕਾ'], ta: ['விஹான்', 'ரிதிகா'] },
   'marigold-haldi-invitation': { en: ['Kunal', 'Neha'], hi: ['कुणाल', 'नेहा'], mr: ['कुणाल', 'नेहा'], gu: ['કુણાલ', 'નેહા'], pa: ['ਕੁਣਾਲ', 'ਨੇਹਾ'], ta: ['குணால்', 'நேஹா'] },
   'meadow-haldi-invitation': { en: ['Rohan', 'Ishita'], hi: ['रोहन', 'इशिता'], mr: ['रोहन', 'इशिता'], gu: ['રોહન', 'ઇશિતા'], pa: ['ਰੋਹਨ', 'ਅਸੀਂ'], ta: ['ரோஹன்', 'இஷிதா'] },
@@ -60,6 +63,5 @@ export const SAMPLE_NAMES: Record<string, Partial<Record<Lang, string[]>>> = {
   'dancing-couple-mehndi': { en: ['Aarya', 'Deepal'], hi: ['आर्या', 'दीपल'], mr: ['आर्या', 'दीपल'], gu: ['આર્યા', 'દીપલ'], pa: ['ਆਰਿਆ', 'ਦੀਪਲ'], ta: ['ஆர்யா', 'தீபல்'] },
   'mehendi-mehfil': { en: ['Sanjana'], hi: ['संजना'], mr: ['संजना'], gu: ['સંજના'], pa: ['ਸੰਜਨਾ'], ta: ['சஞ்சனா'] },
   'garden-terrace-mehndi': { en: ['Maanvita', 'Darsh'], hi: ['मानविता', 'दर्श'], mr: ['मानविता', 'दर्श'], gu: ['માનવિતા', 'દર્શ'], pa: ['ਮਾਨਵਿਤਾ', 'ਦਰਸ਼'], ta: ['மான்விதா', 'தர்ஷ்'] },
-  'lake-palace-save-the-date': { en: ['Richa', 'Harsh'], hi: ['रिचा', 'हर्ष'], mr: ['रिचा', 'हर्ष'], gu: ['રિચા', 'હર્ષ'], pa: ['ਰਿਚਾ', 'ਹਰਸ਼'], ta: ['ரிச்சா', 'ஹர்ஷ்'] },
   'peeli-gaadi-save-the-date': { en: ['Tanmay', 'Sejal'], hi: ['तन्मय', 'सेजल'], mr: ['तन्मय', 'सेजल'], gu: ['તન્મય', 'સેજલ'], pa: ['ਤਨਮਯ', 'ਸੇਜਲ'], ta: ['தன்மய்', 'சேஜல்'] },
 }

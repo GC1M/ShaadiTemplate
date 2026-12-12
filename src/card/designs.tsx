@@ -24,6 +24,7 @@ import { designs as batchV5 } from './designs-v5'
 import { designs as batchV6 } from './designs-v6'
 import { designs as batchV7 } from './designs-v7'
 import { designs as batchV8 } from './designs-v8'
+import { designs as batchV9 } from './designs-v9'
 import { designs as batchH } from './designs-h'
 import { designs as batchI } from './designs-i'
 import { designs as batchJ } from './designs-j'
@@ -128,10 +129,11 @@ type Box = { top: number; bottom: number; x: number }
 // | in [[name|words]] are shown instead: over the plain piece, or under or above it (at).
 // ink: words written over the piece in this colour, in the text's own weight and without a shadow (a date in a heart).
 // stack: typed words standing in for the lettering go one word to a line, as the painted ones are stacked.
-export type Ornament = { src: string; w: number; lang?: Lang; plain?: string; at?: 'below' | 'above'; ink?: string; stack?: boolean }
+// svg: the piece's own markup, set into the card so motion.ts can draw it stroke by stroke (src is then empty).
+export type Ornament = { src: string; svg?: string; w: number; lang?: Lang; plain?: string; at?: 'below' | 'above'; ink?: string; stack?: boolean }
 export type Ornaments = Record<string, Ornament>
 
 export const DESIGNS: Record<string, Design> = Object.fromEntries(
-  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU, ...batchV1, ...batchV2, ...batchV3, ...batchV4, ...batchV5, ...batchV6, ...batchV7, ...batchV8].map((d) => [d.id, d]),
+  [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU, ...batchV1, ...batchV2, ...batchV3, ...batchV4, ...batchV5, ...batchV6, ...batchV7, ...batchV8, ...batchV9].map((d) => [d.id, d]),
 )
 

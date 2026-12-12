@@ -1,3 +1,4 @@
+import type { CitySlots } from './cities'
 import { templates as batchD } from './card/designs-d'
 import { templates as batchE } from './card/designs-e'
 import { templates as batchF } from './card/designs-f'
@@ -24,6 +25,7 @@ import { templates as batchV5 } from './card/designs-v5'
 import { templates as batchV6 } from './card/designs-v6'
 import { templates as batchV7 } from './card/designs-v7'
 import { templates as batchV8 } from './card/designs-v8'
+import { templates as batchV9 } from './card/designs-v9'
 import { fromPlain, toPlain } from './card/plain'
 import { formatDate } from './dates'
 import { SITE_DRAFT } from './site/api'
@@ -39,6 +41,7 @@ export interface Template {
   symbol: SymbolId
   event: EventType
   also?: SymbolId[] // other sacred figures in the artwork, so the symbol filter finds the card under each
+  cities?: CitySlots // the bride's and the groom's city, picked from a list in the editor (cities.ts)
   featured?: true // starred: shown first in the gallery with a badge
   // Replaces sample fields when the card is in the template's own language (e.g. a Nikkah couple, a church wedding).
   override?: Partial<Pick<CoverPage, 'title' | 'hostLine' | 'joiner' | 'time' | 'venue' | 'address' | 'rsvp'>> &
@@ -50,7 +53,7 @@ export interface Template {
   tr?: Partial<Record<Lang, { title: string; sections: Pick<Section, 'heading' | 'body'>[] }[]>>
 }
 
-export const TEMPLATES: Template[] = [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU, ...batchV1, ...batchV2, ...batchV3, ...batchV4, ...batchV5, ...batchV6, ...batchV7, ...batchV8]
+export const TEMPLATES: Template[] = [...batchD, ...batchE, ...batchF, ...batchG, ...batchH, ...batchI, ...batchJ, ...batchK, ...batchL, ...batchM, ...batchN, ...batchO, ...batchP, ...batchQ, ...batchR, ...batchS, ...batchT, ...batchU, ...batchV1, ...batchV2, ...batchV3, ...batchV4, ...batchV5, ...batchV6, ...batchV7, ...batchV8, ...batchV9]
 
 // Designs retired in the luxury restyle, mapped to the nearest live card (same event, then the same god or
 // sacred symbol, then language), so a saved draft or an old #template/ link keeps its occasion.
