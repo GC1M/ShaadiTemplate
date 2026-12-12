@@ -207,7 +207,9 @@
     // The page itself carries both, for search engines and browsers without JavaScript.
     var tz = ''
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) {}
+    // localStorage.rupees is the app's answer from the visitor's country (src/price.ts), for a wrong time zone.
     var rupees = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(tz)
+    try { if (localStorage.getItem('rupees') === '1') rupees = true } catch (e) {}
     var cur = function (inr, usd) { return rupees ? inr : usd }
     document.querySelectorAll('[data-inr]').forEach(function (el) { el.textContent = cur(el.dataset.inr, el.dataset.usd) })
     var lead = function (amount, note) {

@@ -20,7 +20,26 @@ const devZone = () => {
   }
 }
 export const TZ = devZone() || (Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')
-export const RUPEES = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
+// A phone with the wrong time zone, or a privacy browser that reports UTC, still gets rupees in India: the server's
+// view of the visitor's country is asked once and kept in localStorage.rupees ('1' or '0'); the page reloads once
+// if that turns the prices to rupees. public/made-for-you.html reads the same key.
+const rupeeZone = /^(Asia\/(Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Dhaka|Dacca|Colombo|Thimphu|Thimbu)|Indian\/Maldives)$/.test(TZ)
+const kept = () => {
+  try {
+    return localStorage.getItem('rupees')
+  } catch {
+    return null
+  }
+}
+export const RUPEES = rupeeZone || kept() === '1'
+if (!rupeeZone && kept() === null && !import.meta.env.DEV)
+  api<{ country: string }>('country')
+    .then(({ country }) => {
+      const inr = ['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country)
+      localStorage.setItem('rupees', inr ? '1' : '0')
+      if (inr) location.reload()
+    })
+    .catch(() => {})
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
 // Designs that cost money to download. INR intro prices run until OFFER_ENDS (midnight India time): ₹19 / ₹9 while

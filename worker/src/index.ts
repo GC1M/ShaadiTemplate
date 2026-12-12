@@ -29,6 +29,7 @@
 //   POST   /api/sites/:slug/report       {reason}
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
+//   GET    /api/country                  -> {country}: the visitor's two-letter country from Cloudflare ('' when unknown), for the currency of prices (src/price.ts)
 //   POST   /api/cards/pay                {template, kind, code?, credit?, bundle?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
 //   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid, credit?, bundle?}: bundle = the one-time Premium code of a payment that added it; asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
 //   POST   /api/sites/:slug/premium/redeem (Bearer key) {code} -> {premium}: a bundle's PR- code switches that site to Premium, once
@@ -392,6 +393,8 @@ async function route(req: Request, env: Env): Promise<Response> {
   const m = req.method
   if (api !== 'api') fail(404, 'Not found.')
   if (kind === 'photo' && m === 'GET' && slug && sub) return photo(req, env, slug, sub)
+  // The visitor's country, for prices when their time zone says otherwise (src/price.ts). Never cached: it differs per visitor.
+  if (kind === 'country' && m === 'GET' && !slug) return Response.json({ country: countryOf(req) }, { headers: { 'Cache-Control': 'no-store' } })
   if (kind === 'stats' && m === 'GET' && !slug) return json({ sites: await count(env, 'SELECT COUNT(*) AS n FROM sites WHERE hidden = 0') })
   if (kind === 'reviews' && !slug && m === 'GET') return reviews(env)
   if (kind === 'reviews' && !slug && m === 'POST') return review(req, env)
