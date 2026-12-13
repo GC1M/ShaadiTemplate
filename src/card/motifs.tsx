@@ -383,6 +383,22 @@ export function Emblem({ symbol, color, accent, size }: { symbol: SymbolId; colo
         <circle cx="50" cy="61" r="3.5" fill="#c62828" />
       </g>
     )
+  else if (symbol === 'ramdevpir')
+    inner = (
+      <g>
+        {/* Ramdevpir (Ramdevji Maharaj of Ramdevra): the pir on his horse with a spear and a red dhaja */}
+        <ellipse cx="46" cy="60" rx="22" ry="11" fill={color} />
+        <path d="M62 54 Q74 42 76 30 L84 33 Q80 48 70 62 Z" fill={color} />
+        <path d="M76 30 L90 37 L86 41 L76 37 Z" fill={color} />
+        {[28, 36, 56, 64].map((x) => (
+          <rect key={x} x={x} y="66" width="4" height="22" rx="2" fill={color} />
+        ))}
+        <path d="M40 50 Q46 32 52 50 Z" fill={accent} />
+        <circle cx="46" cy="30" r="5" fill={color} />
+        <line x1="52" y1="52" x2="76" y2="12" stroke={color} strokeWidth="2" />
+        <path d="M76 12 L90 16 L80 22 Z" fill="#c62828" />
+      </g>
+    )
   else if (symbol === 'ram-sita')
     inner = (
       <g>
