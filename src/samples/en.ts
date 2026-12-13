@@ -21,6 +21,7 @@ export const en: SampleText = {
     ranchhodrai: '|| Jai Ranchhodrai ||',
     ashapura: '|| Jai Ashapura Mataji ||',
     'ram-sita': '|| Jai Siya Ram ||',
+    ramdevpir: '|| Jai Ramdevpir ||',
     ambaji: '|| Jai Ambe Maa ||',
     'ek-onkar': 'Ik Onkar Satnam',
     bismillah: 'Bismillah-ir-Rahman-ir-Rahim',

@@ -493,7 +493,7 @@ const ORDER = [
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',
   'dancing-couple-mehndi', 'mor-bagh-kankotri', 'neel-gulab-kankotri', 'jhoomar-chandla', 'gota-patti', 'deco-black-tie',
   'lantern-canopy-engagement', 'paithani-peacock', 'chandelier-night-engagement', 'bagh-chhatri-chandla',
-  'lal-soneri-kankotri', 'blush-watercolour-engagement', 'choodi-save-the-date', 'jain-kalpasutra', 'pietra-dura-walima',
+  'lal-soneri-kankotri', 'mor-mahel-kankotri', 'ram-vivah-kankotri', 'harit-haveli-kankotri', 'blush-watercolour-engagement', 'choodi-save-the-date', 'jain-kalpasutra', 'pietra-dura-walima',
   'korvai-silk', 'harmandir-gold-leaf', 'rangeen-mor-simant', 'gulabi-vinti-chandla', 'aaina-mahal', 'lal-gulab-chandla',
   'mehndi-garden-swing', 'haryali-simant', 'eucalyptus-ring-engagement', 'toran-kamal-chandla', 'bal-gopal-simant',
   'rose-window-wedding', 'siyaram-toran-chandla', 'patola-sagai', 'mor-pankh-simant', 'sage-script-engagement',
