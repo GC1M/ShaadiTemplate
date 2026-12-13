@@ -21,6 +21,7 @@ export const hi: SampleText = {
     ranchhodrai: '॥ जय रणछोड़राय ॥',
     ashapura: '॥ जय आशापुरा माताजी ॥',
     'ram-sita': '॥ जय सिया राम ॥',
+    ramdevpir: '॥ जय रामदेवपीर ॥',
     ambaji: '॥ जय अम्बे माँ ॥',
     'ek-onkar': 'ੴ ਸਤਿ ਨਾਮੁ',
     bismillah: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',

@@ -39,6 +39,7 @@ export const SYMBOLS: Record<SymbolId, string> = {
   ashapura: 'Ashapura Mataji',
   'ram-sita': 'Shri Ram-Sita',
   ambaji: 'Ambaji Mata',
+  ramdevpir: 'Ramdevpir (Ramdevji Maharaj)',
   'ek-onkar': 'Ek Onkar',
   bismillah: 'Bismillah',
   jain: 'Jain (Ahimsa hand)',
