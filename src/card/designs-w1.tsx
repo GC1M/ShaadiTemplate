@@ -15,6 +15,7 @@ const BASE = import.meta.env.BASE_URL
 const SX = 0.533
 const SY = 0.5333
 const PX = 0.45
+const FS = 1.4 * 1.17
 type Box = [number, number, number, number]
 type Rect = [number, number, number, number]
 const r1 = (v: number) => Math.round(v * 10) / 10
@@ -24,7 +25,7 @@ const print = (py: number) => ([x0, y0, x1, y1]: Rect): Box => [r1(x0 * PX), r1(
 const sticker = (x0: number, y0: number, h: number, aspect: number): Rect => [x0, y0, x0 + h * aspect, y0 + h]
 
 // Cut-out widths in em of the section's own text: its page width in the 540 px story, over the text size (18 x 1.4 x section size).
-const em = (px: number, size: number) => Math.round(((px * SX) / (18 * 1.4 * size)) * 100) / 100
+const em = (px: number, size: number) => Math.round(((px * SX) / (18 * FS * size)) * 100) / 100
 const art = (widths: Record<string, [number, number]>): Ornaments =>
   Object.fromEntries(Object.entries(widths).map(([k, [px, size]]) => [k, { src: `${BASE}templates/mor-mahel/${k}.png`, w: em(px, size) }]))
 
@@ -36,14 +37,14 @@ const page = (n: number, boxes: Rect[], more: Partial<Page> = {}, stickers: { at
     src: `${BASE}templates/mor-mahel/${n}-print.jpg`,
     top: 200,
     bottom: 100,
-    size: 1.18,
+    size: 1.18 * 1.17,
     boxes: boxes.map(print(PY[n])),
     ...(stickers.length && { stickers: stickers.map((v) => ({ box: print(PY[n])(v.at), src: v.src, key: v.key, label: v.label })) }),
   },
   top: 300,
   bottom: 100,
   head: 'lang',
-  size: 1.4,
+  size: FS,
   boxes: boxes.map(story),
   ...(stickers.length && { stickers: stickers.map((v) => ({ box: story(v.at), src: v.src, key: v.key, label: v.label })) }),
   ...more,
@@ -79,7 +80,7 @@ const morMahel: Design = {
         [605, 1255, 1000, 1340], [520, 1376, 725, 1414], [440, 1420, 880, 1668],
       ],
       {},
-      [{ at: sticker(-5, 1420, 380, 996 / 804), src: sticker1, key: 100, label: 'Couple photo' }],
+      [{ at: sticker(30, 1420, 380, 996 / 804), src: sticker1, key: 100, label: 'Couple photo' }],
     ),
     page(
       2,
@@ -91,7 +92,7 @@ const morMahel: Design = {
     ),
     page(
       3,
-      [[480, 252, 720, 284], [360, 470, 845, 528], [228, 558, 990, 600], [215, 605, 985, 700], [235, 752, 965, 832], [215, 845, 985, 1095], [538, 1112, 662, 1145], [430, 1195, 770, 1378]],
+      [[480, 252, 720, 284], [215, 458, 900, 540], [228, 558, 990, 600], [215, 605, 985, 700], [235, 752, 965, 832], [215, 845, 985, 1095], [538, 1112, 662, 1145], [430, 1195, 770, 1378]],
     ),
     page(
       4,

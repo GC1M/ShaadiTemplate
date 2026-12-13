@@ -43,7 +43,7 @@ ornaments['3-hands'] = { ...ornaments['3-hands'], at: 'below' }
 const ramVivah: Design = {
   id: 'ram-vivah',
   sky: '#f4dcc0',
-  colors: { title: '#6b3a14', heading: '#003e5d', text: '#6b3a14', accent: '#c4411a', muted: '#6b3a14', names: '#b3121c' },
+  colors: { title: '#6b3a14', heading: '#003e5d', text: '#6b3a14', accent: '#b0000b', muted: '#6b3a14', names: '#b0000b' },
   fonts: { title: 'Georgia, serif', heading: 'Georgia, serif', body: 'Georgia, serif', names: 'Georgia, serif' },
   script: { gu: { title: '"Kankotri Gujarati"', body: '"Kankotri Gujarati"' } },
   type: { body: 1, heading: 0.75 },

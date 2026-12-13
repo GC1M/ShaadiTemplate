@@ -41,7 +41,7 @@ export const build = (w: W) => [
       s(w.inv3), s(`[[3-head|${w.t3}]]`),
       h(w.heads.mandap, `[[rule]]\n${w.blocks.mandap}`), h(w.heads.mamera, `[[rule]]\n${w.blocks.mamera}`),
       h(w.heads.bhojan, `[[rule]]\n${w.blocks.bhojan}`), h(w.heads.sangeet, `[[rule]]\n${w.blocks.sangeet}`),
-      scroll(w.heads.sthal), s(`${w.sthalBody}\n[[pin]]`),
+      scroll(w.heads.sthal), s(`${w.sthalBody}\n[[pin]]`.split('\n').map((x) => `<<${x}`).join('\n')),
     ],
   },
   {

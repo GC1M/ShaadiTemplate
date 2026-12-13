@@ -45,7 +45,7 @@ const harit: Design = {
   Top: () => null,
   Bottom: () => null,
   pages: [
-    page(1, [238, 196], [183, 89], { x: [16, 16] }),
+    page(1, [262, 172], [183, 89], { x: [16, 16] }),
     page(2, [168, 245], [101, 151], { x: [16, 16] }),
     page(3, [183, 259], [98, 181], { x: [16, 16], cols: 2, gap: 0.38 }, { x: [16, 16], size: 1.25 }),
     page(4, [181, 341], [114, 239], { x: [16, 16], cols: 2 }),
@@ -59,13 +59,13 @@ const harit: Design = {
 export const designs: Design[] = [harit]
 
 const sizes: { size?: number; ink?: string }[][] = [
-  [{ size: 1 }, { size: 1 }, { size: 0.6 }, { size: 1.2 }, { size: 1 }, { size: 1.2 }, { size: 0.62 }, { size: 0.62 }, { size: 0.6 }, { size: 0.56 }],
+  [{ size: 1 }, { size: 1 }, { size: 0.8 }, { size: 1.6 }, { size: 1 }, { size: 1.6 }, { size: 0.85 }, { size: 0.85 }, { size: 0.62 }, { size: 0.68 }],
   [{ size: 0.45 }, { size: 1 }, { size: 0.58 }, { size: 0.55 }, { size: 1.1 }, { size: 1 }, { size: 1.1 }, { size: 0.55 }, { size: 1.5 }],
   [{ size: 0.45 }, { size: 1 }, { size: 0.55 }, { size: 0.55 }, { size: 0.55 }, { size: 0.55 }, { size: 0.54 }, { size: 0.5 }],
   [{ size: 0.45 }, { size: 1 }, { size: 0.55 }, { size: 0.55 }, { size: 0.55 }, { size: 0.58 }, { size: 0.56 }],
-  [{ size: 1 }, { size: 0.52 }, { size: 0.52 }, { size: 0.56 }, { size: 0.5 }],
+  [{ size: 1 }, { size: 0.5 }, { size: 0.5 }, { size: 0.56 }, { size: 0.44 }],
   [{ size: 0.45 }, { size: 1 }, { size: 0.58 }, { size: 0.6 }, { size: 0.58 }, { size: 0.58 }, { size: 0.6 }],
-  [{ size: 0.5 }, { size: 0.55 }, { size: 0.5 }, { size: 1, ink: '#73032c' }],
+  [{ size: 0.5 }, { size: 0.55 }, { size: 0.5 }, { size: 0.9, ink: '#73032c' }],
 ]
 const pages: { title: string; sections: Section[] }[] = build(gu).map((p, i) => ({ ...p, sections: p.sections.map((s, j) => ({ ...s, ...sizes[i][j] })) }))
 

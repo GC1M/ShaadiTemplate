@@ -56,7 +56,7 @@ const GREEN = '#1f5537'
 const DEEP = '#004030'
 const SLATE = '#3e5742'
 const CREAM = '#f4ecd8'
-const s = (body: string, size?: number, ink?: string): Section => ({ heading: '', body, ...(size !== undefined && { size }), ...(ink && { ink }) })
+const s = (body: string, size?: number, ink?: string, leading = 1.3): Section => ({ heading: '', body, leading, ...(size !== undefined && { size }), ...(ink && { ink }) })
 
 export const build = (w: W, lang?: (typeof LANGS)[number]) => {
   const n = (k: string) => (lang ? NAMES[k][LANGS.indexOf(lang)] : k)
@@ -64,7 +64,7 @@ export const build = (w: W, lang?: (typeof LANGS)[number]) => {
   const late = (a: string, f: string) => `${w.late} ${n(a)}${w.bhai} ${n(f)}${w.bhai} ${n('ગજેરા')}`
   const youth = (a: string, f: string) => `${w.shri} ${n(a)} ${n(f)}${w.bhai} ${n('ગજેરા')}`
   const girl = (a: string, f: string) => `${w.ku} ${n(a)} ${n(f)}${w.bhai} ${n('ગજેરા')}`
-  const smt = (a: string, h: string, sur = 'ગજેરા') => `${w.smt} ${n(a)}${w.ben} ${n(h)}${w.bhai} ${n(sur)}`
+  const smt = (a: string, h: string, sur = 'ગજેરા') => `${w.smt} ${n(a)}${w.ben} ${n(h)}${w.bhai}${sur ? ` ${n(sur)}` : ''}`
   const couple = (a: string, b: string, f: string, sur: string) => `${w.smt} ${n(a)}${w.ben} ${w.and} ${w.shri} ${n(b)}${w.bhai} ${n(f)}${w.bhai} ${n(sur)}`
   const brideP = couple('રેખા', 'મહેશ', 'રમેશ', 'ગજેરા')
   const groomP = couple('ઉષા', 'નરેશ', 'કાનજી', 'કાકડિયા')
@@ -77,9 +77,9 @@ export const build = (w: W, lang?: (typeof LANGS)[number]) => {
         s(`[[1-title|${w.t1}]]`, 1),
         s(`***${w.sub}***`, 0.55),
         s(`*${w.date}*`, 0.62),
-        s(`**${w.chi} ${n('હેત્વી')}**`, 0.8),
+        s(`**${w.chi} ${n('હેત્વી')}**`, 0.92),
         s(`[[1-hands|${w.hands}]]`, 1),
-        s(`**${w.chi} ${n('ધ્રુવ')}**`, 0.8),
+        s(`**${w.chi} ${n('ધ્રુવ')}**`, 0.92),
         s(`***${w.host}***`, 0.5, NAVY),
         s(`***${man('મહેશ', 'રમેશ')}***\n***${w.shri} ${n('ભાવિન')} ${n('મહેશ')}${w.bhai} ${n('ગજેરા')}***\n${w.addr}`, 0.46),
       ],
@@ -90,16 +90,16 @@ export const build = (w: W, lang?: (typeof LANGS)[number]) => {
         s(w.inv, 0.5),
         s(`[[2-title|${w.t2}]]`, 1),
         s(`[[2-fl-l]]***${w.mh}***[[2-fl-r]]`, 0.5, SLATE),
-        s(`${w.mb1}\n***${smt('મીના', 'પ્રવીણ', 'ગજેરા')} / ${smt('જાગૃતિ', 'મુકેશ')}***\n***${smt('દક્ષા', 'રમેશ')} / ${smt('કવિતા', 'હિતેશ')}***`, 0.47),
+        s(`${w.mb1}\n***${smt('મીના', 'પ્રવીણ', '')} / ${smt('જાગૃતિ', 'મુકેશ', '')}***\n***${smt('દક્ષા', 'રમેશ', '')} / ${smt('કવિતા', 'હિતેશ', '')}***`, 0.47),
         s('[[2-divider]]', 1),
         s(`[[2-fl-l]]***${w.jh}***[[2-fl-r]]`, 0.5, SLATE),
-        s(`${w.jb}\n***${smt('સ્મિતા', 'જિતેશ')}***\n***${smt('ભારતી', 'નિલેશ')}***`, 0.47),
+        s(`${w.jb}\n***${smt('સ્મિતા', 'જિતેશ', '')}***\n***${smt('ભારતી', 'નિલેશ', '')}***`, 0.47),
         s(`[[2-fl-l]]***${w.hh}***[[2-fl-r]]`, 0.5, SLATE),
-        s(`${w.hb}\n***${smt('પ્રીતિ', 'દિનેશ')}***\n***${smt('ભૂમિ', 'કલ્પેશ')}***`, 0.47),
+        s(`${w.hb}\n***${smt('પ્રીતિ', 'દિનેશ', '')}***\n***${smt('ભૂમિ', 'કલ્પેશ', '')}***`, 0.47),
         s('[[2-divider]]', 1),
         s('[[2-divider]]', 1),
         s(`[[2-fl-l]]***${w.bh}***[[2-fl-r]]`, 0.5, SLATE),
-        s(`${w.bb1}\n${w.spouse}\n***${smt('બીના', 'મનોજ', 'ગજેરા')} / ${smt('પાયલ', 'ભાવેશ')}***\n***${smt('આરતી', 'વિશાલ')}***`, 0.47),
+        s(`${w.bb1}\n${w.spouse}\n***${smt('બીના', 'મનોજ', '')} / ${smt('પાયલ', 'ભાવેશ', '')}***\n***${smt('આરતી', 'વિશાલ', '')}***`, 0.47),
         s(`${w.boxA}\n${w.hall ? `‘‘${w.hall}’’` : ''}\n${w.boxB}`, 0.55, CREAM),
       ],
     },
@@ -107,7 +107,7 @@ export const build = (w: W, lang?: (typeof LANGS)[number]) => {
       title: w.t3,
       sections: [
         s(w.inv3, 0.42),
-        s(`**...${w.t3}...**`, 0.8),
+        s(`**...${w.t3}...**`, 1.15),
         s(`${w.snehi} ${'_'.repeat(46)}`, 0.45, GREEN),
         s(`${w.pa1}\n${w.pa2}\n${w.sup[0]}***${brideP}***${w.sup[1]}`, 0.43, GREEN),
         s(`**${w.chi} ${n('હેત્વી')}** <> [[3-hands|${w.hands}]] <> **${w.chi} ${n('ધ્રુવ')}**`, 0.7),
@@ -178,9 +178,9 @@ export const build = (w: W, lang?: (typeof LANGS)[number]) => {
       sections: [
         s(`**${w.fam}**`, 0.8),
         s(`***${w.t7}***`, 0.5),
-        s(w.par, 0.46),
-        s(`*${w.okw}*`, 0.62),
-        s(w.last, 0.46),
+        s(w.par, 0.5, undefined, 1.75),
+        s(`*${w.okw}*`, 0.68),
+        s(w.last, 0.5),
         s(`[[7-thanks|${w.thanks}]]`, 1),
       ],
     },

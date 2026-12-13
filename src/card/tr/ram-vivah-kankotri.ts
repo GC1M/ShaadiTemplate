@@ -63,7 +63,7 @@ const en: NonNullable<Template['tr']>['en'] = [
     { heading: '', body: '[[swirl-s-l]] **|| Eager to Meet You ||** [[swirl-s-r]]' },
     { heading: '', body: 'Shri Pravinbhai Kalubhai Jhala//Shri Juvansinh Kalubhai Jhala//Shri Ajitsinh Merubhai Jhala//Shri Sureshbhai Raysangbhai Jhala//Shri Karansinh Raysangbhai Jhala//Shri Vijaysinh Dhirsinh Jhala//Shri Vanrajsinh Dhirsinh Jhala//Shri Mukeshbhai Vajubhai Jhala//Shri Akashsinh Vajubhai Jhala//Shri Chintansinh Mansangbhai Jhala//Shri Mahavirsinh Gajendrasinh Jhala//Shri Adityasinh Gajendrasinh Jhala//Shri Vishalsinh Devabhai Jhala//Shri Krupalsinh Mahipatsinh Jhala//Shri Kevalsinh Himmatsinh Jhala <> Shri Krunalsinh Bharatsinh Jhala//Shri Anuragsinh Ratansinh Jhala//Shri Dakshrajsinh Jaydeepsinh Jhala//Shri Shaktisinh Pratapsinh Jhala//Shri Rahulsinh Pratapsinh Jhala//Shri Jay Bhupatbhai Jhala//Shri Shani Bhupatbhai Jhala//Shri Viral Karansinh Jhala//Shri Uttamsinh Sureshbhai Jhala//Shri Tirth Ajitsinh Jhala//Shri Mitrajsinh Mukeshbhai Jhala//Shri Mantrasinh Vijaysinh Jhala//Shri Shubham Vanrajsinh Jhala//Shri Paramvir Mahavirsinh Jhala//Shri Garvraj Akashsinh Jhala' },
     { heading: '', body: '[[swirl-s-l]] **|| Kalrav ||** [[swirl-s-r]]' },
-    { heading: '', body: 'Those who come with love need no excuses, such occasions do not come in life at every hour,\nThere is no summoning of one’s own, true bonds have no end, this wedding card is written with love,\nplease accept it with affection, it is my sister’s wedding, aunts, please do come to the wedding for sure…' },
+    { heading: '', body: 'Those who come with love need no excuses, such occasions do not come every hour,\nNo summons needed for our own, true bonds have no end, this card is written with love,\nplease accept it with affection, it is my sister’s wedding, aunts, do come…' },
     { heading: '', body: '***– Dhruviba, Poojaba, Krutiba, Rajviba, Yashpalsinh…***' },
   ] },
   { title: 'E-Invitation', sections: [
@@ -82,7 +82,7 @@ const hi: NonNullable<Template['tr']>['en'] = [
     { heading: '', body: '~कृपाली & यशराज~' },
   ] },
   { title: 'शुभ विवाह', sections: [
-    { heading: '', body: '**चि. कृपालीबा** [[2-sangathe|संगाथे]] **चि. यशराजसिंह**' },
+    { heading: '', body: '**चि. कृपालीबा** [[2-sangathe|संग]] **चि. यशराजसिंह**' },
     { heading: '', body: '[[2-flourish]]' },
     { heading: '', body: '***रविवार, 14/11/2027***' },
     { heading: '', body: '[[swirl-s-l]] **|| निमंत्रक ||** [[swirl-s-r]]' },
@@ -155,7 +155,7 @@ const mr: NonNullable<Template['tr']>['en'] = [
     { heading: '', body: '~कृपाली & यशराज~' },
   ] },
   { title: 'शुभ विवाह', sections: [
-    { heading: '', body: '**चि. कृपालीबा** [[2-sangathe|संगाथे]] **चि. यशराजसिंह**' },
+    { heading: '', body: '**चि. कृपालीबा** [[2-sangathe|सह]] **चि. यशराजसिंह**' },
     { heading: '', body: '[[2-flourish]]' },
     { heading: '', body: '***रविवार, १४/११/२०२७***' },
     { heading: '', body: '[[swirl-s-l]] **|| निमंत्रक ||** [[swirl-s-r]]' },
@@ -228,7 +228,7 @@ const pa: NonNullable<Template['tr']>['en'] = [
     { heading: '', body: '~ਕ੍ਰਿਪਾਲੀ & ਯਸ਼ਰਾਜ~' },
   ] },
   { title: 'ਸ਼ੁਭ ਵਿਆਹ', sections: [
-    { heading: '', body: '**ਚਿ. ਕ੍ਰਿਪਾਲੀਬਾ** [[2-sangathe|ਸੰਗਾਥੇ]] **ਚਿ. ਯਸ਼ਰਾਜਸਿੰਘ**' },
+    { heading: '', body: '**ਚਿ. ਕ੍ਰਿਪਾਲੀਬਾ** [[2-sangathe|ਸੰਗ]] **ਚਿ. ਯਸ਼ਰਾਜਸਿੰਘ**' },
     { heading: '', body: '[[2-flourish]]' },
     { heading: '', body: '***ਐਤਵਾਰ, 14/11/2027***' },
     { heading: '', body: '[[swirl-s-l]] **|| ਸੱਦਾ ਦੇਣ ਵਾਲੇ ||** [[swirl-s-r]]' },
