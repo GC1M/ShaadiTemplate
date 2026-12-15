@@ -865,6 +865,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
             </p>
           )}
           {mode === 'hosted' && slug && MADE_BY[slug] && <p className="text-xs sm:text-sm">{MADE_BY[slug]}</p>}
+          {mode === 'demo' && d.bespoke === 'seal' && <p className="text-xs sm:text-sm">ElysianInvites</p>}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
           {mode === 'demo' && d.bespoke !== 'seal' && <DesignAbout d={d} />}
