@@ -864,7 +864,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           )}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
-          {mode === 'demo' && <DesignAbout d={d} />}
+          {mode === 'demo' && d.bespoke !== 'seal' && <DesignAbout d={d} />}
     </>
   )
 }
@@ -991,7 +991,7 @@ export function Shared({ d, mode, slug, opened = false }: SiteProps) {
   return (
     <div className="ov st" style={themeVars(d)}>
       <Gate d={d} open={open} onOpen={() => setOpen(true)} />
-      <Music music={d.music} demo={mode === 'demo'} />
+      <Music music={d.music} />
 
       <SiteNav d={d} mode={mode} show={open} links={[...(d.story.length || (d.storyStyle !== 'carousel' && d.gallery.length) ? [['story', 'Story']] : []), ['celebrations', 'Ceremonies'], ...(d.venue ? [['venue', 'Venue']] : []), ...(d.hide?.includes('rsvp') ? [] : [['rsvp', 'RSVP']])]} />
 

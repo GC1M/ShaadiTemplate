@@ -103,7 +103,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
       {/* A sample's song or theme plays here too, its player card lifted above the sample strip. */}
       {music && (
         <div className={mode === 'demo' ? '[&_[data-music]]:bottom-[76px]' : undefined}>
-          <Music music={music} demo={mode === 'demo'} hold={!!open} />
+          <Music music={music} />
         </div>
       )}
       <iframe ref={frame} src={`/microsites/${d.bespoke}/index.html${data ? '?own' : ''}`} title={`${d.couple.join(' & ')}: wedding website`} allow="autoplay; fullscreen" inert={!!open} className={`fixed inset-x-0 top-0 w-full border-0 ${mode === 'demo' ? 'h-[calc(100svh-4rem)]' : 'h-svh'}`} />
