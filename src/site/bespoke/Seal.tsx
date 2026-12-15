@@ -199,7 +199,9 @@ function Hero({ d, open }: { d: Design; open: boolean }) {
 /* ---------- Dates in words ---------- */
 
 const DAYS = /^(\w+), (\d{1,2}) (\w+) (\d{4})$/
-const parts = (d: Design) => [...new Set(d.events.map((e) => e.date))].map((s) => s.match(DAYS)).filter((m): m is RegExpMatchArray => !!m)
+// The save-the-date days run up to the wedding itself (the main event): a Vidaai the next morning is listed with the
+// functions but not dated on the invitation.
+const parts = (d: Design) => [...new Set(d.events.slice(0, d.events.indexOf(mainOf(d)) + 1).map((e) => e.date))].map((s) => s.match(DAYS)).filter((m): m is RegExpMatchArray => !!m)
 const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs[xs.length - 1]}` : (xs[0] ?? ''))
 // "18, 19 & 20 January 2027" (or "30 January – 2 February 2027" across months).
 function dateRange(d: Design, short = false) {

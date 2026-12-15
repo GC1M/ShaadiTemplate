@@ -884,8 +884,9 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
       const given = e.map?.trim() ?? ''
       const link = /^https?:\/\//i.test(given)
       const map = own && e.map !== undefined ? (link ? given : mapsUrl(given) || undefined) : venueMap || undefined
-      // "In the haveli courtyard" alone would hide the start time; words with a time in them replace it.
-      const when = !e.where ? clock(time) : /\p{Nd}/u.test(e.where) ? e.where : `${clock(time)}, ${e.where}`
+      // "In the haveli courtyard" alone would hide the start time; words with a time in them ("7 pm onwards",
+      // "Morning, as per muhurat") replace it.
+      const when = !e.where ? clock(time) : /\p{Nd}|^(early |late )?(morning|afternoon|evening|night|midnight|dawn)\b/iu.test(e.where) ? e.where : `${clock(time)}, ${e.where}`
       // A guest in another time zone also sees the time on their own clock, in every design, as every design shows `time`.
       const theirs = typeof window === 'object' ? guestTime(ist(date, time), c.zone) : ''
       const live = /^https:\/\/\S+$/i.test(e.live?.trim() ?? '') ? e.live!.trim() : undefined

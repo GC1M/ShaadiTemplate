@@ -1151,12 +1151,13 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-/* function names: bold Cormorant in deep maroon, so they read first in each row */
+/* function names: Cinzel Bold in deep maroon (the couple's ask), so they read first in each row */
 .sl-ev h3 {
-  font-family: var(--sl-d);
-  font-size: 1.4rem;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--sl-deep);
   font-weight: 700;
   margin-bottom: 4px;
