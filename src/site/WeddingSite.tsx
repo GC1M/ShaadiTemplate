@@ -813,6 +813,8 @@ export function SiteNav({ d, mode, links, show, className = '', namesClass = 'ov
 // The foot of every design: other designs on a sample, the credit line, the report form on a published site, photo credits.
 // Published sites whose couple asked for no footer at all.
 const NO_FOOTER = new Set(['suyash-weds-shreya'])
+// Published sites made for a couple by another studio, credited at the very end.
+const MADE_BY: Record<string, string> = { 'jhanvi-rakshit': 'elsianinvites' }
 
 export function SiteFooter({ d, mode, slug }: SiteProps) {
   const video = d.video && youTubeId(d.video)
@@ -862,6 +864,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
               </a>
             </p>
           )}
+          {mode === 'hosted' && slug && MADE_BY[slug] && <p className="text-xs sm:text-sm">Made by {MADE_BY[slug]}</p>}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
           {mode === 'demo' && d.bespoke !== 'seal' && <DesignAbout d={d} />}
