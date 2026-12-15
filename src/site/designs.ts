@@ -787,6 +787,7 @@ export const LOOKS: Look[] = [
     layout: 'veil',
     bespoke: 'seal',
     tour: 'It opens on an embossed maroon envelope closed with a wax seal carrying the couple’s initials, and a tap breaks the seal in a ring of sparks. The invitation then scrolls on cream paper with a floral mandap, a maroon page with the families’ welcome, a torn paper the guest peels back to reveal the wedding dates, a countdown, the bride and the groom each in an arch with their parents, and a list of celebrations with their dates and venues. A swipeable dress-code carousel shows what to wear for each function, and the RSVP form with the hosts’ phone numbers closes the site. The sample is an Udaipur wedding with a Mehendi, Sangeet, Haldi, Phere and Reception.',
+    cover: '/site-art/seal/cover.webp',
     theme: { bg: '#5a0f24', raised: '#6d1730', accent: '#c9a45c', text: '#f7ecdc', soft: '#e8c9a0', display: CORMORANT, script: CORMORANT },
     demo: {
       invocation: 'Shree Ganeshaay Namah',
