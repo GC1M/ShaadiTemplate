@@ -864,7 +864,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
           )}
           {mode === 'hosted' && slug && <Report slug={slug} />}
           <PhotoCredits d={d} />
-          {mode === 'demo' && <DesignAbout d={d} />}
+          {mode === 'demo' && d.bespoke !== 'seal' && <DesignAbout d={d} />}
     </>
   )
 }
@@ -913,7 +913,7 @@ function DesignAbout({ d }: { d: Design }) {
 // opened: past the opening screen from the start (scripts/site-boxes-check.mjs reads what the guest sees after it).
 export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string; opened?: boolean }
 const Themed = lazy(() => import('./bespoke/Themed'))
-const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed }
+const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed, seal: lazy(() => import('./bespoke/Seal')) }
 
 // The couple's text size scales every rem on the page (most of the site's type; sizes tied to the screen width move
 // less). The themed websites scale their own text (public/microsites/fill.js).
@@ -991,7 +991,7 @@ export function Shared({ d, mode, slug, opened = false }: SiteProps) {
   return (
     <div className="ov st" style={themeVars(d)}>
       <Gate d={d} open={open} onOpen={() => setOpen(true)} />
-      <Music music={d.music} demo={mode === 'demo'} />
+      <Music music={d.music} />
 
       <SiteNav d={d} mode={mode} show={open} links={[...(d.story.length || (d.storyStyle !== 'carousel' && d.gallery.length) ? [['story', 'Story']] : []), ['celebrations', 'Ceremonies'], ...(d.venue ? [['venue', 'Venue']] : []), ...(d.hide?.includes('rsvp') ? [] : [['rsvp', 'RSVP']])]} />
 

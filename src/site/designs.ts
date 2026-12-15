@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -91,6 +91,10 @@ export type Content = {
   // None: the design's own.
   style?: { size?: number; text?: string; accent?: string }
   notes: string[]
+  // Optional "what to wear" per function (a swipeable carousel on the Seal design): the look in words and its colours (#rrggbb).
+  dress?: { event: string; look: string; colors?: string[] }[]
+  // Optional people to reply to: their names and phone numbers, shown beside the RSVP form.
+  rsvpContact?: { names: string[]; phones: string[] }
   // Both optional: events in different places give each event its own directions instead.
   city: string
   venue: string
@@ -772,6 +776,45 @@ export const LOOKS: Look[] = [
       photos: { hero: COUPLE, venue: SHOTS.diyas, rsvp: SHOTS.diyaLedge, bless: SHOTS.marigold, gallery: [] },
     },
   },
+  {
+    id: 'seal',
+    name: 'Maroon Seal',
+    blurb: 'An embossed maroon envelope sealed in wax, a torn-paper date and a dress-code carousel.',
+    tradition: 'Wedding · Envelope and wax seal',
+    layout: 'veil',
+    bespoke: 'seal',
+    tour: 'It opens on an embossed maroon envelope closed with a wax seal carrying the couple’s initials, and a tap breaks the seal in a ring of sparks. The invitation then scrolls on cream paper with a floral mandap, a maroon page with the families’ welcome, a torn paper the guest peels back to reveal the wedding dates, a countdown, the bride and the groom each in an arch with their parents, and a list of celebrations with their dates and venues. A swipeable dress-code carousel shows what to wear for each function, and the RSVP form with the hosts’ phone numbers closes the site. The sample is a Jaipur wedding with a Maayra, Sangeet, Carnival, Varmala and Vidaai.',
+    theme: { bg: '#5a0f24', raised: '#6d1730', accent: '#c9a45c', text: '#f7ecdc', soft: '#e8c9a0', display: CORMORANT, script: CORMORANT },
+    demo: {
+      invocation: 'Shree Ganeshaay Namah',
+      music: clipLink('33KXK3bAq-I', 169),
+      couple: ['Jiya', 'Ranveer'],
+      families: ['The Bansal family', 'The Goyal family'],
+      parents: ['Daughter of Mrs. Ritu and Mr. Alok Bansal, granddaughter of Mrs. Kamla Devi and Late Shri Om Prakash Bansal', 'Son of Mrs. Neelam and Mr. Sunil Goyal, grandson of Mrs. Savitri Devi and Shri Mahesh Goyal'],
+      city: 'Jaipur',
+      venue: 'Haveli Bagh, Jaipur',
+      invite: 'we invite you to celebrate our wedding',
+      note: 'We can’t wait to celebrate with you.',
+      notes: [],
+      rsvpBy: '',
+      story: [],
+      dress: [
+        { event: 'Maayra', look: 'Traditional' },
+        { event: 'Sangeet', look: 'All that glitters', colors: ['#d4af37', '#c0c0c0'] },
+        { event: 'Carnival', look: 'Indo-western. Ladies in hot pink, men in blue', colors: ['#ff1f8e', '#1f4fd8'] },
+      ],
+      rsvpContact: { names: ['Kamla Devi', 'Alok Bansal', 'Sunil Goyal'], phones: ['+91 98765 43210'] },
+      mainEvent: 3,
+      events: [
+        { name: 'Maayra', date: '2027-01-18', time: '14:00', where: '2 pm', note: '', photo: SHOTS.marigold },
+        { name: 'Sangeet', date: '2027-01-18', time: '19:00', where: '7 pm', note: '', photo: SHOTS.diyaLedge },
+        { name: 'Carnival', date: '2027-01-19', time: '11:00', where: '11 am', note: '', photo: SHOTS.marigold },
+        { name: 'Varmala', date: '2027-01-19', time: '20:00', where: '8 pm', note: '', photo: SHOTS.lakePalace },
+        { name: 'Vidaai', date: '2027-01-20', time: '09:00', where: 'Morning, as per muhurat', note: '', photo: SHOTS.diyas },
+      ],
+      photos: { hero: SHOTS.lakePalace, venue: SHOTS.lakePalace, rsvp: SHOTS.lakePalace, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
 ]
 // The sample functions move with today: the first about four months out, the gaps between them kept. The worker
 // refuses dates more than a year ahead, so fixed sample dates would one day stop a couple publishing a sample as it is.
@@ -830,8 +873,8 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
     venue: c.venue.trim() || c.city,
     // No RSVP form, so no "Reply by" pointing at it.
     rsvpBy: c.hide?.includes('rsvp') ? '' : c.rsvpBy,
-    meet: c.meet?.map((m, i) => ({ name: c.couple[i] ?? '', bio: m.bio, photo: m.photo ?? fill(demo.meet?.[i]?.photo ?? at(demo.photos.gallery, i), i) })),
-    story: c.story.map((s, i) => ({ ...s, photo: s.photo ?? fill(at(demo.story, i).photo!, i) })),
+    meet: c.meet?.map((m, i) => ({ name: c.couple[i] ?? '', bio: m.bio, photo: m.photo ?? fill(demo.meet?.[i]?.photo ?? at(demo.photos.gallery, i) ?? demo.photos.hero, i) })),
+    story: c.story.map((s, i) => ({ ...s, photo: s.photo ?? fill((at(demo.story, i)?.photo ?? demo.photos.hero)!, i) })),
     events: c.events.map((e, i) => {
       const date = realDate(e.date) ? e.date : today
       const time = realTime(e.time) ? e.time : '10:00'

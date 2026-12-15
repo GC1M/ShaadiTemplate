@@ -173,6 +173,33 @@
         ],
         "createdAt": "2026-12-09T16:31:07.866Z",
         "reason": "agent: #pick-img in a display:none box gets its src from JS when a design is chosen (since bbc0533)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/site/bespoke/seal.css"
+        ],
+        "createdAt": "2026-12-15T15:48:27.474Z",
+        "reason": "user directed: Seal recreates the reference video's gold-foil JR monogram (user asked 100% match)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cinzel",
+        "files": [
+          "src/site/bespoke/seal.css"
+        ],
+        "createdAt": "2026-12-15T16:01:10.620Z",
+        "reason": "user directed: Seal recreates the reference video's lettering (user asked 100% match)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "marcellus",
+        "files": [
+          "src/site/bespoke/seal.css"
+        ],
+        "createdAt": "2026-12-15T16:01:10.656Z",
+        "reason": "user directed: Seal recreates the reference video's lettering (user asked 100% match)"
       }
     ]
   }

@@ -15,10 +15,10 @@ const opts = { configFile: false, logLevel: 'error', plugins: [noCss] }
 globalThis.location = new URL('http://localhost/websites/preview/')
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 const imp = (f) => runnerImport(f, opts).then((m) => m.module)
-const [designs, site, mahal, aangan, boxes] = await Promise.all(
-  ['/src/site/designs.ts', '/src/site/WeddingSite.tsx', '/src/site/bespoke/Mahal.tsx', '/src/site/bespoke/Aangan.tsx', '/src/site/boxes.ts'].map(imp),
+const [designs, site, mahal, aangan, seal, boxes] = await Promise.all(
+  ['/src/site/designs.ts', '/src/site/WeddingSite.tsx', '/src/site/bespoke/Mahal.tsx', '/src/site/bespoke/Aangan.tsx', '/src/site/bespoke/Seal.tsx', '/src/site/boxes.ts'].map(imp),
 )
-const RENDER = { mahal: mahal.default, aangan: aangan.default }
+const RENDER = { mahal: mahal.default, aangan: aangan.default, seal: seal.default }
 const WORD = 'QZXQ'
 
 // Words shown only once a guest taps: the city in the thank-you after an RSVP (shared.tsx RsvpForm, every design),
