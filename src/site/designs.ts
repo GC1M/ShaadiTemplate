@@ -809,7 +809,7 @@ export const LOOKS: Look[] = [
         { name: 'Sangeet', date: '2027-02-12', time: '19:00', where: '7 pm onwards, Crystal Ballroom', note: 'Two families, one stage.', photo: SHOTS.diyaLedge },
         { name: 'Pheras', date: '2027-02-13', time: '20:00', where: '8 pm, Lakeside Terrace', note: 'The varmala and the seven pheras.', photo: SHOTS.lakePalace },
       ],
-      photos: { hero: COUPLE, venue: SHOTS.lakePalace, rsvp: SHOTS.lakePalace, bless: SHOTS.marigold, gallery: [] },
+      photos: { hero: SHOTS.lakePalace, venue: SHOTS.lakePalace, rsvp: SHOTS.lakePalace, bless: SHOTS.marigold, gallery: [] },
     },
   },
 ]

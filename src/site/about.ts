@@ -338,6 +338,24 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It suits an engagement, ring ceremony or roka held in a hall or a ground, a couple who like instant photos and keepsakes, and families who want one short story with the date, the venue and the timeline in it. Its crimson ground and pale pink paper look warm on a phone, and every card is made to fit any screen, from a small phone to a wide laptop, without scrolling.',
     ],
   ],
+  seal: [
+    [
+      'An envelope sealed in wax',
+      'The site opens on a closed maroon envelope with an embossed look and a cream wax seal carrying the couple’s initials. A tap on the seal lifts the flap in a ring of sparks and the invitation fades in behind it. The first screen is cream paper with an invocation, “The wedding of”, the two names joined by “weds”, and a painted floral mandap, with a prompt to scroll down.',
+    ],
+    [
+      'Torn paper, dates and a countdown',
+      'Below the names a maroon page carries the monogram, the families’ welcome, the dates and the venue, and ends in a torn edge. A card of torn paper marks the calendar: the guest taps a button to peel it back and the dates appear, with a button that adds them to a phone calendar. A row of countdown tiles counts days, hours, minutes and seconds to the first function.',
+    ],
+    [
+      'The bride, the groom and their families',
+      'The bride and the groom each stand in an arch of their own, with their initial, their name and the line about their parents and grandparents. The celebrations follow as a list, one entry per function, each with its date, its time, a small drawn icon and links to add it to a calendar or open directions. The reply form comes later and asks for the same things every design on the site asks for.',
+    ],
+    [
+      'What to wear, and who to ask',
+      'A swipeable carousel on a maroon page tells guests what to wear for each function, with the look in words and a dot for each colour. Under the reply form the hosts can list the people to call, with their names and phone numbers as tap-to-call links. It suits a wedding of several days with a different dress code for each, and a family who want a formal, warm and slightly theatrical invitation.',
+    ],
+  ],
 }
 
 // A design's page in words: its heading, the generated intro and tour, then its own paragraphs. Intro and tour
