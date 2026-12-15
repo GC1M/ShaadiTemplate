@@ -814,7 +814,7 @@ export function SiteNav({ d, mode, links, show, className = '', namesClass = 'ov
 // Published sites whose couple asked for no footer at all.
 const NO_FOOTER = new Set(['suyash-weds-shreya'])
 // Published sites made for a couple by another studio, credited at the very end.
-const MADE_BY: Record<string, string> = { 'jhanvi-rakshit': 'elsianinvites' }
+const MADE_BY: Record<string, string> = { 'jhanvi-rakshit': 'the elsianinvites' }
 
 export function SiteFooter({ d, mode, slug }: SiteProps) {
   const video = d.video && youTubeId(d.video)
