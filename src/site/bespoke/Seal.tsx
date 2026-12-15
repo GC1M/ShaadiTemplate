@@ -421,7 +421,7 @@ function Families({ d }: { d: Design }) {
 function Meet({ d }: { d: Design }) {
   const meet = (d.meet ?? []).map((m, i) => ({ ...m, i })).filter((m) => m.bio.trim() || m.own) // a portrait alone is enough
   if (!meet.length) return null
-  const order = [...meet].sort((a, b) => b.i - a.i) // the groom first, as on the card
+  const order = meet // the bride first
   return (
     <section className="sl-meet">
       <p className="sl-script sl-in">Introducing</p>
