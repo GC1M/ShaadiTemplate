@@ -115,7 +115,8 @@ export type WeddingEvent = { id: string; name: string; date: string; start: stri
 export type Design = Omit<Look, 'demo'> &
   Omit<Content, 'events' | 'meet' | 'story' | 'photos' | 'mainEvent'> & {
     mainEvent?: string
-    meet?: { name: string; bio: string; photo: Photo }[]
+    // own: the couple gave this photo (not the design's stand-in).
+    meet?: { name: string; bio: string; photo: Photo; own?: boolean }[]
     story: { year: string; title: string; body: string; photo: Photo }[]
     events: WeddingEvent[]
     finale?: Photo
@@ -875,7 +876,7 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
     venue: c.venue.trim() || c.city,
     // No RSVP form, so no "Reply by" pointing at it.
     rsvpBy: c.hide?.includes('rsvp') ? '' : c.rsvpBy,
-    meet: c.meet?.map((m, i) => ({ name: c.couple[i] ?? '', bio: m.bio, photo: m.photo ?? fill(demo.meet?.[i]?.photo ?? at(demo.photos.gallery, i) ?? demo.photos.hero, i) })),
+    meet: c.meet?.map((m, i) => ({ name: c.couple[i] ?? '', bio: m.bio, own: !!m.photo, photo: m.photo ?? fill(demo.meet?.[i]?.photo ?? at(demo.photos.gallery, i) ?? demo.photos.hero, i) })),
     story: c.story.map((s, i) => ({ ...s, photo: s.photo ?? fill((at(demo.story, i)?.photo ?? demo.photos.hero)!, i) })),
     events: c.events.map((e, i) => {
       const date = realDate(e.date) ? e.date : today

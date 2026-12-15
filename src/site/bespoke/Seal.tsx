@@ -419,7 +419,7 @@ function Families({ d }: { d: Design }) {
 /* ---------- Introducing the groom and bride: arch portraits with their own words ---------- */
 
 function Meet({ d }: { d: Design }) {
-  const meet = (d.meet ?? []).map((m, i) => ({ ...m, i })).filter((m) => m.bio.trim())
+  const meet = (d.meet ?? []).map((m, i) => ({ ...m, i })).filter((m) => m.bio.trim() || m.own) // a portrait alone is enough
   if (!meet.length) return null
   const order = [...meet].sort((a, b) => b.i - a.i) // the groom first, as on the card
   return (
@@ -441,7 +441,7 @@ function Meet({ d }: { d: Design }) {
             <div className="sl-portrait-card">
               <p className="sl-role sl-role-dark">{m.i ? 'The groom' : 'The bride'}</p>
               <h3 className="sl-cname sl-cname-dark">{m.name}</h3>
-              <p>{m.bio}</p>
+              {m.bio.trim() && <p>{m.bio}</p>}
             </div>
           </article>
         </div>
