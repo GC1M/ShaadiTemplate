@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -91,6 +91,10 @@ export type Content = {
   // None: the design's own.
   style?: { size?: number; text?: string; accent?: string }
   notes: string[]
+  // Optional "what to wear" per function (a swipeable carousel on the Seal design): the look in words and its colours (#rrggbb).
+  dress?: { event: string; look: string; colors?: string[] }[]
+  // Optional people to reply to: their names and phone numbers, shown beside the RSVP form.
+  rsvpContact?: { names: string[]; phones: string[] }
   // Both optional: events in different places give each event its own directions instead.
   city: string
   venue: string
@@ -770,6 +774,42 @@ export const LOOKS: Look[] = [
         { name: 'Ring ceremony', date: '2027-02-14', time: '11:00', where: '11 am, on the stage', note: 'The rings, the blessings and the first photographs.', photo: SHOTS.diyas },
       ],
       photos: { hero: COUPLE, venue: SHOTS.diyas, rsvp: SHOTS.diyaLedge, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'seal',
+    name: 'Maroon Seal',
+    blurb: 'An embossed maroon envelope sealed in wax, a torn-paper date and a dress-code carousel.',
+    tradition: 'Wedding · Envelope and wax seal',
+    layout: 'veil',
+    bespoke: 'seal',
+    tour: 'It opens on an embossed maroon envelope closed with a wax seal carrying the couple’s initials, and a tap breaks the seal in a ring of sparks. The invitation then scrolls on cream paper with a floral mandap, a maroon page with the families’ welcome, a torn paper the guest peels back to reveal the wedding dates, a countdown, the bride and the groom each in an arch with their parents, and a list of celebrations with their dates and venues. A swipeable dress-code carousel shows what to wear for each function, and the RSVP form with the hosts’ phone numbers closes the site. The sample is a Jaipur wedding with a Haldi, Sangeet and Pheras.',
+    theme: { bg: '#5a0f24', raised: '#6d1730', accent: '#c9a45c', text: '#f7ecdc', soft: '#e8c9a0', display: CORMORANT, script: CORMORANT },
+    demo: {
+      invocation: 'Shree Ganeshaay Namah',
+      couple: ['Anika', 'Veer'],
+      families: ['The Rathore family', 'The Kapoor family'],
+      parents: ['Daughter of Mrs. Meera and Mr. Arjun Rathore, granddaughter of Late Shri Bhanu Singh Rathore', 'Son of Mrs. Sunita and Mr. Rohit Kapoor, grandson of Mrs. Kamla and Late Shri Om Prakash Kapoor'],
+      city: 'Jaipur',
+      venue: 'Rambagh Palace, Jaipur',
+      invite: 'Together with our families, we invite you to celebrate our wedding.',
+      note: 'We can’t wait to celebrate with you.',
+      notes: [],
+      rsvpBy: '10 January',
+      story: [],
+      dress: [
+        { event: 'Haldi', look: 'Yellow and marigold, all things sunshine', colors: ['#f2b705', '#f28c28'] },
+        { event: 'Sangeet', look: 'All that glitters', colors: ['#d4af37', '#c0c0c0'] },
+        { event: 'Pheras', look: 'Traditional, in shades of pink', colors: ['#d81b60', '#f48fb1', '#2e7d32'] },
+      ],
+      rsvpContact: { names: ['Meera Rathore', 'Rohit Kapoor'], phones: ['+91 98290 00000'] },
+      mainEvent: 2,
+      events: [
+        { name: 'Haldi', date: '2027-02-12', time: '11:00', where: '11 am onwards, Rose Garden Lawn', note: 'Turmeric, marigolds and music.', photo: SHOTS.marigold },
+        { name: 'Sangeet', date: '2027-02-12', time: '19:00', where: '7 pm onwards, Crystal Ballroom', note: 'Two families, one stage.', photo: SHOTS.diyaLedge },
+        { name: 'Pheras', date: '2027-02-13', time: '20:00', where: '8 pm, Lakeside Terrace', note: 'The varmala and the seven pheras.', photo: SHOTS.lakePalace },
+      ],
+      photos: { hero: COUPLE, venue: SHOTS.lakePalace, rsvp: SHOTS.lakePalace, bless: SHOTS.marigold, gallery: [] },
     },
   },
 ]

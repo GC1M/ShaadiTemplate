@@ -1340,6 +1340,15 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       return st.size || st.text || st.accent ? st : undefined
     })(),
     notes: arr(c.notes, 20, (x) => str(x, 300)).filter(Boolean),
+    dress: (() => {
+      const xs = arr(c.dress, 12, (x) => ({ event: str(x?.event, 60), look: str(x?.look, 160), colors: arr(x?.colors, 6, (h) => (/^#[0-9a-f]{6}$/i.test(String(h)) ? String(h) : '')).filter(Boolean) })).filter((x) => x.event && x.look)
+      return xs.length ? xs.map((x) => ({ ...x, colors: x.colors.length ? x.colors : undefined })) : undefined
+    })(),
+    rsvpContact: (() => {
+      const names = arr(c.rsvpContact?.names, 6, (x) => str(x, 60)).filter(Boolean)
+      const phones = arr(c.rsvpContact?.phones, 4, (x) => str(x, 20)).filter((x) => /^\+?[\d ()-]{7,20}$/.test(x))
+      return names.length || phones.length ? { names, phones } : undefined
+    })(),
     city: str(c.city, 60),
     venue: str(c.venue, 160),
     invite: str(c.invite, 400),

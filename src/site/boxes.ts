@@ -21,7 +21,9 @@ export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
-export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
+// Maroon Seal has no story chapters, no "meet" letters and no other-script names.
+const SEAL = /^(nativeNames|meet\.\d+\.bio|compliments)$/
+export const storyMax = (look?: Look) => (look?.bespoke === 'seal' ? 0 : STORY[look?.bespoke ?? ''] ?? 6)
 
 export function siteBoxes(look: Look | undefined, c: Content): string[] {
   const all = [
@@ -40,6 +42,7 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
     'note',
     ...LISTS,
   ]
+  if (look?.bespoke === 'seal') return all.filter((f) => !SEAL.test(f))
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
   return all.filter((f) => !THEMED.test(f) && !none?.test(f))
