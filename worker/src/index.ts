@@ -30,7 +30,7 @@
 //   GET    /api/sites/:slug/contact      (Bearer key)           -> {email, phone, marketing}
 //   PUT    /api/sites/:slug/contact      (Bearer key) {email, phone, marketing} -> {ok, tried, sent}; a new email gets the edit link
 //   GET    /api/country                  -> {country}: the visitor's two-letter country from Cloudflare ('' when unknown), for the currency of prices (src/price.ts)
-//   POST   /api/cards/pay                {template, kind, code?, credit?, bundle?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹29 static, ₹49 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
+//   POST   /api/cards/pay                {template, kind, code?, credit?, bundle?, flow?} -> {id, url}: a Razorpay link for one paid card download (₹39 static, ₹79 video); flow 'checkout' -> {order, key, amount} for Standard Checkout instead
 //   POST   /api/cards/paid               {id, template, kind, sig?} -> {paid, credit?, bundle?}: bundle = the one-time Premium code of a payment that added it; asks Razorpay whether that payment (pay_) or link (plink_) was paid; sig = Checkout's signature
 //   POST   /api/sites/:slug/premium/redeem (Bearer key) {code} -> {premium}: a bundle's PR- code switches that site to Premium, once
 //   POST   /api/cards/discount           {code, template, kind} -> {off, pay, by?}: what a friend's FR- code or a creator's code (by = their name) takes off, in rupees
@@ -715,7 +715,7 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 }
 
 // A paid card download (src/price.ts PAID): INR follows OFFER_ENDS (same constant as src/price.ts) — ₹19 / ₹9 before the
-// cutoff, ₹49 (video MP4) / ₹29 (static PDF, PNG, Send) after — so the Worker needs no deploy at the switch. Dollars go
+// cutoff, ₹79 (video MP4) / ₹39 (static PDF, PNG, Send) after — so the Worker needs no deploy at the switch. Dollars go
 // through WhatsApp until Razorpay takes international payments. The browser says which design and kind; the amount is
 // set here. Nothing is stored but a count of calls (callGuard): the editor keeps the link id and asks checkCard when the
 // family comes back, and keeps the unlock in that browser. A link started before OFFER_ENDS is still honored if it is
@@ -723,7 +723,7 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep in sync with src/price.ts
 // mark: a free design's ₹9 to remove the small "shaaditemplate.com" mark (src/price.ts MARK_PRICE); no code, ending or bundle goes with it.
 const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900 }
-const FULL_PAISE: Record<string, number> = { static: 2900, video: 4900, mark: 900 }
+const FULL_PAISE: Record<string, number> = { static: 3900, video: 7900, mark: 900 }
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the small "shaaditemplate.com" mark on every frame (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
 const CREDIT_PAISE = 900
@@ -737,8 +737,8 @@ const cardNote = (b: any) => {
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
   return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
 }
-// A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹5 off ₹49, ₹3
-// off ₹29, ₹4 off ₹40 with the mark). The discount is written into
+// A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹8 off ₹79, ₹4
+// off ₹39, ₹7 off ₹70 with the mark). The discount is written into
 // the order's notes (ours alone, the browser can't change them), and verifyCard asks for the price less that.
 const REF = /^FR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
 const REF_SHARE = 0.1
