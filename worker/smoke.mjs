@@ -1,6 +1,5 @@
 // End-to-end check of the sites API against `npm run dev` (wrangler dev on :8787). Usage: node smoke.mjs [base]
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
@@ -128,6 +127,18 @@ const r2Count = (site) => {
   return 0
 }
 const ifLocal = (n) => (local ? n : null)
+// Runs one statement on wrangler dev's local D1 file and returns its rows, as `wrangler d1 execute --local` would,
+// without starting wrangler each time (that took a few seconds a call, most of this test's time).
+const d1 = (q) => {
+  const dir = new URL('.wrangler/state/v3/d1/miniflare-D1DatabaseObject/', import.meta.url)
+  const f = readdirSync(dir).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')
+  const db = new DatabaseSync(new URL(f, dir))
+  try {
+    return db.prepare(q).all().map((r) => ({ ...r }))
+  } finally {
+    db.close()
+  }
+}
 
 // Publishing twice is safe: the editor makes the key and keeps it, so a publish whose reply was lost can be sent again
 // and gets its own site back (200), with nothing uploaded, stored or mailed a second time. A different key, or none,
@@ -395,14 +406,14 @@ assert.equal(await newsOn(), false)
 const oneClick = await fetch(`${API}/api/unsubscribe?t=${await token(news)}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click' })
 assert.equal(oneClick.status, 200)
 if (local) {
-  const rows = JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT marketing FROM card_contacts WHERE email = '${news}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const rows = d1(`SELECT marketing FROM card_contacts WHERE email = '${news}'`)
   assert.deepEqual(rows, [{ marketing: 0 }])
   // A nightly email that keeps failing (here every one: no mail key) is counted, and after 3 nights that
   // contact is skipped, so it stops taking a place and the day's quota from other couples.
   const fails = await call('POST', '/api/sites', { slug: `fails-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, contact: { email: `fails-${slug}@example.com` } })
   assert.equal(fails.status, 201, JSON.stringify(fails.data))
   assert.equal((await call('POST', `/api/sites/fails-${slug.slice(-6)}/blessings`, { name: 'Meera', text: 'Much love!' }, undefined, anIp())).status, 201)
-  const failCount = () => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', `SELECT mail_fails FROM contacts WHERE slug = 'fails-${slug.slice(-6)}'`], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results[0].mail_fails
+  const failCount = () => d1(`SELECT mail_fails FROM contacts WHERE slug = 'fails-${slug.slice(-6)}'`)[0].mail_fails
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   for (const want of [1, 2, 3]) {
     assert.equal((await fetch(`${API}/cdn-cgi/local/scheduled`)).status, 200)
@@ -420,7 +431,7 @@ assert.equal((await call('DELETE', `/api/sites/news-${slug.slice(-6)}`, undefine
 // Premium (migrations/0010_premium.sql), switched on by hand after the payment (README.md "Premium").
 if (local) {
   const ps = `prem-${slug.slice(-6)}`
-  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sql = d1
   const made = await call('POST', '/api/sites', { slug: ps, look: 'rajwada', content }, undefined, anIp())
   assert.equal(made.status, 201, JSON.stringify(made.data))
   const pk = made.data.key
@@ -586,7 +597,7 @@ if (local) {
 // The one-time site emails (finishSite, rsvpNudge; migrations/0021_site_emails.sql). With no mail key every selected
 // site's send fails and counts one in mail_fails, so that count shows which sites the nightly run picked.
 if (local) {
-  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sql = d1
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
   const tag = slug.slice(-6)
   const bare = (date) => ({ ...content, story: [], events: [{ name: 'Wedding', date, time: '18:00', where: '', note: '' }], photos: { gallery: [] } })
@@ -627,7 +638,7 @@ if (local) {
 // How long a site stays (sites.keep_days, migrations/0019_keep_days.sql): 5 days free, 90 with Keep, Premium forever.
 // Every site, new or old, starts at 5; the nightly run deletes by each site's own days.
 if (local) {
-  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sql = d1
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
   const tag = slug.slice(-6)
@@ -699,7 +710,7 @@ if (local) {
 // at 5 days and hides at 7 (hidden = 3, "being finished"). The local Worker has no mail key, so a send fails: that counts
 // in contacts.mail_fails, and sample_warned is set by hand to stand for a sent one.
 if (local) {
-  const sql = (q) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'shaaditemplate-sites', '--local', '--json', '--command', q], { cwd: new URL('.', import.meta.url), encoding: 'utf8' }))[0].results
+  const sql = d1
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const tag = slug.slice(-6)
   const mk = async (n, sample) => {

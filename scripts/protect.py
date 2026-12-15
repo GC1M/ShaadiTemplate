@@ -15,6 +15,7 @@ Needs numpy, opencv-python (headless is enough) and Pillow.
 
 import hashlib
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -111,10 +112,11 @@ def main():
     previews = DIST / 'templates/previews'
     art = [p for p in [*(DIST / 'templates').rglob('*'), *(DIST / 'site-art').rglob('*'), *(DIST / 'microsites').glob('*/cover.webp')]
            if p.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp') and not p.is_relative_to(previews)]
-    marked = sum(mark_art(p) for p in art)
     shots = sorted(previews.rglob('*.webp'))
-    for p in shots:
-        stamp(p)
+    # One file per core: each file is independent, and saving WebP at method=6 is the slow part.
+    with ProcessPoolExecutor() as pool:
+        marked = sum(pool.map(mark_art, art, chunksize=4))
+        list(pool.map(stamp, shots, chunksize=4))
     print(f'watermarked {marked} of {len(art)} artwork files, stamped {len(shots)} previews')
 
 
