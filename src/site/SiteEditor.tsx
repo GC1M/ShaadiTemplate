@@ -186,7 +186,7 @@ const stored = (mine: Content, server: Content): Content => ({
 })
 
 const photosIn = (c: Content) =>
-  new Set([c.photos.hero, c.photos.venue, ...c.photos.gallery, ...c.story.map((s) => s.photo), ...c.events.map((e) => e.photo), ...(c.meet ?? []).map((m) => m.photo)].filter((p): p is Photo => !!p).map((p) => p.src))
+  new Set([c.photos.hero, c.photos.venue, c.photos.symbol, ...c.photos.gallery, ...c.story.map((s) => s.photo), ...c.events.map((e) => e.photo), ...(c.meet ?? []).map((m) => m.photo)].filter((p): p is Photo => !!p).map((p) => p.src))
 // Photos not yet sent (data URLs), which publish() sends one at a time; swap() points every use of one at its address.
 const unsentIn = (c: Content) => [...photosIn(c)].filter((src) => src.startsWith('data:'))
 const swap = (c: Content, from: string, to: string): Content => JSON.parse(JSON.stringify(c), (_, v) => (v?.src === from ? { ...v, src: to, small: to } : v))
@@ -312,7 +312,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       const main = c.mainEvent ?? Math.min(1, c.events.length - 1)
       return { events, mainEvent: main === i ? i - 1 : main === i - 1 ? i : main }
     })
-  const photo = (k: 'hero' | 'venue') => (p: Photo | undefined) => up((c) => ({ photos: { ...c.photos, [k]: p } }))
+  const photo = (k: 'hero' | 'venue' | 'symbol') => (p: Photo | undefined) => up((c) => ({ photos: { ...c.photos, [k]: p } }))
   // A new site's address bar names its design, so a reload keeps the one picked here.
   // A new site can start from the card this browser made last. The card code loads only to look (it is large).
   // Coming from a card's "Make a website from this card" fills it in at once; otherwise the couple is offered it.
@@ -885,6 +885,14 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {photoField('Cover photo', c.photos.hero, photo('hero'), names)}
                 {photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
               </div>
+              {lookById(draft.look)?.bespoke === 'seal' &&
+                (draft.premium ? (
+                  photoField('Your monogram (in place of the initials)', c.photos.symbol, photo('symbol'), `${names} monogram`)
+                ) : (
+                  <p className="text-[13px] text-ink/65">
+                    Have your own monogram or logo? Show it in place of the initials with <PremiumLink live={!!draft.key}>Premium</PremiumLink>.
+                  </p>
+                ))}
               <div>
                 <span className="text-[13px] text-ink/65">Gallery (up to {maxGallery(draft.premium)})</span>
                 <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4">

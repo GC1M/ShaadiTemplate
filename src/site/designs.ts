@@ -106,7 +106,8 @@ export type Content = {
   events: SiteEvent[]
   // Which event is the wedding itself, for the hero date, save-the-date and countdown (default: the second).
   mainEvent?: number
-  photos: { hero?: Photo; venue?: Photo; rsvp?: Photo; bless?: Photo; finale?: Photo; gallery: Photo[] }
+  // symbol (Premium): the couple's own monogram or logo, in place of the design's drawn initials (the Seal design).
+  photos: { hero?: Photo; venue?: Photo; rsvp?: Photo; bless?: Photo; finale?: Photo; symbol?: Photo; gallery: Photo[] }
 }
 
 // place: the event's own address, for its calendar entry (blank: the main venue).
@@ -123,6 +124,7 @@ export type Design = Omit<Look, 'demo'> &
     gallery: Photo[]
     rsvpPhoto: Photo
     blessPhoto: Photo
+    symbol?: Photo
     // A published Premium site (HostedSite.tsx): no ShaadiTemplate footer.
     premium?: boolean
     // The guest a Premium per-guest link was made for (?guest=), greeted by name and filled into the RSVP.
@@ -895,6 +897,7 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
     rsvpPhoto: c.photos.rsvp ?? fill(demo.photos.rsvp!, 1),
     blessPhoto: c.photos.bless ?? fill(demo.photos.bless!, 2),
     finale: c.photos.finale ?? fill(demo.photos.finale, 3),
+    symbol: c.photos.symbol,
     // A couple's gallery is only their own photos: the design's would show up among their story as if theirs.
     gallery: own ? c.photos.gallery : demo.photos.gallery,
     // Ganesha's emblem stays only on a site that invokes him.

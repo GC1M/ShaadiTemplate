@@ -71,24 +71,10 @@ function useProgress<T extends HTMLElement>(on: (p: number, el: T) => void) {
 
 /* ---------- Ornaments ---------- */
 
-// A torn paper edge: a ragged line with a pale fibre along it, the same every render. `up` tears the top of a section.
-function rag(seed: number) {
-  const pts: string[] = []
-  for (let i = 0; i <= 120; i++) {
-    const x = (i / 120) * 1000
-    const y = 18 + Math.sin(i * 0.37 + seed) * 5 + Math.sin(i * 1.71 + seed * 2) * 3.2 + (((i * 7919 + seed * 104729) % 13) - 6) * 0.9
-    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
-  }
-  return pts
-}
-function Torn({ seed = 1, up = false, color = 'var(--sl-cream)' }: { seed?: number; up?: boolean; color?: string }) {
-  const pts = rag(seed)
-  return (
-    <svg className={`sl-torn ${up ? 'sl-torn-up' : ''}`} viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden>
-      <path d={`M0,40 L${pts.join(' L')} L1000,40 Z`} fill={color} />
-      <path d={`M${pts.map((p) => p.replace(/,([\d.]+)$/, (_, y) => `,${(+y + 1.6).toFixed(1)}`)).join(' L')}`} fill="none" stroke="#fffdf6" strokeOpacity=".85" strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
+// A torn paper edge (torn.webp, the tear from the painted card, used as a mask), shifted and mirrored by `seed` so no
+// two edges line up. `up` tears the top of a section, `over` lays the section's own colour over the one above it.
+function Torn({ seed = 1, up = false, over = false, color = 'var(--sl-cream)' }: { seed?: number; up?: boolean; over?: boolean; color?: string }) {
+  return <i className={`sl-torn ${up ? 'sl-torn-up' : ''} ${over ? 'sl-torn-over' : ''}`} style={{ '--c': color, '--tx': `${seed * 97}px`, '--fx': seed % 2 ? -1 : 1 } as CSSProperties} aria-hidden />
 }
 
 const Rule = () => (
@@ -100,7 +86,9 @@ const Rule = () => (
 )
 
 // The couple's initials, intertwined in gold; a painted monogram (monogram-AB.webp) replaces it when there is one.
-function Monogram({ d, className = '' }: { d: Design; className?: string }) {
+// own: the couple's own monogram (Premium, photos.symbol) takes its place, round like a medallion; never on the wax seal.
+function Monogram({ d, className = '', own }: { d: Design; className?: string; own?: boolean }) {
+  if (own && d.symbol) return <img src={d.symbol.small} alt={d.symbol.alt} className="sl-symbol" />
   const a = initial(d.couple[0])
   const b = initial(d.couple[1])
   return (
@@ -239,8 +227,9 @@ function Welcome({ d }: { d: Design }) {
   const ps = parts(d)
   return (
     <section className="sl-maroon sl-welcome">
+      <Torn seed={3} over color="#4e0c22" />
       <div ref={mono}>
-        <Monogram d={d} className="sl-mono-xl" />
+        <Monogram d={d} className="sl-mono-xl" own />
       </div>
       <p className="sl-small sl-in">Together with our families</p>
       <p className="sl-lead sl-in">{d.invite || 'we invite you to celebrate our wedding'}</p>
@@ -287,10 +276,10 @@ function Calendar({ d }: { d: Design }) {
           onPointerCancel={() => (setDrag(false), setP(p > 0.35 ? 1 : 0))}
         >
           <div className="sl-strip-under">
-            <Torn seed={11} up color="#fffaf0" />
+            <Torn seed={11} up color="var(--sl-card)" />
             <p className="sl-strip-d">{dateRange(d, true).toUpperCase()}</p>
             <p className="sl-strip-v">{d.venue}</p>
-            <Torn seed={13} color="#fffaf0" />
+            <Torn seed={13} color="var(--sl-card)" />
           </div>
           <div className="sl-strip-cover" aria-hidden={done}>
             <p className="sl-swipe">
@@ -935,7 +924,7 @@ export default function Seal({ d, mode, slug, opened }: SiteProps) {
       <Shagun d={d} />
       <footer className="sl-maroon sl-footer">
         <Torn seed={19} up color="var(--sl-cream)" />
-        <Monogram d={d} className="sl-mono-xl" />
+        <Monogram d={d} className="sl-mono-xl" own />
         <Rule />
         <p className="sl-script sl-on-maroon">With Love,</p>
         <p className="sl-ft-names">
