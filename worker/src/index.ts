@@ -1370,7 +1370,7 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       photo: photo(e?.photo),
     })),
     mainEvent: Number.isInteger(c.mainEvent) && c.mainEvent >= 0 && c.mainEvent < 8 ? c.mainEvent : undefined,
-    photos: { hero: photo(c.photos?.hero), venue: photo(c.photos?.venue), gallery: arr(c.photos?.gallery, premium ? PREMIUM_GALLERY : GALLERY, photo).filter(Boolean) },
+    photos: { hero: photo(c.photos?.hero), venue: photo(c.photos?.venue), symbol: premium ? photo(c.photos?.symbol) : undefined, gallery: arr(c.photos?.gallery, premium ? PREMIUM_GALLERY : GALLERY, photo).filter(Boolean) },
   }
   if (!content.couple[0] || !content.couple[1]) fail(400, 'Add both of your names.')
   if (!content.events.length) fail(400, 'Add at least one event.')
