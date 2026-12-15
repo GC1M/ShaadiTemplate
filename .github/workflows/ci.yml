@@ -1,9 +1,9 @@
 name: CI
 
+# PRs only: main takes changes only through a PR that passed this check on an up-to-date branch (the "Protect main"
+# ruleset), so a run on the push to main would test the same code again.
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
 
 permissions:
