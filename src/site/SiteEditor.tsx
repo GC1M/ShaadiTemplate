@@ -127,7 +127,8 @@ const DEMOS = LOOKS.map((l) => l.demo)
 const PARTS: [string, (d: Content) => (string | undefined)[]][] = [
   ['family names', (d) => [...d.families, ...d.parents]],
   ['invitation line', (d) => [d.invite]],
-  ['city and venue', (d) => [d.city, d.venue]],
+  // Not the city: a couple may really marry in Bengaluru or Udaipur (the cities are also kept out of SAMPLE below).
+  ['venue', (d) => [d.venue]],
   // Its box is gone while the RSVP is off, so a sample there can't be changed (and isn't published, see prep).
   ['reply-by date', (d) => [d.hide?.includes('rsvp') ? undefined : d.rsvpBy]],
   ['travel and stay', (d) => [d.stay]],
