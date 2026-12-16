@@ -14,11 +14,12 @@ const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
 const THEMED_NONE: Record<string, RegExp> = {
   vicenights: /^(compliments|events\.\d+\.map)$/,
   // Instant Love shows the names, one line of welcome and one of closing, the date, venue, dress code (notes), reply-by and each function's name and time.
+  'kailash-vivah': /^(nativeNames|meet\.\d+\.bio|events\.\d+\.(where|map|live))$/,
   engagement: /^(families\.\d|parents\.\d|invocation|stay|compliments|events\.\d+\.(note|map|live))$/,
 }
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Web Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.

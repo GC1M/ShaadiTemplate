@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -307,6 +307,49 @@ export const LOOKS: Look[] = [
         { name: 'Vivaah', date: '2027-11-21', time: '19:00', where: '7 pm, on the ghat', note: 'Pheras by the river, then dinner on the terrace.', photo: SHOTS.diyas },
       ],
       photos: { hero: SHOTS.aarti, venue: SHOTS.ghatBoats, rsvp: SHOTS.ghatBoats, bless: SHOTS.diyaLedge, finale: SHOTS.ghatBoats, gallery: [SHOTS.diyaLedge, SHOTS.rangoli] },
+    },
+  },
+  {
+    id: 'kailash-vivah',
+    name: 'Kailash Vivah',
+    blurb: 'Maroon and gold on cream, with carved doors and a tap-to-reveal date.',
+    tradition: 'Hindu wedding · Mahadev and Mata Parvati',
+    tour: 'It opens on a pair of carved temple doors with a gold trident seal, and a tap swings them open onto a painted dawn behind Shiva and Parvati. The page then scrolls on warm cream in maroon and gold: a Hindi invitation card with the families named, a countdown banner, a save-the-date the guest scratches away, the bride and groom in carved frames, five ceremonies on arched cards joined by a gold line, the love story, a gallery of arches, venue cards with maps, a framed RSVP and a wishes wall. The sample is a five-day Gurugram wedding with Haldi, Mehndi, Sangeet, Vivah and Reception.',
+    bespoke: 'kailash-vivah',
+    cover: '/microsites/kailash-vivah/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#fbf7f0', raised: '#f3e6cf', accent: '#7a1a30', text: '#4a1a22', soft: '#b8862b', display: '"Marcellus", Georgia, serif', script: GREAT_VIBES },
+    storyStyle: 'rail',
+    cards: 'timeline',
+    dateReveal: true,
+    closing: 'countdown',
+    demo: {
+      invocation: '॥ श्री गणेशाय नमः ॥',
+      couple: ['Rahul', 'Priya'],
+      nativeNames: 'राहुल संग प्रिया',
+      families: ['The Verma family', 'The Sharma family'],
+      parents: ['Son of Smt. Anita and Shri Suresh Verma', 'Daughter of Smt. Sunita and Shri Rakesh Sharma'],
+      compliments: ['The Verma family', 'The Sharma family'],
+      note: 'Your blessings are the only gift we need. Come celebrate with us.',
+      notes: ['Valet parking is at the banquet hall porch.', 'The Haldi is outdoors; wear yellow you can lose.'],
+      city: 'Gurugram',
+      venue: 'Shubh Vivah Banquet Hall, MG Road, Gurugram',
+      invite: 'Together with our families, we invite you to celebrate our wedding with the blessings of Mahadev and Mata Parvati.',
+      rsvpBy: '15 January',
+      story: [
+        { year: '2019', title: 'We first met', body: 'A mutual friend’s birthday in Delhi. Rahul spilled chai on Priya’s dupatta.', photo: SHOTS.sunsetTree },
+        { year: '2021', title: 'First trip together', body: 'A weekend in Manali that turned into a week.', photo: SHOTS.embrace },
+        { year: '2025', title: 'The proposal', body: 'On a rooftop in Udaipur, under fairy lights, with both families watching.', photo: SHOTS.ring },
+      ],
+      mainEvent: 3,
+      events: [
+        { name: 'Haldi', date: '2027-01-27', time: '10:00', where: '10 am, Sharma residence', note: 'Turmeric and laughter.', photo: SHOTS.marigold },
+        { name: 'Mehndi', date: '2027-01-28', time: '16:00', where: '4 pm, The Grand Lawns', note: 'Henna, chaat and a dhol.', photo: SHOTS.henna },
+        { name: 'Sangeet', date: '2027-01-29', time: '19:00', where: '7 pm, The Grand Lawns', note: 'Both families have been rehearsing.', photo: SHOTS.diyaLedge },
+        { name: 'Vivah', date: '2027-01-30', time: '19:00', where: '7 pm, the banquet hall', note: 'The baraat, varmala and pheras.', photo: SHOTS.diyas },
+        { name: 'Reception', date: '2027-01-31', time: '20:00', where: '8 pm, the banquet hall', note: 'Dinner and dancing.', photo: SHOTS.rangoli },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [SHOTS.marigold, SHOTS.rangoli] },
     },
   },
   {
