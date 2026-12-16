@@ -1,4 +1,4 @@
-import { getFontEmbedCSS, toJpeg, toPng } from 'html-to-image'
+import { toJpeg, toPng } from 'html-to-image'
 import { jsPDF } from 'jspdf'
 import type { Format } from './types'
 
@@ -46,25 +46,65 @@ export async function fonts(container: HTMLElement) {
       for (const c of used) if (c >= lo && c <= hi) return true
       return false
     })
-  const read = async () =>
-    (await getFontEmbedCSS(container))
-      .split(/(?=@font-face)/)
-      .filter((face) => {
-        const range = face.match(/unicode-range:\s*([^;}]+)/)?.[1]
+  // The families the page draws with, from every element's own font stack.
+  const families = new Set<string>()
+  for (const el of [container, ...container.querySelectorAll<HTMLElement>('*')])
+    getComputedStyle(el).fontFamily.split(',').forEach((f) => families.add(f.trim().replace(/["']/g, '')))
+  const rules: CSSFontFaceRule[] = []
+  // (Also inside @media, @supports and @layer blocks.)
+  const walk = (list: CSSRuleList) => {
+    for (const r of Array.from(list)) {
+      if (r instanceof CSSFontFaceRule) rules.push(r)
+      else if (r instanceof CSSGroupingRule) walk(r.cssRules)
+    }
+  }
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      walk(sheet.cssRules)
+    } catch {} // a sheet from another site cannot be read
+  }
+  const faces = await Promise.all(
+    rules
+      .filter((r) => families.has(r.style.getPropertyValue('font-family').trim().replace(/["']/g, '')))
+      .filter((r) => {
+        const range = r.style.getPropertyValue('unicode-range')
         return !range || holds(range)
       })
-      .join('')
-  // A font file that could not be read (a lost signal) is left as its address, which a capture cannot load, so the
-  // words would come out in the system's font with no error. A weak signal usually returns within a moment, so read
-  // again twice before failing (one family hit this 13 times in a row on Neel Gulab with no retry).
-  const bad = (c: string) => /url\((?!\s*["']?data:)/.test(c)
-  let css = await read()
-  for (let i = 0; i < 2 && bad(css); i++) {
-    await new Promise((r) => setTimeout(r, 1500))
-    css = await read()
+      .map((r) => embedFaceUrls(r.cssText, r.parentStyleSheet?.href ?? document.baseURI)),
+  )
+  return faces.join('\n')
+}
+
+// html-to-image keeps a font file that failed to load (a lost signal) as empty for the rest of the visit, so reading
+// the fonts again could never succeed and every later download of the card failed too (one family: 13 times in a row on
+// Neel Gulab). So the files are read here, again twice after a moment on a weak signal, and only a good one is kept.
+const fontFiles = new Map<string, string>()
+async function fontFile(url: string) {
+  const kept = fontFiles.get(url)
+  if (kept) return kept
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) }) // a stalled read fails and is tried again
+      if (!res.ok) throw new Error(`${res.status}`)
+      const data = await new Promise<string>((ok, no) => {
+        const r = new FileReader()
+        r.onload = () => ok(r.result as string)
+        r.onerror = () => no(r.error)
+        res.blob().then((b) => r.readAsDataURL(b), no)
+      })
+      fontFiles.set(url, data)
+      return data
+    } catch (e) {
+      if (i >= 2) throw new Error(`a font of this card could not be loaded (${url.split('/').pop()}: ${e})`)
+      await new Promise((r) => setTimeout(r, 1500))
+    }
   }
-  if (bad(css)) throw new Error('a font of this card could not be loaded')
-  return css
+}
+
+async function embedFaceUrls(css: string, base: string) {
+  const urls = [...new Set(Array.from(css.matchAll(/url\((["']?)([^"')]+)\1\)/g), (m) => m[2]).filter((u) => !u.startsWith('data:')))]
+  const data = new Map(await Promise.all(urls.map(async (u) => [u, await fontFile(new URL(u, base).href)] as const)))
+  return css.replace(/url\((["']?)([^"')]+)\1\)/g, (m, q, u) => (data.has(u) ? `url(${q}${data.get(u)}${q})` : m))
 }
 
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
