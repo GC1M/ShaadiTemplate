@@ -51,14 +51,21 @@ export async function fonts(container: HTMLElement) {
   for (const el of [container, ...container.querySelectorAll<HTMLElement>('*')])
     getComputedStyle(el).fontFamily.split(',').forEach((f) => families.add(f.trim().replace(/["']/g, '')))
   const rules: CSSFontFaceRule[] = []
+  // (Also inside @media, @supports and @layer blocks.)
+  const walk = (list: CSSRuleList) => {
+    for (const r of Array.from(list)) {
+      if (r instanceof CSSFontFaceRule) rules.push(r)
+      else if (r instanceof CSSGroupingRule) walk(r.cssRules)
+    }
+  }
   for (const sheet of Array.from(document.styleSheets)) {
     try {
-      for (const r of Array.from(sheet.cssRules)) if (r instanceof CSSFontFaceRule) rules.push(r)
+      walk(sheet.cssRules)
     } catch {} // a sheet from another site cannot be read
   }
   const faces = await Promise.all(
     rules
-      .filter((r) => families.has(r.style.fontFamily.trim().replace(/["']/g, '')))
+      .filter((r) => families.has(r.style.getPropertyValue('font-family').trim().replace(/["']/g, '')))
       .filter((r) => {
         const range = r.style.getPropertyValue('unicode-range')
         return !range || holds(range)
@@ -77,7 +84,7 @@ async function fontFile(url: string) {
   if (kept) return kept
   for (let i = 0; ; i++) {
     try {
-      const res = await fetch(url)
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) }) // a stalled read fails and is tried again
       if (!res.ok) throw new Error(`${res.status}`)
       const data = await new Promise<string>((ok, no) => {
         const r = new FileReader()
@@ -96,8 +103,8 @@ async function fontFile(url: string) {
 
 async function embedFaceUrls(css: string, base: string) {
   const urls = [...new Set(Array.from(css.matchAll(/url\((["']?)([^"')]+)\1\)/g), (m) => m[2]).filter((u) => !u.startsWith('data:')))]
-  for (const u of urls) css = css.split(u).join(await fontFile(new URL(u, base).href))
-  return css
+  const data = new Map(await Promise.all(urls.map(async (u) => [u, await fontFile(new URL(u, base).href)] as const)))
+  return css.replace(/url\((["']?)([^"')]+)\1\)/g, (m, q, u) => (data.has(u) ? `url(${q}${data.get(u)}${q})` : m))
 }
 
 const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
