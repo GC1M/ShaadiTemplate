@@ -886,6 +886,15 @@ function Wishes({ d }: { d: Design }) {
           </span>
         ))}
       </p>
+      {d.hide?.includes('rsvp') && !!d.rsvpContact?.phones.length && (
+        <p className="sl-reach-p sl-in">
+          {d.rsvpContact.phones.map((p) => (
+            <a key={p} href={`tel:${p.replace(/[^\d+]/g, '')}`}>
+              {p}
+            </a>
+          ))}
+        </p>
+      )}
     </section>
   )
 }
