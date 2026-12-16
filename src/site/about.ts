@@ -86,6 +86,20 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'This is the design for a Punjabi or Delhi Hindu family with a long programme of ring ceremony, mehendi, haldi, sangeet and wedding over a few days at a hotel or farmhouse. The blush and sage feel softer than the royal designs, closer to a daytime garden party, and the sample’s notes on valet, flat shoes for the lawn and a play corner show the practical detail it was made to carry. Families who put Ganesha at the head of every card will like the emblem; if a couple’s own invocation does not name him, it drops off their site. Gulabi Bagh is free to use, and the garden site stays live until 5 days after your last function before it is deleted.',
     ],
   ],
+  'kailash-vivah': [
+    [
+      'From the doors to the pheras',
+      'A pair of carved temple doors with a gold trident seal fills the screen, and a tap swings them open onto a painted dawn behind Shiva and Parvati. Below, a Hindi invitation card names both sets of parents, a countdown banner ticks toward the wedding, and a save-the-date waits under a scratch-off layer for the guest to rub away. The bride and groom stand in carved frames, the five ceremonies sit on arched cards along a gold line, and the love story, a gallery of arches and venue cards with maps follow.',
+    ],
+    [
+      'Replies for a five-day programme',
+      'The RSVP sits on a framed maroon card above a wishes wall. A guest gives a name, says whether they will come and how many are in the party, and leaves a blessing. Haldi, Mehndi, Sangeet, the Vivah and the Reception each carry their own date, time and place, and the venue cards show a map for every address, so an aunt arriving from Delhi knows which lawn to look for on which evening.',
+    ],
+    [
+      'Who Kailash Vivah suits',
+      'It is made for a Hindu family that wants the invitation to feel like walking into a temple courtyard: maroon, gold and cream, Hindi lettering beside English, and Mahadev and Mata Parvati blessing the page. The long, slow scroll suits a wedding with several functions across a few days, and the families’ names and compliments close it. Kailash Vivah is free to use, and the site stays live until 5 days after your last function.',
+    ],
+  ],
   'neel-kamal': [
     [
       'From the aarti to the pheras',

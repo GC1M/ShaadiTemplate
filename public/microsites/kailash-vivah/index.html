@@ -51,7 +51,7 @@ section{position:relative;padding:64px 16px;max-width:1152px;margin:0 auto;text-
 #gate .ls .dz{left:41.27%;top:38.8%;width:17.46%;height:51%}
 #gate .half{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;transition:transform 1.5s cubic-bezier(.6,.05,.25,1) .2s}
 #gate .half.l{left:0;transform-origin:0 50%}#gate .half.r{right:0;transform-origin:100% 50%}
-#gate .half img{position:absolute;top:0;width:200%;height:100%;object-fit:cover}
+#gate .half img{position:absolute;top:0;width:200%;max-width:none;height:100%;object-fit:cover}
 #gate .half.r img{left:-100%}
 #gate .dz:after{content:"";position:absolute;left:calc(50% - 1.5px);top:0;bottom:0;width:3px;background:linear-gradient(#fff6c8,#e8b84a);transition:opacity .4s}
 #gate.open .half.l{transform:rotateY(-100deg)}#gate.open .half.r{transform:rotateY(100deg)}#gate.open .dz:after{opacity:0}
