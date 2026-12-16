@@ -43,6 +43,7 @@ HEADLINES = {
     'guides-marathi-lagna-patrika': 'Marathi lagna patrika wording',
     'templates-marathi-invitations': 'Marathi lagna patrika maker online',
     'guides-chandla-vidhi-card-wording': 'Chandla vidhi text in Gujarati',
+    'guides-gujarati-kankotri-video': 'Gujarati kankotri video: make a video invitation',
     'guides-simant-card-wording': 'Simant card matter in Gujarati',
     'guides-gujarati-kankotri': 'Gujarati kankotri format and sample',
     'guides-tamil-wedding-invitation-wording': 'Tamil marriage invitation wording and format',
@@ -235,7 +236,7 @@ def structured(path, page, url, title, desc, image, cards):
     if rel in ('templates/index.html', 'guides/index.html'):
         return [{'@type': 'CollectionPage', 'name': h1, 'url': url, 'description': desc, 'inLanguage': lang, 'isPartOf': {'@id': f'{SITE}/#website'}},
                 crumbs(home, designs if rel.startswith('templates') else guides)]
-    if rel.endswith('-invitations.html') or rel == 'templates/wedding-invitation-video.html':  # ceremony, language and video hubs
+    if rel.endswith('-invitations.html') or rel in ('templates/wedding-invitation-video.html', 'templates/save-the-date-video-maker.html'):  # ceremony, language and video hubs
         items = []
         for sid, body in re.findall(r'<section class="design" id="([\w-]+)">(.*?)</section>', page, re.S):
             heading = meta(body, r'<h[23]>(.*?)</h[23]>') or ''  # ceremony hubs use h2, language hubs h3
