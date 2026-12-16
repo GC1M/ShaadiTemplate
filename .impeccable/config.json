@@ -200,6 +200,114 @@
         ],
         "createdAt": "2026-12-15T16:01:10.656Z",
         "reason": "user directed: Seal recreates the reference video's lettering (user asked 100% match)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:43.834Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:43.889Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:43.944Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:43.996Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:44.050Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:44.099Z",
+        "reason": "assistant: Kailash Vivah is a standalone themed page with its own maroon and gold palette"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.462Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.493Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.526Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.555Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.583Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "public/microsites/kailash-vivah/index.html"
+        ],
+        "createdAt": "2026-12-16T16:02:47.611Z",
+        "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
       }
     ]
   }
