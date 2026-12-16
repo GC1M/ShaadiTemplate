@@ -129,7 +129,7 @@ export function OfferBanner() {
   )
 }
 
-// While the offer runs: ~~₹49~~ ₹19 Hurry (and ~~₹29~~ ₹9). After OFFER_ENDS, plain new price only.
+// While the offer runs: ~~₹79~~ ₹19 Hurry (and ~~₹39~~ ₹9). After OFFER_ENDS, plain new price only.
 // `dark` = on wine/velvet (Pay button, editor header): rose + zari so it stays readable.
 // One timeout at OFFER_ENDS so a tab left open past the cutoff drops the strikethrough (Pay still uses cardPrice() at click).
 export function CardPriceMark({ kind, dark }: { kind: PaidKind; dark?: boolean }) {

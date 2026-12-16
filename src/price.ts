@@ -43,7 +43,7 @@ if (!rupeeZone && kept() === null && !import.meta.env.DEV)
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
 // Designs that cost money to download. INR intro prices run until OFFER_ENDS (midnight India time): ₹19 / ₹9 while
-// the offer is live, then ₹49 (video MP4) / ₹29 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
+// the offer is live, then ₹79 (video MP4) / ₹39 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
 // An animated card's image and PDF stay free. The gallery shows paid designs first (see CLAUDE.md). The worker holds the
 // same rupee amounts (CARD_PAISE in worker/src/index.ts) and is the one that checks a payment.
 // 'mark' is not a design's download: it is the ₹9 that removes the small "shaaditemplate.com" mark from a free design's card (rupees only).
@@ -52,7 +52,7 @@ export type PaidKind = 'static' | 'video' | 'mark'
 export const OFFER_ENDS = '2026-12-09T00:00:00+05:30'
 export const offerLive = (at = Date.now()) => at < Date.parse(OFFER_ENDS)
 const LIVE: Record<PaidKind, [number, number]> = { static: [9, 4], video: [19, 9], mark: [9, 0] }
-const AFTER: Record<PaidKind, [number, number]> = { static: [29, 4], video: [49, 9], mark: [9, 0] }
+const AFTER: Record<PaidKind, [number, number]> = { static: [39, 4], video: [79, 9], mark: [9, 0] }
 export const CARD_PRICE: Record<PaidKind, [number, number]> = LIVE
 export const afterPrice = (k: PaidKind) => price(`₹${AFTER[k][0]}`, `$${AFTER[k][1]}`)
 // No prototype, so an id like __proto__ from a made-up link finds nothing.
