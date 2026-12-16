@@ -1,5 +1,5 @@
 import { toCanvas } from 'html-to-image'
-import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
+import { ALL_FORMATS, BufferTarget, CanvasSink, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output, QUALITY_HIGH, QUALITY_LOW, QUALITY_MEDIUM, UrlSource, getFirstEncodableVideoCodec } from 'mediabunny'
 import { FACE } from './card/designs'
 import { build, type Motion } from './card/motion'
 import { retone } from './card/skin'
@@ -106,7 +106,14 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
     undo.push(() => input.dispose())
     return input
   }
-  const codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H })
+  // The check must ask for the very settings the encoder is made with: it once passed for the default ones, and
+  // then Safari refused the high quality ones ("This specific encoder configuration ... is not supported").
+  let codec: Awaited<ReturnType<typeof getFirstEncodableVideoCodec>> = null
+  let bitrate = QUALITY_HIGH
+  for (bitrate of [QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW]) {
+    codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H, bitrate, frameRate: FPS })
+    if (codec) break
+  }
   if (!codec) throw new Error('no H.264 video encoder in this browser')
   await document.fonts.ready
   const fontEmbedCSS = await fonts(container)
@@ -134,7 +141,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
   face.height = H
   undo.push(() => (face.width = 0))
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
-  const source = new CanvasSource(canvas, { codec, bitrate: QUALITY_HIGH })
+  const source = new CanvasSource(canvas, { codec, bitrate })
   output.addVideoTrack(source, { frameRate: FPS })
   output.setMetadataTags({ title: baseName, comment: NOTICE })
   undo.push(() => output.state !== 'finalized' && output.cancel())
