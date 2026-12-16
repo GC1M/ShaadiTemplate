@@ -31,6 +31,7 @@ import { EVENT_IDS, LANG_IDS, SYMBOL_IDS, type EventType, type Invite, type Lang
 import { Hero, HERO_CARD, HERO_LANGS, HeroDemo, heroImage, preview, QUICK_H, Wordmark } from './Hero'
 import { Modal, modalLink, modalPrimary, modalTitle, say, ScaledCard, ZariBorder } from './ui'
 import { track } from './analytics'
+import { tag } from './utm'
 import { localNames, namesOf, splitPair, withNames } from './galleryNames'
 import { land, sitePath, siteView } from './siteRoutes'
 import Reviews, { reviewsOnce } from './Reviews'
@@ -205,6 +206,24 @@ export default function App() {
       </>
     )
   return <Gallery onOpen={open} draft={invite} drafts={drafts} onDelete={(id) => setDrafts((all) => all.filter((x) => x.templateId !== id))} />
+}
+
+// Copies a link that opens this design's editor straight away (#template/<id>), with the gallery's language if one is set.
+function CopyLink({ t, lang }: { t: Template; lang?: Lang }) {
+  const [done, setDone] = useState(false)
+  const copy = async () => {
+    const link = tag(`${location.origin}/${lang ? `?lang=${lang}` : ''}#template/${t.id}`, 'copy', 'design_link', 'gallery_link')
+    const ok = await navigator.clipboard?.writeText(link).then(() => true, () => false)
+    track('design_link', { template: t.id, copied: !!ok, from: 'gallery' })
+    if (!ok) return void prompt('Copy this link', link)
+    setDone(true)
+    setTimeout(() => setDone(false), 2000)
+  }
+  return (
+    <button onClick={copy} className="mt-1 self-start py-1 text-sm text-ink/60 underline decoration-zari underline-offset-4 hover:text-wine pointer-coarse:min-h-11">
+      {done ? 'Link copied' : 'Copy link'}
+    </button>
+  )
 }
 
 // The hero and grid show each card's pre-rendered cover (public/templates/previews/<id>.webp), which is far lighter
@@ -714,16 +733,16 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
           <div ref={grid} className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 sm:gap-x-10 md:grid-cols-3 lg:grid-cols-4">
             {shown.map((t, i) => {
               return (
-                // A link to the design's own page, so crawlers reach every design from the homepage; a plain click opens the editor.
+                <div key={t.id} className={`relative ${short && i >= 8 ? 'hidden' : 'flex'} min-w-0 flex-col`}>
+                {/* A link to the design's own page, so crawlers reach every design from the homepage; a plain click opens the editor. */}
                 <a
-                  key={t.id}
                   href={`templates/${t.id}.html`}
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
                     e.preventDefault()
                     onOpen(t, lang === 'all' ? undefined : lang)
                   }}
-                  className={`design group ${short && i >= 8 ? 'hidden' : 'flex'} min-w-0 flex-col text-left`}
+                  className="design group flex min-w-0 flex-col text-left"
                 >
                   <div className="pointer-events-none relative w-full transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
                     {t.featured && (
@@ -744,6 +763,8 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     Make this card
                   </span>
                 </a>
+                <CopyLink t={t} lang={lang === 'all' ? undefined : lang} />
+                </div>
               )
             })}
           </div>

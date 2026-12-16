@@ -507,9 +507,9 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       running.current = false
     }
   }
-  // The design's own public page (no names in it), to send someone who asks for exactly this design.
+  // A link that opens this design's editor straight away (no names in it), to send someone who asks for exactly this design.
   const copyDesignLink = async () => {
-    const link = tag(`${location.origin}/templates/${invite.templateId}.html`, 'copy', 'design_link', 'design_link')
+    const link = tag(`${location.origin}/${invite.lang !== t.lang ? `?lang=${invite.lang}` : ''}#template/${invite.templateId}`, 'copy', 'design_link', 'design_link')
     const ok = await navigator.clipboard?.writeText(link).then(() => true, () => false)
     track('design_link', { template: invite.templateId, copied: !!ok })
     setToast(ok ? 'Design link copied. Anyone who opens it sees this design, without your names.' : `Copy this link: ${link}`)
