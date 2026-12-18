@@ -130,6 +130,7 @@ export function scratch(canvas, { paint, goal = 0.55, brush = 26, done }) {
 /* ---------- calendar (.ics) ---------- */
 const icsDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 export function ics({ title, start, end, place, details = '' }) {
+  if (!start || Number.isNaN(new Date(start).getTime())) return; // a function with no date has nothing to add
   const esc = (s) => s.replace(/[,;\\]/g, '\\$&').replace(/\n/g, '\\n');
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//invite//EN', 'BEGIN:VEVENT',
     `UID:${icsDate(start)}-${title.length}@invite`, `DTSTAMP:${icsDate(new Date().toISOString())}`,

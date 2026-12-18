@@ -440,7 +440,7 @@ const g0 = guest(); if (g0) greet(g0);
 // Hijaz-flavoured scale on D: 0 1 4 5 7 8 10 12
 const tune = music({ root: 146.83, scale: [0, 1, 4, 5, 7, 8, 10, 12], tempo: 0.7 });
 const musicBtn = document.getElementById('musicBtn');
-let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
 const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.classList.toggle('on', on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); };
 musicBtn.addEventListener('click', () => setMusic(!tune.playing));
 

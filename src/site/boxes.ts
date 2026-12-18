@@ -68,7 +68,7 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
   if (look?.bespoke === 'seal') return [...all.filter((f) => !SEAL.test(f)), 'dress', 'rsvpContact.names', 'rsvpContact.phones']
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
-  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !/^(nativeNames|meet\.\d+\.bio)$/.test(f) || f === 'nativeNames').filter((f) => !none?.test(f)), 'dress']
+  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !none?.test(f)), 'dress']
   return all.filter((f) => !THEMED.test(f) && !none?.test(f))
 }
 
