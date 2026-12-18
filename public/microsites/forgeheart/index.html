@@ -795,7 +795,7 @@ var L=[
   o:[0,-100,0],code:'FH-07',name:'core'},
  {id:'crown',m:'steel',d:CAP,gv:[],w:[],
   x:vent('M118 128 L146 118 L147 122 L120 132 Z')+vent('M122 138 L148 128 L149 132 L124 142 Z')+rivet(98,146)+rivet(176,140),
-  o:[-30,-130,-6],code:'FH-01',name:'lobe cap, left',flip:'crownR',code2:'FH-01',name2:'lobe cap, right'}
+  o:[-30,-130,-6],code:'FH-01',name:'lobe cap, left',flip:'crownR',code2:'FH-10',name2:'lobe cap, right'}
 ];
 var P=[];
 L.forEach(function(p){
@@ -878,9 +878,9 @@ function paint(){
    a = anchor on the SVG heart. */
 var C=[
  {k:'recvL',a:[126,70],y:50,right:false,t1:'FH-05 valves',t2:'Tuned to vows'},
- {k:'crown',a:[96,150],y:150,right:false,t1:'FH-01 lobe caps',t2:'Brushed steel'},
+ {k:'crown',a:[120,140],y:150,right:false,t1:'FH-01 lobe caps',t2:'Brushed steel'},
  {k:'optics',a:[222,240],y:200,right:true,t1:'FH-07 core',t2:'Beats only for you',eye:true},
- {k:'face',a:[246,300],y:310,right:true,t1:'FH-04 core housing',t2:'Rose-gold plate'},
+ {k:'face',a:[240,290],y:310,right:true,t1:'FH-04 core housing',t2:'Rose-gold plate'},
  {k:'collar',a:[282,441],y:446,right:true,t1:'FH-09 cradle',t2:'Sherwani compatible'}
 ];
 var callG=document.getElementById('callouts'),callSvg=document.getElementById('callSvg');
