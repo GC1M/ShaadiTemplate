@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it free at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<script src="/microsites/fill.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meera &amp; Dev · Bengaluru · 6 March 2027</title>
+<meta name="description" content="Meera Iyer and Dev Kulkarni invite you to their wedding in Bengaluru on 6 March 2027. Take the couple quiz.">
+<meta name="theme-color" content="#2a1a14">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{
+  --esp:#2a1a14; --esp2:#3b261c; --deep:#1c110c; --cream:#fbf3e4; --paper:#f6ead2; --mari:#f2a93b; --mari2:#ffd089; --chili:#c4531f; --teal:#2f6f62; --blush:#f3cdb8;
+  --serif:'Fraunces',Georgia,serif; --sans:'DM Sans',system-ui,sans-serif; --hand:'Caveat',cursive;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{overflow-x:clip;background:var(--deep);color:var(--cream);font:400 16.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+img,svg,canvas{display:block}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mari);outline-offset:3px;border-radius:6px}
+.eyebrow{font:700 .7rem/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--mari2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:.85em 1.5em;border:2px solid var(--mari);border-radius:999px;font:700 .78rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:background .25s,color .25s,transform .15s}
+.btn:hover{background:var(--mari);color:var(--esp)}
+.btn:active{transform:scale(.97)}
+.btn.solid{background:var(--mari);color:var(--esp)}
+.btn.solid:hover{background:var(--mari2)}
+.paperbg .btn{border-color:var(--chili);color:var(--esp)}
+.paperbg .btn:hover,.paperbg .btn.solid{background:var(--chili);color:var(--cream)}
+
+[data-reveal]{transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+[data-reveal].pre{opacity:0;transform:translateY(24px)}
+
+/* -------- gate + hero -------- */
+#gate{position:fixed;inset:0;z-index:50;pointer-events:none;transition:opacity 1.1s ease}
+#gate.gone{opacity:0}
+#gate>*{pointer-events:auto}
+#gate>.gate-top,#gate>.gate-ui{pointer-events:none}
+.gate-top{position:absolute;inset:0 0 auto;display:grid;justify-items:center;gap:.7rem;padding:calc(3.2rem + env(safe-area-inset-top)) 1.5rem 5rem;text-align:center;background:linear-gradient(rgba(28,17,12,.78),rgba(28,17,12,.3) 60%,transparent);pointer-events:none;transition:opacity .8s}
+.gate-top h1{font:italic 400 clamp(1.7rem,4.4vw,2.9rem)/1.15 var(--serif);text-shadow:0 2px 24px rgba(0,0,0,.6);max-width:20ch}
+.gate-ui{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:.9rem;padding:2rem 1.5rem calc(2.2rem + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,rgba(28,17,12,.78) 70%);transition:opacity .8s;pointer-events:none}
+.gate-ui>*{pointer-events:auto}
+.shutter{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:rgba(42,26,20,.5);box-shadow:inset 0 0 0 2px rgba(255,208,137,.7);backdrop-filter:blur(6px);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:inset 0 0 0 2px #ffd089,0 0 0 12px rgba(255,208,137,.12)}}
+.shutter svg{width:42px;height:42px}
+.gate-label{font:700 .68rem/1.4 var(--sans);letter-spacing:.24em;text-transform:uppercase;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.gate-tools{position:absolute;top:calc(1rem + env(safe-area-inset-top));right:1rem}
+.chip{padding:.6em 1.1em;min-height:40px;border:1px solid rgba(255,208,137,.5);border-radius:999px;font:700 .64rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;background:rgba(42,26,20,.55);backdrop-filter:blur(6px)}
+#flash{position:fixed;inset:0;z-index:70;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:pop .7s ease-out}
+@keyframes pop{0%{opacity:.9}100%{opacity:0}}
+
+.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--deep)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(28,17,12,.75),rgba(28,17,12,.1) 40%,transparent 64%,rgba(28,17,12,.55))}
+.hero-copy{position:absolute;inset:0 0 auto;z-index:2;display:grid;gap:.7rem;justify-items:center;text-align:center;padding:clamp(3.4rem,8vh,6rem) 1.25rem 0;pointer-events:none;text-shadow:0 2px 28px rgba(0,0,0,.65);opacity:0;transform:translateY(22px);transition:opacity 1.5s ease .3s,transform 1.5s cubic-bezier(.2,.7,.2,1) .3s}
+.hero-copy.in{opacity:1;transform:none}
+.names{font:400 clamp(3rem,10vw,6.4rem)/.95 var(--hand);font-weight:700;letter-spacing:.01em}
+.names i{font-style:normal;color:var(--mari);margin:0 .12em}
+.hero .when{font:700 .74rem/1.7 var(--sans);letter-spacing:.26em;text-transform:uppercase}
+.guest-line{font:italic 400 1.25rem/1.4 var(--serif)}
+.hint{position:absolute;z-index:2;bottom:calc(1.4rem + env(safe-area-inset-bottom));left:0;right:0;display:grid;gap:.6rem;justify-items:center;font:700 .64rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:0;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.7);transition:opacity 1.4s 1.6s}
+.hint.in{opacity:.9}
+
+/* -------- frame -------- */
+section{position:relative}
+.wrap{width:min(1080px,100% - 2.5rem);margin-inline:auto}
+.pad{padding:clamp(4.5rem,10vw,7.5rem) 0}
+.paperbg{background:var(--cream);color:var(--esp)}
+.paperbg .eyebrow{color:var(--chili)}
+h2{font:400 clamp(2.1rem,5.6vw,3.8rem)/1.08 var(--serif)}
+h2 em{color:var(--mari);font-style:italic}
+.paperbg h2 em{color:var(--chili)}
+.center{text-align:center;display:grid;justify-items:center;gap:1.1rem}
+.lede{font:400 clamp(1.1rem,2.2vw,1.35rem)/1.6 var(--serif);max-width:44ch}
+
+.story{background:radial-gradient(80% 60% at 50% 0%,#47291c,var(--esp) 70%)}
+.couple{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(1rem,4vw,3rem);align-items:center;text-align:center;margin-top:3rem}
+.person h3{font:700 clamp(2.4rem,6vw,3.8rem)/1 var(--hand)}
+.person .full{font:700 .7rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mari2);margin:.8rem 0 1rem}
+.person p{font:400 1.05rem/1.6 var(--serif);color:#e8d9c0}
+.couple .amp{font:700 3.4rem/1 var(--hand);color:var(--mari)}
+@media (max-width:560px){.dsk{display:none}.hint{bottom:calc(4.4rem + env(safe-area-inset-bottom))}}
+@media (max-width:700px){.couple{grid-template-columns:1fr}.hero .when{letter-spacing:.14em;font-size:.66rem}}
+
+/* -------- quiz -------- */
+.quiz{overflow:hidden}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:start;margin-top:2.6rem;text-align:left}
+@media (max-width:860px){.qgrid{grid-template-columns:1fr}}
+.qcard{position:relative;background:#fff;border-radius:22px;padding:clamp(1.3rem,3vw,2rem);box-shadow:0 30px 60px -30px rgba(80,40,10,.4),0 0 0 1px rgba(80,40,10,.08)}
+.qmeta{display:flex;align-items:center;justify-content:space-between;gap:1rem;font:700 .68rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--chili)}
+.bar{flex:1;height:6px;border-radius:9px;background:#f0e1c7;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--mari);transition:width .6s}
+.q{font:600 clamp(1.4rem,3.4vw,1.95rem)/1.2 var(--serif);margin:1.1rem 0 1.2rem}
+.opts{display:grid;gap:.7rem}
+.opt{display:block;width:100%;min-height:58px;padding:.9rem 1.1rem;border-radius:16px;text-align:left;background:var(--cream);border:2px solid #ecd9b6;font:500 1.04rem/1.3 var(--sans);color:var(--esp);transition:transform .15s,background .25s,border-color .25s,opacity .3s}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--mari)}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt b{display:inline-grid;place-items:center;width:1.7em;height:1.7em;margin-right:.7em;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #ecd9b6;font:700 .8rem/1 var(--sans)}
+.opt:disabled{cursor:default}
+.opt.ok{background:#dff1e4;border-color:var(--teal)}
+.opt.ok b{background:var(--teal);color:#fff;box-shadow:none}
+.opt.no{background:#fbe1d8;border-color:var(--chili)}
+.opt.no b{background:var(--chili);color:#fff;box-shadow:none}
+.opt.dim{opacity:.45}
+.reveal{margin-top:1.1rem;padding:1rem 1.1rem;border-radius:16px;background:#fff6dd;border:1.5px dashed #e6b957;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.reveal strong{display:block;font:700 .72rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;margin-bottom:.5rem}
+.reveal strong.ok{color:var(--teal)}.reveal strong.no{color:var(--chili)}
+.reveal p{font:400 1.12rem/1.5 var(--serif)}
+.nextrow{margin-top:1rem;display:flex;justify-content:flex-end}
+.burst{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:22px}
+.burst i{position:absolute;left:50%;top:40%;width:10px;height:10px;border-radius:50% 0;background:var(--mari);animation:fly 1.3s cubic-bezier(.15,.7,.3,1) forwards}
+.burst i:nth-child(3n){background:var(--chili)}.burst i:nth-child(3n+1){background:var(--teal)}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.4);opacity:0}}
+.board{position:relative;padding:1.2rem;border-radius:22px;background:#c9a073;background-image:radial-gradient(rgba(70,40,15,.28) 1px,transparent 1.5px),radial-gradient(rgba(255,235,200,.2) 1px,transparent 1.5px);background-size:7px 7px,11px 11px;background-position:0 0,3px 4px;box-shadow:inset 0 0 0 8px #8a5a33,inset 0 0 40px rgba(60,30,10,.5),0 30px 60px -30px rgba(80,40,10,.5)}
+.pins{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.slot{position:relative;aspect-ratio:440/535;border-radius:4px;border:2px dashed rgba(60,30,10,.3);display:grid;place-items:center;font:700 1.6rem/1 var(--hand);color:rgba(60,30,10,.35)}
+.slot img{position:absolute;inset:-2px;width:calc(100% + 4px);max-width:none;height:calc(100% + 4px);box-shadow:0 8px 16px -4px rgba(40,20,5,.6);border-radius:2px;transform:rotate(var(--rot));animation:pin .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pin{from{opacity:0;transform:translateY(-30px) rotate(calc(var(--rot) * 3)) scale(1.25)}}
+.slot::after{content:"";position:absolute;z-index:2;top:-5px;left:50%;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8b6e,#b02e14 70%);box-shadow:0 2px 3px rgba(0,0,0,.5);opacity:0;transition:opacity .3s .3s}
+.slot.on{border-color:transparent}.slot.on::after{opacity:1}.slot.on>span{display:none}
+.board-note{font:700 1.15rem/1.2 var(--hand);color:#4a2a10;text-align:center;margin-top:.9rem}
+.result{margin-top:1.1rem;padding:1.4rem;border-radius:20px;background:var(--esp);color:var(--cream);text-align:center;display:grid;gap:.7rem;justify-items:center;animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+.result .score{font:700 clamp(2.4rem,7vw,3.4rem)/1 var(--hand);color:var(--mari)}
+.result h3{font:italic 400 clamp(1.4rem,3.6vw,1.9rem)/1.2 var(--serif)}
+.result p{opacity:.85;max-width:34ch}
+.result .btn{border-color:var(--mari);color:var(--cream)}.result .btn:hover{background:var(--mari);color:var(--esp)}.result .btn.solid{color:var(--esp)}
+.result .row{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin-top:.3rem}
+
+/* -------- secret family chapter -------- */
+.secret{background:radial-gradient(90% 70% at 50% 0%,#1f4a40,#10261f 75%);overflow:hidden}
+.env{position:relative;width:min(360px,84vw);aspect-ratio:1.5;margin:4rem auto 1rem;cursor:pointer;display:block;filter:drop-shadow(0 24px 30px rgba(0,0,0,.45));transition:transform .5s}
+.env:hover{transform:rotate(-1.5deg)}
+.env .bk{position:absolute;inset:0;background:#d8b985;border-radius:6px}
+.env .letter{position:absolute;left:7%;right:7%;top:9%;bottom:5%;background:var(--cream);border-radius:3px;transition:transform 1s cubic-bezier(.3,.8,.2,1);display:grid;place-items:center;color:var(--esp);font:700 1.6rem/1.1 var(--hand);text-align:center}
+.env .fr{position:absolute;inset:0;background:linear-gradient(160deg,#e6cb98,#cba773);clip-path:polygon(0 100%,0 22%,50% 64%,100% 22%,100% 100%);border-radius:0 0 6px 6px}
+.env .fl{position:absolute;inset:0 0 auto;height:64%;background:linear-gradient(#dcbd8a,#c9a46d);clip-path:polygon(0 0,100% 0,100% 34%,50% 100%,0 34%);transform-origin:top;transition:transform .8s cubic-bezier(.3,.8,.2,1),opacity .3s .6s;border-radius:6px 6px 0 0}
+.env .seal{position:absolute;z-index:3;left:50%;top:50%;width:62px;height:62px;margin:-8px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8694a,#9b2a12 75%);box-shadow:0 5px 10px rgba(0,0,0,.4);display:grid;place-items:center;font:700 1.9rem/1 var(--hand);color:#ffd9b8;transition:opacity .3s,transform .5s}
+.env.open .fl{transform:rotateX(180deg);opacity:0;transition:transform .6s,opacity .3s .25s}.env.open .seal{opacity:0;transform:scale(.4)}.env.open .letter{transform:translateY(-30%)}
+.env.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-10px) rotate(-2deg)}40%{transform:translateX(9px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.codeform{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;width:min(430px,100%)}
+.codeform input{flex:1 1 180px;min-height:54px;padding:.7rem 1rem;border-radius:14px;border:2px solid rgba(255,208,137,.45);background:rgba(255,255,255,.06);color:var(--cream);font:700 1.3rem/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;text-align:center}
+.codeform input::placeholder{letter-spacing:.04em;font-weight:500;font-size:1rem;text-transform:none;color:rgba(251,243,228,.55)}
+.codeform input:focus{outline:none;border-color:var(--mari)}
+.codemsg{min-height:1.5em;font:italic 400 1.1rem/1.4 var(--serif);color:var(--mari2)}
+.family{margin-top:2.5rem;text-align:left;display:grid;gap:1.6rem;animation:rise .8s cubic-bezier(.2,.8,.2,1)}
+.fcard{background:var(--cream);color:var(--esp);border-radius:20px;padding:clamp(1.3rem,3vw,2rem);box-shadow:0 24px 50px -24px rgba(0,0,0,.6)}
+.fcard h3{font:600 clamp(1.5rem,3.4vw,2rem)/1.15 var(--serif);margin-bottom:1rem}
+.fcard h3 small{display:block;font:700 .66rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--chili);margin-bottom:.5rem}
+.tl{list-style:none;padding:0;display:grid;gap:.9rem}
+.tl li{display:grid;grid-template-columns:7.5rem 1fr;gap:1rem;padding-bottom:.9rem;border-bottom:1px dashed #e3cfa8}
+.tl li:last-child{border:0;padding:0}
+.tl b{font:700 .74rem/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--chili)}
+.tl span{font:400 1.08rem/1.45 var(--serif)}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem}
+.tbl{padding:1rem;border-radius:14px;background:#fff;border:1.5px solid #ecd9b6}
+.tbl b{display:block;font:700 .7rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:.4rem}
+.tbl h4{font:600 1.15rem/1.2 var(--serif);margin-bottom:.4rem}
+.tbl p{font:400 .98rem/1.45 var(--sans);color:#5a4234}
+.note-card{background:#fff8e4;background-image:repeating-linear-gradient(transparent 0 33px,#e8d5a8 33px 34px);transform:rotate(-.6deg)}
+.note-card p+p{margin-top:.6rem}
+.note-card p{font:500 1.55rem/34px var(--hand);color:#3b2a20}
+.note-card .sig{margin-top:.6rem;font-weight:700;color:var(--chili)}
+@media (max-width:600px){.tl li{grid-template-columns:1fr;gap:.2rem}.note-card p{font-size:1.4rem}}
+
+/* -------- events -------- */
+.events{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.6rem;margin-top:2.6rem;max-width:860px;text-align:left}
+.ecard{position:relative;background:#fff;border-radius:6px;padding:1.5rem 1.3rem 1.4rem;box-shadow:0 18px 40px -22px rgba(80,40,10,.5),0 0 0 1px rgba(80,40,10,.07);display:grid;gap:.7rem;align-content:start}
+.ecard::before{content:"";position:absolute;top:-12px;left:50%;width:84px;height:24px;margin-left:-42px;background:rgba(242,169,59,.6);transform:rotate(-2deg)}
+.ecard:nth-child(even){transform:rotate(.7deg)}.ecard:nth-child(odd){transform:rotate(-.6deg)}
+.ecard h3{font:600 1.7rem/1.1 var(--serif)}
+.ecard .when{font:700 .72rem/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--chili)}
+.ecard p{font:400 1rem/1.5 var(--sans);color:#5a4234}
+.ecard .dress{font:700 1.15rem/1.3 var(--hand);color:var(--teal)}
+.ecard .btn{justify-self:start;min-height:44px;padding:.7em 1.1em;font-size:.68rem}
+.ecard .ebtns{display:flex;gap:.5rem;flex-wrap:wrap}
+.venue{margin-top:3rem;display:grid;gap:.6rem;justify-items:center;text-align:center}
+.venue h3{font:600 clamp(1.6rem,4vw,2.2rem)/1.15 var(--serif)}
+.venue address{font:italic 400 1.15rem/1.5 var(--serif);color:#5a4234}
+.venue .s{max-width:40rem;color:#5a4234}
+.venue ul{list-style:none;padding:0;display:grid;gap:.3rem}
+.venue .btn{margin-top:.6rem}
+
+/* -------- rsvp -------- */
+.rsvp{background:linear-gradient(#fbe5c0,#f7d49a)}
+.rsvp .eyebrow{color:var(--chili)}
+.rsvp .btns{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.4rem}
+
+.closing{background:var(--esp)}
+.closing .tl2{font:italic 400 clamp(1.3rem,3vw,1.8rem)/1.5 var(--serif);max-width:38ch}
+footer .credit{display:block;margin-top:.8rem;font-size:.75rem;opacity:.7}
+footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center;font-size:.85rem;opacity:.6;background:var(--esp)}
+
+.dock{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:calc(1rem + env(safe-area-inset-bottom));z-index:60;display:flex;gap:.5rem}
+.dock button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(42,26,20,.78);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,208,137,.5)}
+.dock .eq{display:flex;gap:2px;align-items:flex-end;height:16px}
+.dock .eq i{width:3px;background:var(--mari2);height:30%;border-radius:1px}
+.dock .on .eq i{animation:eq 1s ease-in-out infinite}
+.dock .on .eq i:nth-child(2){animation-delay:-.3s}.dock .on .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body class="locked">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cam" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 15h9l3-5h12l3 5h9a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V17a2 2 0 0 1 2-2z"/><circle cx="24" cy="27" r="8"/><circle cx="24" cy="27" r="3.2"/></g></symbol>
+</svg>
+<div id="flash"></div>
+
+<!-- ============ gate (the cafe table scene behind it is the hero) ============ -->
+<div id="gate" role="dialog" aria-label="Invitation cover">
+  <div class="gate-top" id="gateTop"><p class="eyebrow">Two coffees, one table</p><h1 id="gateTitle"><span id="gateLead">You are</span> invited to the wedding of <span data-f="couple.0">Meera</span> &amp; <span data-f="couple.1">Dev</span></h1></div>
+  <div class="gate-tools"><button class="chip" id="skip">Skip</button></div>
+  <div class="gate-ui" id="gateUi">
+    <button class="shutter" id="openBtn" aria-describedby="gateLabel" aria-label="Take the photo and open the invitation"><svg aria-hidden="true"><use href="#cam" color="#ffd089"/></svg></button>
+    <p class="gate-label" id="gateLabel">Preparing your invitation…</p>
+  </div>
+</div>
+
+<main>
+<header class="hero" id="hero">
+  <canvas id="heroCanvas" aria-label="A cafe table at golden hour with two steaming coffees, a vintage camera and scattered polaroids. Tap the camera to take another photo."></canvas>
+  <div class="hero-copy" id="heroCopy">
+    <p class="eyebrow">Where it all began</p>
+    <h2 class="names"><span data-f="couple.0">Meera</span><i>&amp;</i><span data-f="couple.1">Dev</span></h2>
+    <p class="nativenames" data-f="nativeNames" data-f-opt hidden style="font:400 1.5rem/1.4 var(--serif);color:var(--mari2)"></p>
+    <p class="when"><span data-f="main.weekday">Saturday</span> · <span data-f="main.day">6</span> <span data-f="main.month">March</span> <span data-f="main.year">2027</span> · <span data-f="city">Bengaluru</span></p>
+    <p class="guest-line" id="guestLine" hidden></p>
+  </div>
+  <div class="hint" id="heroHint"><span>Tap the camera for another flash<span class="dsk"> · scroll</span></span></div>
+</header>
+
+<!-- ============ story ============ -->
+<section class="story pad" id="story">
+  <div class="wrap center">
+    <p class="eyebrow" data-reveal>Together with their families</p>
+    <h2 data-reveal>One last table, <em>two strong coffees</em></h2>
+    <p class="lede" data-reveal data-f="invite" data-f-opt>It was golden hour on Church Street and there was exactly one table left. Both of them claimed it. Neither gave in. Seven years, a lot of filter coffee and one very patient waiter later, they are getting married and you are invited.</p>
+  </div>
+  <div class="wrap">
+    <div class="couple">
+      <div class="person" data-reveal>
+        <h3 data-f="couple.0">Meera</h3><p class="full" data-f="families.0">The Iyer family</p>
+        <p data-f="parents.0">Daughter of Mr. Suresh Iyer &amp; Mrs. Lakshmi Iyer, Jayanagar, Bengaluru</p>
+      </div>
+      <p class="amp" aria-hidden="true">&amp;</p>
+      <div class="person" data-reveal>
+        <h3 data-f="couple.1">Dev</h3><p class="full" data-f="families.1">The Kulkarni family</p>
+        <p data-f="parents.1">Son of Mr. Anil Kulkarni &amp; Mrs. Sunita Kulkarni, Basavanagudi, Bengaluru</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ the quiz ============ -->
+<section class="quiz paperbg pad" id="quiz" aria-labelledby="quizTitle">
+  <div class="wrap center">
+    <p class="eyebrow">Warm-up for the wedding</p>
+    <h2 id="quizTitle">How well do you <em>know the couple?</em></h2>
+    <p class="lede" style="font-size:1.1rem"><span id="qCount">Six questions.</span> One tap each. A polaroid gets pinned for every answer, and you get a Jodi score to share.</p>
+  </div>
+  <div class="wrap qgrid">
+    <div class="qwrap">
+      <div class="qcard" id="qcard" aria-live="polite">
+        <div class="qmeta"><span id="qnum">Question 1 of 6</span><div class="bar"><i id="qbar"></i></div></div>
+        <h3 class="q" id="qtext"></h3>
+        <div class="opts" id="opts"></div>
+        <div class="reveal" id="reveal" hidden><strong id="rtag"></strong><p id="rstory"></p></div>
+        <div class="nextrow"><button class="btn solid" id="nextBtn" hidden>Next question</button></div>
+        <div class="burst" id="burst"></div>
+      </div>
+      <div class="result" id="result" hidden>
+        <p class="eyebrow" style="color:var(--mari2)">Your result</p>
+        <p class="score" id="rscore"></p>
+        <h3 id="rtitle"></h3>
+        <p id="rblurb"></p>
+        <div class="row"><button class="btn solid" id="shareScore">Share my score</button><button class="btn" id="again">Play again</button></div>
+      </div>
+    </div>
+    <div class="board" aria-label="Pinned polaroids, one per question">
+      <div class="pins" id="pins"></div>
+      <p class="board-note" id="boardNote">Tap an answer to pin your first polaroid</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ secret family chapter ============ -->
+<section class="secret pad" id="secret" aria-labelledby="secTitle">
+  <div class="wrap center">
+    <p class="eyebrow">Family only</p>
+    <h2 id="secTitle">A chapter <em>just for family</em></h2>
+    <p class="lede" id="secLede" style="opacity:.9">Tap the envelope, then type the code from the family WhatsApp group.</p>
+    <button class="env" id="env" type="button" aria-label="Family only envelope. Tap to type the code.">
+      <span class="bk"></span><span class="letter"><span>For<br>the family</span></span><span class="fr"></span><span class="fl"></span><span class="seal">F</span>
+    </button>
+    <form class="codeform" id="codeForm" novalidate autocomplete="off">
+      <input id="code" name="code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Family code" placeholder="Code from the group">
+      <button class="btn solid" type="submit">Open</button>
+    </form>
+    <p class="codemsg" id="codeMsg" aria-live="polite"></p>
+  </div>
+  <div class="wrap" id="familyHost"></div>
+</section>
+
+<!-- ============ events ============ -->
+<section class="paperbg pad" id="events">
+  <div class="wrap center">
+    <p class="eyebrow" data-f="evKick">Four ceremonies of celebration</p>
+    <h2>Come for all of it, <em>one big party</em></h2>
+  </div>
+  <div class="wrap events" id="eventCards" data-f-each="events">
+    <article class="ecard" data-f-item data-reveal>
+      <p class="when"><span data-f=".weekday">Thursday</span> <span data-f=".day">4</span> <span data-f=".month">March</span> · <span data-f=".clock">4 PM</span></p>
+      <h3 data-f=".name">Mehendi</h3>
+      <p data-f=".where" data-f-opt>Kaapi House Courtyard, Basavanagudi, Bengaluru</p>
+      <p data-f=".note" data-f-opt hidden></p>
+      <p class="dress" data-f=".look" data-f-opt>Bright and barefoot-friendly. Greens, oranges and nothing you mind staining.</p>
+      <div class="ebtns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Kaapi%20House%20Courtyard%2C%20Basavanagudi%2C%20Bengaluru">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+    </article>
+    <article class="ecard" data-f-item data-reveal>
+      <p class="when"><span data-f=".weekday">Friday</span> <span data-f=".day">5</span> <span data-f=".month">March</span> · <span data-f=".clock">7 PM</span></p>
+      <h3 data-f=".name">Sangeet</h3>
+      <p data-f=".where" data-f-opt>Jasmine Hall, Cubbon Court, Bengaluru</p>
+      <p data-f=".note" data-f-opt hidden></p>
+      <p class="dress" data-f=".look" data-f-opt>Sparkle and shoes you can dance in. The family has a routine. You are in it.</p>
+      <div class="ebtns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Jasmine%20Hall%2C%20Cubbon%20Court%2C%20Bengaluru">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+    </article>
+    <article class="ecard" data-f-item data-reveal>
+      <p class="when"><span data-f=".weekday">Saturday</span> <span data-f=".day">6</span> <span data-f=".month">March</span> · <span data-f=".clock">9 AM</span></p>
+      <h3 data-f=".name">Wedding</h3>
+      <p data-f=".where" data-f-opt>Cubbon Court Gardens, Bengaluru, Karnataka</p>
+      <p data-f=".note" data-f-opt>Baraat at 9 AM, muhurtham at 10:47 AM.</p>
+      <p class="dress" data-f=".look" data-f-opt>Silk, cotton and jasmine. South Indian traditional is perfect.</p>
+      <div class="ebtns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Cubbon%20Court%20Gardens%2C%20Bengaluru%2C%20Karnataka">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+    </article>
+    <article class="ecard" data-f-item data-reveal>
+      <p class="when"><span data-f=".weekday">Saturday</span> <span data-f=".day">6</span> <span data-f=".month">March</span> · <span data-f=".clock">7:30 PM</span></p>
+      <h3 data-f=".name">Reception</h3>
+      <p data-f=".where" data-f-opt>Cubbon Court Gardens, Bengaluru, Karnataka</p>
+      <p data-f=".note" data-f-opt hidden></p>
+      <p class="dress" data-f=".look" data-f-opt>Evening glam. Jewel tones, with a camera-ready smile.</p>
+      <div class="ebtns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Cubbon%20Court%20Gardens%2C%20Bengaluru%2C%20Karnataka">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+    </article>
+  </div>
+  <div class="wrap venue">
+    <p class="eyebrow">Getting there</p>
+    <h3 data-f="venueName">Cubbon Court Gardens</h3>
+    <address data-f="venueRest">Bengaluru, Karnataka</address>
+    <p class="s" data-f="stay" data-f-opt hidden></p>
+    <ul class="s" data-f-each="notes"><li data-f-item data-f="."></li></ul>
+    <a class="btn" data-f-href="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Cubbon%20Court%20Gardens%2C%20Bengaluru%2C%20Karnataka">Open in Maps</a>
+  </div>
+  <div hidden id="linesData"><span data-f="lines.q1Caption"></span><span data-f="lines.q1Question"></span><span data-f="lines.q1Right"></span><span data-f="lines.q1Wrong"></span><span data-f="lines.q1Story"></span><span data-f="lines.q2Caption"></span><span data-f="lines.q2Question"></span><span data-f="lines.q2Right"></span><span data-f="lines.q2Wrong"></span><span data-f="lines.q2Story"></span><span data-f="lines.q3Caption"></span><span data-f="lines.q3Question"></span><span data-f="lines.q3Right"></span><span data-f="lines.q3Wrong"></span><span data-f="lines.q3Story"></span><span data-f="lines.q4Caption"></span><span data-f="lines.q4Question"></span><span data-f="lines.q4Right"></span><span data-f="lines.q4Wrong"></span><span data-f="lines.q4Story"></span><span data-f="lines.q5Caption"></span><span data-f="lines.q5Question"></span><span data-f="lines.q5Right"></span><span data-f="lines.q5Wrong"></span><span data-f="lines.q5Story"></span><span data-f="lines.q6Caption"></span><span data-f="lines.q6Question"></span><span data-f="lines.q6Right"></span><span data-f="lines.q6Wrong"></span><span data-f="lines.q6Story"></span><span data-f="lines.gradeTitles"></span><span data-f="lines.gradeLines"></span><span data-f="lines.familyCode"></span><span data-f="lines.familyWhen"></span><span data-f="lines.familyPlans"></span><span data-f="lines.familyTables"></span><span data-f="lines.familySeats"></span><span data-f="lines.familyNote"></span><span data-f="lines.familySign"></span></div>
+</section>
+
+<!-- ============ rsvp ============ -->
+<section class="rsvp paperbg pad" id="rsvp" data-f-hide="rsvp">
+  <div class="wrap center">
+    <p class="eyebrow">Kindly reply by <span data-f="rsvpBy">10 February 2027</span></p>
+    <h2>Will you <em>join us?</em></h2>
+    <p style="max-width:30rem;opacity:.85">Tell us which celebrations you will make it to, and leave the couple a blessing.</p>
+    <p class="btns"><button class="btn solid" data-act="rsvp">Reply to the invitation</button><button class="btn" data-act="bless">Send a blessing</button></p>
+  </div>
+</section>
+
+<section class="closing pad">
+  <div class="wrap center">
+    <p class="tl2" data-f="invocation" data-f-opt hidden></p>
+    <p class="tl2" data-f="note" data-f-opt>Thank you for being part of the story that started at one small table. We cannot wait to raise a cup with you.</p>
+    <p class="eyebrow" style="margin-top:.6rem">With love, <span data-f="couple.0">Meera</span> &amp; <span data-f="couple.1">Dev</span>, <span data-f="families.0">the Iyer family</span> &amp; <span data-f="families.1">the Kulkarni family</span></p>
+    <button class="btn" id="shareBtn" style="margin-top:1rem">Share this invitation</button>
+  </div>
+</section>
+<footer><span data-f="couple.0">Meera</span> &amp; <span data-f="couple.1">Dev</span> · <span data-f="city">Bengaluru</span> · <span data-f="main.year">2027</span><a class="credit" href="CREDITS.md">Credits</a></footer>
+</main>
+
+<div class="dock"><button id="musicBtn" aria-label="Play music" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span></button></div>
+
+<script type="module">
+import { reveals, guest, onGuest, live, isoOf, ics, mapUrl, share, music, buzz, reduced } from '../_shared/invite.js';
+import { photo, polaroid } from './photo.js';
+
+/* ---------------- content: the sample couple; live() below swaps in a couple's own words ---------------- */
+const C = {
+  couple: 'Meera & Dev', names: ['Meera', 'Dev'], city: 'Bengaluru', when: '6 March 2027',
+  events: [
+    { name: 'Mehendi', where: 'Kaapi House Courtyard, Basavanagudi, Bengaluru', look: 'Bright and barefoot-friendly. Greens, oranges and nothing you mind staining.', startIso: '2027-03-04T16:00:00+05:30' },
+    { name: 'Sangeet', where: 'Jasmine Hall, Cubbon Court, Bengaluru', look: 'Sparkle and shoes you can dance in. The family has a routine. You are in it.', startIso: '2027-03-05T19:00:00+05:30' },
+    { name: 'Wedding', where: 'Cubbon Court Gardens, Bengaluru, Karnataka', look: 'Silk, cotton and jasmine. South Indian traditional is perfect.', startIso: '2027-03-06T09:00:00+05:30' },
+    { name: 'Reception', where: 'Cubbon Court Gardens, Bengaluru, Karnataka', look: 'Evening glam. Jewel tones, with a camera-ready smile.', startIso: '2027-03-06T19:30:00+05:30' },
+  ],
+};
+// The sample quiz. The couple's own comes from lines.q1Question and the rest (see quizFrom).
+const SAMPLE_Q = [
+  { cap: 'Church St, 2019', q: 'Where did Meera and Dev first meet?', right: 'A Church Street cafe, over the last table', wrong: ['On a Namma Metro platform', 'At a cousin\'s wedding', 'On a Cubbon Park jogging loop'],
+    story: 'Both reached the last table at 5:40 pm. Dev put his laptop bag on it. Meera put a coffee on it. She says that counts as winning.' },
+  { cap: 'Silk Board, 6 pm', q: 'Who said "I love you" first?', right: 'Dev, stuck at a traffic signal', wrong: ['Meera, on a rainy Tuesday', 'Both at once, mid-sneeze', 'Dev\'s mother, by accident'],
+    story: 'Dev, at Silk Board junction, after 47 minutes of not moving. Meera says he had a captive audience. Dev says it was the best commute of his life.' },
+  { cap: 'Indiranagar, late', q: 'How did their first date end?', right: 'An auto driver giving relationship advice', wrong: ['A long walk, because no cab would come', 'A power cut and a candlelit dosa', 'Three missed calls from Dev\'s mother'],
+    story: 'The driver turned the meter off at Indiranagar, looked back and said, "This one is good, do not ruin it." Dev tipped him double. He refused.' },
+  { cap: 'Gate 14, boarding', q: 'What is Meera\'s most dangerous habit?', right: 'Saying "five more minutes" at the airport', wrong: ['Rearranging the fridge at midnight', 'Hiding Dev\'s phone charger', 'Replying "k" to long messages'],
+    story: 'They have sprinted to a gate three times. They have made it twice. The third time the airline staff just waved and said, "Meera madam, again."' },
+  { cap: 'Sunday, 6 am', q: 'What does Dev pretend to hate but secretly love?', right: 'Meera\'s old Kishore Kumar playlist', wrong: ['Sunday filter coffee at dawn', 'Her terrible puns', 'Dancing in the kitchen'],
+    story: 'He complains for exactly one song. By the second chorus he is doing the dance step. His mother has video proof and she is not afraid to use it.' },
+  { cap: 'The same table', q: 'How did Dev propose?', right: 'At the same cafe table, with a polaroid', wrong: ['On a rooftop, with a violinist', 'On the big screen at a cricket match', 'During a flight delay at the airport'],
+    story: 'He slid a polaroid of their first coffee across the table, with "Marry me?" written in the white margin. Meera said yes before the picture finished developing.' },
+];
+// Where the right answer sits in each question's options: fixed per question, so it is not always first.
+const POS = [0, 1, 1, 1, 0, 2];
+// Score bands, best first, as a share of the questions: all right, 5 of 6, 4 of 6, 3 of 6, fewer.
+const BANDS = [1, 0.8, 0.65, 0.5, 0];
+const SAMPLE_GRADES = {
+  titles: ['Jodi-certified, with distinction', 'Jodi-certified', 'Jodi-certified (provisional)', 'Jodi-trainee', 'a lovely stranger'],
+  lines: ['You may sit at the loud table. The couple would like you to give a speech.', 'You know them well. You are officially allowed to roast them at the sangeet.', 'Solid. Come early to the wedding and we will fill in the rest over coffee.', 'Not bad. Dev\'s mother has some notes she would like to share.', 'You clearly need more filter coffee with the couple. See you at the mehendi.'],
+};
+// The family chapter. The code only hides it: like the rest of the page it runs in the browser, so anyone who
+// reads the page source can find it. It keeps the chapter out of sight, it does not secure it.
+const SAMPLE_FAMILY = {
+  code: 'LADOO',
+  when: ['Wed 3 Mar, 6:00 PM', 'Thu 4 Mar, 8:00 AM', 'Thu 4 Mar, 1:00 PM', 'Fri 5 Mar, 5:30 PM', 'Sat 6 Mar, 6:30 AM'],
+  plans: ['Ganesh puja and a quiet dinner at the Iyer home, Jayanagar 4th Block. Come as you are.', 'Haldi in the courtyard. Wear old yellow clothes you do not love.', 'Family lunch at Kaapi House, Basavanagudi. The mehendi follows at 4:00.', 'Family photographs at Jasmine Hall, 90 minutes before the sangeet. Please be on time, Uncle.', 'Both families reach Cubbon Court Gardens. Filter coffee, then baraat at 9:00. Muhurtham at 10:47.'],
+  tables: ['The elders', 'Iyer side', 'Kulkarni side', 'The loud table'],
+  seats: ['Thatha, Paati, Ajji, Ajoba, and the two great-aunts who will comment on the sambar.', 'Suresh and Lakshmi, Mama and Mami, the Hyderabad cousins, Chitra Atthai.', 'Anil and Sunita, Kaka and Kaku, the Pune cousins, Bala Mama.', 'All cousins under 30. Closest to the DJ, far from the aunties. Deliberately.'],
+  note: ['Our dear ones, you carried these two through every exam, every monsoon and every bad haircut. Now come and carry the biscuits at the wedding.', 'Please be early on Saturday. The coffee will be hot, the muhurtham will not wait, and Meera has asked that nobody cry before the saptapadi.'],
+  sign: 'With all our love, Suresh, Lakshmi, Anil and Sunita',
+};
+
+// The couple's lines (lines.<key>): a missing key keeps the sample, an empty one means they cleared it.
+const listOf = (s) => String(s).split('\n').map((t) => t.trim()).filter(Boolean);
+const pick = (L, k, sample, list) => (L[k] === undefined ? sample : list ? listOf(L[k]) : String(L[k]).trim());
+function quizFrom(L) {
+  return SAMPLE_Q.map((s, n) => {
+    const k = 'q' + (n + 1);
+    return { cap: pick(L, k + 'Caption', s.cap), q: pick(L, k + 'Question', s.q), right: pick(L, k + 'Right', s.right), wrong: pick(L, k + 'Wrong', s.wrong, true).slice(0, 3), story: pick(L, k + 'Story', s.story) };
+  }).map((q, n) => ({ ...q, n })).filter((q) => q.q && q.right); // a question without its words (or its answer) is skipped
+}
+let Q = quizFrom({}), GR = SAMPLE_GRADES, FAM = SAMPLE_FAMILY;
+
+const $ = (id) => document.getElementById(id);
+document.fonts?.load('38px Caveat');
+
+/* ---------------- guest name ---------------- */
+function greet(g) {
+  $('gateLead').textContent = `${g}, you are`;
+  const gl = $('guestLine'); gl.hidden = false; gl.textContent = `Dear ${g}, there is a table with your name on it.`;
+}
+onGuest(greet);
+const g0 = guest(); if (g0) greet(g0);
+
+/* ---------------- sound: a soft pentatonic over a drone, a camera shutter and glass chimes ---------------- */
+const tune = music({ root: 196, scale: [0, 2, 4, 7, 9, 12, 14, 16], tempo: 0.8, gain: 0.12 });
+const musicBtn = $('musicBtn');
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.classList.toggle('on', on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); };
+musicBtn.addEventListener('click', () => setMusic(!tune.playing));
+let ac;
+function chime(n = 0) {
+  try {
+    ac ??= new AudioContext(); ac.resume();
+    const t = ac.currentTime, f = 784 * 2 ** ([0, 2, 4, 7, 9, 12][n % 6] / 12);
+    [1, 2.76, 5.4].forEach((m, k) => { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = f * m; v.gain.setValueAtTime(0.1 / (k + 1), t); v.gain.exponentialRampToValueAtTime(0.0001, t + 2 / (k + 1)); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 2.2); });
+  } catch {}
+  buzz(10);
+}
+function shutter() {
+  try {
+    ac ??= new AudioContext(); ac.resume(); const t = ac.currentTime, n = ac.sampleRate * 0.12, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2 * (i % 2200 < 700 ? 1 : 0.35);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2400; v.gain.value = 0.5; s.connect(f).connect(v).connect(ac.destination); s.start(t);
+  } catch {}
+  buzz([20, 60, 30]);
+}
+const flashEl = $('flash');
+const doFlash = () => { flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); shutter(); };
+
+/* ---------------- gate: bind first, so a tap during loading is remembered ---------------- */
+const gateEl = $('gate'), gateLabel = $('gateLabel'), openBtn = $('openBtn');
+let heroApi = null, ready = false, wantOpen = false, done = false, firstTouch = true;
+function tryOpen() {
+  if (done) return;
+  if (firstTouch) { firstTouch = false; setMusic(true); }
+  if (!ready) { wantOpen = true; gateLabel.textContent = 'Opening as soon as it is ready…'; return; }
+  openGate();
+}
+openBtn.addEventListener('click', tryOpen);
+$('heroCanvas').addEventListener('click', () => { if (!done) tryOpen(); });
+$('skip').addEventListener('click', () => { wantOpen = true; if (ready) openGate(true); else gateLabel.textContent = 'Opening as soon as it is ready…'; });
+gateLabel.textContent = 'Preparing your invitation… 0%';
+
+function openGate(fast) {
+  if (done) return; done = true;
+  $('gateTop').style.opacity = 0; $('gateUi').style.opacity = 0;
+  if (heroApi && !fast && !reduced) heroApi.open(); else { flashEl.classList.add('go'); }
+  setTimeout(() => { $('heroCopy').classList.add('in'); $('heroHint').classList.add('in'); }, fast ? 100 : 1900);
+  setTimeout(() => document.body.classList.remove('locked'), fast ? 200 : 1300);
+  setTimeout(() => gateEl.classList.add('gone'), 700);
+  setTimeout(() => gateEl.remove(), 2000);
+  if (heroApi) new IntersectionObserver(([e]) => heroApi.setActive(e.isIntersecting)).observe($('hero'));
+}
+
+/** the picture that develops on the ejected polaroid: names and date over a golden-hour photograph */
+function namesPhoto() {
+  const c = photo(0, 395, 395, false), x = c.getContext('2d');
+  x.textAlign = 'center'; x.fillStyle = '#fff7e6'; x.shadowColor = 'rgba(60,20,0,.55)'; x.shadowBlur = 10;
+  x.font = '700 92px Caveat, cursive'; x.fillText(C.names[0] ?? '', 197, 140, 360); x.font = '700 64px Caveat, cursive'; x.fillStyle = '#ffd089'; x.fillText('&', 197, 205);
+  x.fillStyle = '#fff7e6'; x.font = '700 92px Caveat, cursive'; x.fillText(C.names[1] ?? '', 197, 290, 360);
+  x.font = '500 24px "DM Sans", sans-serif'; x.fillText(C.when.toUpperCase(), 197, 342, 360); x.font = '500 19px "DM Sans", sans-serif'; x.fillText(C.city.toUpperCase(), 197, 370, 360);
+  return c;
+}
+const scene3d = () => ({ names: namesPhoto(), caption: C.couple, captions: Q.map((q) => q.cap) });
+let gl = null;
+try { gl = await import('./gl.js'); } catch (e) { console.warn('3D unavailable', e); }
+if (gl) {
+  try {
+    await document.fonts.load('700 92px Caveat'); await document.fonts.load('500 24px "DM Sans"');
+    const s = scene3d();
+    heroApi = await gl.hero($('heroCanvas'), { onProgress: (f) => { if (!wantOpen) gateLabel.textContent = `Preparing your invitation… ${Math.round(f * 100)}%`; }, onFlash: () => { doFlash(); setTimeout(() => chime(3), 900); }, names: () => s.names, caption: s.caption, captions: s.captions });
+  } catch (e) { console.warn(e); }
+}
+ready = true;
+if (wantOpen) openGate(); else gateLabel.textContent = 'Tap the camera to take a photo';
+
+/* ---------------- quiz ---------------- */
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const pins = $('pins'), opts = $('opts'), reveal = $('reveal'), nextBtn = $('nextBtn'), qcard = $('qcard');
+let qi = 0, score = 0, answered = false, order = [], rightAt = 0;
+const burst = () => {
+  const b = $('burst'); b.innerHTML = '';
+  for (let k = 0; k < 26; k++) { const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 190; s.style.cssText = `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--r:${Math.random() * 360}deg;animation-delay:${Math.random() * 0.12}s`; b.append(s); }
+  setTimeout(() => (b.innerHTML = ''), 1600);
+};
+const show = () => {
+  const q = Q[qi]; if (!q) return; answered = false;
+  $('qnum').textContent = `Question ${qi + 1} of ${Q.length}`; $('qbar').style.width = `${(qi / Q.length) * 100}%`;
+  $('qtext').textContent = q.q; reveal.hidden = true; nextBtn.hidden = true;
+  order = q.wrong.slice(); rightAt = POS[q.n] % (order.length + 1); order.splice(rightAt, 0, q.right);
+  opts.replaceChildren(...order.map((t, n) => { const b = document.createElement('button'); b.className = 'opt'; b.dataset.n = n; b.append(Object.assign(document.createElement('b'), { textContent: 'ABCD'[n] }), t); return b; }));
+};
+// Starts the quiz over: on load, on Play again, and whenever the couple's words change.
+function resetQuiz() {
+  qi = 0; score = 0; $('result').hidden = true; qcard.hidden = false;
+  $('quiz').hidden = !Q.length;
+  $('qCount').textContent = Q.length === 1 ? 'One question.' : `${NUM[Q.length]} questions.`;
+  pins.replaceChildren(...Q.map((_, n) => { const d = document.createElement('div'); d.className = 'slot'; d.id = 'slot' + n; d.append(Object.assign(document.createElement('span'), { textContent: n + 1 })); return d; }));
+  $('boardNote').textContent = 'Tap an answer to pin your first polaroid';
+  show();
+}
+const pin = async (n, right) => {
+  try { await document.fonts.load('38px Caveat'); } catch {}
+  const slot = $('slot' + n); if (!slot || !Q[n]) return;
+  const img = new Image(); img.alt = `Polaroid: ${Q[n].cap}`; img.src = polaroid(n + 1, Q[n].cap, { people: n % 3 !== 1 }).toDataURL('image/jpeg', 0.85);
+  img.style.setProperty('--rot', `${[-3, 2.5, -1.5, 3, -2.5, 1.5][n]}deg`); slot.append(img); slot.classList.add('on');
+  $('boardNote').textContent = n < Q.length - 1 ? (right ? 'Pinned. You knew that one' : 'Pinned. You will learn') : 'All pinned. Here is your result';
+};
+opts.addEventListener('click', (e) => {
+  const b = e.target.closest('.opt'); if (!b || answered) return; answered = true;
+  const q = Q[qi], pickN = +b.dataset.n, right = pickN === rightAt; if (right) score++;
+  [...opts.children].forEach((o, n) => { o.disabled = true; o.classList.toggle('ok', n === rightAt); o.classList.toggle('no', n === pickN && !right); o.classList.toggle('dim', n !== rightAt && n !== pickN); });
+  $('rtag').textContent = right ? 'Correct' : 'Not quite'; $('rtag').className = right ? 'ok' : 'no'; $('rstory').textContent = q.story; $('rstory').hidden = !q.story; reveal.hidden = false;
+  $('qbar').style.width = `${((qi + 1) / Q.length) * 100}%`;
+  nextBtn.textContent = qi === Q.length - 1 ? 'See my result' : 'Next question'; nextBtn.hidden = false;
+  if (right) { burst(); chime(qi); } else buzz(8);
+  setTimeout(() => nextBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
+  pin(qi, right);
+});
+nextBtn.addEventListener('click', () => {
+  if (qi < Q.length - 1) { qi++; show(); qcard.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const band = BANDS.findIndex((f) => score / Q.length >= f - 1e-9);
+  const title = GR.titles[Math.min(band, GR.titles.length - 1)] ?? '', blurb = GR.lines[Math.min(band, GR.lines.length - 1)] ?? '';
+  qcard.hidden = true; $('result').hidden = false;
+  $('rscore').textContent = `You are ${score}/${Q.length}`; $('rtitle').textContent = title; $('rblurb').textContent = blurb;
+  $('rtitle').hidden = !title; $('rblurb').hidden = !blurb;
+  chime(5); $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('shareScore').onclick = () => share(`${C.couple} · Jodi quiz`, `I scored ${score}/${Q.length} on the ${C.couple} quiz${title ? `: ${title}` : ''}. How well do you know them?`);
+});
+$('again').addEventListener('click', () => { resetQuiz(); qcard.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+resetQuiz();
+
+/* ---------------- secret family chapter: type the code, or arrive with ?code= in the link ---------------- */
+const env = $('env'), codeForm = $('codeForm'), msg = $('codeMsg'), inp = $('code'), host = $('familyHost');
+let famOpen = false;
+const norm = (s) => String(s ?? '').trim().toUpperCase();
+// The couple's site shows this page in a frame, so the guest's ?code= is on the page around it (same site).
+const linkCode = () => { let q = location.search; try { if (parent !== window) q += '&' + parent.location.search.slice(1); } catch {} return norm(new URLSearchParams(q).get('code')); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const head = (small, big) => { const h = el('h3'); h.append(el('small', null, small), big); return h; };
+function renderFamily() {
+  const f = el('div', 'family'); f.id = 'family';
+  if (FAM.plans.length) {
+    const c = el('div', 'fcard'), ul = el('ul', 'tl'); c.append(head('Only for family', 'The family schedule'), ul);
+    FAM.plans.forEach((p, i) => { const li = el('li'); li.append(el('b', null, FAM.when[i] ?? ''), el('span', null, p)); ul.append(li); });
+    f.append(c);
+  }
+  if (FAM.tables.length) {
+    const c = el('div', 'fcard'), t = el('div', 'tables'); c.append(head('Seating', 'Who sits where'), t);
+    FAM.tables.forEach((name, i) => { const d = el('div', 'tbl'); d.append(el('b', null, `Table ${i + 1}`), el('h4', null, name)); if (FAM.seats[i]) d.append(el('p', null, FAM.seats[i])); t.append(d); });
+    f.append(c);
+  }
+  if (FAM.note.length || FAM.sign) {
+    const c = el('div', 'fcard note-card'); c.append(head('A note from the parents', 'For our family'), ...FAM.note.map((p) => el('p', null, p)));
+    if (FAM.sign) c.append(el('p', 'sig', FAM.sign));
+    f.append(c);
+  }
+  host.replaceChildren(f);
+}
+function unlock(fromLink) {
+  if (famOpen) return; famOpen = true;
+  env.classList.add('open'); codeForm.hidden = true;
+  $('secLede').textContent = fromLink ? 'Unlocked from your link. Welcome, family.' : 'Welcome, family. This chapter is only for you.'; msg.textContent = '';
+  renderFamily(); chime(2);
+  if (!fromLink) setTimeout(() => $('family')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700);
+}
+env.addEventListener('click', () => { if (!famOpen) inp.focus(); });
+codeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (FAM.code && norm(inp.value) === norm(FAM.code)) unlock(false);
+  else { msg.textContent = inp.value.trim() ? 'That is not the code. Check the family group.' : 'Tap the box and type the code from the family group.'; env.classList.remove('shake'); void env.offsetWidth; env.classList.add('shake'); buzz([30, 40, 30]); }
+});
+function checkFamily() {
+  $('secret').hidden = !FAM.code; // no code, no family chapter
+  if (famOpen) renderFamily();
+  else if (FAM.code && linkCode() === norm(FAM.code)) unlock(true);
+}
+checkFamily();
+
+/* ---------------- events: map links and calendar entries ---------------- */
+const wrap = $('eventCards');
+wrap.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-ics]'); if (!b) return;
+  const e = C.events[[...wrap.querySelectorAll('.ecard')].indexOf(b.closest('.ecard'))]; if (!e?.startIso) return;
+  ics({ title: `${e.name} · ${C.couple}`, start: e.startIso, end: e.endIso || new Date(new Date(e.startIso).getTime() + 3 * 3600e3).toISOString(), place: e.where, details: e.look || '' });
+});
+
+/* ---------------- the couple's words (fill.js fills the data-f text; this takes what the quiz, 3D table and cards need) ---------------- */
+let shareText = '';
+live((d) => {
+  C.names = d.couple; C.couple = d.couple.join(' & '); C.city = d.city || '';
+  C.when = [d.main?.day, d.main?.month, d.main?.year].filter(Boolean).join(' ');
+  C.events = (d.events ?? []).map((e) => ({ name: e.name, where: e.where || d.venue, look: e.look, map: e.map, startIso: isoOf(e.start) }));
+  [...wrap.querySelectorAll('.ecard')].forEach((card, i) => { const e = C.events[i], a = card.querySelector('[data-map]'); a.href = e?.map || mapUrl(e?.where || d.venue || ''); card.querySelector('[data-ics]').hidden = !e?.startIso; });
+  const L = d.lines ?? {};
+  Q = quizFrom(L);
+  GR = { titles: pick(L, 'gradeTitles', SAMPLE_GRADES.titles, true), lines: pick(L, 'gradeLines', SAMPLE_GRADES.lines, true) };
+  FAM = { code: pick(L, 'familyCode', SAMPLE_FAMILY.code), when: pick(L, 'familyWhen', SAMPLE_FAMILY.when, true), plans: pick(L, 'familyPlans', SAMPLE_FAMILY.plans, true), tables: pick(L, 'familyTables', SAMPLE_FAMILY.tables, true), seats: pick(L, 'familySeats', SAMPLE_FAMILY.seats, true), note: pick(L, 'familyNote', SAMPLE_FAMILY.note, true), sign: pick(L, 'familySign', SAMPLE_FAMILY.sign) };
+  resetQuiz(); checkFamily();
+  heroApi?.retext(scene3d());
+  ownMusic = d.ownMusic !== false;
+  musicBtn.hidden = !ownMusic;
+  if (!ownMusic && tune.playing) setMusic(false);
+  shareText = `You are invited to the wedding of ${C.couple}, ${C.when}${C.city ? ', ' + C.city : ''}. Take the quiz too.`;
+});
+
+$('shareBtn').addEventListener('click', () => share(`${C.couple} · Wedding`, shareText || 'You are invited to the wedding of Meera & Dev, 6 March 2027, Bengaluru. Take the quiz too.'));
+reveals();
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
 // The photoreal 3D invitations (public/microsites/<id>/, from the Downloads/web set): each function also has its name in
 // the family's own script (events.N.script) and a place line (where), and a what-to-wear line with its colours (dress).
 // What a page leaves out is listed per design below; site-boxes-check.mjs fails if a box has no place on its page.
-export const RICH = new Set(['nikah-noor', 'mandap-vivah', 'telugu-muhurtham', 'goan-chapel', 'anand-karaj', 'shubho-biye'])
+export const RICH = new Set(['nikah-noor', 'mandap-vivah', 'telugu-muhurtham', 'goan-chapel', 'anand-karaj', 'shubho-biye', 'lagna-marathi', 'padharo-rajwada', 'jodi-quiz', 'sagai-ring'])
 const RICH_NONE = /^(meet\.\d+\.bio|events\.\d+\.live|compliments)$/
 // Vice Nights has no compliments and no directions per function (only the main venue's).
 const THEMED_NONE: Record<string, RegExp> = {
@@ -25,12 +25,17 @@ const THEMED_NONE: Record<string, RegExp> = {
   'goan-chapel': RICH_NONE,
   'anand-karaj': RICH_NONE,
   'shubho-biye': RICH_NONE,
+  'lagna-marathi': RICH_NONE,
+  'padharo-rajwada': RICH_NONE,
+  // Jodi Quiz: no names in another script, no script names or notes per function, no invocation (its slots stay hidden).
+  'sagai-ring': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
+  'jodi-quiz': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
   'kailash-vivah': /^(nativeNames|meet\.\d+\.bio|events\.\d+\.(where|map|live))$/,
   engagement: /^(families\.\d|parents\.\d|invocation|stay|compliments|events\.\d+\.(note|map|live))$/,
 }
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Comic Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0, 'lagna-marathi': 4, 'padharo-rajwada': 0, 'jodi-quiz': 0, 'sagai-ring': 3 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.
@@ -46,6 +51,80 @@ export function photoSlots(look?: Look, galleryMax = 20): PhotoSlots {
   return { ...themed, hero: true, gallery: b === 'engagement' ? 0 : Math.min(2, galleryMax) }
 }
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
+
+// A themed design's own words that no shared box holds (Content.lines): one box each, in the order the page shows
+// them. rows: lines tall (a list is one item per line); max: characters.
+export type LineBox = { key: string; label: string; rows?: number; max: number }
+export const LINES: Record<string, LineBox[]> = {
+  'sagai-ring': [
+    { key: 'tagline', label: "Line above your names", max: 60 },
+    { key: 'welcomeTitle', label: "Welcome heading (the words after the last comma are drawn in italics)", max: 60 },
+    { key: 'notice', label: "Phone lock-screen notification", max: 80 },
+    { key: 'dateLine', label: "Line under the date", max: 70 },
+    { key: 'dressTitle', label: "Dress code heading (the words after the comma are drawn in italics)", max: 50 },
+    { key: 'dressNote', label: "Dress code note", rows: 3, max: 300 },
+    { key: 'chat', label: "Phone chat, all from you to the guest, one bubble per line. The 3rd line is the voice note caption, the 4th the ring photo caption, the 5th a short sticker word. The date and venue bubbles come after the 2nd line on their own.", rows: 6, max: 800 },
+    { key: 'honest', label: "Honest version lines, one per line, in this order: line above your names, welcome heading, invitation, phone notification, line under the date, dress code note. Leave empty to hide the Honest version button.", rows: 6, max: 900 },
+    { key: 'storyHonest', label: "Honest version of your story, two lines per chapter (title, then the story), in the same order as your story", rows: 6, max: 900 },
+    { key: 'eventHonest', label: "Honest version of each event's note, one per line, in event order", rows: 3, max: 400 },
+    { key: 'chatHonest', label: "Honest version of the phone chat, one bubble per line, same order as the chat", rows: 6, max: 800 },
+  ],
+  'jodi-quiz': [
+    { key: 'q1Caption', label: "Question 1: polaroid caption", max: 40 },
+    { key: 'q1Question', label: "Question 1 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q1Right', label: "Question 1: the right answer", max: 80 },
+    { key: 'q1Wrong', label: "Question 1: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q1Story', label: "Question 1: what really happened", rows: 3, max: 300 },
+    { key: 'q2Caption', label: "Question 2: polaroid caption", max: 40 },
+    { key: 'q2Question', label: "Question 2 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q2Right', label: "Question 2: the right answer", max: 80 },
+    { key: 'q2Wrong', label: "Question 2: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q2Story', label: "Question 2: what really happened", rows: 3, max: 300 },
+    { key: 'q3Caption', label: "Question 3: polaroid caption", max: 40 },
+    { key: 'q3Question', label: "Question 3 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q3Right', label: "Question 3: the right answer", max: 80 },
+    { key: 'q3Wrong', label: "Question 3: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q3Story', label: "Question 3: what really happened", rows: 3, max: 300 },
+    { key: 'q4Caption', label: "Question 4: polaroid caption", max: 40 },
+    { key: 'q4Question', label: "Question 4 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q4Right', label: "Question 4: the right answer", max: 80 },
+    { key: 'q4Wrong', label: "Question 4: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q4Story', label: "Question 4: what really happened", rows: 3, max: 300 },
+    { key: 'q5Caption', label: "Question 5: polaroid caption", max: 40 },
+    { key: 'q5Question', label: "Question 5 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q5Right', label: "Question 5: the right answer", max: 80 },
+    { key: 'q5Wrong', label: "Question 5: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q5Story', label: "Question 5: what really happened", rows: 3, max: 300 },
+    { key: 'q6Caption', label: "Question 6: polaroid caption", max: 40 },
+    { key: 'q6Question', label: "Question 6 (leave empty to drop it)", rows: 2, max: 120 },
+    { key: 'q6Right', label: "Question 6: the right answer", max: 80 },
+    { key: 'q6Wrong', label: "Question 6: wrong answers, one per line (up to 3)", rows: 3, max: 240 },
+    { key: 'q6Story', label: "Question 6: what really happened", rows: 3, max: 300 },
+    { key: 'gradeTitles', label: "Quiz result titles, one per line, best first: all right, 5 of 6, 4 of 6, 3 of 6, fewer", rows: 5, max: 300 },
+    { key: 'gradeLines', label: "Quiz result lines, one per line, same order as the titles", rows: 5, max: 600 },
+    { key: 'familyCode', label: "Family chapter code (leave empty to hide the family chapter)", max: 24 },
+    { key: 'familyWhen', label: "Family schedule: when, one per line", rows: 5, max: 300 },
+    { key: 'familyPlans', label: "Family schedule: what happens, one per line, same order", rows: 6, max: 800 },
+    { key: 'familyTables', label: "Seating: table names, one per line", rows: 4, max: 200 },
+    { key: 'familySeats', label: "Seating: who sits there, one per line, same order", rows: 5, max: 600 },
+    { key: 'familyNote', label: "Note from the parents, one paragraph per line", rows: 5, max: 600 },
+    { key: 'familySign', label: "Note signed by", max: 100 },
+  ],
+  'lagna-marathi': [
+    { key: 'blessingMr', label: 'Blessing in Marathi on the opening screen and the antarpat cloth, like शुभ मंगल सावधान', max: 40 },
+    { key: 'welcomeMr', label: 'Marathi line above the welcome', max: 40 },
+    { key: 'inviteMr', label: 'Marathi line under the invitation', rows: 2, max: 120 },
+    { key: 'dateNote', label: 'Line under the date on the save-the-date', max: 60 },
+    { key: 'closingMr', label: 'Closing blessing in Marathi', max: 40 },
+  ],
+  'padharo-rajwada': [
+    { key: 'welcome', label: 'Welcome in Hindi or Rajasthani, on the doors, over the lake and at the close', max: 60 },
+    { key: 'gateLine', label: 'Welcome line on the doors', rows: 2, max: 120 },
+    { key: 'lake', label: 'Words over the lake, one per line: a welcome, a heading, then a line under it', rows: 3, max: 240 },
+    { key: 'puppet', label: 'What the kathputli puppet says, one line per tap', rows: 6, max: 600 },
+  ],
+}
+export const lineBoxes = (look?: Look) => LINES[look?.bespoke ?? ''] ?? []
 
 export function siteBoxes(look: Look | undefined, c: Content): string[] {
   const all = [
@@ -68,8 +147,9 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
   if (look?.bespoke === 'seal') return [...all.filter((f) => !SEAL.test(f)), 'dress', 'rsvpContact.names', 'rsvpContact.phones']
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
-  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !/^(nativeNames|meet\.\d+\.bio)$/.test(f) || f === 'nativeNames').filter((f) => !none?.test(f)), 'dress']
-  return all.filter((f) => !THEMED.test(f) && !none?.test(f))
+  const own = lineBoxes(look).map((b) => `lines.${b.key}`)
+  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !/^(nativeNames|meet\.\d+\.bio)$/.test(f) || f === 'nativeNames').filter((f) => !none?.test(f)), 'dress', ...own]
+  return [...all.filter((f) => !THEMED.test(f) && !none?.test(f)), ...own]
 }
 
 // The fill.js paths (data-f, data-f-href, data-f-each...) a themed page uses for a box's words: a list item's own
@@ -101,6 +181,7 @@ export function writeSite(c: Content, field: string, value: string): Content {
   if (field === 'rsvpContact.names') return { ...c, rsvpContact: { phones: [], ...c.rsvpContact, names: value.split('\n') } }
   if (field === 'rsvpContact.phones') return { ...c, rsvpContact: { names: [], ...c.rsvpContact, phones: value.split('\n') } }
   const [k, i, f] = field.split('.')
+  if (k === 'lines') return { ...c, lines: { ...c.lines, [i]: value } }
   const o = c as unknown as Record<string, unknown>
   if (i === undefined) return { ...c, [k]: value }
   // A site with no "meet" letters yet gets both, as the editor writes them.

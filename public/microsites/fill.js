@@ -190,6 +190,10 @@
   ;['pointerup', 'keydown', 'wheel', 'touchmove', 'scroll'].forEach(function (k) {
     addEventListener(k, function () { parent.postMessage({ type: 'microsite-tap' }, location.origin) }, { capture: true, passive: true })
   })
+  // A guest pass can arrive before the page's own module script listens for it: kept here for onGuest (invite.js).
+  addEventListener('message', function (e) {
+    if (e.origin === location.origin && e.source === parent && e.data && e.data.type === 'microsite-pass') window.msPass = e.data.pass
+  })
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || e.source !== parent || !e.data || e.data.type !== 'microsite-content') return
     var data = e.data.data

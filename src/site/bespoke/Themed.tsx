@@ -26,6 +26,8 @@ function content(d: Design, preview: boolean, slug?: string) {
     nativeNames: d.nativeNames ?? '',
     // What to wear per function, matched to the function by name (fill.js has no join): the look and its swatches.
     dress: d.dress ?? [],
+    // The design's own words (boxes.ts LINES); the page shows its sample for any it lacks.
+    lines: d.lines ?? {},
     // The page's own generative music plays unless the couple chose a song or a theme, which plays here instead.
     ownMusic: !d.music,
     ganesh: invokesGanesh(d.invocation),

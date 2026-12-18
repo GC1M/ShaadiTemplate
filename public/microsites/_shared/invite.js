@@ -44,11 +44,16 @@ export function guest() {
 }
 /** The name on a guest pass the host site sends into the frame (?guest= on the couple's link); fn(name) runs once it arrives. */
 export function onGuest(fn) {
+  const take = (pass) => {
+    const n = String(pass?.guest ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (n) fn(n);
+  };
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'microsite-pass') return;
-    const n = String(e.data.pass?.guest ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    if (n) fn(n);
+    take(e.data.pass);
   });
+  // One that came before this script ran (fill.js keeps it).
+  if (window.msPass) take(window.msPass);
 }
 
 /* ---------- the couple's own words (public/microsites/fill.js fills data-f markup, then fires microsite:content) ---------- */

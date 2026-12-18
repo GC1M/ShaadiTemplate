@@ -11,7 +11,7 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { RICH, boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
+import { RICH, boxAt, lineBoxes, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
@@ -120,6 +120,11 @@ function gapsFilled(c: Content, from: Look | undefined, to: Look): Content {
   const out = { ...c } as Record<string, unknown>
   for (const [k, v] of Object.entries(now)) {
     if (k === 'music' || k === 'events' || k === 'mainEvent') continue
+    // A design's own words, box by box: one the draft has no word for yet gets the sample's.
+    if (k === 'lines') {
+      out.lines = { ...(v as object), ...(out.lines as object) }
+      continue
+    }
     if (out[k] === undefined || (!blank(v) && blank(out[k]) && (!was || blank((was as Record<string, unknown>)[k])))) out[k] = v
   }
   return out as Content
@@ -157,6 +162,7 @@ const PARTS: [string, (d: Content) => (string | undefined)[]][] = [
   ['best compliments', (d) => d.compliments ?? []],
   ['what to wear', (d) => d.dress?.flatMap((x) => [x.event, x.look]) ?? []],
   ['people to call', (d) => [...(d.rsvpContact?.names ?? []), ...(d.rsvpContact?.phones ?? [])]],
+  ['the design’s own words', (d) => Object.values(d.lines ?? {}).flatMap((v) => v.split('\n'))],
 ]
 // Every sample sentence of every design, to tag a box still holding one while the couple edits. Not the cities:
 // a couple may really marry in Udaipur.
@@ -210,6 +216,7 @@ const stored = (mine: Content, server: Content): Content => ({
   shagun: mine.shagun,
   rsvpContact: mine.rsvpContact,
   dress: mine.dress,
+  lines: mine.lines,
 })
 
 // Same rule as the Worker's clean() for the RSVP contact phones.
@@ -1038,6 +1045,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               {RICH.has(lookById(draft.look)?.bespoke ?? '') && (
                 <Text field="dress" label="What to wear, one function per line, like Nikah: White or ivory #f6f1e6 #e9dcc4 (the # colours are the swatches; optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={4} />
               )}
+              {lineBoxes(lookById(draft.look)).map((b) => (
+                <Text key={b.key} field={`lines.${b.key}`} label={b.label} value={c.lines?.[b.key] ?? ''} onChange={(v) => up((c) => writeSite(c, `lines.${b.key}`, v))} multiline={!!b.rows} rows={b.rows} maxLength={b.max} />
+              ))}
               {lookById(draft.look)?.bespoke === 'seal' && (
                 <>
                   <Text field="dress" label="What to wear, one function per line, like Mehendi: Pastel greens (optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={3} />
