@@ -656,7 +656,7 @@ function RackDrawn({ colors }: { colors: string[] }) {
 }
 
 function Dress({ d }: { d: Design }) {
-  const items = d.dress ?? []
+  const items = (d.dress ?? []).filter((x) => x.event.trim())
   const track = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(0)
   useEffect(() => {
