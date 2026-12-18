@@ -19,6 +19,8 @@
    After filling it fires "microsite:content" on document with the content as detail, for the page's own code
    (countdowns, canvas text). msDate("20270220T190000") turns an event start into a Date.
 
+   Derived on the content: schedule ("Saturday, 20 Feb 2027 · 7 PM | ..." for the wedding onward), ceremonies (their
+   names) and evKick ("Five ceremonies of celebration").
    Derived fields on the content and on each event, from its start: day ("20"), mon ("Feb"), month ("February"),
    year ("2027"), weekday ("Saturday"), dmy ("20.02.27"), clock ("7 PM"). */
 (function () {
@@ -106,6 +108,12 @@
   function fill(data) {
     derive(data.main || {})
     ;(data.events || []).forEach(derive)
+    // Summary lines for a venue card: the wedding and every function after it, and a count of all functions.
+    var evs = data.events || [], at = Math.max(0, evs.findIndex(function (e) { return e.main })), rest = evs.slice(at, at + 4)
+    data.schedule = rest.filter(function (e) { return e.weekday }).map(function (e) { return e.weekday + ', ' + e.day + ' ' + e.month + ' ' + e.year + ' · ' + e.clock }).join(' | ')
+    data.ceremonies = rest.map(function (e) { return e.name }).filter(Boolean).join(', ')
+    var NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+    data.evKick = evs.length ? (NUM[evs.length] || evs.length) + (evs.length === 1 ? ' ceremony' : ' ceremonies') + ' of celebration' : ''
     document.querySelectorAll('[data-f-sample]').forEach(function (el) { hide(el, true) })
     document.querySelectorAll('[data-f-hide]').forEach(function (el) { hide(el, (data.hide || []).indexOf(el.getAttribute('data-f-hide')) >= 0) })
     document.querySelectorAll('[data-f-each]').forEach(function (list) {

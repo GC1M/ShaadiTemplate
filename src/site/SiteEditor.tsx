@@ -11,7 +11,7 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { boxAt, eventMaps, hasShagun, readSite, siteBoxes, storyMax, writeSite } from './boxes'
+import { boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
@@ -163,7 +163,7 @@ const prep = (c: Content, look?: Look): Content => ({
   ...c,
   notes: c.notes.map((n) => n.trim()).filter(Boolean),
   compliments: c.compliments?.map((n) => n.trim()).filter(Boolean).length ? c.compliments.map((n) => n.trim()).filter(Boolean) : undefined,
-  meet: c.meet?.some((m) => m.bio.trim()) ? c.meet : undefined,
+  meet: c.meet?.some((m) => m.bio.trim() || m.photo) ? c.meet : undefined,
   nativeNames: c.nativeNames?.trim() || undefined,
   invocation: c.invocation?.trim() || undefined,
   // Mahal and the themed sites draw the reply-by date on its own, so with the RSVP off it would show a hidden box's words.
@@ -196,8 +196,11 @@ const stored = (mine: Content, server: Content): Content => ({
   dress: mine.dress,
 })
 
+// Same rule as the Worker's clean() for the RSVP contact phones.
+const PHONE = /^\+?[\d ()-]{7,20}$/
+
 const photosIn = (c: Content) =>
-  new Set([c.photos.hero, c.photos.venue, c.photos.symbol, ...c.photos.gallery, ...c.story.map((s) => s.photo), ...c.events.map((e) => e.photo), ...(c.meet ?? []).map((m) => m.photo)].filter((p): p is Photo => !!p).map((p) => p.src))
+  new Set([c.photos.hero, c.photos.venue, c.photos.rsvp, c.photos.bless, c.photos.finale, c.photos.symbol, ...c.photos.gallery, ...c.story.map((s) => s.photo), ...c.events.map((e) => e.photo), ...(c.meet ?? []).map((m) => m.photo)].filter((p): p is Photo => !!p).map((p) => p.src))
 // Photos not yet sent (data URLs), which publish() sends one at a time; swap() points every use of one at its address.
 const unsentIn = (c: Content) => [...photosIn(c)].filter((src) => src.startsWith('data:'))
 const swap = (c: Content, from: string, to: string): Content => JSON.parse(JSON.stringify(c), (_, v) => (v?.src === from ? { ...v, src: to, small: to } : v))
@@ -293,6 +296,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
   const shown = new Set(siteBoxes(lookById(draft.look), c))
   const formRef = useRef<HTMLFormElement>(null)
   const stories = storyMax(lookById(draft.look))
+  const slots = photoSlots(lookById(draft.look), maxGallery(draft.premium))
   // Event dates may be at most a year ahead (the worker checks too, allowing a day more for time zones). Dates the
   // site already has on the server stay allowed: some were saved before the rule. The date box gets the limit, so
   // the browser points at the event before anything is sent, sample dates included.
@@ -323,7 +327,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
       const main = c.mainEvent ?? Math.min(1, c.events.length - 1)
       return { events, mainEvent: main === i ? i - 1 : main === i - 1 ? i : main }
     })
-  const photo = (k: 'hero' | 'venue' | 'symbol') => (p: Photo | undefined) => up((c) => ({ photos: { ...c.photos, [k]: p } }))
+  const photo = (k: 'hero' | 'venue' | 'symbol' | 'rsvp' | 'bless' | 'finale') => (p: Photo | undefined) => up((c) => ({ photos: { ...c.photos, [k]: p } }))
   // A new site's address bar names its design, so a reload keeps the one picked here.
   // A new site can start from the card this browser made last. The card code loads only to look (it is large).
   // Coming from a card's "Make a website from this card" fills it in at once; otherwise the couple is offered it.
@@ -826,7 +830,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     </div>
                     {tooFar(e.date) && <p className="text-[13px] text-maroon">Choose a date up to a year from today, by {new Date(`${lastDay}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>}
                     <Text field={`events.${i}.where`} label="Place within the venue (optional)" value={e.where} onChange={(where) => item('events', i, { where })} placeholder="in the palace lawns" maxLength={120} />
-                    <Text field={`events.${i}.note`} label="Note for guests (optional)" value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
+                    <Text field={`events.${i}.note`} label={lookById(draft.look)?.bespoke === 'kailash-vivah' ? 'Place for this function, like Sharma Residence (optional)' : 'Note for guests (optional)'} value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
                     {eventMaps(lookById(draft.look)) && (
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                       <input type="checkbox" checked={e.map === undefined} onChange={(x) => item('events', i, { map: x.target.checked ? undefined : '' })} className="size-4 accent-wine" />
@@ -836,7 +840,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     {e.map !== undefined && <Text field={`events.${i}.map`} label="Directions (optional): a Google Maps link or the address" value={e.map} onChange={(map) => item('events', i, { map })} placeholder="https://maps.app.goo.gl/…" maxLength={500} />}
                     <Text field={`events.${i}.live`} label="Livestream link (optional): for guests who can't come" value={e.live ?? ''} onChange={(live) => item('events', i, { live: live.trim() || undefined })} placeholder="https://youtube.com/live/…" maxLength={500} />
                     {e.live && !/^https:\/\/\S+$/i.test(e.live) && <p className="text-[13px] text-maroon">Paste the full link, starting with https://</p>}
-                    {photoField('Photo', e.photo, (photo) => item('events', i, { photo }), e.name)}
+                    {slots.events && photoField('Photo', e.photo, (photo) => item('events', i, { photo }), e.name)}
                     <div className="flex flex-wrap gap-2">
                       {i > 0 && (
                         <button type="button" onClick={() => raise(i)} className={small}>
@@ -893,9 +897,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 )}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                {photoField('Cover photo', c.photos.hero, photo('hero'), names)}
-                {photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
+                {slots.hero && photoField('Cover photo', c.photos.hero, photo('hero'), names)}
+                {slots.venue && photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
+                {slots.extras && photoField('Photo behind the reply form (optional)', c.photos.rsvp, photo('rsvp'), names)}
+                {slots.extras && photoField('Photo behind the blessings (optional)', c.photos.bless, photo('bless'), names)}
+                {slots.extras && photoField('Photo for the closing (optional)', c.photos.finale, photo('finale'), names)}
               </div>
+              {!slots.hero && !slots.gallery && <p className="text-[15px] text-ink/70">This design has no photos. Pick another design to show yours.</p>}
               {lookById(draft.look)?.bespoke === 'seal' &&
                 (draft.premium ? (
                   photoField('Your monogram (in place of the initials)', c.photos.symbol, photo('symbol'), `${names} monogram`)
@@ -904,8 +912,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                     Have your own monogram or logo? Show it in place of the initials with <PremiumLink live={!!draft.key}>Premium</PremiumLink>.
                   </p>
                 ))}
+              {slots.gallery > 0 && (
               <div>
-                <span className="text-[13px] text-ink/65">Gallery (up to {maxGallery(draft.premium)})</span>
+                <span className="text-[13px] text-ink/65">Gallery (up to {slots.gallery})</span>
                 <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-4">
                   {c.photos.gallery.map((p, i) => (
                     <li key={p.src.slice(-40) + i} className="relative">
@@ -915,7 +924,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                       </button>
                     </li>
                   ))}
-                  {c.photos.gallery.length < maxGallery(draft.premium) && count < maxPhotos(draft.premium) && (
+                  {c.photos.gallery.length < slots.gallery && count < maxPhotos(draft.premium) && (
                     <li>
                       <label className="grid aspect-square w-full cursor-pointer place-items-center rounded-md border border-dashed border-wine/30 text-sm text-wine hover:bg-wine/5">
                         <span className="flex flex-col items-center gap-1">
@@ -927,7 +936,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                           multiple
                           className="sr-only"
                           onChange={async (e) => {
-                            const room = Math.min(maxGallery(draft.premium) - c.photos.gallery.length, maxPhotos(draft.premium) - count)
+                            const room = Math.min(slots.gallery - c.photos.gallery.length, maxPhotos(draft.premium) - count)
                             const files = [...(e.target.files ?? [])].slice(0, room)
                             e.target.value = ''
                             try {
@@ -944,6 +953,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   )}
                 </ul>
               </div>
+              )}
             </section>
 
             <section className="space-y-5">
@@ -999,6 +1009,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                   <Text field="dress" label="What to wear, one function per line, like Mehendi: Pastel greens (optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={3} />
                   <Text field="rsvpContact.names" label="Who guests can ask about the RSVP, one name per line (optional)" value={readSite(c, 'rsvpContact.names')} onChange={(v) => up((c) => writeSite(c, 'rsvpContact.names', v.split('\n').slice(0, 6).join('\n')))} multiline rows={2} />
                   <Text field="rsvpContact.phones" label="Their phone numbers, one per line (optional)" value={readSite(c, 'rsvpContact.phones')} onChange={(v) => up((c) => writeSite(c, 'rsvpContact.phones', v.split('\n').slice(0, 4).join('\n')))} multiline rows={2} placeholder="+91 98765 43210" />
+                  {(c.rsvpContact?.phones ?? []).some((p) => p.trim() && !PHONE.test(p.trim())) && <p className="text-[13px] text-maroon">Use only digits, spaces, brackets and dashes, like +91 98765 43210. Anything else is left off your site.</p>}
                 </>
               )}
             </section>
