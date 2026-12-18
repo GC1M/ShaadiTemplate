@@ -34,6 +34,7 @@ jobs:
       - run: node scripts/boxes-check.mjs
       # Fails when a website editor box does nothing on the design it is shown for.
       - run: node scripts/site-boxes-check.mjs
+      - run: node scripts/site-fields-check.mjs
       # Fails when a name field would pick a dictionary word over the name (Priya -> प्रिय instead of प्रिया).
       - run: node scripts/names-check.mjs
       # Fails when the website preview after a download would show sample names, or miss the family's typed ones.
