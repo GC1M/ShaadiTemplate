@@ -901,7 +901,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {slots.venue && photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
                 {slots.extras && photoField('Photo behind the reply form (optional)', c.photos.rsvp, photo('rsvp'), names)}
                 {slots.extras && photoField('Photo behind the blessings (optional)', c.photos.bless, photo('bless'), names)}
-                {slots.extras && photoField('Photo for the closing (optional)', c.photos.finale, photo('finale'), names)}
+                {slots.finale && photoField('Photo for the closing (optional)', c.photos.finale, photo('finale'), names)}
               </div>
               {!slots.hero && !slots.gallery && <p className="text-[15px] text-ink/70">This design has no photos. Pick another design to show yours.</p>}
               {lookById(draft.look)?.bespoke === 'seal' &&

@@ -25,14 +25,15 @@ export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STO
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.
 const SEAL = /^(nativeNames|story\.\d+\.(year|body))$/
 // The photos each design draws, so the editor asks only for those. The themed websites have fewer: Kailash Vivah none,
-// Engagement the cover, the rest the cover and two more (Themed.tsx). The React designs draw them all.
-export type PhotoSlots = { hero: boolean; venue: boolean; gallery: number; events: boolean; extras: boolean }
+// Engagement the cover and two more, the others the cover only (Themed.tsx). The photos behind the reply form and the
+// blessings book (extras) show in every design; the closing photo only on the designs with no bespoke page (WeddingSite.tsx).
+export type PhotoSlots = { hero: boolean; venue: boolean; gallery: number; events: boolean; extras: boolean; finale: boolean }
 export function photoSlots(look?: Look, galleryMax = 20): PhotoSlots {
   const b = look?.bespoke
-  if (!b || !(b in STORY)) return { hero: true, venue: true, gallery: galleryMax, events: true, extras: true }
-  const themed = { venue: false, events: false, extras: false }
+  if (!b || !(b in STORY)) return { hero: true, venue: true, gallery: galleryMax, events: true, extras: true, finale: !b }
+  const themed = { venue: false, events: false, extras: true, finale: false }
   if (b === 'kailash-vivah') return { ...themed, hero: false, gallery: 0 }
-  return { ...themed, hero: true, gallery: b === 'engagement' ? 0 : Math.min(2, galleryMax) }
+  return { ...themed, hero: true, gallery: b === 'engagement' ? Math.min(2, galleryMax) : 0 }
 }
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
 
