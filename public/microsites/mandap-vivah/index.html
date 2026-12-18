@@ -533,7 +533,7 @@ async function startMandap() {
   const nx = C0 + Math.cos(na) * nr, ny = C0 + Math.sin(na) * nr;
   const flip = Math.cos(na) < 0 ? 180 : 0; // keep it upright-ish
   d += `<g transform="translate(${nx.toFixed(1)} ${ny.toFixed(1)}) rotate(${(deg + flip).toFixed(1)})">
-          <text class="hidden-name" text-anchor="middle" dominant-baseline="middle">${esc(C.groom)}</text>
+          <text class="hidden-name" text-anchor="middle" dominant-baseline="middle"${C.groom.length > 9 ? ' textLength="60" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(C.groom)}</text>
           <rect class="name-hit" x="-30" y="-14" width="60" height="28" fill="transparent"/></g>
         <circle class="hint-ring" cx="${C0}" cy="${C0}" r="180"/>`;
   palm.innerHTML = `<svg viewBox="0 0 600 600" role="img" aria-label="A round mehndi design with the groom's name hidden in one petal">${d}</svg>`;
@@ -633,7 +633,7 @@ live((d) => {
   C.couple = d.couple.join(' & ');
   C.groom = d.couple[1] || '';
   C.city = d.city || '';
-  document.querySelectorAll('.hidden-name').forEach((t) => (t.textContent = C.groom));
+  document.querySelectorAll('.hidden-name').forEach((t) => (C.groom.length > 9 ? (t.setAttribute('textLength', 60), t.setAttribute('lengthAdjust', 'spacingAndGlyphs')) : (t.removeAttribute('textLength'), t.removeAttribute('lengthAdjust')), t.textContent = C.groom));
   const main = d.main?.start ? isoOf(d.main.start) : '';
   if (main) { C.pheras = main; cd.set(main); setDate(main); }
   const evs = d.events ?? [];
