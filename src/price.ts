@@ -42,6 +42,12 @@ if (!rupeeZone && kept() === null && !import.meta.env.DEV)
     .catch(() => {})
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
+// Wedding website designs that cost THEME_PRICE, Premium included: publishing and editing are free, guests can open the
+// site once it is paid. The Worker's PAID_SITES and THEME_PAISE say the same (keep them in step); sites made before
+// 19 Dec 2026 keep these designs free. Dollars go by WhatsApp, as Premium does.
+export { PAID_SITES } from './site/designs'
+export const THEME_PRICE = price('₹199', '$12')
+
 // Designs that cost money to download. INR intro prices run until OFFER_ENDS (midnight India time): ₹19 / ₹9 while
 // the offer is live, then ₹79 (video MP4) / ₹39 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
 // An animated card's image and PDF stay free. The gallery shows paid designs first (see CLAUDE.md). The worker holds the

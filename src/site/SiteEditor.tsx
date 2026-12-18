@@ -15,7 +15,7 @@ import { boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax,
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { cardCover, forgetPremiumCode, premiumCode, price, RUPEES } from '../price'
+import { cardCover, forgetPremiumCode, PAID_SITES, premiumCode, price, RUPEES, THEME_PRICE } from '../price'
 import { shrinkPhoto } from '../photo'
 import { qrPath } from '../qr'
 import { zip } from './zip'
@@ -30,7 +30,7 @@ import { zip } from './zip'
 // site back (create in worker/src/index.ts). updated: the server's stamp of the copy this draft started from, sent
 // with each save so an older copy can't overwrite a newer one from another device.
 // keepDays: days the site stays after its last function (5 free, 90 with Keep). premium, pass, guests: a Premium site's own (read with the edit key; Premium below).
-type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; keepDays?: number; pass?: string; guests?: Guest[]; finishing?: boolean }
+type Draft = SiteData & { slug: string; slugTouched?: boolean; key?: string; pending?: string; updated?: number; premium?: boolean; keepDays?: number; pass?: string; guests?: Guest[]; finishing?: boolean; due?: boolean }
 // by: 'couple' for a reply the couple noted themselves (it came by phone or WhatsApp).
 type Rsvp = { id: number; at: number; name: string; side: string; events: string[]; party: number; kids?: number; food?: string; note: string; guest?: string; by?: string }
 type Blessing = { id: number; name: string; text: string; at: number }
@@ -439,6 +439,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     ...(left.length ? [`These still have the design's sample words, which guests will read as yours: ${left.join(', ')}.`] : []),
   ]
   const [justPublished, setJustPublished] = useState(false)
+  PREMIUM_PRICE = themeSite(draft) ? THEME_PRICE : BASE_PRICE
   const [saved, setSaved] = useState(false)
   // A save refused because another device saved since (409): the message offers a reload to that newer copy.
   const [stale, setStale] = useState(false)
@@ -500,11 +501,11 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         } catch {
           /* storage blocked */
         }
-        const r = await api<SiteData & { key: string; updated: number }>('sites', { method: 'POST', body: { ...body, content: withoutUnsent(body.content), key: pending, contact, source, heard } })
+        const r = await api<SiteData & { key: string; updated: number; due?: boolean }>('sites', { method: 'POST', body: { ...body, content: withoutUnsent(body.content), key: pending, contact, source, heard } })
         ;({ key, updated } = r)
         const more = unsentIn(body.content).length > 0
         setKept(new Set(r.content.events.map((e) => e.date)))
-        setDraft((d) => ({ ...d, content: more ? d.content : stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated }))
+        setDraft((d) => ({ ...d, content: more ? d.content : stored(d.content, r.content), key: r.key, pending: undefined, updated: r.updated, due: !!r.due }))
         setJustPublished(true)
         track('site_publish', { design: draft.look, heard })
         if (!more) return setDirty(false)
@@ -523,9 +524,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
         setDraft((d) => ({ ...d, content: swap(d.content, src, sent.src) }))
       }
       setSending('')
-      const s = await api<SiteData & { updated: number; finishing?: boolean }>(`sites/${draft.slug}`, { method: 'PUT', key, body: { ...body, updated } })
+      const s = await api<SiteData & { updated: number; finishing?: boolean; due?: boolean }>(`sites/${draft.slug}`, { method: 'PUT', key, body: { ...body, updated } })
       setKept(new Set(s.content.events.map((e) => e.date)))
-      setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated, finishing: !!s.finishing }))
+      setDraft((d) => ({ ...d, content: stored(d.content, s.content), updated: s.updated, finishing: !!s.finishing, due: !!s.due }))
       if (draft.key) setSaved(true)
       setDirty(false)
     } catch (err) {
@@ -621,7 +622,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </button>
             <button type="submit" form="site-form" disabled={busy} className={`${btn} zari-button text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {sending || (draft.key ? 'Save changes' : 'Publish free')}
+              {sending || (draft.key ? 'Save changes' : themeSite(draft) ? 'Publish' : 'Publish free')}
             </button>
           </div>
         </div>
@@ -642,13 +643,25 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </nav>
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
-              <p className="text-ink/70">Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.</p>
+              <p className="text-ink/70">{themeSite(draft) ? `On shaaditemplate.com. This design is ${THEME_PRICE} one time, Premium included: fill in your details and publish free, then pay and it opens for your guests.` : 'Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.'}</p>
               {draft.key && !hasOwnPhotos(draft) && <MadeForYou draft={draft} from="site_published" />}
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
               {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}
             </section>
 
             {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} premium={draft.premium} guests={draft.guests} />}
+
+            {draft.key && draft.due && (
+              <div role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
+                <p className="font-medium text-maroon">Guests can’t open your website yet</p>
+                <p className="text-[15px] text-ink/80">
+                  {lookById(draft.look)?.name} is a paid design: {THEME_PRICE} one time, with everything in Premium. Until it is paid, guests see a “being finished” page.{' '}
+                  <a href="#premium" className="text-wine underline underline-offset-2">
+                    Pay and make it live
+                  </a>
+                </p>
+              </div>
+            )}
 
             {draft.finishing && (
               <div role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
@@ -684,7 +697,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 <select value={draft.look} onChange={(e) => pickLook(e.target.value)} className={`${inputCls} select-chevron pr-10`}>
                   {LOOKS.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.name} ({l.tradition})
+                      {l.name} ({l.tradition}){PAID_SITES.includes(l.id) ? `, ${THEME_PRICE}` : ''}
                     </option>
                   ))}
                 </select>
@@ -1050,9 +1063,10 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               )}
               <button type="submit" disabled={busy} className={`${btn} zari-button px-6 text-wine-deep`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : 'Publish free')}
+                {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : themeSite(draft) ? 'Publish' : 'Publish free')}
               </button>
-              {!draft.key && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to keep it forever, remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
+              {!draft.key && themeSite(draft) && <p className="text-[14px] text-ink/70">Publishing is free. Guests can open it once you pay {THEME_PRICE}, one time, which also gives you all of Premium: your site kept forever, no ShaadiTemplate footer and a link for each guest.</p>}
+              {!draft.key && !themeSite(draft) && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to keep it forever, remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}
                 <a href="/terms.html" className="underline underline-offset-2">
@@ -1701,9 +1715,15 @@ function GuestPasses({ live, events, saved, onSave, pass = '' }: { live: string;
 // for this site, which sends the couple back here, and Premium switches on as soon as Razorpay confirms it
 // (payPremium and checkPremium in worker/src/index.ts). Dollars, or before the worker has Razorpay keys: WhatsApp, and
 // the owner switches it on by hand (worker/README.md "Premium"). The domain is set up by hand.
-const PREMIUM_PRICE = price('₹149', '$9')
+const BASE_PRICE = price('₹149', '$9')
+// A paid design's site (src/price.ts PAID_SITES) pays THEME_PRICE for Premium instead: before publishing by its design,
+// after by what the Worker says (due; a site made before the paid designs keeps the old price).
+const themeSite = (d: Draft) => (d.key ? !!d.due : PAID_SITES.includes(d.look))
+// The editor sets this each render, so the Premium tags and links show the price this site pays.
+let PREMIUM_PRICE = BASE_PRICE
 const KEEP_PRICE = price('₹49', '$4')
 const UPGRADE_PRICE = price('₹100', '$5') // Premium for a site that already paid for Keep
+const THEME_UPGRADE_PRICE = price('₹150', '$8') // a paid design for a site that already paid for Keep
 const MADE_SITE_PRICE = price('₹999', '$49') // We build the website for them, Premium included (public/made-for-you.html#website)
 const DOMAIN_PRICE = price('₹999', '$49')
 const GUIDE = '/guides/wedding-website-guide.html' // what is free and what Premium adds, in plain words
@@ -1881,13 +1901,15 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const [state, setState] = useState<'idle' | 'opening' | 'checking' | 'waiting' | 'on' | 'kept'>('idle')
   const links = linkIds(draft.content.events)
   const kept = (draft.keepDays ?? 5) >= 90 // Keep already paid: Premium costs the difference
-  const premiumCost = kept ? UPGRADE_PRICE : PREMIUM_PRICE
+  const theme = themeSite(draft) // a paid design: its price is Premium's, and guests wait for it
+  const premiumCost = theme ? (kept ? THEME_UPGRADE_PRICE : THEME_PRICE) : kept ? UPGRADE_PRICE : BASE_PRICE
+  const rupees = theme ? (kept ? 150 : 199) : kept ? 100 : 149
   const whatsApp = (plan: 'premium' | 'keep') => askOnWhatsApp(plan === 'keep' ? `Hi! I'd like Keep (${KEEP_PRICE}) for our wedding website ${live}` : `Hi! I'd like Premium (${premiumCost}) for our wedding website ${live}`)
   // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link. The
   // Worker sends a link id only when that call verified a payment, so sites switched on for free (early couples, by hand)
   // or already on log nothing.
   const premiumPaid = (id?: string, plan: 'premium' | 'keep' = 'premium') => {
-    const value = plan === 'keep' ? 49 : kept ? 100 : 149
+    const value = plan === 'keep' ? 49 : rupees
     if (id && gaPaid(id, plan, plan, value, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, from: sessionStorage.getItem('premium_from') ?? 'unknown', item_id: plan, value, currency: 'INR' })
   }
   // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
@@ -1918,7 +1940,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   }, [])
   // from: the lock, popup or card that was tapped. Kept for the day Razorpay sends them back, so premium_on says what sold it.
   const pay = async (from: string, plan: 'premium' | 'keep' = 'premium') => {
-    const value = plan === 'keep' ? (RUPEES ? 49 : 4) : RUPEES ? (kept ? 100 : 149) : kept ? 5 : 9
+    const value = plan === 'keep' ? (RUPEES ? 49 : 4) : RUPEES ? rupees : theme ? (kept ? 8 : 12) : kept ? 5 : 9
     track('premium_click', { design: draft.look, rupees: RUPEES, from, item_id: plan, value, currency: RUPEES ? 'INR' : 'USD' })
     sessionStorage.setItem('premium_from', from)
     setNote('')
@@ -1977,12 +1999,12 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       <section id="premium" aria-labelledby="premium-title" className="scroll-mt-32 rounded-md bg-paper p-5 ring-1 ring-zari">
         <dialog ref={popup} aria-labelledby="premium-popup-title" onClick={(e) => e.target === e.currentTarget && popup.current?.close()} className="premium-popup m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-md bg-paper p-0 text-ink shadow-2xl backdrop:bg-wine-deep/70">
           <div className="px-5 pb-4 pt-6">
-            <p className="text-[13px] text-wine">{draft.content.couple.filter((n) => n.trim()).join(' & ') || 'Your wedding'}, your website is live</p>
+            <p className="text-[13px] text-wine">{draft.content.couple.filter((n) => n.trim()).join(' & ') || 'Your wedding'}, {theme ? 'your website is ready' : 'your website is live'}</p>
             <h2 id="premium-popup-title" className="mt-1 font-display text-[26px] leading-tight">
-              {fns > 1 ? `You listed ${fns} functions. See who is coming to each.` : 'See who is coming before the day.'}
+              {theme ? 'Pay once and it opens for your guests.' : fns > 1 ? `You listed ${fns} functions. See who is coming to each.` : 'See who is coming before the day.'}
             </h2>
             <ul className="mt-3 space-y-2 text-[15px]">
-              {['Headcount for each function: adults, children, food', 'A link for each guest, greeting them by name'].map((p) => (
+              {[...(theme ? [`${lookById(draft.look)?.name}, live for every guest`] : []), 'Headcount for each function: adults, children, food', 'A link for each guest, greeting them by name'].map((p) => (
                 <li key={p} className="flex gap-2.5">
                   <span className="text-gold" aria-hidden>
                     ✦
@@ -1996,7 +2018,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </button>
             <button type="button" onClick={() => pay('popup')} disabled={busy} className={`${btn} zari-button mt-3 w-full py-3.5 text-[16px] text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {state === 'opening' ? 'Opening Razorpay…' : `Get Premium for ${premiumCost}`}
+              {state === 'opening' ? 'Opening Razorpay…' : theme ? `Make it live for ${premiumCost}` : `Get Premium for ${premiumCost}`}
             </button>
             <p className="mt-2 text-center text-[13px] text-ink/60">{RUPEES ? 'Pay once by UPI, card or netbanking. No subscription.' : 'Pay once. We send a card or PayPal link on WhatsApp.'}</p>
             {note && (
@@ -2005,13 +2027,13 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
               </p>
             )}
             <button type="button" onClick={() => (popup.current?.close(), track('premium_popup_later'))} className="mt-1 w-full py-2 text-[14px] text-ink/60 hover:text-ink pointer-coarse:min-h-11">
-              Not now, keep it free
+              {theme ? 'Not now' : 'Not now, keep it free'}
             </button>
           </div>
         </dialog>
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="premium-title" className="font-display text-2xl leading-tight">
-            Make it fully yours
+            {theme ? 'Make it live for your guests' : 'Make it fully yours'}
           </h2>
           <p className="shrink-0 font-display text-2xl text-wine">
             {premiumCost}
@@ -2020,10 +2042,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
         </div>
         {/* Just published: the best moment, and a password or guest links are best set before the link goes out. */}
         <p className="mt-1.5 text-[15px] text-ink/75">
-          {fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept forever.
+          {theme ? `${lookById(draft.look)?.name} is a paid design, and its price includes Premium. ` : fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept forever.
         </p>
         <p className="mt-1 text-[13px] text-ink/60">
-          {kept ? `Keep is paid, so Premium is ${UPGRADE_PRICE} more. ` : 'A free site is deleted 5 days after your last function. '}
+          {kept ? `Keep is paid, so this is ${premiumCost} more. ` : 'A free site is deleted 5 days after your last function. '}
           {keepUntil(draft.content.events, draft.keepDays) && <>It goes on {keepUntil(draft.content.events, draft.keepDays)} unless you choose below.</>}
         </p>
         <div className="mt-4" aria-live="polite">
@@ -2043,10 +2065,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             <>
               <button type="button" onClick={() => pay('card')} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `${kept ? 'Upgrade to Premium' : 'Get Premium'} for ${premiumCost}`}
+                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `${theme ? 'Make it live' : kept ? 'Upgrade to Premium' : 'Get Premium'} for ${premiumCost}`}
               </button>
               {/* The smaller option: only holds the site, nothing else from Premium. Gone once paid. */}
-              {!kept && (
+              {!kept && !theme && (
                 <button type="button" onClick={() => pay('card', 'keep')} disabled={busy} className={`${small} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`}>
                   Just keep my site 90 days for {KEEP_PRICE}
                 </button>
@@ -2062,7 +2084,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
-        <PremiumCode draft={draft} setDraft={setDraft} />
+        {!theme && <PremiumCode draft={draft} setDraft={setDraft} />}
         <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
@@ -2200,7 +2222,7 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   const mail = `mailto:?subject=${encodeURIComponent('Our wedding website: edit link')}&body=${encodeURIComponent(`Our wedding website: ${live}\n\nSecret edit link (keep it private, anyone with it can change the site):\n${edit}`)}`
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
-      {fresh && <p className="font-display text-2xl">Your website is live.</p>}
+      {fresh && <p className="font-display text-2xl">{draft.due ? 'Your website is saved. It opens for guests once paid.' : 'Your website is live.'}</p>}
       {fresh && (
         <a href="/?event=wedding" onClick={() => track('bundle_cross_sell_click', { from: 'site', design: draft.look })} className="block text-[14px] text-wine underline underline-offset-2 pointer-coarse:py-2">
           Matching card: pick a wedding card for the same day (it starts with the names from this website)

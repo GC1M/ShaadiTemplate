@@ -416,9 +416,9 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (!sub && m === 'GET') {
     const s = await site(env, slug, true)
     const mine = await isOwner(req, s)
-    if (s.hidden === 3 && !mine) fail(423, FINISHING)
+    if ((s.hidden === 3 || themeDue(s)) && !mine) fail(423, FINISHING)
     if (!mine) letIn(req, s)
-    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests), keepDays: s.keep_days, finishing: s.hidden === 3 }) })
+    return json({ ...JSON.parse(s.data), updated: s.updated, premium: !!s.premium, ...(mine && { pass: s.pass, guests: JSON.parse(s.guests), keepDays: s.keep_days, finishing: s.hidden === 3, due: themeDue(s) }) })
   }
   if (sub === 'extras' && m === 'PUT') return extras(req, env, slug)
   if (sub === 'song' && m === 'POST') return addSong(req, env, slug, url.origin)
@@ -569,11 +569,22 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
+type Site = { data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
 const FINISHING = 'The couple are still finishing this wedding website. Please check back soon.'
+// Paid website designs (PAID_SITES in src/price.ts, keep both in step): publishing and editing are free, but guests see
+// FINISHING until the couple pays THEME_PAISE, which also switches Premium on (the theme's price includes it). A site
+// made before PAID_SITES_FROM keeps its design free.
+// ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
+// sites are all gone a few days after their weddings, so this closes itself.
+const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+const THEME_PAISE = 19900
+const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
+const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM
+// Whether this site's paid design still waits for payment (guests can't open it yet).
+const themeDue = (s: Site) => !s.premium && themed(JSON.parse(s.data).look, s.created)
 // editing: the owner's routes, which a site being finished (hidden = 3) still answers.
 async function site(env: Env, slug: string, editing = false) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden === 3 ? !editing : s!.hidden) fail(s!.hidden === 3 ? 423 : 410, s!.hidden === 3 ? FINISHING : 'This wedding website has been taken down.')
   return s!
@@ -627,14 +638,15 @@ const rzp = (env: Env, path: string, init: RequestInit = {}) =>
   })
 
 type Plan = 'keep' | 'premium'
-type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string; plan?: string; up?: string } }
-// What a plan costs this site (paise): Premium less what a Keep site already paid.
-const planDue = (plan: Plan, keepDays: number) => (plan === 'keep' ? KEEP_PAISE : keepDays === KEEP_PAID_DAYS ? PREMIUM_PAISE - KEEP_PAISE : PREMIUM_PAISE)
+type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string; plan?: string; up?: string; theme?: string } }
+type RzpLinkNotes = NonNullable<RzpLink['notes']>
+// What a plan costs this site (paise): Premium (or a paid design's price, theme, which includes Premium) less what a Keep site already paid.
+const planDue = (plan: Plan, keepDays: number, theme = false) => (plan === 'keep' ? KEEP_PAISE : (theme ? THEME_PAISE : PREMIUM_PAISE) - (keepDays === KEEP_PAID_DAYS ? KEEP_PAISE : 0))
 // The plan a link was paid for, in full, in rupees, for this site; null if not. The link's notes are ours alone (set when it was made).
 const paidFor = (l: RzpLink, slug: string): Plan | null => {
   if (l.status !== 'paid' || l.currency !== 'INR' || l.notes?.slug !== slug) return null
   const plan = l.notes.plan
-  const due = plan === 'keep' ? KEEP_PAISE : plan === 'premium' ? (l.notes.up === '1' ? PREMIUM_PAISE - KEEP_PAISE : PREMIUM_PAISE) : OLD_PREMIUM_PAISE
+  const due = plan === 'keep' ? KEEP_PAISE : plan === 'premium' ? planDue('premium', l.notes.up === '1' ? KEEP_PAID_DAYS : 0, l.notes.theme === '1') : OLD_PREMIUM_PAISE
   return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : 'premium') : null
 }
 // Switches a paid plan on. Keep holds the site 90 days from its last function and asks for the deletion reminder again
@@ -655,6 +667,8 @@ async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   const plan: Plan = (await body(req).catch(() => null))?.plan === 'keep' ? 'keep' : 'premium'
   if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS)) return json(await planState(env, slug))
+  const theme = plan === 'premium' && themed(JSON.parse(s.data).look, s.created)
+  const notes: RzpLinkNotes = { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }), ...(theme && { theme: '1' }) }
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
   // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
@@ -668,7 +682,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
     }
     // Open and for the same plan and price: the couple gets it back. (A link for the other plan, or from before the
     // plans, is left behind.)
-    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url && l.notes?.plan === plan && (l.notes.up === '1') === (plan === 'premium' && s.keep_days === KEEP_PAID_DAYS)) return json({ url: l.short_url })
+    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url && l.notes?.plan === plan && l.notes.up === notes.up && l.notes.theme === notes.theme) return json({ url: l.short_url })
   }
   // Back to the editor the couple paid from: our site, or a local copy while testing. The edit key stays in that
   // tab (sessionStorage), so the address carries none.
@@ -683,11 +697,11 @@ async function payPremium(req: Request, env: Env, slug: string) {
     method: 'POST',
     body: JSON.stringify({
       ...(Object.keys(customer).length && { customer, notify: { sms: false, email: false } }),
-      amount: planDue(plan, s.keep_days),
+      amount: planDue(plan, s.keep_days, theme),
       currency: 'INR',
       description: `${plan === 'keep' ? 'Keep' : 'Premium'} wedding website ${slug}`,
       reference_id: `p${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
-      notes: { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }) },
+      notes,
       callback_url: `${back}/w/${slug}/edit`,
       callback_method: 'get',
     }),
@@ -1045,6 +1059,7 @@ const PCODE = /^PR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
 async function redeemPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   if (s.premium) return json({ premium: true })
+  if (themed(JSON.parse(s.data).look, s.created)) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const code = str((await body(req))?.code, 20).trim().toUpperCase()
   const right = await guessGuard(req, env, 'code')
   const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
@@ -1478,16 +1493,16 @@ async function create(req: Request, env: Env, origin: string) {
   // find the address taken). The couple can add it again from the "Your website is live" panel.
   const { sent } = reach.email || reach.phone ? await saveContact(env, b.slug, key, reach, countryOf(req)).catch((e) => (console.error(`contact on publish: ${e}`), { sent: false })) : { sent: false }
   // The stored content comes back with the key, so the editor never needs a second request to keep it.
-  return json({ slug: b.slug, key, look: b.look, content, updated: now, sent }, 201)
+  return json({ slug: b.slug, key, look: b.look, content, updated: now, sent, due: themed(b.look, now) }, 201)
 }
 
 // The reply for a publish sent again: the stored site when this key made it (nothing is uploaded, stored or mailed a
 // second time), null when there is no site at the address yet, and 409 when it is someone else's.
 async function republished(env: Env, slug: string, key: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, updated FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; updated: number }>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number }>()
   if (!s) return null
   if (s.hidden || (await sha256(key)) !== s.key_hash) fail(409, 'That address is taken. Try another.')
-  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false })
+  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false, due: !s.premium && themed(JSON.parse(s.data).look, s.created) })
 }
 
 async function update(req: Request, env: Env, slug: string, origin: string) {
@@ -1518,7 +1533,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // Delete photos the site no longer uses.
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
-  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample })
+  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample, due: !s.premium && themed(b.look, s.created) })
 }
 
 // One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the

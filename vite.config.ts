@@ -33,7 +33,7 @@ function sitePages(): Plugin {
     enforce: 'post', // after Vite has written index.html into the bundle
     async generateBundle(_, bundle) {
       const load = <T,>(file: string) => runnerImport<T>(file, { configFile: false, logLevel: 'error' }).then((r) => r.module)
-      const { DESIGNS, WEBSITES_TITLE, designIntro, designKind, designPath, designTitle, designTour } = await load<typeof import('./src/site/designs')>('/src/site/designs.ts')
+      const { DESIGNS, PAID_SITES, WEBSITES_TITLE, designIntro, designKind, designPath, designTitle, designTour } = await load<typeof import('./src/site/designs')>('/src/site/designs.ts')
       const { default: sitemap } = await load<{ default: string }>('/public/sitemap.xml?raw')
       // Phones load the sample photos' 960px copies from public/site-photos/: a photo added without them would show broken.
       const { existsSync } = await load<{ existsSync: (p: URL) => boolean }>('node:fs')
@@ -121,12 +121,13 @@ function sitePages(): Plugin {
       write('/websites/preview/', edit)
       for (const d of DESIGNS) {
         const url = `${SITE}${designPath(d)}`
-        const desc = `Free ${designKind(d)} website: ${d.blurb} Story, events, map and RSVP on one link.`
+        const paid = PAID_SITES.includes(d.id)
+        const desc = paid ? `${designKind(d).replace(/^./, (c) => c.toUpperCase())} website, ₹199 with Premium: ${d.blurb} RSVP on one link.` : `Free ${designKind(d)} website: ${d.blurb} Story, events, map and RSVP on one link.`
         write(designPath(d), designTitle(d), desc, {
           image: og(d),
-          alt: `${d.name}, a free ${designKind(d)} website design`,
+          alt: `${d.name}, a ${paid ? '' : 'free '}${designKind(d)} website design`,
           graph: [
-            { '@type': 'CreativeWork', name: `${d.name} wedding website`, url, description: desc, image: og(d), inLanguage: 'en', isAccessibleForFree: true, publisher: org, copyrightHolder: { '@id': org['@id'] }, copyrightYear: 2026, license: `${SITE}/terms.html#copying`, isPartOf: { '@type': 'CollectionPage', url: hub.url } },
+            { '@type': 'CreativeWork', name: `${d.name} wedding website`, url, description: desc, image: og(d), inLanguage: 'en', isAccessibleForFree: !paid, publisher: org, copyrightHolder: { '@id': org['@id'] }, copyrightYear: 2026, license: `${SITE}/terms.html#copying`, isPartOf: { '@type': 'CollectionPage', url: hub.url } },
             crumbs(hub, { name: d.name, url }),
           ],
           body: text(designIntro(d).heading, designIntro(d).body, d),
