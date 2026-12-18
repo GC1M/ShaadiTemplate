@@ -23,13 +23,18 @@ function content(d: Design, preview: boolean, slug?: string) {
     parents: d.parents,
     families: d.families,
     invocation: d.invocation ?? '',
+    nativeNames: d.nativeNames ?? '',
+    // What to wear per function, matched to the function by name (fill.js has no join): the look and its swatches.
+    dress: d.dress ?? [],
+    // The page's own generative music plays unless the couple chose a song or a theme, which plays here instead.
+    ownMusic: !d.music,
     ganesh: invokesGanesh(d.invocation),
     invite: d.invite,
     note: d.note ?? '',
     notes: d.notes,
     compliments: d.compliments ?? [],
     story: d.story.map(({ year, title, body }) => ({ year, title, body })),
-    events: d.events.map((e, i) => ({ id: links[i], name: e.name, date: e.date, time: e.time, note: e.note, map: e.map ?? '', live: e.live ?? '', start: e.start, main: e.id === main?.id })),
+    events: d.events.map((e, i) => ({ id: links[i], script: e.script ?? '', where: e.where || d.venue, look: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.look ?? '', colors: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.colors ?? [], name: e.name, date: e.date, time: e.time, note: e.note, map: e.map ?? '', live: e.live ?? '', start: e.start, main: e.id === main?.id })),
     main: { name: main?.name ?? '', date: main?.date ?? '', time: main?.time ?? '', start: main?.start ?? '' },
     venue: d.venue,
     venueName: d.venue.split(',')[0].trim(),
@@ -107,7 +112,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
           <Music music={music} />
         </div>
       )}
-      <iframe ref={frame} src={`/microsites/${d.bespoke}/index.html${data ? '?own' : ''}`} title={`${d.couple.join(' & ')}: wedding website`} allow="autoplay; fullscreen" inert={!!open} className={`fixed inset-x-0 top-0 w-full border-0 ${mode === 'demo' ? 'h-[calc(100svh-4rem)]' : 'h-svh'}`} />
+      <iframe ref={frame} src={`/microsites/${d.bespoke}/index.html${data ? '?own' : d.music ? '?quiet' : ''}`} title={`${d.couple.join(' & ')}: wedding website`} allow="autoplay; fullscreen" inert={!!open} className={`fixed inset-x-0 top-0 w-full border-0 ${mode === 'demo' ? 'h-[calc(100svh-4rem)]' : 'h-svh'}`} />
       {/* The sample: a strip under the page with the way back to every design and the way to make it yours. A couple's
           site: the site's credit, the report form and photo credits behind a small button above the page's own sound
           button (bottom right), clear of the page’s words. */}

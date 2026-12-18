@@ -1425,6 +1425,8 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     events: arr(c.events, 8, (e) => ({
       id: typeof e?.id === 'string' && /^[a-z0-9]{1,8}$/.test(e.id) ? e.id : undefined,
       name: str(e?.name, 60),
+      // The function's name in the family's own script (Telugu, Bengali, Arabic...), for the themed designs that show it.
+      script: str(e?.script, 60) || undefined,
       date: realDate(e?.date) ? e.date : '',
       time: typeof e?.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : '',
       where: str(e?.where, 120),

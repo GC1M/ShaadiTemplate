@@ -11,7 +11,7 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
+import { RICH, boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
@@ -859,6 +859,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                       </label>
                     </div>
                     {tooFar(e.date) && <p className="text-[13px] text-maroon">Choose a date up to a year from today, by {new Date(`${lastDay}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>}
+                    {RICH.has(lookById(draft.look)?.bespoke ?? '') && <Text field={`events.${i}.script`} label="Name in your own script, like నిశ్చితార్థం or আইবুড়ো ভাত (optional)" value={e.script ?? ''} onChange={(script) => item('events', i, { script })} maxLength={60} />}
                     <Text field={`events.${i}.where`} label="Place within the venue (optional)" value={e.where} onChange={(where) => item('events', i, { where })} placeholder="in the palace lawns" maxLength={120} />
                     <Text field={`events.${i}.note`} label={lookById(draft.look)?.bespoke === 'kailash-vivah' ? 'Place for this function, like Sharma Residence (optional)' : 'Note for guests (optional)'} value={e.note} onChange={(note) => item('events', i, { note })} maxLength={300} />
                     {eventMaps(lookById(draft.look)) && (
@@ -1034,6 +1035,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <Text field="note" label="A note from the two of you (optional)" value={c.note ?? ''} onChange={(note) => up(() => ({ note }))} multiline maxLength={400} />
               <Text field="notes" label="Things to note, one per line (optional)" value={c.notes.join('\n')} onChange={(v) => up(() => ({ notes: v.split('\n').slice(0, 20) }))} multiline rows={4} />
               <Text field="compliments" label="With best compliments from, one per line (optional)" value={(c.compliments ?? []).join('\n')} onChange={(v) => up(() => ({ compliments: v.split('\n').slice(0, 20) }))} multiline rows={3} />
+              {RICH.has(lookById(draft.look)?.bespoke ?? '') && (
+                <Text field="dress" label="What to wear, one function per line, like Nikah: White or ivory #f6f1e6 #e9dcc4 (the # colours are the swatches; optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={4} />
+              )}
               {lookById(draft.look)?.bespoke === 'seal' && (
                 <>
                   <Text field="dress" label="What to wear, one function per line, like Mehendi: Pastel greens (optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={3} />
