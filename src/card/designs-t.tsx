@@ -6,7 +6,7 @@ import trStairLilies from './tr/mehndi-stair-lilies'
 import trTerraceFriends from './tr/mehndi-terrace-friends'
 import trGreenLehenga from './tr/mehndi-green-lehenga'
 
-// Four English mehendi cards, each copied from a one-page mehendi invitation (a couple on a flowered swing, a couple on
+// Four English mehendi cards, each built from licensed artwork of a one-page mehendi invitation (a couple on a flowered swing, a couple on
 // a stairway with lotus ponds, four friends on a terrace, a bride on a swing). Each is the original artwork with its
 // words taken out; the words are typed back over it in the closest fonts we load, so every line stays editable and
 // translatable. The cards are 9:16, so the story shape is the art as it is, and print (5:7) uses the same art scaled

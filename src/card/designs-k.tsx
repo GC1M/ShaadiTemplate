@@ -12,7 +12,7 @@ import trKamalSaath from './tr/kamal-saath-chandla'
 import trSiyaramToran from './tr/siyaram-toran-chandla'
 import trLalGulab from './tr/lal-gulab-chandla'
 
-// Eight Gujarati chandla vidhi (engagement) cards copied from printed digital cards, built like the simant set in
+// Eight Gujarati chandla vidhi (engagement) cards built from licensed artwork of printed digital cards, built like the simant set in
 // designs-g: each page is the artwork with its words painted out, rings, dividers and the one lettered title are
 // [[name]] cut-outs, and the words are typed back in. Harit Mandap was a 5:7 print card, widened to 9:16 with plain
 // paper in its empty middle. Lal Gulab came as a 5:7 Canva PDF: its art is the PDF drawn without its text, widened to

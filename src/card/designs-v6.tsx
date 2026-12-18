@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import trWeAreNext from './tr/we-are-next-save-the-date'
 
-// We Are Next Save the Date, an animated English card copied from the owner's video: a maroon paper page where a
+// We Are Next Save the Date, an animated English card built from the owner's licensed video: a maroon paper page where a
 // cartoon couple walks hand in hand ("Everyone is getting married!!"), turns to each other ("We are next!!") and
 // poses with the month ("January 2027"). The editor's preview plays the video with its words taken out and writes
 // them back in on cue (Motion video, motion.ts); the first two lines go as the video's do, and the date stays. Image

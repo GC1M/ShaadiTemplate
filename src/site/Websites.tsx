@@ -89,7 +89,7 @@ export function SitePeek({ couple }: { couple: [string, string] }) {
   )
 }
 
-// The themed websites (comic noir, superhero comic, armoured tech, open-world game), each its own page, get a
+// The themed websites (comic noir, comic book, engineered heart, neon beach), each its own page, get a
 // section of their own after the rest.
 const THEMED = DESIGNS.filter((d) => d.cover?.startsWith('/microsites/') && d.id !== 'engagement')
 

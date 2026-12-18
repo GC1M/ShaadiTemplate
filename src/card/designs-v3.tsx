@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import trTicTacToe from './tr/tic-tac-toe-save-the-date'
 
-// Tic Tac Toe Save the Date, an animated English card copied from the owner's video in three scenes: a tic-tac-toe
+// Tic Tac Toe Save the Date, an animated English card built from the owner's licensed video in three scenes: a tic-tac-toe
 // board filling with the bride's and the groom's sticker photos and hearts ("Bride vs Groom, let's see who wins"),
 // "It's a match" with the couple's names over their photo together, then "Mark your calendar" with the date over their
 // photo from behind. The video is the paper, the corner flowers and the board with every word and photo taken out (the

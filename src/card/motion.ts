@@ -1,4 +1,4 @@
-// Animated cards (copied from video invitations) play in the editor's live preview and in the video download
+// Animated cards (built from licensed video invitations) play in the editor's live preview and in the video download
 // (video.ts); image and PDF downloads and gallery thumbnails stay still. Each line of text types in letter by letter, one after another, while the page's final
 // artwork fades or grows in over its base layer, as the source video does. It replays whenever the page scrolls back
 // into view (a video page only once its video has ended), and not at all for visitors who ask for reduced motion.

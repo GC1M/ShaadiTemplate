@@ -5,7 +5,7 @@ import trVanUtsav from './tr/van-utsav-kankotri'
 import trNeelGulab from './tr/neel-gulab-kankotri'
 import trSoneriJharokha from './tr/soneri-jharokha-kankotri'
 
-// Three Gujarati kankotris copied from printed cards. Each page is the original artwork with its printed words
+// Three Gujarati kankotris built from licensed artwork of printed cards. Each page is the original artwork with its printed words
 // removed (rendered from the PDF without its text layer); small painted pieces the words sat on (ribbon plates, pins,
 // joined hands) are lifted out as [[name]] cut-outs, and the words are typed back in Hind Vadodara.
 // Two of them carry photo windows: the couple's own photo shows through the artwork (Editor > Photos).

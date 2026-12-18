@@ -120,7 +120,7 @@ export interface Design {
     print?: { src: string; top: number; bottom: number; x?: [number, number]; size?: number; spread?: boolean; lead?: { box: [number, number, number, number] }; windows?: NonNullable<Design['pages']>[number]['windows']; stickers?: NonNullable<Design['pages']>[number]['stickers']; boxes?: [number, number, number, number][] }
     // lead: the first section in its own box [x, y, w, h] in story px (a title inside a painted frame), centred and fitted alone.
     lead?: { box: [number, number, number, number] }
-    // motion: the page plays like the video it was copied from, in the editor's preview (see motion.ts).
+    // motion: the page plays like the licensed video it was built from, in the editor's preview (see motion.ts).
     motion?: Motion
   }[]
   // Text safe area in px, per format (story 540x960, print 450x630).

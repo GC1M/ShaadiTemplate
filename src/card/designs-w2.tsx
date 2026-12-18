@@ -3,7 +3,7 @@ import type { Template } from '../templates'
 import { gujarati } from './designs-f'
 import trRamVivah from './tr/ram-vivah-kankotri'
 
-// Ram Vivah: a Gujarati kankotri copied from a printed card (painted Ram and Sita wedding scenes on parchment). Each page
+// Ram Vivah: a Gujarati kankotri built from licensed artwork of a printed card (painted Ram and Sita wedding scenes on parchment). Each page
 // is the original artwork with its words taken out, and the words are typed back in Hind Vadodara. The small stamps the
 // words sat between (Ganesha inside the title, the joined hands, the word "sangathe", the dividers) are lifted out as
 // [[name]] cut-outs; the corner stamps (Butbhavani, Ramdevpir) and the shloka page's Ganesha stay in the artwork.

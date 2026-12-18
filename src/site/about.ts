@@ -19,11 +19,11 @@ export const GALLERY_ABOUT: Sections = [
   ],
   [
     'Music that starts on its own',
-    'A couple can add background music: a sitar or Carnatic flute instrumental, a ready-picked part of a popular Hindi or Punjabi song, or any YouTube link with the seconds to loop. It starts by itself as the site opens. Phones and browsers often keep a page silent until the visitor does something, so where that happens it starts on the guest’s first tap or key press anywhere on the page, or on a scroll where the browser already allows sound. Nobody has to hunt for a play button, though there is always one to pause, and the music pauses when the guest switches to WhatsApp or another tab. Night Call, Web Line and Forge Heart come with theme tracks of their own.',
+    'A couple can add background music: a sitar or Carnatic flute instrumental, a ready-picked part of a popular Hindi or Punjabi song, or any YouTube link with the seconds to loop. It starts by itself as the site opens. Phones and browsers often keep a page silent until the visitor does something, so where that happens it starts on the guest’s first tap or key press anywhere on the page, or on a scroll where the browser already allows sound. Nobody has to hunt for a play button, though there is always one to pause, and the music pauses when the guest switches to WhatsApp or another tab. Night Call, Comic Line and Forge Heart come with theme tracks of their own.',
   ],
   [
     'Choosing a design',
-    'Two designs are painted scenes drawn just for this site: Mahal at Dusk, a palace with elephants and a curtain, and Diya Aangan, a haveli courtyard the guest lights by pulling a rope. The photo designs each start from a region and a ceremony, from a Rajasthani palace wedding and a Gujarati hast melap to an Anand Karaj in Amritsar, a Tamil muhurtham, a Goan church wedding and a nikah in Lucknow, with one plain modern design for couples who want none of that. The four themed designs, comic noir, comic book, armour and an open-world game, are for couples who want something playful. A sample only shows what a design was first made for: any couple’s words and photos can wear any design, and switching design in the editor keeps everything already typed.',
+    'Two designs are painted scenes drawn just for this site: Mahal at Dusk, a palace with elephants and a curtain, and Diya Aangan, a haveli courtyard the guest lights by pulling a rope. The photo designs each start from a region and a ceremony, from a Rajasthani palace wedding and a Gujarati hast melap to an Anand Karaj in Amritsar, a Tamil muhurtham, a Goan church wedding and a nikah in Lucknow, with one plain modern design for couples who want none of that. The four themed designs, comic noir, a comic book, an engineered heart and a neon beach party, are for couples who want something playful. A sample only shows what a design was first made for: any couple’s words and photos can wear any design, and switching design in the editor keeps everything already typed.',
   ],
   [
     'What it costs, and how long it stays up',
@@ -265,7 +265,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
   nightcall: [
     [
       'Scene by scene',
-      'Night Call is built as a run of full-screen scenes, with rain falling and bats crossing a fixed sky above them. After the title and the searchlight, the save-the-night scene names the couple and lists every function with its day, time, a line about it and a directions link, then counts down to the wedding. Below the scenes, “Awaiting your presence” names both families, a letter from the families follows, then things to note, the venue with buttons to reply and to leave a blessing, the families sending their compliments and, in the sample, a short “Before you ask” on parking, children and gifts. Long names shrink to fit the title card, so a couple with long names keeps the look.',
+      'Night Call is built as a run of full-screen scenes, with rain falling across a fixed sky above them. After the title and the searchlight, which throws two linked wedding rings onto the clouds, the save-the-night scene names the couple and lists every function with its day, time, a line about it and a directions link, then counts down to the wedding. Below the scenes, “Awaiting your presence” names both families, a letter from the families follows, then things to note, the venue with buttons to reply and to leave a blessing, the families sending their compliments and, in the sample, a short “Before you ask” on parking, children and gifts. Long names shrink to fit the title card, so a couple with long names keeps the look.',
     ],
     [
       'Answering the call',
@@ -277,7 +277,7 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Night Call suits',
-      'It is for fans of noir films and graphic novels, and for a city wedding, a sea-facing hotel in Mumbai or a rooftop anywhere, that runs late into the night. Underneath the comic look it keeps a traditional base: an invocation, a formal invitation from both sets of parents and haldi, mehendi and sangeet in the programme, so elders get what they expect while friends get the show. Night Call is free to make yours, and the noir site stays online until 5 days after the last function, then fades out for good.',
+      'It is for couples who love old detective films and rainy-night city photographs, and for a city wedding, a sea-facing hotel in Mumbai or a rooftop anywhere, that runs late into the night. Underneath the comic look it keeps a traditional base: an invocation, a formal invitation from both sets of parents and haldi, mehendi and sangeet in the programme, so elders get what they expect while friends get the show. Night Call is free to make yours, and the noir site stays online until 5 days after the last function, then fades out for good.',
     ],
   ],
   webline: [
@@ -291,21 +291,21 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Theme music',
-      'The issue comes with theme music, a short part of a theme that plays from YouTube. It starts as soon as the page has loaded where the browser allows it, and otherwise on the guest’s first tap, click or key press, the same taps that shoot webs across the page. A small button pauses it, and switching to another tab pauses it too. On this sample the YouTube player shows in a small card in the corner. Couples who would rather use their own song can pick it from YouTube in the editor.',
+      'The issue comes with theme music, a short part of a theme that plays from YouTube. It starts as soon as the page has loaded where the browser allows it, and otherwise on the guest’s first tap, click or key press, the same taps that pop a comic sound-effect burst on the page. A small button pauses it, and switching to another tab pauses it too. On this sample the YouTube player shows in a small card in the corner. Couples who would rather use their own song can pick it from YouTube in the editor.',
     ],
     [
-      'Who Web Line suits',
-      'Web Line is for a couple who grew up on comics, collect them or met over one, and for a playful city wedding at a hotel or on a rooftop. Friends and cousins will enjoy flipping through it, and the traditional parts, an invocation on the inside cover, the parents’ names and the full run of haldi, mehendi and sangeet, mean it still works for the family WhatsApp group. Web Line costs nothing to use, and the comic-book site stays live until 5 days after your final function.',
+      'Who Comic Line suits',
+      'Comic Line is for a couple who grew up on comics, collect them or met over one, and for a playful city wedding at a hotel or on a rooftop. Friends and cousins will enjoy flipping through it, and the traditional parts, an invocation on the inside cover, the parents’ names and the full run of haldi, mehendi and sangeet, mean it still works for the family WhatsApp group. Comic Line costs nothing to use, and the comic-book site stays live until 5 days after your final function.',
     ],
   ],
   forgeheart: [
     [
       'Assembly bay to sign-off',
-      'Every section wears a label like a display inside a helmet: “Assembly bay”, “Mission briefings”, “Rendezvous”, “Deploy control”. After the helmet comes a blessing from the grandparents, with a gold line drawing of Ganesha when the invocation names him, then “Two units, one system”, which introduces the couple. “Mission briefings” lists each function with its time, a note and directions. “The rendezvous” shows a night view of the tower with its sky ballroom and gives the venue, and “Ready to deploy?” holds the buttons to reply and to send a blessing. The families, a note from both families under a monogram, a “Time to ignition” countdown, a “Field manual” of notes and a sign-off finish it.',
+      'Every section wears a label like a workshop display: “Assembly bay”, “Mission briefings”, “Rendezvous”, “Deploy control”. After the heart is built comes a blessing from the grandparents, with a gold line drawing of Ganesha when the invocation names him, then “Two units, one system”, which introduces the couple. “Mission briefings” lists each function with its time, a note and directions. “The rendezvous” shows a night view of the tower with its sky ballroom and gives the venue, and “Ready to deploy?” holds the buttons to reply and to send a blessing. The families, a note from both families under a monogram, a “Time to ignition” countdown, a “Field manual” of notes and a sign-off finish it.',
     ],
     [
       'Ready to deploy?',
-      'That section is the RSVP. Its button opens the site’s reply form over the page, where a guest gives a name, picks a family, answers yes or no, ticks functions and sets a party size, then returns to the armour with one tap. The sample also shows a “Prefer to call?” panel for guests who would rather phone, and the couple can log those calls in their editor so the total includes them. Guests invited to only some functions can be sent each function’s own link, and the mission briefings then list only those. A couple collecting replies some other way can hide the RSVP section altogether.',
+      'That section is the RSVP. Its button opens the site’s reply form over the page, where a guest gives a name, picks a family, answers yes or no, ticks functions and sets a party size, then returns to the workshop with one tap. The sample also shows a “Prefer to call?” panel for guests who would rather phone, and the couple can log those calls in their editor so the total includes them. Guests invited to only some functions can be sent each function’s own link, and the mission briefings then list only those. A couple collecting replies some other way can hide the RSVP section altogether.',
     ],
     [
       'Theme music',
@@ -313,25 +313,25 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     ],
     [
       'Who Forge Heart suits',
-      'Forge Heart suits engineers, gamers and superhero film fans, a couple who met at a robotics fest or a hackathon, and a big hotel wedding in a metro, where the tower and sky ballroom feel right. The red and gold armour is dramatic without looking childish, and the formal invitation from both sets of parents keeps elders comfortable. The countdown and the field manual make it practical as well: guests find the time left to the wedding and the notes on valet, the April heat and children in one place. Forge Heart is free, and the armoured site stays online until 5 days after the last function before it is switched off and deleted.',
+      'Forge Heart suits engineers, makers and gamers, a couple who met at a robotics fest or a hackathon, and a big hotel wedding in a metro, where the tower and sky ballroom feel right. The steel and copper heart is dramatic without looking childish, and the formal invitation from both sets of parents keeps elders comfortable. The countdown and the field manual make it practical as well: guests find the time left to the wedding and the notes on valet, the April heat and children in one place. Forge Heart is free, and the site stays online until 5 days after the last function before it is switched off and deleted.',
     ],
   ],
   vicenights: [
     [
-      'Missions, crews and a waypoint',
-      'The site is laid out like an open-world game, opening on a beach that shifts from golden hour to neon as the guest scrolls. The couple appear as “Two leads, one story”, each function is a story mission with its time, place, note and directions, and the two families are “The crews”. A letter from home arrives as a text message, the countdown reads “Mission starts in”, and “Set your waypoint” draws a route on a map from the beach to the venue. Then come “You in?” for replies and blessings, and “Loading screen tips” answering guests’ questions.',
+      'Functions, crews and a waypoint',
+      'The site is laid out like a night out on the coast, opening on a beach that shifts from golden hour to neon as the guest scrolls. The couple appear as “Two leads, one story”, each function is a stop on the night with its time, place, note and directions, and the two families are “The crews”. A letter from home arrives as a text message, the countdown reads “The party starts in”, and “Set your waypoint” draws a route on a map from the beach to the venue. Then come “You in?” for replies and blessings, and “Tips” answering guests’ questions.',
     ],
     [
-      'Guest passes and mission passed',
-      'Vice Nights has a feature of its own: guest passes. In the editor the couple types guest names, one per line, unticks any functions a guest is not invited to, and copies a link for each person. That link greets the guest by name, shows only their functions, and fills in their name and functions in the RSVP form, so replying takes a couple of taps. Guests without a pass can still open the main link, or a function’s own link, and fill in the form themselves. After sending, the guest gets a full-screen “mission passed”. The replies land in the couple’s editor like on every other design, with the total coming and a download.',
+      'Guest passes',
+      'Neon Beach has a feature of its own: guest passes. In the editor the couple types guest names, one per line, unticks any functions a guest is not invited to, and copies a link for each person. That link greets the guest by name, shows only their functions, and fills in their name and functions in the RSVP form, so replying takes a couple of taps. Guests without a pass can still open the main link, or a function’s own link, and fill in the form themselves. After sending, the guest gets a full-screen “see you there”. The replies land in the couple’s editor like on every other design, with the total coming and a download.',
     ],
     [
       'A song from YouTube',
-      'Unlike the other themed sites, Vice Nights has no theme music; the sample plays a song from YouTube, looping a stretch of about thirty-five seconds. It starts as the page opens where the browser allows, and otherwise on the first tap or key press, with taps inside the game page counting too. On this sample the YouTube player shows in a small card in the corner with a button to pause it, and the song pauses whenever the guest switches tabs.',
+      'Unlike the other themed sites, Neon Beach has no theme music; the sample plays a song from YouTube, looping a stretch of about thirty-five seconds. It starts as the page opens where the browser allows, and otherwise on the first tap or key press, with taps inside the beach page counting too. On this sample the YouTube player shows in a small card in the corner with a button to pause it, and the song pauses whenever the guest switches tabs.',
     ],
     [
-      'Who Vice Nights suits',
-      'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who grew up playing games together, and a crowd of friends who will get the joke. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the game the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding. Vice Nights is free to make your own, and the site stays up until 5 days after the last function, then it is removed with its replies.',
+      'Who Neon Beach suits',
+      'It suits a beach wedding in Goa, Kerala or Gokarna, a couple who love a late night by the sea, and a crowd of friends who will dance until the end. The neon night colours match a late reception with a dance floor, and guest passes help when many guests are asked to only some functions, a wedding of small family events and one big party, for example. Under the neon the base stays traditional, with an invocation, both sets of parents named in the invitation, and a haldi, mehendi and sangeet before the wedding. Neon Beach is free to make your own, and the site stays up until 5 days after the last function, then it is removed with its replies.',
     ],
   ],
   engagement: [
