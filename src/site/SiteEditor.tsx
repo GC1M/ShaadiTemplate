@@ -643,7 +643,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
             </nav>
             <section className="space-y-4">
               <h1 className="font-display text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">Your wedding website</h1>
-              <p className="text-ink/70">{themeSite(draft) ? `On shaaditemplate.com. This design is ${THEME_PRICE} one time, Premium included: fill in your details and publish free, then pay and it opens for your guests.` : 'Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.'}</p>
+              <p className="text-ink/70">{themeSite(draft) ? 'On shaaditemplate.com. Fill in your details and publish; you can keep editing after.' : 'Free, on shaaditemplate.com. Fill in your details and publish; you can keep editing after.'}</p>
               {draft.key && !hasOwnPhotos(draft) && <MadeForYou draft={draft} from="site_published" />}
               {draft.key && <Live draft={draft} fresh={justPublished} unsaved={unsaved} onKey={(key) => (keepKey(draft.slug, key), setDraft((d) => ({ ...d, key })))} />}
               {draft.key && <Premium draft={draft} setDraft={setDraft} fresh={justPublished} onCredit={(credit) => up(() => ({ credit: credit || undefined }))} onUpdate={(update) => up(() => ({ update: update || undefined }))} />}

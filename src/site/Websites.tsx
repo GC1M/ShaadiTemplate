@@ -188,7 +188,7 @@ function Demo() {
         <p className="mt-4 max-w-[40ch] text-rose/80 max-sm:mx-auto">Tap the gate, scroll the story, try the RSVP. Every design works like this on any phone, with your names, photos and functions.</p>
         {API && (
           <a href={`${designPath(look)}edit/?utm_source=websites_demo`} onClick={() => track('websites_demo_click', { design: look.id })} className="zari-button mt-6 inline-flex min-h-12 items-center rounded-full px-7 text-[15px] font-medium text-wine-deep">
-            {PAID_SITES.includes(look.id) ? `Make yours, ${THEME_PRICE}` : 'Make yours free'}
+            {PAID_SITES.includes(look.id) ? 'Make yours' : 'Make yours free'}
           </a>
         )}
       </div>
