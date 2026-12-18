@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type SetStateAction } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type SetStateAction } from 'react'
 // Faces only the cards use (src/card/designs-*.tsx and the script title faces in i18n.ts). The rest are in main.tsx.
 // A face a wedding website page starts to use must move there, or that page falls back to a system font.
 import '@fontsource/archivo/400.css'
@@ -530,6 +530,58 @@ const withFreeEveryRow = (ts: Template[]) => {
   return sorted.map((_, i) => ((i % 4 === 3 && free.length) || !paid.length ? free.shift()! : paid.shift()!))
 }
 
+// Phones: a tapped design fills the screen, with the family's names on it, and a sideways swipe goes to the next one,
+// so they compare designs before opening the editor. Only the cards next to the one in view are drawn.
+function DesignSheet({ designs, at, names, lang, onClose, onMake }: { designs: Template[]; at: number; names: string; lang: (t: Template) => Lang; onClose: () => void; onMake: (t: Template) => void }) {
+  const [i, setI] = useState(at)
+  const strip = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = strip.current
+    if (el) el.scrollLeft = at * el.clientWidth
+    document.documentElement.style.overflow = 'hidden'
+    return () => void (document.documentElement.style.overflow = '')
+  }, [at])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [onClose])
+  const t = designs[i]
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${t.name}, design ${i + 1} of ${designs.length}`} className="velvet fixed inset-0 z-50 flex flex-col text-rose">
+      <div className="flex items-center gap-3 px-4 pb-2 pt-3">
+        <button type="button" autoFocus onClick={onClose} aria-label="Close" className="-ml-2 inline-flex size-11 items-center justify-center rounded-full text-2xl text-rose/80">
+          ✕
+        </button>
+        <p className="min-w-0 flex-1 truncate text-sm text-rose/70">
+          {i + 1} of {designs.length}. Swipe for more designs.
+        </p>
+      </div>
+      <div
+        ref={strip}
+        onScroll={(e) => setI(Math.min(designs.length - 1, Math.max(0, Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))))}
+        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+      >
+        {designs.map((d, k) => (
+          <div key={d.id} className="flex w-full shrink-0 snap-center snap-always flex-col items-center justify-center px-6">
+            <div className="w-[min(100%,calc((100dvh-210px)*9/16))]">{Math.abs(k - i) <= 1 && <Preview t={d} names={names} />}</div>
+          </div>
+        ))}
+      </div>
+      <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <h2 className="truncate font-display text-[22px] leading-tight">{t.name}</h2>
+        <p className="mt-0.5 text-sm text-rose/70">
+          {EVENTS[t.event]}, {LANGS[lang(t)].native}
+          {(EXPORTS[t.id] ?? 0) >= 20 && `, ${EXPORTS[t.id].toLocaleString('en-IN')} families used this`}
+        </p>
+        <button type="button" onClick={() => (track('design_preview_make', { template: t.id, swiped: i !== at }), onMake(t))} className="zari-button mt-3 inline-flex min-h-13 w-full items-center justify-center rounded-full text-[16px] font-medium text-wine-deep">
+          Make this card
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, lang?: Lang) => void; draft: Invite | null; drafts: Invite[]; onDelete: (id: string) => void }) {
   const [asking, setAsking] = useState<string | null>(null) // the saved card whose delete is waiting for a yes
   // The filters live in this page's history entry: back from a card brings them back, while the logo (a new entry)
@@ -598,6 +650,13 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
     if (!still) grid.current?.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' })
   }, [lang, symbol, event])
+  // The design shown full screen on phones (an index into shown), in its own history entry so Back closes it.
+  const [sheet, setSheet] = useState<number | null>(null)
+  useEffect(() => {
+    const close = () => !history.state?.sheet && setSheet(null)
+    addEventListener('popstate', close)
+    return () => removeEventListener('popstate', close)
+  }, [])
   const select = 'select-chevron min-w-0 truncate rounded-full border border-wine/25 bg-paper py-2.5 pl-4 pr-10 text-[15px] text-ink hover:border-wine/50 focus:border-wine'
 
   return (
@@ -611,32 +670,28 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
         demo={<LiveCard onOpen={onOpen} onPick={setLang} />}
         onCta={(which) => track('hero_cta', { which })}
         quick={
-          <nav aria-label="Most opened designs" className={`intro mt-8 md:hidden ${QUICK_H}`} style={{ animationDelay: 'calc(600ms + var(--t0, 0ms))' }}>
-            <p className="text-sm text-rose/65">Most opened designs</p>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {shown.slice(0, 4).map((t) => (
-                <a
-                  key={t.id}
-                  href={`templates/${t.id}.html`}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
-                    e.preventDefault()
-                    track('quick_pick', { template: t.id })
-                    onOpen(t, lang === 'all' ? undefined : lang)
-                  }}
-                  className="block overflow-hidden rounded ring-1 ring-zari/40"
-                >
-                  <img src={preview(t.id)} width={540} height={960} alt={`Make ${t.name}`} className="aspect-[9/16] h-auto w-full object-cover" />
-                </a>
+          // Phones open on the family's own names: every card below then shows them, and the grid starts right under.
+          <div className={`intro mt-5 md:hidden ${QUICK_H}`} style={{ animationDelay: 'calc(400ms + var(--t0, 0ms))' }}>
+            <p className="font-display text-[22px] italic text-rose">Whose wedding?</p>
+            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              {(['Bride', 'Groom'] as const).map((label, i) => (
+                <Fragment key={label}>
+                  {i > 0 && <span aria-hidden className="font-display text-xl text-zari">&amp;</span>}
+                  <input value={i ? groom : bride} onChange={(e) => typeName(i as 0 | 1, e.target.value)} placeholder={label} aria-label={`${label}'s name`} maxLength={40} autoComplete="off" className="min-w-0 rounded-full border border-zari/50 bg-white/95 px-4 py-3 text-base text-ink placeholder:text-ink/45" />
+                </Fragment>
               ))}
             </div>
-          </nav>
+            <p className="mt-2 text-[13px] text-rose/70">Your names appear on every card below.</p>
+            <a href="/websites/" onClick={() => track('hero_cta', { which: 'website' })} className="mt-3 inline-flex min-h-11 items-center text-[15px] text-rose underline decoration-zari/70 underline-offset-[6px]">
+              Or make a wedding website
+            </a>
+          </div>
         }
       />
       <ZariBorder />
 
-      <section id="templates" className="mx-auto max-w-6xl scroll-mt-2 px-4 pb-24 pt-16 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+      <section id="templates" className="mx-auto max-w-6xl scroll-mt-2 px-4 pb-24 pt-4 sm:px-6 md:pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6 max-md:hidden">
           <h2 className="reveal font-display text-[40px] leading-none tracking-[-0.015em] sm:text-[56px]">Invitation cards</h2>
           <div className="grid w-full grid-cols-2 items-center gap-3 sm:flex sm:w-auto sm:flex-wrap">
             <select aria-label="Language" value={lang} onChange={(e) => (setLang(e.target.value as Lang | 'all'), track('gallery_filter', { type: 'lang', value: e.target.value }))} className={select}>
@@ -690,7 +745,8 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
         )}
 
         {/* The event is the first thing people know, so it leads and stays in reach while scrolling. */}
-        <div ref={top} className="mt-8" />
+        <div ref={top} className="mt-8 max-md:mt-0" />
+        <h2 className="sr-only md:hidden">Invitation cards</h2>
         <div className="offer-sticky-tabs sticky top-14 z-20 -mx-4 bg-rose/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <div className="flex min-w-max gap-1 border-b border-wine/15 pt-3" role="group" aria-label="Invitation type">
@@ -707,9 +763,35 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
               ))}
             </div>
           </div>
+          <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] md:hidden" role="group" aria-label="Card language">
+            {(['all', ...LANG_IDS] as const).map((l) => (
+              <button
+                key={l}
+                lang={l === 'all' ? undefined : l}
+                onClick={() => (setLang(l), track('gallery_filter', { type: 'lang', value: l }))}
+                aria-pressed={lang === l}
+                className={`shrink-0 min-h-11 rounded-full px-3.5 text-[15px] ${lang === l ? 'bg-wine text-rose' : 'text-ink/75 ring-1 ring-wine/25'}`}
+              >
+                {l === 'all' ? 'Any language' : l === 'en' ? 'English' : LANGS[l].native}
+              </button>
+            ))}
+            <select aria-label="God or sacred symbol" value={symbol} onChange={(e) => (setSymbol(e.target.value as SymbolId | 'all'), track('gallery_filter', { type: 'symbol', value: e.target.value }))} className={`${select} shrink-0 min-h-11 py-1.5! text-[15px]`}>
+              <option value="all">Any symbol</option>
+              {SYMBOL_IDS.map((s) => (
+                <option key={s} value={s}>
+                  {SYMBOLS[s]}
+                </option>
+              ))}
+            </select>
+            {filtered && (
+              <button onClick={clear} className="shrink-0 min-h-11 px-2 text-[15px] text-wine underline decoration-zari underline-offset-[6px]">
+                Clear
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="mt-10 max-w-md">
+        <div className="mt-10 max-w-md max-md:hidden">
           <div className="grid grid-cols-2 gap-3">
             {(['Bride', 'Groom'] as const).map((label, i) => (
               <label key={label} className="flex flex-col gap-1.5 text-sm text-ink/70">
@@ -730,7 +812,7 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
             </button>
           </div>
         ) : (
-          <div ref={grid} className="mt-12 grid grid-cols-2 gap-x-5 gap-y-14 sm:gap-x-10 md:grid-cols-3 lg:grid-cols-4">
+          <div ref={grid} className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-10 md:mt-12 md:gap-y-14 md:grid-cols-3 lg:grid-cols-4">
             {shown.map((t, i) => {
               return (
                 <div key={t.id} className={`relative ${short && i >= 8 ? 'hidden' : 'flex'} min-w-0 flex-col`}>
@@ -740,6 +822,8 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
                     e.preventDefault()
+                    // Phones look first: a full-screen card to swipe through the designs, then Make this card.
+                    if (matchMedia('(max-width: 767px)').matches) return void (setSheet(i), history.pushState({ ...history.state, sheet: true }, ''), track('design_preview', { template: t.id }))
                     onOpen(t, lang === 'all' ? undefined : lang)
                   }}
                   className="design group flex min-w-0 flex-col text-left"
@@ -754,16 +838,16 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
                     {isAnimated(t) && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white">Video</span>}
                     <Preview t={t} names={liveNames} />
                   </div>
-                  <h3 className="mt-5 font-display text-[19px] leading-snug">{t.name}</h3>
+                  <h3 className="mt-2.5 font-display text-[17px] leading-snug md:mt-5 md:text-[19px]">{t.name}</h3>
                   <p className="mt-1 text-sm text-ink/60">
                     {EVENTS[t.event]}, {LANGS[cardLang(t)].native}
                   </p>
                   {(EXPORTS[t.id] ?? 0) >= 20 && <p className="text-sm text-ink/60">{EXPORTS[t.id].toLocaleString('en-IN')} families used this</p>}
-                  <span className="mt-2.5 text-sm font-medium text-wine underline decoration-zari underline-offset-[6px] group-hover:decoration-wine">
+                  <span className="mt-2.5 text-sm font-medium text-wine underline decoration-zari underline-offset-[6px] group-hover:decoration-wine max-md:hidden">
                     Make this card
                   </span>
                 </a>
-                <CopyLink t={t} lang={lang === 'all' ? undefined : lang} />
+                <div className="max-md:hidden"><CopyLink t={t} lang={lang === 'all' ? undefined : lang} /></div>
                 </div>
               )
             })}
@@ -777,6 +861,17 @@ function Gallery({ onOpen, draft, drafts, onDelete }: { onOpen: (t: Template, la
           </div>
         )}
       </section>
+
+      {sheet !== null && shown[sheet] && (
+        <DesignSheet
+          designs={shown}
+          at={sheet}
+          names={liveNames}
+          lang={cardLang}
+          onClose={() => history.back()}
+          onMake={(t) => (history.replaceState({ ...history.state, sheet: undefined }, ''), setSheet(null), onOpen(t, lang === 'all' ? undefined : lang))}
+        />
+      )}
 
       <Numbers />
       <ZariBorder />
