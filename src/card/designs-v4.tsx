@@ -3,7 +3,7 @@ import type { Design, Ornaments } from './designs'
 import type { Template } from '../templates'
 import trTwoCities from './tr/two-cities-save-the-date'
 
-// Two Cities Save the Date, an animated English card copied from the owner's video: a "Together Forever" emblem of
+// Two Cities Save the Date, an animated English card built from the owner's licensed video: a "Together Forever" emblem of
 // two cities (Shivpuri and Mumbai), a dashed flight line joining them, "Sakshu and Aishu are getting married" and a
 // month calendar with two hearts on the day. Like the other video cards the editor's preview plays the video with
 // its words taken out (public/templates/two-cities/1.mp4) and types every word back in on cue (Motion video,

@@ -3,7 +3,7 @@ import type { Design, Ornaments } from './designs'
 import type { Template } from '../templates'
 import trLalSoneri from './tr/lal-soneri-kankotri'
 
-// Lal Soneri: a Gujarati kankotri copied from a printed card (red roses, gold lanterns, Ganesha). Each page is the
+// Lal Soneri: a Gujarati kankotri built from licensed artwork of a printed card (red roses, gold lanterns, Ganesha). Each page is the
 // original artwork with its words taken out; the words are typed back in Hind Vadodara. Pieces that sat between words
 // on the first page (the bell between the names, the flourish under the host line) are lifted out as [[name]] cut-outs.
 // The card is 5:7, so print uses each page whole (N-print.jpg) and the story shape (N.jpg) is the same art stretched

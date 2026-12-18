@@ -975,7 +975,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
 
             <section className="space-y-5">
               <Step n={5} title="Your story" />
-              {/* Three themed designs have no story section, and Web Line has room for two chapters. */}
+              {/* Three themed designs have no story section, and Comic Line has room for two chapters. */}
               {!stories && <p className="text-[15px] text-ink/70">This design has no story section. Pick another design to tell your story.</p>}
               {stories > 0 && stories < 6 && <p className="text-[15px] text-ink/70">This design has room for {stories} chapters.</p>}
               {c.story.slice(0, stories).map((s, i) => (

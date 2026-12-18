@@ -3,7 +3,7 @@ import type { Design, Ornaments } from './designs'
 import type { Template } from '../templates'
 import trHaldiKunku from './tr/haldi-kunku-nimantran'
 
-// Haldi Kunku Nimantran: an animated Marathi haldi kunku invitation copied from the owner's own video (red card, gold
+// Haldi Kunku Nimantran: an animated Marathi haldi kunku invitation built from the owner's licensed own video (red card, gold
 // Ganesha, a woman lighting a diya over a thali). The editor's preview plays the video with every word taken out and
 // types the words back in on cue (Motion video, motion.ts); the still page and the downloads are its last frame. The
 // invocation is the page's lead box (it fades in), the haldi and kumkum dots and the stars around "Sthal" are lifted

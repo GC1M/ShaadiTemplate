@@ -11,7 +11,7 @@ import trRangeenMor from './tr/rangeen-mor-simant'
 import trHindolo from './tr/hindolo-simant'
 import trHaryali from './tr/haryali-simant'
 
-// Eight Gujarati simant (baby shower) cards copied from printed digital cards. The originals came as flat images, so
+// Eight Gujarati simant (baby shower) cards built from licensed artwork of printed digital cards. The originals came as flat images, so
 // each page is the artwork with its words painted out; lettered titles, dividers and small icons the words sat beside
 // are lifted out as [[name]] cut-outs, and the words are typed back in Hind Vadodara.
 

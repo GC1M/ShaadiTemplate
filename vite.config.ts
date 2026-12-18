@@ -92,9 +92,8 @@ function sitePages(): Plugin {
           ? page
               .replace(/((?:name="description"|property="og:description") content=")[^"]*/g, (_: string, a: string) => a + esc(desc))
               .replace(/((?:rel="canonical" href|property="og:url" content)=")[^"]*/g, (_: string, a: string) => a + url)
-          : // Pages not meant to be found are the editor and its preview: no AdSense there either, so no ad script runs
-            // beside a couple's edit key and draft.
-            page.replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex" />').replace(/[ \t]*<script[^>]*adsbygoogle[^>]*><\/script>\n?/, '')
+          : // Pages not meant to be found are the editor and its preview.
+            page.replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex" />')
         if (seo) {
           const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': seo.graph }).replace(/<\//g, '<\\/')
           page = page

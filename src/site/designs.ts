@@ -635,7 +635,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic noir wedding · Mumbai',
     layout: 'veil',
     bespoke: 'nightcall',
-    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight in the sky, then the save-the-night date and a letter from the families. Theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
+    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight throwing two linked rings on the clouds, then the save-the-night date and a letter from the families. Theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
     cover: '/microsites/nightcall/cover.webp',
     theme: { bg: '#140a12', raised: '#21101b', accent: '#ff3b4a', text: '#f4e9ee', soft: '#ffd3d8', display: '"Oswald", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -671,12 +671,12 @@ export const LOOKS: Look[] = [
   },
   {
     id: 'webline',
-    name: 'Web Line',
-    blurb: 'A comic-book issue: a skyscraper cover, panel pages and a web shot where you tap.',
-    tradition: 'Superhero comic wedding · Bengaluru',
+    name: 'Comic Line',
+    blurb: 'A comic-book issue: a skyscraper cover, panel pages and a comic burst where you tap.',
+    tradition: 'Comic-book wedding · Bengaluru',
     layout: 'veil',
     bespoke: 'webline',
-    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A web shoots out wherever the guest taps, and theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
+    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A comic sound-effect burst pops wherever the guest taps, and theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
     cover: '/microsites/webline/cover.webp',
     theme: { bg: '#0b1d5c', raised: '#132a78', accent: '#ff4a5e', text: '#f7f1e3', soft: '#f4dfa0', display: '"Bangers", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -713,11 +713,11 @@ export const LOOKS: Look[] = [
   {
     id: 'forgeheart',
     name: 'Forge Heart',
-    blurb: 'Red and gold armour and a helmet that builds itself as you scroll.',
-    tradition: 'Armoured tech wedding · New Delhi',
+    blurb: 'A steel and copper heart that builds itself, plate by plate, as you scroll.',
+    tradition: 'Engineered tech wedding · New Delhi',
     layout: 'veil',
     bespoke: 'forgeheart',
-    tour: 'Red and gold armour and a helmet that builds itself as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
+    tour: 'A steel and copper heart that builds itself plate by plate as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
     cover: '/microsites/forgeheart/cover.webp',
     theme: { bg: '#16191e', raised: '#21252c', accent: '#d9b36a', text: '#efe8da', soft: '#c9ced6', display: '"Cinzel", Georgia, serif', script: CORMORANT },
     demo: {
@@ -753,9 +753,9 @@ export const LOOKS: Look[] = [
   },
   {
     id: 'vicenights',
-    name: 'Vice Nights',
+    name: 'Neon Beach',
     blurb: 'Golden hour on a beach turns to neon night as you scroll.',
-    tradition: 'Open-world game style wedding · Goa',
+    tradition: 'Neon beach-party wedding · Goa',
     layout: 'veil',
     bespoke: 'vicenights',
     tour: "Golden hour on a beach turns to neon night as the guest scrolls, with a countdown to the day and answers to guests' questions. The sample is a Goa wedding at a hall in Candolim, with the couple's song from YouTube, a Mehendi in the courtyard and one simple dress-code note for every function. It suits a beach wedding with a playful, after-dark feel.",

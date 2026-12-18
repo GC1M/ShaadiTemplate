@@ -4,7 +4,7 @@ import type { Template } from '../templates'
 import trMehndi from './tr/rose-lantern-mehndi'
 import trHaldi from './tr/rose-lantern-haldi'
 
-// Two English cards copied from digital cards (red roses, gold lanterns, an illustrated couple): the artwork with its
+// Two English cards built from licensed artwork of digital cards (red roses, gold lanterns, an illustrated couple): the artwork with its
 // words painted out and the words typed back in. The 5:7 art is used whole for print; the 9:16 story shape is the same
 // art stretched through two plain bands of the frame. No painted lettering, so every word is editable and translatable.
 

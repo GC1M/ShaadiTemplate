@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
 <style>
 /* Night Call: a comic-noir invitation. Crimson title card, a rain-soaked city at night,
-   a caped silhouette, a signal in the sky. Anton for display, Oswald for tracked captions,
+   a ring signal in the sky. Anton for display, Oswald for tracked captions,
    Cormorant italic for the one soft line. */
 :root{
   --red:#d9313f; --pink:#e2347c; --glow:#ff3b4a; --ink:#140a12; --night:#120c1e; --plum:#3a1233;
@@ -29,7 +29,7 @@ a{color:inherit}
 .cap{font:500 clamp(.75rem,1.1vw,.85rem) var(--c);letter-spacing:.42em;text-transform:uppercase}
 .neon{color:var(--glow);text-shadow:0 0 6px #ff2a3acc,0 0 22px #ff2a3a88,0 0 48px #ff2a3a44}
 
-/* rain and bats live on one fixed canvas above every scene */
+/* rain lives on one fixed canvas above every scene */
 #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 
 /* the story: a tall track with a sticky stage; scenes crossfade as you scroll */
@@ -329,13 +329,11 @@ a{color:inherit}
           </radialGradient>
         </defs>
         <circle cx="150" cy="95" r="90" fill="url(#lamp)" stroke="#1a0614" stroke-width="3.5"/>
-        <!-- a generic cartoon bat (round head, pointed ears, jagged wings) over a small heart; each shape filled on its own -->
+        <!-- two linked wedding rings with a diamond, over a small heart; each ring is one path (outer and inner circle wound opposite ways), so it fills as a band -->
         <g class="mark" fill="#1a0614">
-          <path d="M139 72a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/>
-          <path d="M141 68L143 52L149 63Z"/><path d="M151 63L157 52L159 68Z"/>
-          <path d="M138 100a12 22 0 1 0 24 0a12 22 0 1 0 -24 0Z"/>
-          <path d="M140 86Q110 62 70 70L84 96Q92 86 100 92L108 110Q118 100 126 104L140 114Z"/>
-          <path d="M160 86Q190 62 230 70L216 96Q208 86 200 92L192 110Q182 100 174 104L160 114Z"/>
+          <path d="M96 106a31 31 0 1 0 62 0a31 31 0 1 0 -62 0ZM105 106a22 22 0 1 1 44 0a22 22 0 1 1 -44 0Z"/>
+          <path d="M142 106a31 31 0 1 0 62 0a31 31 0 1 0 -62 0ZM151 106a22 22 0 1 1 44 0a22 22 0 1 1 -44 0Z"/>
+          <path d="M173 50L183 61L173 74L163 61Z"/>
           <path d="M150 162C138 152 132 146 136 140C140 134 148 136 150 142C152 136 160 134 164 140C168 146 162 152 150 162Z"/>
         </g>
       </svg>
@@ -528,29 +526,14 @@ a{color:inherit}
   };
   tick(); setInterval(tick, 1000);
 
-  // sky canvas: rain streaks and flapping bats
+  // sky canvas: rain streaks
   const cv = document.getElementById('sky'), ctx = cv.getContext('2d');
   let W, H;
   const size = () => { const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
   size(); addEventListener('resize', size);
   // z is depth: near drops fall faster, run longer and catch more light
   const drops = Array.from({length: 150}, () => { const z = Math.random(); return {x: Math.random(), y: Math.random(), z, v: .5 + z * 1.1, l: 6 + z * 22}; });
-  const bat = () => ({x: Math.random() * 1.2 - .1, y: .08 + Math.random() * .6, s: 5 + Math.random() * 9, vx: (Math.random() < .5 ? -1 : 1) * (.0006 + Math.random() * .0012), vy: (Math.random() - .5) * .0004, ph: Math.random() * 6});
-  const bats = Array.from({length: 16}, bat);
   let rainA = 0, t = 0;
-  const drawBat = (b) => {
-    const f = Math.sin(t * .35 + b.ph), s = b.s;
-    ctx.save(); ctx.translate(b.x * W, b.y * H); ctx.scale(b.vx < 0 ? -1 : 1, 1);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-s * .8, -s * .9 * f, -s * 2, -s * .4 * f);
-    ctx.quadraticCurveTo(-s * 1.5, s * .2, -s * 1.2, s * .3);
-    ctx.quadraticCurveTo(-s * .7, s * .1, 0, s * .45);
-    ctx.quadraticCurveTo(s * .7, s * .1, s * 1.2, s * .3);
-    ctx.quadraticCurveTo(s * 1.5, s * .2, s * 2, -s * .4 * f);
-    ctx.quadraticCurveTo(s * .8, -s * .9 * f, 0, 0);
-    ctx.fill(); ctx.restore();
-  };
   const frame = () => {
     t++;
     rainA += (rain - rainA) * .05;
@@ -566,15 +549,9 @@ a{color:inherit}
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#12060e';
-    for (let i = 0; i < bats.length; i++) {
-      const b = bats[i]; b.x += b.vx; b.y += b.vy + Math.sin(t * .02 + b.ph) * .0004;
-      if (b.x < -.15 || b.x > 1.15 || b.y < -.1 || b.y > 1.1) { bats[i] = bat(); bats[i].x = bats[i].vx > 0 ? -.1 : 1.1; }
-      drawBat(b);
-    }
     requestAnimationFrame(frame);
   };
-  if (reduce) { ctx.fillStyle = '#12060e'; bats.forEach(drawBat); } else frame();
+  if (!reduce) frame();
 
   // long names shrink until they fit: the tall title-card names to the screen's height, the rest to their width
   const fit = () => {
@@ -824,7 +801,7 @@ if (hasGL) stage(document.getElementById('s-signal'), [.85, .55, .78], (renderer
   });
   scene.add(new THREE.Points(av, avMat));
 
-  // the projected signal: the oval lamp and its winged shape, painted from the SVG fallback above, lit through cloud haze
+  // the projected signal: the oval lamp and its rings, painted from the SVG fallback above, lit through cloud haze
   const cv = document.createElement('canvas'); cv.width = 600; cv.height = 380;
   const g = cv.getContext('2d'); g.scale(2, 2);
   // same gradient as the SVG's (bounding box of the r=90 circle: centre 150,116.6, radius 108)

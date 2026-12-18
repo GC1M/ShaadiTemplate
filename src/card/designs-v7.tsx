@@ -8,7 +8,7 @@ import trArchway from './tr/archway-haldi-invitation'
 import trYellowLawn from './tr/yellow-lawn-haldi-invitation'
 import trWatercolor from './tr/watercolor-haldi-invitation'
 
-// Phoolon Ki Haldi Invitation, an animated English haldi invitation copied from the owner's video: a rose-petal pool
+// Phoolon Ki Haldi Invitation, an animated English haldi invitation built from the owner's licensed video: a rose-petal pool
 // with two pink elephants (the function's name typed over it for a while), the striped panel with its garlands, and
 // at last the invitation card in its vine frame. Like the other video cards, the editor's preview plays the video with
 // its words taken out and types them back in on cue (Motion video, motion.ts), so every word stays editable and
@@ -50,7 +50,7 @@ const design: Design = {
   ],
 }
 
-// Four animated haldi invitations and one still one, copied from the owner's downloads (the haldi.zio set). The animated
+// Four animated haldi invitations and one still one, built from the owner's licensed downloads (the haldi.zio set). The animated
 // four play like Phoolon Ki Haldi: the clip with its words taken out under the same words typed back in on cue (their
 // start and pace are the clip's own, read off its frames); the clip ends on the card, which is also the still. The fifth
 // is a 5:7 watercolour card with its words painted out, like Rose Lantern Haldi.

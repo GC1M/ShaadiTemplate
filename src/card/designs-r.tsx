@@ -3,7 +3,7 @@ import type { Design, Ornaments } from './designs'
 import type { Template } from '../templates'
 import trHaldiKunku from './tr/haldi-kunku-thali'
 
-// Haldi Kunku Thali: a Marathi haldi kunku invitation copied from a shared card (maroon ground, rose and lily corners,
+// Haldi Kunku Thali: a Marathi haldi kunku invitation built from licensed artwork of a shared card (maroon ground, rose and lily corners,
 // a ring of marigolds round a betel leaf of haldi and kunku, a brass thali at the foot). The art has every word taken
 // out, the title included, so no language shows painted words: the title is typed into the ring (the page's lead box)
 // and the rest in the cream panel. The divider between the invitation and the date is lifted out as a [[1-divider]]

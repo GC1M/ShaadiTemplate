@@ -2,7 +2,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import { SCRIPT, Scene, Svg } from './designs-h'
 
-// Vice Nights: the printable and phone card that goes with the Vice Nights wedding website
+// Neon Beach: the printable and phone card that goes with the Neon Beach wedding website
 // (public/microsites/vicenights/): a neon beach night, a striped sunset on the horizon and palm silhouettes.
 
 const INK = '#12061a'
@@ -89,4 +89,4 @@ const vicenights: Design = {
 
 export const designs: Design[] = [vicenights]
 
-export const templates: Template[] = [{ id: 'vice-nights', name: 'Vice Nights Neon Beach', design: 'vicenights', lang: 'en', symbol: 'ganesha', event: 'sangeet', also: ['om'] }]
+export const templates: Template[] = [{ id: 'vice-nights', name: 'Neon Beach', design: 'vicenights', lang: 'en', symbol: 'ganesha', event: 'sangeet', also: ['om'] }]
