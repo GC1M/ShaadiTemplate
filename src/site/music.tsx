@@ -43,13 +43,12 @@ export const SONGS = [
   { id: 'uchiyaan', name: 'Uchiyaan Dewaraan (Baari 2)', link: clipLink('-Z3Y3EcpJi4', 233, 285) },
 ]
 export const song = (id: string) => SONGS.find((s) => s.id === id)!.link
-// A themed website's theme music, by design id: a ready-picked part of a Hindi film song on YouTube, played like the
-// songs (no film scores tied to a character, so no theme reads as a homage). A site stores it as THEME (designs.ts),
-// not the link, so saved sites follow any change here.
+// A themed website's theme music, by design id: a part of a theme on YouTube, played like the songs. A site stores
+// it as THEME (designs.ts), not the link, so saved sites follow any change here.
 export const THEMES: Record<string, { name: string; link: string }> = {
-  nightcall: { name: 'Kalank title track (Kalank)', link: song('kalank') },
-  webline: { name: 'Uchiyaan Dewaraan (Baari 2)', link: song('uchiyaan') },
-  forgeheart: { name: 'In Lamhon Ke Daaman Mein (Jodhaa Akbar), part 2', link: song('lamhon-2') },
+  nightcall: { name: 'Night Call theme', link: clipLink('iGx5a1ifSDs', 10, 75) },
+  webline: { name: 'Web Line theme', link: clipLink('ApXoWvfEYVU', 0, 27) },
+  forgeheart: { name: 'Forge Heart theme', link: clipLink('EgqVrxPSNgs', 0, 20) },
 }
 // 65 -> "1:05", and back.
 export const clock = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`

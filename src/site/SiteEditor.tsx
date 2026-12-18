@@ -1277,9 +1277,9 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample, upl
         <div className={`${row} ${ring(choice === THEME)}`}>
           <label className="flex flex-1 cursor-pointer items-center gap-3">
             <input type="radio" name="music" checked={choice === THEME} onChange={() => pick(THEME, () => setHearing('theme'))} className="size-4 accent-wine" />
-            The song picked for this design
+            The design’s theme music
           </label>
-          {toggle(hearing === 'theme', 'the song picked for this design', () => hear('theme'))}
+          {toggle(hearing === 'theme', 'the theme music', () => hear('theme'))}
         </div>
       )}
       <label className={`${row} ${ring(choice === '')}`}>

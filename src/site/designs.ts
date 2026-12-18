@@ -635,7 +635,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic noir wedding · Mumbai',
     layout: 'veil',
     bespoke: 'nightcall',
-    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight throwing two linked rings on the clouds, then the save-the-night date and a letter from the families. A song plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
+    tour: 'It plays as comic noir scenes: the title over a rainy city at night, a searchlight throwing two linked rings on the clouds, then the save-the-night date and a letter from the families. Theme music plays as the site opens. The sample is a Mumbai wedding at Taj Lands End on Bandstand with Shri Ganeshaya Namah at the top, a reception on a rooftop terrace, and notes on valet and the sea breeze after dark. It suits a couple who love graphic novels and want an invite that feels like the opening of a film.',
     cover: '/microsites/nightcall/cover.webp',
     theme: { bg: '#140a12', raised: '#21101b', accent: '#ff3b4a', text: '#f4e9ee', soft: '#ffd3d8', display: '"Oswald", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -676,7 +676,7 @@ export const LOOKS: Look[] = [
     tradition: 'Comic-book wedding · Bengaluru',
     layout: 'veil',
     bespoke: 'webline',
-    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A comic sound-effect burst pops wherever the guest taps, and a song plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
+    tour: 'It reads as a comic book: a skyscraper cover, an inside cover with the invocation and blessings, then panel pages for the couple, how they met, the functions, the family and a letter from the families. A comic sound-effect burst pops wherever the guest taps, and theme music plays. The sample is a Bengaluru wedding at ITC Gardenia with a Mehendi in the courtyard, notes on basement parking and mild March evenings, and wording in which the two families’ children team up for life.',
     cover: '/microsites/webline/cover.webp',
     theme: { bg: '#0b1d5c', raised: '#132a78', accent: '#ff4a5e', text: '#f7f1e3', soft: '#f4dfa0', display: '"Bangers", Impact, sans-serif', script: CORMORANT },
     demo: {
@@ -717,7 +717,7 @@ export const LOOKS: Look[] = [
     tradition: 'Engineered tech wedding · New Delhi',
     layout: 'veil',
     bespoke: 'forgeheart',
-    tour: 'A steel and copper heart that builds itself plate by plate as the guest scrolls, rising past a twisted glass tower to its sky ballroom. A song plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
+    tour: 'A steel and copper heart that builds itself plate by plate as the guest scrolls, rising past a twisted glass tower to its sky ballroom. Theme music plays as the site opens. The sample is a Delhi wedding at The Leela Palace in Chanakyapuri, with a letter from the couple about two neighbouring families becoming one, a Mehendi in the courtyard and a note on light fabrics for warm April evenings.',
     cover: '/microsites/forgeheart/cover.webp',
     theme: { bg: '#16191e', raised: '#21252c', accent: '#d9b36a', text: '#efe8da', soft: '#c9ced6', display: '"Cinzel", Georgia, serif', script: CORMORANT },
     demo: {
@@ -776,7 +776,7 @@ export const LOOKS: Look[] = [
         'Children are welcome at every function.',
       ],
       rsvpBy: '10 January',
-      music: song('uchiyaan'),
+      music: clipLink('W4VTq0sa9yg', 60, 95),
       story: [
         { year: '2017', title: 'A few streets apart', body: 'Grew up a few streets apart, took the long way round, and finally teamed up for good.', photo: COUPLE },
         { year: '2026', title: 'The main quest', body: 'He asked on the beach at sunset: ten years of side quests, and this was the main one.', photo: COUPLE },
