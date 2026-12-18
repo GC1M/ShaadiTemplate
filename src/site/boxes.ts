@@ -43,7 +43,8 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
     'note',
     ...LISTS,
   ]
-  if (look?.bespoke === 'seal') return all.filter((f) => !SEAL.test(f))
+  // Only Maroon Seal draws the what-to-wear carousel and the people to call under the reply form.
+  if (look?.bespoke === 'seal') return [...all.filter((f) => !SEAL.test(f)), 'dress', 'rsvpContact.names', 'rsvpContact.phones']
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
   return all.filter((f) => !THEMED.test(f) && !none?.test(f))
@@ -60,6 +61,18 @@ export function themedPaths(field: string): string[] {
 
 export function writeSite(c: Content, field: string, value: string): Content {
   if (LISTS.includes(field)) return { ...c, [field]: [value] }
+  // One line per function, "Mehendi: Pastel greens"; each keeps the colours it had.
+  if (field === 'dress')
+    return {
+      ...c,
+      dress: value.split('\n').map((l) => {
+        const [event, ...rest] = l.split(':')
+        const ev = event.trim()
+        return { event: rest.length ? ev : l, look: rest.join(':').trim(), colors: c.dress?.find((x) => x.event === ev)?.colors }
+      }),
+    }
+  if (field === 'rsvpContact.names') return { ...c, rsvpContact: { phones: [], ...c.rsvpContact, names: value.split('\n') } }
+  if (field === 'rsvpContact.phones') return { ...c, rsvpContact: { names: [], ...c.rsvpContact, phones: value.split('\n') } }
   const [k, i, f] = field.split('.')
   const o = c as unknown as Record<string, unknown>
   if (i === undefined) return { ...c, [k]: value }
@@ -70,6 +83,7 @@ export function writeSite(c: Content, field: string, value: string): Content {
 }
 
 export function readSite(c: Content, field: string): string {
+  if (field === 'dress') return (c.dress ?? []).map((x) => (x.look ? `${x.event}: ${x.look}` : x.event)).join('\n')
   const v = field.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], c)
   return Array.isArray(v) ? v.join('\n') : typeof v === 'string' ? v : ''
 }
