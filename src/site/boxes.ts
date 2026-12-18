@@ -13,7 +13,7 @@ const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
 // The photoreal 3D invitations (public/microsites/<id>/, from the Downloads/web set): each function also has its name in
 // the family's own script (events.N.script) and a place line (where), and a what-to-wear line with its colours (dress).
 // What a page leaves out is listed per design below; site-boxes-check.mjs fails if a box has no place on its page.
-export const RICH = new Set(['nikah-noor', 'mandap-vivah', 'telugu-muhurtham', 'goan-chapel', 'anand-karaj', 'shubho-biye', 'lagna-marathi', 'padharo-rajwada', 'jodi-quiz', 'sagai-ring'])
+export const RICH = new Set(['nikah-noor', 'mandap-vivah', 'telugu-muhurtham', 'goan-chapel', 'anand-karaj', 'shubho-biye', 'lagna-marathi', 'padharo-rajwada', 'jodi-quiz', 'sagai-ring', 'udaan-goa'])
 const RICH_NONE = /^(meet\.\d+\.bio|events\.\d+\.live|compliments)$/
 // Vice Nights has no compliments and no directions per function (only the main venue's).
 const THEMED_NONE: Record<string, RegExp> = {
@@ -27,6 +27,7 @@ const THEMED_NONE: Record<string, RegExp> = {
   'shubho-biye': RICH_NONE,
   'lagna-marathi': RICH_NONE,
   'padharo-rajwada': RICH_NONE,
+  'udaan-goa': RICH_NONE,
   // Sagai Ring and Jodi Quiz: no names in another script, no script name per function, no invocation.
   'sagai-ring': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
   'jodi-quiz': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
@@ -35,7 +36,7 @@ const THEMED_NONE: Record<string, RegExp> = {
 }
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Comic Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0, 'lagna-marathi': 4, 'padharo-rajwada': 0, 'jodi-quiz': 0, 'sagai-ring': 3 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0, 'lagna-marathi': 4, 'padharo-rajwada': 0, 'jodi-quiz': 0, 'sagai-ring': 3, 'udaan-goa': 0 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.
@@ -56,6 +57,26 @@ export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
 // them. rows: lines tall (a list is one item per line); max: characters.
 export type LineBox = { key: string; label: string; rows?: number; max: number }
 export const LINES: Record<string, LineBox[]> = {
+  'udaan-goa': [
+    { key: 'airline', label: "Airline name on the boarding pass, luggage tag and opening screen", max: 24 },
+    { key: 'flight', label: "Flight number (the wedding's; the other events count from it)", max: 10 },
+    { key: 'fromCode', label: "From: airport code", max: 4 },
+    { key: 'fromCity', label: "From: city line", max: 24 },
+    { key: 'toCode', label: "To: airport code (also on the luggage tag, sticker and final stamp)", max: 4 },
+    { key: 'toCity', label: "To: city line", max: 24 },
+    { key: 'seat', label: "Seat on the boarding pass and passport", max: 16 },
+    { key: 'travelClass', label: "Class on the boarding pass", max: 20 },
+    { key: 'passFooter', label: "Boarding pass footer, after the wedding of your names, one per line", rows: 2, max: 80 },
+    { key: 'sticker', label: "Suitcase sticker, one per line: the big word, then the small line", rows: 2, max: 30 },
+    { key: 'passportCountry', label: "Country on the passport cover (Republic of ...)", max: 14 },
+    { key: 'holder', label: "Passport holder page, one per line in this order: nationality, issued", rows: 2, max: 60 },
+    { key: 'finalPage', label: "Passport final page, one per line in this order: title, status, baggage", rows: 3, max: 90 },
+    { key: 'eventGates', label: "Gate for each event on the board and passport, one per line in event order", rows: 4, max: 80 },
+    { key: 'stamps', label: "Words on each event's passport stamp, one per line in event order", rows: 4, max: 100 },
+    { key: 'fillers', label: "Other departures on the board, one per line: day number, time, name, gate, status, with commas between", rows: 6, max: 400 },
+    { key: 'packIntro', label: "Line under What to pack", rows: 2, max: 160 },
+    { key: 'packing', label: "Packing tips, one per line, a heading then a colon then the tip", rows: 3, max: 300 },
+  ],
   'sagai-ring': [
     { key: 'tagline', label: "Line above your names", max: 60 },
     { key: 'welcomeTitle', label: "Welcome heading (the words after the last comma are drawn in italics)", max: 60 },

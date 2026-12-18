@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz' | 'udaan-goa'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -830,6 +830,65 @@ export const LOOKS: Look[] = [
         familySeats: "Thatha, Paati, Ajji, Ajoba, and the two great-aunts who will comment on the sambar.\nSuresh and Lakshmi, Mama and Mami, the Hyderabad cousins, Chitra Atthai.\nAnil and Sunita, Kaka and Kaku, the Pune cousins, Bala Mama.\nAll cousins under 30. Closest to the DJ, far from the aunties. Deliberately.",
         familyNote: "Our dear ones, you carried these two through every exam, every monsoon and every bad haircut. Now come and carry the biscuits at the wedding.\nPlease be early on Saturday. The coffee will be hot, the muhurtham will not wait, and Meera has asked that nobody cry before the saptapadi.",
         familySign: "With all our love, Suresh, Lakshmi, Anil and Sunita",
+      },
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'udaan-goa',
+    name: 'Udaan Goa',
+    blurb: 'A Goa wedding as a flight: tear the boarding pass, fly to the beach, get stamped.',
+    tradition: 'Destination wedding · Goa',
+    tour: "It opens on a wooden table with a boarding pass printed with the guest's name, a passport and sunglasses. One tap tears off the stub and the view flies through an aeroplane window, with the shade lifting, down onto a Goan beach at sunset with a Portuguese-era villa, a driftwood wedding arch and a countdown to boarding. After a welcome note and the two families comes a split-flap departures board: tapping it flips the letters to the next day's events and extras, with a tab for each day. Next is a passport. Each tap turns a page, and each event is a visa page that gets stamped with a thud, with date, time, venue, gate, a calendar entry and a map; the back of each page carries the dress code and colours. A leather suitcase then opens on tap to show folded clothes in each event's colours, a luggage tag with the guest's name, and stickers, beside luggage-tag dress cards and packing tips. Arrival details and directions follow, then a check-in ticket with the reply and blessing buttons. The sample is a three-day Goa beach wedding: Welcome Sundowner, Mehendi & Haldi, The Ceremony and Reception.",
+    bespoke: 'udaan-goa',
+    cover: '/microsites/udaan-goa/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#08182a', raised: '#0e2a44', accent: '#f2a23a', text: '#f6ecd8', soft: '#efe0c4', display: '"Fraunces", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Anaya', 'Kabir'],
+      families: ['The Rao family', 'The Menon family'],
+      parents: ['Daughter of Mr. Vikram Rao & Mrs. Meera Rao, Bengaluru', 'Son of Mr. Suresh Menon & Mrs. Lata Menon, Kochi'],
+      note: 'Safe travels, and see you on the sand.',
+      notes: ['By air: Fly into Mopa (GOX) for a 30 minute drive, or Dabolim (GOI) for about 75 minutes.', 'The villa: Villa Santa Luzia, a restored Portuguese-era house with a long balcao and a courtyard.', 'Shuttles: Free shuttles run from the villa to the sundowner and back, every half hour.'],
+      music: song('kalank'),
+      city: 'Goa',
+      venue: 'Villa Santa Luzia, Ashwem Beach Road, Pernem, Goa 403527',
+      stay: 'The villa sits behind the dunes on Ashwem Beach, in North Goa.',
+      invite: 'Three days, one villa by the sea, and everyone we love in the same row. Pack light, arrive hungry, and bring your dancing shoes. Scroll down for your flight plan.',
+      rsvpBy: '20 January 2027',
+      story: [],
+      mainEvent: 2,
+      events: [
+        { name: 'Welcome Sundowner', date: '2027-02-11', time: '17:30', where: 'Sol Beach Club, Ashwem Beach, Pernem, Goa', note: '', photo: SHOTS.marigold },
+        { name: 'Mehendi & Haldi', date: '2027-02-12', time: '11:00', where: 'Villa Santa Luzia, Ashwem Beach Road, Pernem, Goa', note: '', photo: SHOTS.rangoli },
+        { name: 'The Ceremony', date: '2027-02-13', time: '16:30', where: 'Villa Santa Luzia, Beach Lawn, Ashwem Beach Road, Pernem, Goa', note: '', photo: SHOTS.diyas },
+        { name: 'Reception', date: '2027-02-13', time: '20:00', where: 'Villa Santa Luzia, Courtyard, Ashwem Beach Road, Pernem, Goa', note: '', photo: SHOTS.marigold },
+      ],
+      dress: [
+        { event: 'Welcome Sundowner', look: 'Beach casual. Linen, sundresses and bare feet in the sand.', colors: ['#f6f1e6', '#9fd3c7', '#f2c9a0'] },
+        { event: 'Mehendi & Haldi', look: 'Yellows, oranges and florals. Wear something that can take a splash of haldi.', colors: ['#f2b705', '#e8871e', '#f7e08a'] },
+        { event: 'The Ceremony', look: 'Pastels and sand tones, please skip white. Wedges or bare feet beat heels on sand.', colors: ['#f3d3c7', '#b9d3cc', '#e7d9b5'] },
+        { event: 'Reception', look: 'Cocktail attire in jewel tones. The evening breeze is cool, so bring a wrap.', colors: ['#0f3d8a', '#8c1f33', '#d9a64c'] },
+      ],
+      lines: {
+        airline: "Udaan Airlines",
+        flight: "UD 213",
+        fromCode: "HOM",
+        fromCity: "Wherever you are",
+        toCode: "GOI",
+        toCity: "Goa, India",
+        seat: "Family Row",
+        travelClass: "Friends & Family",
+        passFooter: "One tap to check in\nFree champagne",
+        sticker: "Susegad\nTake it easy",
+        passportCountry: "Friendship",
+        holder: "Friend of the couple\nWith love",
+        finalPage: "Cleared for the best weekend\nExpected\nGood mood only",
+        eventGates: "Beach\nVeranda\nBeach Lawn\nCourtyard",
+        stamps: "Sol Beach Club\nAdmitted\nCleared for takeoff\nFinal approach",
+        fillers: "Day 1, 14:00, Welcome desk, Villa, Check in\nDay 1, 21:30, Shuttle home, Beach, On time\nDay 2, 07:30, Sunrise yoga, Dunes, Optional\nDay 2, 19:30, Susegad dinner, Courtyard, On time\nDay 3, 09:00, Beach breakfast, Shack, On time\nDay 3, 23:45, Last call, Courtyard, Delayed",
+        packIntro: "Goa in February is warm, bright and breezy. Here is what to bring for each event.",
+        packing: "Weather: About 31 C by day, 22 C at night. Sea breeze after sunset.\nFootwear: Sand is lovely, heels are not. Bring wedges or go barefoot.\nAlso pack: Sunscreen, sunglasses, a light wrap and a big appetite.",
       },
       photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
     },

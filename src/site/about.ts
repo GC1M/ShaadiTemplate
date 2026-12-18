@@ -156,6 +156,20 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It is made for a city couple who want guests to play along, with a relaxed cafe feel. It plays a Carnatic flute melody unless you pick your own song. The site stays live until 5 days after your last function.',
     ],
   ],
+  'udaan-goa': [
+    [
+      'From the boarding pass to the beach',
+      'The site opens on a table with a boarding pass printed with the guest’s name; one tap tears off the stub, and the view flies through a plane window down onto a Goan beach at sunset with a countdown to boarding. A split-flap departures board lists every function by day, and each tap flips it on.',
+    ],
+    [
+      'A passport stamp for every function',
+      'Each function is a passport page that gets stamped on a tap, with its time, place, gate, directions and a calendar entry, and what to wear on the back. A suitcase opens to clothes in each function’s colours, beside packing tips. The flight number, gates, stamps and the words on the pass are all yours to change. The sample is a three-day beach wedding in North Goa.',
+    ],
+    [
+      'Who Udaan Goa suits',
+      'It is made for a destination wedding, in Goa or anywhere guests travel to, with a light, playful feel. The reply form and the blessings book open from the check-in ticket. It plays a film song unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
   'nikah-noor': [
     [
       'From the lanterns to the Nikah',

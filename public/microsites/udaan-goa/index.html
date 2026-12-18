@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it free at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<script src="/microsites/fill.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anaya &amp; Kabir · Boarding for Goa · 11 to 13 February 2027</title>
+<meta name="description" content="Anaya Rao and Kabir Menon invite you to a three day wedding in Goa, 11 to 13 February 2027. Your boarding pass is ready.">
+<meta name="theme-color" content="#0e2a44">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{
+  --navy:#0e2a44; --deep:#08182a; --teal:#1d8587; --coral:#e8604c; --sun:#f2a23a; --cream:#f6ecd8; --sand:#efe0c4; --ink:#14212c; --paper:#f3ead2;
+  --disp:'Fraunces',Georgia,serif; --cond:'Barlow Condensed',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{overflow-x:clip;background:var(--deep);color:var(--cream);font:400 17px/1.6 var(--cond);-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+img,svg,canvas{display:block}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:4px}
+.eyebrow{font:600 .8rem/1 var(--cond);letter-spacing:.34em;text-transform:uppercase;color:var(--sun)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:44px;padding:.7em 1.4em;border:1.5px solid currentColor;border-radius:4px;font:600 .95rem/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;transition:background .2s,color .2s}
+.btn:hover{background:var(--cream);color:var(--navy)}
+.btn.solid{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.solid:hover{background:#f07a67;border-color:#f07a67;color:#fff}
+.hint{font:500 .95rem/1.3 var(--mono);color:var(--sun);letter-spacing:.02em}
+[data-reveal]{transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+[data-reveal].pre{opacity:0;transform:translateY(24px)}
+h2{font:500 clamp(2rem,5vw,3.4rem)/1.05 var(--disp);letter-spacing:-.01em}
+h2 em{font-style:italic;color:var(--sun)}
+section.pad{padding:clamp(4rem,10vw,7rem) 1.25rem}
+.wrap{max-width:1120px;margin:0 auto}
+.head{display:grid;gap:.9rem;justify-items:center;text-align:center;margin-bottom:2.2rem}
+.head p.lede{max-width:34rem;color:#d6c9b0;font:400 1.05rem/1.55 var(--disp)}
+
+/* ---------------- gate ---------------- */
+#gate{position:fixed;inset:0;z-index:50;background:#1c130d;transition:opacity 1s ease}
+#gate.gone{opacity:0;pointer-events:none}
+#gateCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+.gate-top{position:absolute;inset:0 0 auto;z-index:3;display:grid;justify-items:center;gap:.6rem;padding:calc(3.4rem + env(safe-area-inset-top)) 1.25rem 3rem;text-align:center;background:linear-gradient(rgba(14,8,4,.82),rgba(14,8,4,0));pointer-events:none;transition:opacity .5s}
+.gate-top h1{font:500 clamp(1.5rem,4vw,2.6rem)/1.1 var(--disp);font-style:italic;text-shadow:0 2px 20px rgba(0,0,0,.6);max-width:30ch}
+.gate-ui{position:absolute;inset:auto 0 0;z-index:3;display:grid;justify-items:center;gap:.8rem;padding:2.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(rgba(14,8,4,0),rgba(14,8,4,.85));transition:opacity .5s}
+.tear{position:relative;display:inline-flex;align-items:center;gap:.8em;min-height:56px;padding:.9em 1.9em;border-radius:6px;background:var(--coral);color:#fff;font:700 1.05rem/1 var(--cond);letter-spacing:.24em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.2);transition:transform .15s,opacity .3s}
+.tear::before,.tear::after{content:"";position:absolute;top:8px;bottom:8px;width:0;border-left:2px dashed rgba(255,255,255,.55)}
+.tear::before{left:12px}.tear::after{right:12px}
+.tear:active{transform:scale(.97)}
+.tear[disabled]{opacity:.45;cursor:default}
+#loadLabel{font:500 .95rem/1.3 var(--mono);color:#e8d9bd}
+.gate-tools{position:absolute;z-index:4;top:calc(.9rem + env(safe-area-inset-top));right:.9rem}
+.chip{min-height:40px;padding:.55em 1.1em;border:1px solid rgba(246,236,216,.45);border-radius:999px;font:600 .8rem/1 var(--cond);letter-spacing:.22em;text-transform:uppercase;background:rgba(14,8,4,.5);backdrop-filter:blur(6px)}
+
+/* the aeroplane window we fly through */
+#cabin{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;--wall:#e6dfd0;overflow:hidden}
+#cabin.on{opacity:1}
+#cabin::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 20%,rgba(80,62,38,.26) 72%,rgba(40,30,18,.55) 130%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");transition:opacity .8s}
+#cabin.fade::after{opacity:0}
+#win{position:absolute;left:50%;top:50%;width:min(46vmin,330px);height:min(66vmin,470px);margin:calc(min(66vmin,470px) / -2) 0 0 calc(min(46vmin,330px) / -2);border-radius:44% / 31%;overflow:hidden;transform:scale(1);will-change:transform;
+  box-shadow:inset 0 0 34px rgba(0,0,0,.6),0 0 0 9px #c9c4b8,0 0 0 10px rgba(0,0,0,.35),0 0 0 36px #ece8df,0 0 0 37px rgba(0,0,0,.2),0 0 0 300vmax var(--wall);background:transparent}
+#win::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(255,255,255,.06) 70%)}
+#shade{position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(180deg,#f2f0ea 0 6px,#e2ded4 6px 7px);transition:transform .45s cubic-bezier(.6,.02,.2,1)}
+#shade::after{content:"";position:absolute;left:34%;right:34%;bottom:7%;height:9px;border-radius:5px;background:#cfc9bc;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#shade.up{transform:translateY(-100%)}
+
+/* ---------------- hero ---------------- */
+.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#d89b72}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(8,24,42,.62),rgba(8,24,42,0) 40%,rgba(8,24,42,0) 62%,rgba(8,24,42,.65))}
+.hero-copy{position:absolute;inset:0 0 auto;z-index:2;display:grid;gap:.9rem;justify-items:center;text-align:center;padding:clamp(4.5rem,13vh,8rem) 1.25rem 0;text-shadow:0 1px 3px rgba(20,12,8,.55),0 2px 26px rgba(20,12,8,.7);opacity:0;transform:translateY(18px);transition:opacity 1.4s .2s,transform 1.4s .2s}
+.hero-copy.in{opacity:1;transform:none}
+.names{font:500 clamp(3.2rem,11vw,8rem)/.9 var(--disp);letter-spacing:-.02em}
+.names i{display:block;font-size:.38em;color:var(--sun);margin:.1em 0;font-weight:400}
+@media(min-width:760px){.names{display:flex;gap:.22em;align-items:baseline;justify-content:center;font-size:clamp(3.6rem,8.4vw,7rem)}.names i{display:inline;font-size:.55em;margin:0}.hero-copy{padding-top:clamp(3.5rem,9vh,6rem)}}
+.hero-date{font:600 clamp(1rem,2.2vw,1.35rem)/1 var(--cond);letter-spacing:.34em;text-transform:uppercase}
+.native{font:500 clamp(1.1rem,2.4vw,1.5rem)/1.3 var(--disp);color:var(--sand)}
+.hero-guest{font:italic 400 clamp(1.05rem,2vw,1.4rem)/1.35 var(--disp);max-width:30ch}
+.hero-foot{position:absolute;inset:auto 0 0;z-index:2;display:grid;justify-items:center;gap:.8rem;padding:0 1rem calc(1.6rem + env(safe-area-inset-bottom));text-shadow:0 1px 14px rgba(0,0,0,.6);opacity:0;transition:opacity 1.4s .8s}
+.hero-foot.in{opacity:1}
+.cd{display:flex;gap:clamp(.8rem,3vw,1.8rem)}
+.cd div{display:grid;justify-items:center}
+.cd b{font:700 clamp(1.6rem,4vw,2.4rem)/1 var(--mono)}
+.cd span{font:600 .72rem/1 var(--cond);letter-spacing:.3em;text-transform:uppercase;color:var(--sun);margin-top:.35rem}
+.tray{position:fixed;right:.9rem;bottom:calc(.9rem + env(safe-area-inset-bottom));z-index:40;opacity:0;pointer-events:none;transition:opacity .6s}
+body:not(.locked) .tray{opacity:1;pointer-events:auto}
+.tray button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(8,24,42,.7);border:1px solid rgba(246,236,216,.4);backdrop-filter:blur(6px)}
+.tray svg{width:22px;height:22px}.tray .off{opacity:.45}
+
+/* ---------------- welcome strip ---------------- */
+.welcome{background:var(--cream);color:var(--ink);text-align:center}
+.welcome p{font:400 clamp(1.15rem,2.4vw,1.55rem)/1.5 var(--disp);max-width:34ch;margin:0 auto}
+.welcome p em{color:var(--coral)}
+.welcome .eyebrow{display:block;margin-bottom:1rem;color:var(--teal)}
+.invo{font:italic 400 1.15rem/1.5 var(--disp);color:var(--teal);margin-bottom:1rem}
+.fams{display:flex;justify-content:center;align-items:flex-start;gap:clamp(1rem,4vw,3rem);margin:2.2rem auto 0;max-width:760px}
+.fams>div{display:grid;gap:.3rem;flex:1;max-width:320px}
+.fams b{font:500 clamp(1.6rem,4vw,2.2rem)/1.1 var(--disp);color:var(--navy)}
+.fams span{font:600 .8rem/1.3 var(--cond);letter-spacing:.26em;text-transform:uppercase;color:var(--coral)}
+.fams small{font:400 1rem/1.45 var(--disp);color:#4a4a40}
+.fams>i{font:italic 400 2rem/1 var(--disp);color:var(--sun);padding-top:.3rem}
+@media(max-width:560px){.fams{flex-direction:column;align-items:center}.fams>i{padding:0}}
+
+/* ---------------- departures board ---------------- */
+.board-sec{background:radial-gradient(ellipse at 50% 0,#15324f,var(--deep) 70%)}
+.board{--cw:min(14px,calc((100vw - 120px) / 23));--ch:calc(var(--cw) * 1.7);--fs:calc(var(--cw) * 1.28);position:relative;margin:0 auto;max-width:1060px;padding:1rem .7rem 1.1rem;border-radius:10px;background:linear-gradient(#202428,#101214);box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 0 0 2px #2c3036,inset 0 2px 0 rgba(255,255,255,.08);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.2rem .35rem .9rem;font:600 .9rem/1 var(--cond);letter-spacing:.28em;text-transform:uppercase;color:#f4e6c3}
+.board-head span:first-child{display:flex;align-items:center;gap:.6em}
+.board-head svg{width:20px;height:20px;fill:var(--sun)}
+.board-head .day{color:var(--sun)}
+@media(max-width:759px){#boardCount{display:none}.board-head{font-size:.8rem;letter-spacing:.2em}}
+.brow{display:flex;flex-wrap:wrap;gap:.35rem .9rem;padding:.55rem .35rem;border-top:1px solid #2a2e33}
+.bf{display:flex}
+.bl{display:flex;gap:.6rem;flex-wrap:nowrap}
+.fl{position:relative;display:inline-block;width:var(--cw);height:var(--ch);margin:0 1px;font:700 var(--fs)/var(--ch) var(--mono);color:#f4e6c3;text-align:center;perspective:300px}
+.fl i{position:absolute;left:0;right:0;height:50%;overflow:hidden;font-style:normal;background:linear-gradient(#2a2d31,#1b1d20)}
+.fl i b{position:absolute;left:0;right:0;height:var(--ch);line-height:var(--ch);font-weight:700}
+.fl .t{top:0;border-radius:3px 3px 0 0}.fl .t b,.fl .ft b{top:0}
+.fl .b{bottom:0;border-radius:0 0 3px 3px;background:linear-gradient(#1b1d20,#25282c)}.fl .b b,.fl .fb b{bottom:0}
+.fl .ft{top:0;transform-origin:50% 100%;transform:rotateX(-90deg);border-radius:3px 3px 0 0;z-index:3}
+.fl .fb{bottom:0;transform-origin:50% 0;transform:rotateX(90deg);border-radius:0 0 3px 3px;z-index:3;background:linear-gradient(#1b1d20,#25282c)}
+.fl::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;margin-top:-.75px;background:#050607;z-index:6}
+.fl.st{color:var(--sun)}.fl.gr{color:#8fe0b0}
+.tabs{display:flex;justify-content:center;gap:.6rem;margin-top:1.3rem;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:.6em 1.2em;border:1px solid rgba(246,236,216,.35);border-radius:4px;font:600 .9rem/1 var(--cond);letter-spacing:.2em;text-transform:uppercase}
+.tabs button[aria-pressed=true]{background:var(--cream);color:var(--navy);border-color:var(--cream)}
+@media(min-width:760px){.bl{gap:1.3rem}.board{--cw:19px;--ch:30px;--fs:23px;padding:1.2rem 1.4rem 1.4rem}.brow{flex-wrap:nowrap;gap:0 1.3rem;align-items:center}.board-head{font-size:1rem}}
+
+/* ---------------- passport ---------------- */
+.pp-sec{background:linear-gradient(#0a1d31,#0c2640 40%,#10304f);overflow:clip}
+.book-wrap{perspective:2200px;position:relative;height:calc(clamp(270px,78vw,380px) * 1.38 + 20px)}
+.book{--lw:clamp(270px,78vw,380px);--lh:calc(var(--lw) * 1.38);position:relative;width:calc(var(--lw) * 2);height:var(--lh);left:50%;margin-left:calc(var(--lw) * -1);transform:translateX(calc(var(--lw) * -.5));transition:transform .9s cubic-bezier(.5,.05,.2,1);cursor:pointer}
+.book.open{transform:translateX(0)}
+@media(max-width:760px){.book.open{transform:translateX(calc(var(--lw) * -.5))}}
+.leaf{position:absolute;left:50%;top:0;width:var(--lw);height:var(--lh);transform-origin:left center;transition:transform .95s cubic-bezier(.5,.05,.2,1);transform-style:preserve-3d}
+.leaf.flipped{transform:rotateY(-180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;color:var(--ink)}
+.face.back{transform:rotateY(180deg)}
+.face.front{border-radius:2px 9px 9px 2px;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.face.back{border-radius:9px 2px 2px 9px;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.face.page{background:radial-gradient(circle at 18% 8%,rgba(255,255,255,.6),transparent 55%),repeating-radial-gradient(circle at 50% 130%,rgba(29,133,135,.1) 0 1.5px,transparent 1.5px 6px),repeating-radial-gradient(circle at 50% -30%,rgba(232,96,76,.08) 0 1.5px,transparent 1.5px 9px),var(--paper)}
+.face.page::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+.face.front.page::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 9%)}
+.face.back.page::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(270deg,rgba(0,0,0,.22),rgba(0,0,0,0) 9%)}
+.face.cover{background:url(assets/tex/fabric_leather_02_diff.jpg) center/cover;background-color:#2b5c9a;background-blend-mode:soft-light;color:#f3c76e;display:grid;place-items:center;text-align:center;padding:1.5rem;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),inset 0 0 60px rgba(0,0,0,.5),0 22px 50px rgba(0,0,0,.5)}
+.foil{background:linear-gradient(135deg,#a8782a,#f7dc8e 35%,#c79036 55%,#f3c76e 80%,#946620);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.cover .rep{font:600 .85rem/1 var(--cond);letter-spacing:.4em}
+.cover .nm{font:700 clamp(2rem,9vw,2.8rem)/1 var(--cond);letter-spacing:.14em;margin:.4rem 0 1.2rem}
+.cover svg{width:46%;margin:0 auto 1.2rem;stroke:#f3c76e;fill:none;stroke-width:2.2;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.cover .pp{font:700 clamp(1.6rem,7vw,2.2rem)/1 var(--cond);letter-spacing:.34em;margin-left:.34em}
+.cover small{display:block;margin-top:.7rem;font:500 .85rem/1.3 var(--cond);letter-spacing:.22em;text-transform:uppercase;opacity:.9}
+.vp{position:absolute;inset:0;display:flex;flex-direction:column;padding:1.15rem 1.2rem 1rem 1.5rem;gap:.5rem}
+.vp .top{display:flex;justify-content:space-between;align-items:baseline;font:700 .75rem/1 var(--cond);letter-spacing:.28em;text-transform:uppercase;color:var(--teal);border-bottom:1.5px solid rgba(29,133,135,.5);padding-bottom:.5rem}
+.vp h3{font:500 clamp(1.6rem,6.5vw,2.1rem)/1.05 var(--disp);color:var(--navy);margin-top:.3rem}
+.vp dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;font:500 .98rem/1.25 var(--mono);margin-top:.3rem}
+.vp dt{font:600 .75rem/1.6 var(--cond);letter-spacing:.22em;text-transform:uppercase;color:#6e6a5a}
+.vp dd{color:var(--ink)}
+.vp .acts{display:flex;gap:.5rem;margin-top:auto;position:relative;z-index:4}
+.vp .acts .btn{min-height:40px;padding:.55em 1em;font-size:.8rem;color:var(--navy);border-width:1.5px;background:rgba(255,255,255,.35)}
+.vp .acts .btn:hover{background:var(--navy);color:#fff}
+.mrz{font:500 .72rem/1.35 var(--mono);color:#8a846f;letter-spacing:.04em;word-break:break-all;margin-top:.5rem}
+.stampbox{position:absolute;right:.3rem;bottom:3.7rem;width:62%;aspect-ratio:1;pointer-events:none;mix-blend-mode:multiply;z-index:3}
+.stampbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stampbox .base{filter:url(#ink);opacity:0}
+.stampbox .bleed{filter:blur(1.8px);opacity:0}
+.stampbox.go .base{animation:thud .75s cubic-bezier(.2,.9,.3,1.1) forwards}
+.stampbox.go .bleed{animation:bleed 1.6s .12s ease-out forwards}
+@keyframes thud{0%{opacity:0;transform:scale(1.75) rotate(var(--rot,-8deg))}30%{opacity:.95;transform:scale(.93) rotate(var(--rot,-8deg))}55%{transform:scale(1.03) rotate(var(--rot,-8deg))}100%{opacity:.9;transform:scale(1) rotate(var(--rot,-8deg))}}
+@keyframes bleed{0%{opacity:0;transform:rotate(var(--rot,-8deg)) scale(.98)}30%{opacity:.5}100%{opacity:.32;transform:rotate(var(--rot,-8deg)) scale(1.012)}}
+.leaf.thud .face.front{animation:shake .28s}
+@keyframes shake{0%,100%{transform:translateY(0)}35%{transform:translateY(3px)}70%{transform:translateY(-1px)}}
+.note{position:absolute;inset:0;padding:1.3rem 1.6rem 1rem 1.2rem;display:flex;flex-direction:column;gap:.55rem}
+.note .top{font:700 .75rem/1 var(--cond);letter-spacing:.28em;text-transform:uppercase;color:var(--coral);border-bottom:1.5px solid rgba(232,96,76,.45);padding-bottom:.5rem}
+.note p{font:italic 400 1.12rem/1.4 var(--disp);color:#3a3a32}
+.note .sw{display:flex;gap:.4rem;margin-top:.2rem}.note .sw i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2),0 1px 2px rgba(0,0,0,.25)}
+.note .dn{margin-top:auto;font:500 5.5rem/.8 var(--disp);font-style:italic;color:rgba(29,133,135,.16);padding-bottom:.4rem}
+.note .ln{margin-top:0;margin-top:auto;border-top:1px dashed #b8b09a;padding-top:.5rem;font:500 .7rem/1.4 var(--mono);color:#8a846f}
+.pnav{display:flex;justify-content:center;align-items:center;gap:1rem;margin-top:2rem;font:500 .95rem/1 var(--mono)}
+.pnav button{min-width:56px;min-height:48px;border:1px solid rgba(246,236,216,.4);border-radius:4px;font:700 1.3rem/1 var(--cond);letter-spacing:.1em}
+.pnav button:disabled{opacity:.3;cursor:default}
+
+/* ---------------- suitcase ---------------- */
+.pack-sec{background:linear-gradient(#10304f,#1a1510 38%,#1c130d)}
+.case{position:relative;height:min(62vw,560px);min-height:400px;max-width:1000px;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.55);cursor:pointer;background:#1c130d}
+.case canvas{position:absolute;inset:0;width:100%;height:100%}
+.case .chip{position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);white-space:nowrap;z-index:2;transition:opacity .4s}
+.case.open .chip{opacity:0;pointer-events:none}
+.tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem;max-width:1000px;margin:2rem auto 0}
+.tag{position:relative;padding:2.1rem 1.2rem 1.2rem;border-radius:4px 4px 8px 8px;background:#f5f2ea;color:var(--ink);box-shadow:0 14px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(30px) rotate(var(--r,0deg));transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.tag::before{content:"";position:absolute;top:.7rem;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#1c130d;box-shadow:inset 0 0 0 3px #c9c3b2}
+.tag::after{content:"";position:absolute;top:0;left:0;right:0;height:.45rem;border-radius:4px 4px 0 0;background:var(--c,#e8604c)}
+.pack.open .tag{opacity:1;transform:rotate(var(--r,0deg))}
+.tag h3{font:700 1.35rem/1.1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--navy)}
+.tag .when{font:500 .78rem/1.4 var(--mono);color:#6e6a5a;margin:.2rem 0 .6rem}
+.tag p{font:400 1rem/1.4 var(--disp)}
+.tag .sw{display:flex;gap:.4rem;margin-top:.8rem}.tag .sw i{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.pack-extra{max-width:1000px;margin:1.6rem auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;opacity:0;transition:opacity .8s .5s}
+.pack.open .pack-extra{opacity:1}
+.pack-extra div{padding:.9rem 1rem;border:1px dashed rgba(246,236,216,.35);border-radius:4px;font:400 1rem/1.4 var(--disp);color:#e7dcc5}
+.pack-extra b{display:block;font:700 .78rem/1 var(--cond);letter-spacing:.26em;text-transform:uppercase;color:var(--sun);margin-bottom:.35rem}
+
+/* ---------------- arrival ---------------- */
+.arr{background:var(--cream);color:var(--ink)}
+.arr h2 em{color:var(--coral)}
+.arr .eyebrow{color:var(--teal)}
+.arr .head p.lede{color:#4a4a40}
+.arr address{font:normal 600 .95rem/1.4 var(--cond);letter-spacing:.18em;text-transform:uppercase;color:var(--navy)}
+.arr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;max-width:960px;margin:0 auto 1.8rem}
+.arr-grid div{padding:1.1rem 1.2rem;border-top:3px solid var(--teal);background:#fffaf0;box-shadow:0 8px 20px rgba(60,40,10,.1)}
+.arr-grid b{display:block;font:700 .8rem/1 var(--cond);letter-spacing:.28em;text-transform:uppercase;color:var(--teal);margin-bottom:.4rem}
+.arr-grid p{font:400 1.02rem/1.45 var(--disp)}
+.kit{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+.kit .btn{color:var(--navy);border-color:var(--navy)}
+.kit .btn:hover{background:var(--navy);color:#fff}
+
+/* ---------------- check-in (rsvp) ---------------- */
+.rsvp{background:linear-gradient(#0e2a44,#08182a)}
+.ci{max-width:760px;margin:0 auto;padding:clamp(1.2rem,4vw,2rem);border-radius:10px;background:#f6f1e4;color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.5);position:relative}
+.ci::before,.ci::after{content:"";position:absolute;top:96px;width:26px;height:26px;border-radius:50%;background:#0e2a44}
+.ci::before{left:-13px}.ci::after{right:-13px}
+.ci-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:1rem;border-bottom:2px dashed #b9b19b;margin-bottom:1rem}
+.ci-head b{font:700 1.1rem/1 var(--cond);letter-spacing:.24em;text-transform:uppercase;color:var(--navy)}
+.ci-head span{font:500 .8rem/1 var(--mono);color:#6e6a5a}
+.ci .go{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:1.6rem;justify-content:center}
+.ci .go .btn{min-height:56px;font-size:1.05rem;flex:1 1 220px}
+.ci .go .btn:not(.solid){color:var(--navy);border-color:var(--navy)}
+.ci .go .btn:not(.solid):hover{background:var(--navy);color:#fff}
+.ci p{font:400 1.1rem/1.5 var(--disp);text-align:center;color:#3a3a32}
+.foot{padding:3rem 1.25rem 3.5rem;text-align:center;background:#06111e;color:#b9ae98;font:400 1rem/1.6 var(--disp)}
+.foot b{display:block;font:500 2rem/1.1 var(--disp);color:var(--cream);margin-bottom:.4rem}
+.foot a{color:var(--sun)}
+.credit{display:block;margin-top:.8rem;font-size:.75rem;opacity:.7}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body class="locked">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ink" x="-15%" y="-15%" width="130%" height="130%">
+  <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -.8" result="holes"/>
+  <feComposite in="SourceGraphic" in2="holes" operator="in" result="speck"/>
+  <feTurbulence type="turbulence" baseFrequency=".03" numOctaves="2" seed="9" result="w"/>
+  <feDisplacementMap in="speck" in2="w" scale="3.2"/>
+</filter></defs></svg>
+
+<div id="gate">
+  <canvas id="gateCanvas" aria-label="A boarding pass, a passport and sunglasses on a wooden table"></canvas>
+  <div id="cabin" aria-hidden="true"><div id="win"><div id="shade"></div></div></div>
+  <div class="gate-top" id="gateTop">
+    <p class="eyebrow" id="gateKick">Udaan Airlines · UD 213 · Goa</p>
+    <h1 id="gateTitle">Your boarding pass is ready</h1>
+  </div>
+  <div class="gate-tools"><button class="chip" id="skip">Skip</button></div>
+  <div class="gate-ui" id="gateUi">
+    <button class="tear" id="openBtn" aria-describedby="loadLabel"><span>Tear the stub and board</span></button>
+    <p id="loadLabel">Preparing your invitation…</p>
+  </div>
+</div>
+
+<div class="tray"><button id="musicBtn" aria-pressed="false" aria-label="Play music"><svg viewBox="0 0 24 24" fill="none" stroke="#f6ecd8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="off" d="M3 3l18 18" stroke-width="2"/></svg></button></div>
+
+<main>
+<section class="hero" id="top">
+  <canvas id="heroCanvas" aria-label="A Goan beach at sunset with a Portuguese villa"></canvas>
+  <div class="hero-copy" id="heroCopy">
+    <p class="eyebrow" id="heroKick">Now arriving · Goa, India</p>
+    <h2 class="names"><span data-f="couple.0">Anaya</span><i>&amp;</i><span data-f="couple.1">Kabir</span></h2>
+    <p class="native" data-f="nativeNames" data-f-opt></p>
+    <p class="hero-date" id="heroDate">11 · 12 · 13 February 2027</p>
+    <p class="hero-guest" id="guestLine" hidden></p>
+  </div>
+  <div class="hero-foot" id="heroFoot">
+    <div class="cd" aria-label="Time until boarding"><div><b id="cd-d">0</b><span>Days</span></div><div><b id="cd-h">00</b><span>Hours</span></div><div><b id="cd-m">00</b><span>Min</span></div><div><b id="cd-s">00</b><span>Sec</span></div></div>
+    <p class="eyebrow">Until boarding</p>
+  </div>
+</section>
+
+<section class="welcome pad">
+  <div class="wrap" data-reveal>
+    <p class="invo" data-f="invocation" data-f-opt></p>
+    <span class="eyebrow">Welcome aboard</span>
+    <p data-f="invite" data-f-opt>Three days, one villa by the sea, and everyone we love in the same row. Pack light, arrive hungry, and bring your dancing shoes. Scroll down for your flight plan.</p>
+    <div class="fams">
+      <div><b data-f="couple.0">Anaya</b><span data-f="families.0" data-f-opt>The Rao family</span><small data-f="parents.0" data-f-opt>Daughter of Mr. Vikram Rao &amp; Mrs. Meera Rao, Bengaluru</small></div>
+      <i aria-hidden="true">&amp;</i>
+      <div><b data-f="couple.1">Kabir</b><span data-f="families.1" data-f-opt>The Menon family</span><small data-f="parents.1" data-f-opt>Son of Mr. Suresh Menon &amp; Mrs. Lata Menon, Kochi</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="board-sec pad" id="itinerary">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <span class="eyebrow">Departures</span>
+      <h2 id="boardTitle">Three days, <em>one flight plan</em></h2>
+      <p class="hint" id="boardHint">Tap the board to flip to the next day</p>
+    </div>
+    <div class="board" id="board" role="button" tabindex="0" aria-label="Departures board. Tap to show the next day.">
+      <div class="board-head"><span><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Departures</span><span class="day" id="boardDay">Day 1</span><span id="boardCount">1 / 3</span></div>
+      <div id="rows"></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+</section>
+
+<section class="pp-sec pad" id="passport">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <span class="eyebrow">Passport control</span>
+      <h2>Every event gets <em>a stamp</em></h2>
+      <p class="lede">Each page is a visa for one event. Add it to your calendar, find it on the map, and watch it get stamped.</p>
+      <p class="hint" id="bookHint">Tap the passport to open it</p>
+    </div>
+    <div class="book-wrap" data-reveal>
+      <div class="book" id="book">
+        <div class="leaf" id="leaf-cover">
+          <div class="face front cover"><div><div class="rep foil">REPUBLIC OF</div><div class="nm foil" id="ppCountry">FRIENDSHIP</div>
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="46"/><ellipse cx="50" cy="50" rx="38" ry="13"/><ellipse cx="50" cy="50" rx="38" ry="13" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="38" ry="13" transform="rotate(120 50 50)"/></svg>
+            <div class="pp foil">PASSPORT</div><small id="ppLine">Anaya &amp; Kabir · Goa 2027</small></div></div>
+          <div class="face back page"><div class="vp"><div class="top"><span>Holder</span><span id="holderNo">No. UD-0213</span></div><h3 id="holderName">Honoured Guest</h3>
+            <dl id="holderDl"><dt>Nationality</dt><dd>Friend of the couple</dd><dt>Issued</dt><dd>With love</dd><dt>Valid</dt><dd>11 to 13 Feb 2027</dd><dt>Seat</dt><dd>Family Row</dd></dl>
+            <p class="mrz" id="mrz0"></p></div></div>
+        </div>
+        <div class="leaf" id="leaf-end">
+          <div class="face front page"><div class="vp"><div class="top"><span>Final page</span><span id="endTop">Goa · GOI</span></div><h3 id="endTitle">Cleared for the best weekend</h3>
+            <dl id="endDl"><dt>Status</dt><dd>Expected</dd><dt>Baggage</dt><dd>Good mood only</dd></dl>
+            <div class="stampbox" id="finalStamp"></div><p class="mrz" id="mrzEnd"></p></div></div>
+          <div class="face back page"><div class="note"><div class="top">Notes</div><p data-f="note" data-f-opt>Safe travels, and see you on the sand.</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pnav"><button id="prev" aria-label="Previous page" disabled>&larr;</button><span id="pcount">Cover</span><button id="next" aria-label="Next page">&rarr;</button></div>
+  </div>
+</section>
+
+<section class="pack-sec pad pack" id="packing">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <span class="eyebrow">Baggage allowance</span>
+      <h2>What to <em>pack</em></h2>
+      <p class="lede" id="packIntro">Goa in February is warm, bright and breezy. Here is what to bring for each event.</p>
+      <p class="hint" id="caseHint">Tap the suitcase to open it</p>
+    </div>
+    <div class="case" id="case" role="button" tabindex="0" aria-label="Suitcase. Tap to open it and see the dress code.">
+      <canvas id="caseCanvas"></canvas>
+      <button class="chip" id="caseBtn" tabindex="-1">Open the suitcase</button>
+    </div>
+    <div class="tags" id="tags"></div>
+    <div class="pack-extra" id="packExtra"></div>
+  </div>
+</section>
+
+<section class="arr pad" id="arrival">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <span class="eyebrow">Arrivals</span>
+      <h2>Getting <em>there</em></h2>
+      <address><span data-f="venueName">Villa Santa Luzia</span><br><span data-f="venueRest">Ashwem Beach Road, Pernem, Goa 403527</span></address>
+      <p class="lede" data-f="stay" data-f-opt>The villa sits behind the dunes on Ashwem Beach, in North Goa.</p>
+    </div>
+    <div class="arr-grid" id="arrGrid" data-reveal></div>
+    <div class="kit"><a class="btn" data-f-href="map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Villa%20Santa%20Luzia%2C%20Ashwem%20Beach%20Road%2C%20Pernem%2C%20Goa%20403527" target="_blank" rel="noopener">Directions</a></div>
+  </div>
+</section>
+
+<section class="rsvp pad" id="rsvp" data-f-hide="rsvp">
+  <div class="wrap">
+    <div class="head" data-reveal>
+      <span class="eyebrow">Kindly reply by <span data-f="rsvpBy">20 January 2027</span></span>
+      <h2>Confirm your <em>seat</em></h2>
+    </div>
+    <div class="ci" data-reveal>
+      <div class="ci-head"><b id="ciFlight">Check-in · UD 213</b><span id="ciGate">Gate: Beach Lawn</span></div>
+      <p>Tell us you are coming, and leave a blessing for the journey.</p>
+      <div class="go"><button class="btn solid" data-act="rsvp">Check in</button><button class="btn" data-act="bless">Send a blessing</button></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"><b><span data-f="couple.0">Anaya</span> &amp; <span data-f="couple.1">Kabir</span></b><span data-f="city">Goa</span> · <span id="footDates">11 to 13 February 2027</span><a class="credit" href="CREDITS.md">Credits</a></footer>
+
+<!-- The couple's own lines for this design: fill.js puts them here, the script below draws them where they belong. -->
+<!-- The page script draws the board, visas, tags and suitcase from the content itself; these lists name the parts it reads. -->
+<div hidden id="evList" data-f-each="events"><p data-f-item><b data-f=".name"></b><i data-f=".script"></i><span data-f=".where"></span><span data-f=".note"></span><a data-f-href=".map"></a></p></div>
+<div hidden id="dressList" data-f-each="dress"><p data-f-item><b data-f=".event"></b><span data-f=".look"></span></p></div>
+<div hidden id="linesList"><p data-f="lines.airline"></p><p data-f="lines.flight"></p><p data-f="lines.fromCode"></p><p data-f="lines.fromCity"></p><p data-f="lines.toCode"></p><p data-f="lines.toCity"></p><p data-f="lines.seat"></p><p data-f="lines.travelClass"></p><p data-f="lines.passFooter"></p><p data-f="lines.sticker"></p><p data-f="lines.passportCountry"></p><p data-f="lines.holder"></p><p data-f="lines.finalPage"></p><p data-f="lines.eventGates"></p><p data-f="lines.stamps"></p><p data-f="lines.fillers"></p><p data-f="lines.packIntro"></p><p data-f="lines.packing"></p></div>
+<div hidden id="notesList" data-f-each="notes"><p data-f-item data-f="."></p></div>
+
+<script type="module">
+import { reveals, guest, onGuest, live, isoOf, countdown, ics, mapUrl, music, buzz, clamp, esc } from '../_shared/invite.js';
+
+const $ = (id) => document.getElementById(id);
+const rows = (s) => String(s ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+const up = (s) => String(s ?? '').toUpperCase();
+
+/* ---------------- the sample couple, in the shape fill.js sends (a couple's content replaces it in live() below) ---------------- */
+const SAMPLE = {
+  couple: ['Anaya', 'Kabir'], city: 'Goa',
+  venue: 'Villa Santa Luzia, Ashwem Beach Road, Pernem, Goa 403527',
+  notes: ['By air: Fly into Mopa (GOX) for a 30 minute drive, or Dabolim (GOI) for about 75 minutes.', 'The villa: Villa Santa Luzia, a restored Portuguese-era house with a long balcao and a courtyard.', 'Shuttles: Free shuttles run from the villa to the sundowner and back, every half hour.'],
+  main: { start: '20270213T163000', iso: '2027-02-13T16:30:00+05:30' },
+  events: [
+    { name: 'Welcome Sundowner', where: 'Sol Beach Club, Ashwem Beach, Pernem, Goa', start: '20270211T173000', iso: '2027-02-11T17:30:00+05:30', look: 'Beach casual. Linen, sundresses and bare feet in the sand.', colors: ['#f6f1e6', '#9fd3c7', '#f2c9a0'] },
+    { name: 'Mehendi & Haldi', where: 'Villa Santa Luzia, Ashwem Beach Road, Pernem, Goa', start: '20270212T110000', iso: '2027-02-12T11:00:00+05:30', look: 'Yellows, oranges and florals. Wear something that can take a splash of haldi.', colors: ['#f2b705', '#e8871e', '#f7e08a'] },
+    { name: 'The Ceremony', where: 'Villa Santa Luzia, Beach Lawn, Ashwem Beach Road, Pernem, Goa', start: '20270213T163000', iso: '2027-02-13T16:30:00+05:30', main: true, look: 'Pastels and sand tones, please skip white. Wedges or bare feet beat heels on sand.', colors: ['#f3d3c7', '#b9d3cc', '#e7d9b5'] },
+    { name: 'Reception', where: 'Villa Santa Luzia, Courtyard, Ashwem Beach Road, Pernem, Goa', start: '20270213T200000', iso: '2027-02-13T20:00:00+05:30', look: 'Cocktail attire in jewel tones. The evening breeze is cool, so bring a wrap.', colors: ['#0f3d8a', '#8c1f33', '#d9a64c'] },
+  ],
+};
+// The design's own lines (content field "lines"), one string each; lists are one item per line.
+const S = {
+  airline: 'Udaan Airlines',
+  flight: 'UD 213',
+  fromCode: 'HOM',
+  fromCity: 'Wherever you are',
+  toCode: 'GOI',
+  toCity: 'Goa, India',
+  seat: 'Family Row',
+  travelClass: 'Friends & Family',
+  passFooter: 'One tap to check in\nFree champagne',
+  sticker: 'Susegad\nTake it easy',
+  passportCountry: 'Friendship',
+  holder: 'Friend of the couple\nWith love',
+  finalPage: 'Cleared for the best weekend\nExpected\nGood mood only',
+  eventGates: 'Beach\nVeranda\nBeach Lawn\nCourtyard',
+  stamps: 'Sol Beach Club\nAdmitted\nCleared for takeoff\nFinal approach',
+  fillers: 'Day 1, 14:00, Welcome desk, Villa, Check in\nDay 1, 21:30, Shuttle home, Beach, On time\nDay 2, 07:30, Sunrise yoga, Dunes, Optional\nDay 2, 19:30, Susegad dinner, Courtyard, On time\nDay 3, 09:00, Beach breakfast, Shack, On time\nDay 3, 23:45, Last call, Courtyard, Delayed',
+  packIntro: 'Goa in February is warm, bright and breezy. Here is what to bring for each event.',
+  packing: 'Weather: About 31 C by day, 22 C at night. Sea breeze after sunset.\nFootwear: Sand is lovely, heels are not. Bring wedges or go barefoot.\nAlso pack: Sunscreen, sunglasses, a light wrap and a big appetite.',
+};
+
+/* ---------------- dates: fill.js starts ("20270211T173000", the venue's wall time) ---------------- */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function when(start) {
+  const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(start || '');
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number), wd = new Date(y, mo - 1, d).getDay();
+  return { key: m[1] + m[2] + m[3], y, mo, d, year: String(y), month: MONTH[mo - 1], mon: MON[mo - 1], weekday: DAY[wd], wd: DAY[wd].slice(0, 3),
+    hm: `${m[4]}:${m[5]}`, clock: (h % 12 || 12) + (mi ? ':' + m[5] : '') + (h < 12 ? ' AM' : ' PM') };
+}
+// "11 · 12 · 13 February 2027" for the hero, "11 to 13 February 2027" (or Feb) for the passport and footer.
+function spans(ds, short) {
+  if (!ds.length) return '';
+  const a = ds[0], z = ds[ds.length - 1], M = (t) => (short ? t.mon : t.month);
+  const sameM = ds.every((t) => t.mo === a.mo && t.y === a.y);
+  if (ds.length === 1) return `${a.d} ${M(a)} ${a.year}`;
+  return sameM ? `${a.d} to ${z.d} ${M(a)} ${a.year}` : `${a.d} ${M(a)}${a.y !== z.y ? ' ' + a.year : ''} to ${z.d} ${M(z)} ${z.year}`;
+}
+function dots(ds) {
+  if (!ds.length) return '';
+  const a = ds[0];
+  if (ds.length <= 4 && ds.every((t) => t.mo === a.mo && t.y === a.y)) return `${ds.map((t) => t.d).join(' · ')} ${a.month} ${a.year}`;
+  return spans(ds);
+}
+// Passport machine lines: capitals and letters only, spaces as "<".
+const mrzName = (s) => up(String(s ?? '').normalize('NFKD').replace(/[^A-Za-z ]/g, '').trim()).replace(/ +/g, '<');
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+
+/* ---------------- the model the page draws from ---------------- */
+const KINDS = ['round', 'rect', 'oval', 'scallop'], INKS = ['#1d8587', '#d9731a', '#b3262f', '#5b2a86'], ROTS = [-9, 6, -6, 8], TAGC = ['#1d8587', '#f2a23a', '#e8604c', '#5b2a86'];
+const SW = [['#f6f1e6', '#9fd3c7', '#f2c9a0'], ['#f2b705', '#e8871e', '#f7e08a'], ['#f3d3c7', '#b9d3cc', '#e7d9b5'], ['#0f3d8a', '#8c1f33', '#d9a64c']];
+const hexOk = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
+let C;
+function model(d) {
+  const L = (k) => (d.lines?.[k] === undefined ? S[k] : String(d.lines[k] ?? '').trim()); // an empty line was cleared by the couple
+  const names = (d.couple || ['', '']).map((x) => String(x ?? '').trim()), couple = names.filter(Boolean).join(' & ');
+  const flight = L('flight'), prefix = up(flight.replace(/[^A-Za-z]/g, '')), digits = flight.replace(/\D/g, '');
+  const evs = d.events || [];
+  let mainIdx = evs.findIndex((e) => e.main); if (mainIdx < 0) mainIdx = 0;
+  const gates = rows(L('eventGates')), stamps = rows(L('stamps'));
+  const keys = [...new Set(evs.map((e) => when(e.start)?.key).filter(Boolean))].sort();
+  const flightOf = (i) => (flight ? (digits ? prefix + (+digits - mainIdx + i) : prefix) : '');
+  const events = evs.map((e, i) => {
+    const t = when(e.start), iso = e.iso || isoOf(e.start), where = String(e.where || d.venue || ''), parts = where.split(',').map((x) => x.trim()).filter(Boolean);
+    let short = up(e.name).trim(); while (short.length > 16 && short.includes(' ')) short = short.slice(short.indexOf(' ') + 1);
+    return {
+      name: e.name || '', script: e.script || '', note: e.note || '', look: e.look || '', where, place: parts[0] || '', addr: parts.slice(1).join(', '), map: e.map || (where ? mapUrl(where) : ''),
+      sw: (e.colors || []).filter(hexOk), t, iso, end: iso && new Date(new Date(iso).getTime() + 3 * 3600e3).toISOString(),
+      day: t ? keys.indexOf(t.key) + 1 : 0, gate: gates[i] || '', flight: flightOf(i), short, status: i === mainIdx && evs.length > 1 ? 'BOARDING' : 'ON TIME',
+      stamp: { kind: KINDS[i % 4], col: INKS[i % 4], rot: ROTS[i % 4], a: up(stamps[i] || ''), b: short, big: t ? up(`${t.d} ${t.mon}`) : '', year: t?.year || '' }, cl: TAGC[i % 4],
+    };
+  });
+  const ds = keys.map((k) => events.find((e) => e.t?.key === k).t);
+  const mainT = when(d.main?.start) || events[mainIdx]?.t || null;
+  if (!ds.length && mainT) ds.push(mainT);
+  const fillers = rows(L('fillers')).map((line, i) => {
+    const p = line.split(',').map((x) => x.trim());
+    if (!/^(day\s*)?\d+$/i.test(p[0] || '')) p.unshift('1');
+    return { day: +p[0].replace(/\D/g, ''), hm: p[1] || '', name: p[2] || '', gate: p[3] || '', status: p[4] || '', flight: flight && digits ? prefix + (Math.floor(+digits / 100) * 100 + 1 + i) : prefix };
+  });
+  const tips = (list) => list.map((x) => { const k = x.indexOf(': '); return k > 0 && k < 30 ? [x.slice(0, k), x.slice(k + 2)] : ['', x]; });
+  return {
+    names, couple, city: String(d.city || ''), venue: String(d.venue || ''), events, mainIdx, mainT, ds,
+    mainIso: d.main?.iso || (d.main?.start ? isoOf(d.main.start) : '') || events[mainIdx]?.iso || '',
+    airline: L('airline'), flight, prefix, digits, fromCode: L('fromCode'), fromCity: L('fromCity'), toCode: L('toCode'), toCity: L('toCity'),
+    seat: L('seat'), cls: L('travelClass'), footer: rows(L('passFooter')), sticker: rows(L('sticker')), country: L('passportCountry'),
+    holder: rows(L('holder')), fin: rows(L('finalPage')), fillers, packIntro: L('packIntro'), packing: tips(rows(L('packing'))), notes: tips((d.notes || []).map((x) => String(x ?? '').trim()).filter(Boolean)),
+  };
+}
+
+/* ---------------- guest name ---------------- */
+let G = '';
+function greet(g) {
+  G = g;
+  $('gateTitle').textContent = `${g}, your boarding pass is ready`;
+  const gl = $('guestLine'); gl.hidden = false; gl.textContent = `Dear ${g}, your seat is waiting.`;
+  $('holderName').textContent = g;
+  drawMrz(); redraw3d();
+}
+
+/* ---------------- audio ---------------- */
+const tune = music({ root: 196, scale: [0, 2, 4, 5, 7, 9, 10, 12], tempo: 0.7, gain: 0.12 });
+const musicBtn = $('musicBtn');
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); musicBtn.querySelector('.off').style.opacity = on ? 0 : 0.9; };
+musicBtn.addEventListener('click', () => setMusic(!tune.playing)); musicBtn.querySelector('.off').style.opacity = 0.9;
+let ac;
+function tearSound() {
+  try {
+    ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    const len = ac.sampleRate * 0.95, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) { const t = i / len, burst = Math.random() < 0.5 + 0.4 * Math.sin(t * 60) ? 1 : 0.25; d[i] = (Math.random() * 2 - 1) * burst * Math.min(1, t * 20) * (1 - t * 0.7); }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.6; v.gain.value = 0.35;
+    s.connect(f).connect(v).connect(ac.destination); s.start();
+  } catch {}
+}
+function thunk() {
+  try { ac ??= new AudioContext(); const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16); v.gain.setValueAtTime(0.5, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.22); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 0.25); } catch {}
+  buzz(18);
+}
+
+/* ---------------- gate: bind first, so a tap during loading is remembered ---------------- */
+let gl = null, gateApi = null, heroApi = null, caseApi = null, ready = false, wantOpen = false, done = false;
+const loadLabel = $('loadLabel'), openBtn = $('openBtn');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const gateEl = $('gate'), cabin = $('cabin'), win = $('win'), shade = $('shade');
+function tryOpen(fast) {
+  if (done) return;
+  setMusic(true);
+  if (!ready) { wantOpen = fast ? 'fast' : true; loadLabel.textContent = 'Boarding as soon as it is ready…'; return; }
+  openGate(fast);
+}
+async function openGate(fast) {
+  if (done) return; done = true; buzz([20, 60, 30]);
+  $('gateTop').style.opacity = 0; $('gateUi').style.opacity = 0; $('skip').style.display = 'none';
+  const finish = () => {
+    document.body.classList.remove('locked'); gateEl.classList.add('gone');
+    $('heroCopy').classList.add('in'); $('heroFoot').classList.add('in');
+    heroApi?.setFly(1); heroApi?.setActive(true); window.scrollTo(0, 0);
+    setTimeout(() => { gateEl.remove(); gateApi?.dispose(); gateApi = null; }, 1200);
+  };
+  if (fast || !gateApi) { heroApi?.setFly(1); return finish(); }
+  tearSound();
+  await gateApi.tear();
+  heroApi?.setActive(true); heroApi?.setFly(0);
+  cabin.classList.add('on'); await wait(120);
+  $('gateCanvas').style.visibility = 'hidden'; gateEl.style.background = 'transparent';
+  shade.classList.add('up'); await wait(250);
+  const T = 1000, t0 = performance.now();
+  await new Promise((res) => {
+    (function f(now) {
+      const p = clamp((now - t0) / T), e = p * p * (3 - 2 * p), s = 1 + Math.pow(e, 2.2) * 9;
+      win.style.transform = `scale(${s})`; heroApi?.setFly(clamp(p * 1.05));
+      if (p > 0.4) cabin.classList.add('fade');
+      if (p > 0.3) document.body.classList.remove('locked');
+      if (p < 1) requestAnimationFrame(f); else res();
+    })(t0);
+  });
+  gateApi?.setActive(false);
+  finish();
+}
+openBtn.addEventListener('click', () => tryOpen());
+$('gateCanvas').addEventListener('click', () => tryOpen());
+$('skip').addEventListener('click', () => tryOpen(true));
+new IntersectionObserver(([e]) => heroApi?.setActive(e.isIntersecting && done)).observe($('top'));
+
+/* ---------------- countdown ---------------- */
+const cd = countdown('2027-02-13T16:30:00+05:30', { d: $('cd-d'), h: $('cd-h'), m: $('cd-m'), s: $('cd-s') });
+
+/* ---------------- departures board: split-flap letters ---------------- */
+const CH = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:&.-/';
+const FD = 34;
+function cell(cls = '') {
+  const el = document.createElement('span'); el.className = 'fl ' + cls;
+  el.innerHTML = '<i class="t"><b> </b></i><i class="b"><b> </b></i><i class="ft"><b> </b></i><i class="fb"><b> </b></i>';
+  const q = (s) => el.querySelector(s + ' b');
+  return { el, ch: ' ', t: q('.t'), b: q('.b'), ft: el.querySelector('.ft'), fb: el.querySelector('.fb'), ftb: q('.ft'), fbb: q('.fb') };
+}
+function step(c, from, to) {
+  c.t.textContent = to; c.ftb.textContent = from; c.fbb.textContent = to;
+  c.ft.getAnimations().forEach((a) => a.cancel()); c.fb.getAnimations().forEach((a) => a.cancel());
+  c.ft.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { duration: FD, easing: 'ease-in', fill: 'forwards' });
+  return c.fb.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: FD, delay: FD, easing: 'ease-out', fill: 'forwards' }).finished.then(() => { c.b.textContent = to; c.ch = to; }).catch(() => {});
+}
+async function flipTo(c, to, delay = 0) {
+  to = CH.includes(to) ? to : ' ';
+  const tok = (c.tok = (c.tok || 0) + 1);
+  if (delay) await wait(delay);
+  if (c.tok !== tok || c.ch === to) return;
+  const ti = CH.indexOf(to), n = CH.length, steps = Math.min((ti - CH.indexOf(c.ch) + n) % n, 3 + Math.floor(Math.random() * 6)), i = (ti - steps + n) % n;
+  let cur = c.ch;
+  if (CH.indexOf(cur) !== i) { cur = CH[i]; c.ch = cur; c.b.textContent = cur; c.t.textContent = cur; }
+  while (cur !== to && c.tok === tok) { const nx = CH[(CH.indexOf(cur) + 1) % CH.length]; await step(c, cur, nx); cur = nx; }
+}
+const FIELDS = [['hm', 5, ''], ['flight', 5, ''], ['name', 16, ''], ['gate', 9, ''], ['status', 8, 'st']];
+const rowsEl = $('rows'), boardCells = [];
+for (let r = 0; r < 3; r++) {
+  const row = document.createElement('div'), cs = {}; row.className = 'brow';
+  const mk = (key, n, cls) => { const f = document.createElement('div'); f.className = 'bf'; cs[key] = Array.from({ length: n }, () => { const c = cell(cls); f.append(c.el); return c; }); return f; };
+  // phone: time and name on the first line, the rest on the second; desktop: one line
+  const l1 = document.createElement('div'), l2 = document.createElement('div'); l1.className = l2.className = 'bl';
+  l1.append(mk('hm', 5, ''), mk('name', 16, '')); l2.append(mk('flight', 5, ''), mk('gate', 9, ''), mk('status', 8, 'st'));
+  row.append(l1, l2); rowsEl.append(row); boardCells.push(cs);
+}
+const pad = (s, n) => up(s).slice(0, n).padEnd(n, ' ');
+function showRows(list) {
+  let k = 0;
+  boardCells.forEach((cs, r) => {
+    const it = list[r] || {};
+    for (const [key, n] of FIELDS) { const txt = pad(it[key] || '', n); cs[key].forEach((c, i) => { flipTo(c, txt[i], 30 + k * 3 + Math.random() * 100); k++; }); }
+  });
+}
+const dayRows = (n) => [...C.events.filter((e) => e.day === n).map((e) => ({ hm: e.t.hm, flight: e.flight, name: e.short, gate: e.gate, status: e.status })), ...C.fillers.filter((f) => f.day === n)]
+  .sort((a, b) => a.hm.localeCompare(b.hm)).slice(0, 3);
+let dayIdx = 0, boardShown = false;
+const tabs = $('tabs');
+function dayLabel(i) { const t = C.ds[i]; $('boardDay').textContent = t ? `Day ${i + 1} · ${t.wd} ${t.d} ${t.mon}` : ''; $('boardCount').textContent = C.ds.length ? `${i + 1} / ${C.ds.length}` : ''; }
+function showDay(i, quiet) {
+  const n = C.ds.length; if (!n) { showRows([]); dayLabel(0); return; }
+  dayIdx = (i + n) % n;
+  dayLabel(dayIdx);
+  tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === dayIdx));
+  showRows(dayRows(dayIdx + 1)); if (!quiet) buzz(8);
+}
+function drawBoard() {
+  const n = C.ds.length;
+  tabs.replaceChildren(...C.ds.map((t, i) => { const b = document.createElement('button'); b.textContent = `Day ${i + 1}`; b.setAttribute('aria-pressed', i === dayIdx); b.addEventListener('click', (e) => { e.stopPropagation(); showDay(i); }); return b; }));
+  tabs.hidden = n < 2; $('boardHint').hidden = n < 2;
+  $('boardTitle').replaceChildren(`${NUM[n] || n} ${n === 1 ? 'day' : 'days'}, `, Object.assign(document.createElement('em'), { textContent: 'one flight plan' }));
+  dayIdx = Math.min(dayIdx, Math.max(0, n - 1));
+  if (boardShown) showDay(dayIdx, true); else dayLabel(dayIdx);
+}
+$('board').addEventListener('click', () => showDay(dayIdx + 1));
+$('board').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showDay(dayIdx + 1); } });
+new IntersectionObserver(([e]) => { if (e.isIntersecting && !boardShown) { boardShown = true; showDay(dayIdx, true); } }, { threshold: 0.25 }).observe($('board'));
+
+/* ---------------- passport: pages, stamps ---------------- */
+function stampSVG(s) {
+  const c = s.col, uid = 'p' + Math.random().toString(36).slice(2, 7), a = esc(s.a), b = esc(s.b), big = esc(s.big);
+  const fitW = (t, per, max) => `textLength="${Math.min(max, t.length * per)}" lengthAdjust="spacingAndGlyphs"`;
+  const ring = (r, w) => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+  let body = '';
+  if (s.kind === 'round') body = `${ring(94, 5)}${ring(62, 2)}<path id="${uid}t" d="M26,100 a74,74 0 1,1 148,0" fill="none"/><path id="${uid}b" d="M14,100 a86,86 0 0,0 172,0" fill="none"/><text font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="2" fill="${c}" text-anchor="middle"><textPath href="#${uid}t" startOffset="50%" ${s.a.length > 18 ? fitW(s.a, 11, 210) : ''}>${a}</textPath></text><text font-family="Barlow Condensed" font-weight="700" font-size="15" letter-spacing="2" fill="${c}" text-anchor="middle"><textPath href="#${uid}b" startOffset="50%" side="left" ${s.b.length > 18 ? fitW(s.b, 10, 240) : ''}>${b}</textPath></text><text x="100" y="112" font-family="IBM Plex Mono" font-weight="700" font-size="28" text-anchor="middle" fill="${c}">${big}</text><text x="100" y="134" font-family="Barlow Condensed" font-weight="600" font-size="15" letter-spacing="4" text-anchor="middle" fill="${c}">${esc(s.year)}</text><path d="M80,84 h40 M86,78 l28,0" stroke="${c}" stroke-width="3"/>`;
+  else if (s.kind === 'rect') body = `<rect x="12" y="46" width="176" height="108" rx="10" fill="none" stroke="${c}" stroke-width="5"/><rect x="21" y="55" width="158" height="90" rx="6" fill="none" stroke="${c}" stroke-width="2"/><text x="100" y="86" font-family="Barlow Condensed" font-weight="700" font-size="26" ${fitW(s.a, 12, 150)} text-anchor="middle" fill="${c}">${a}</text><text x="100" y="118" font-family="IBM Plex Mono" font-weight="700" font-size="26" text-anchor="middle" fill="${c}">${big}</text><text x="100" y="138" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="${s.b.length > 9 ? 2 : 9}" ${s.b.length > 9 ? fitW(s.b, 10, 150) : ''} text-anchor="middle" fill="${c}">${b}</text>`;
+  else if (s.kind === 'oval') body = `<ellipse cx="100" cy="100" rx="94" ry="66" fill="none" stroke="${c}" stroke-width="5"/><ellipse cx="100" cy="100" rx="82" ry="54" fill="none" stroke="${c}" stroke-width="2"/><text x="100" y="78" font-family="Barlow Condensed" font-weight="700" font-size="20" ${fitW(s.a, 8, 140)} text-anchor="middle" fill="${c}">${a}</text><path d="M62,90 h76" stroke="${c}" stroke-width="2"/><text x="100" y="118" font-family="IBM Plex Mono" font-weight="700" font-size="30" text-anchor="middle" fill="${c}">${big}</text><text x="100" y="140" font-family="Barlow Condensed" font-weight="700" font-size="16" letter-spacing="${s.b.length > 12 ? 2 : 6}" ${s.b.length > 12 ? fitW(s.b, 9, 130) : ''} text-anchor="middle" fill="${c}">${b}</text>`;
+  else { const pts = Array.from({ length: 28 }, (_, i) => { const an = (i / 28) * Math.PI * 2, r = i % 2 ? 84 : 92; return `${100 + Math.cos(an) * r},${100 + Math.sin(an) * r}`; }).join(' '); body = `<polygon points="${pts}" fill="none" stroke="${c}" stroke-width="4.5"/>${ring(70, 2)}<text x="100" y="84" font-family="Barlow Condensed" font-weight="700" font-size="21" ${fitW(s.a, 9, 120)} text-anchor="middle" fill="${c}">${a}</text><text x="100" y="116" font-family="IBM Plex Mono" font-weight="700" font-size="28" text-anchor="middle" fill="${c}">${big}</text><text x="100" y="138" font-family="Barlow Condensed" font-weight="700" font-size="17" letter-spacing="${s.b.length > 10 ? 2 : 6}" ${s.b.length > 10 ? fitW(s.b, 9, 120) : ''} text-anchor="middle" fill="${c}">${b}</text>`; }
+  return body;
+}
+function putStamp(box, s) { box.style.setProperty('--rot', s.rot + 'deg'); const svg = (cls) => `<svg class="${cls}" viewBox="0 0 200 200">${stampSVG(s)}</svg>`; box.innerHTML = svg('bleed') + svg('base'); }
+const dl = (el, pairs) => el.replaceChildren(...pairs.filter(([, v]) => v).flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
+const mrzLines = (el, l1, l2) => el.replaceChildren(l1, document.createElement('br'), l2);
+function drawMrz() {
+  const code = mrzName(C.toCode).replace(/</g, ''), t = C.mainT, yymm = t ? String(t.y).slice(2) + String(t.mo).padStart(2, '0') : '', fl = mrzName(C.prefix) + C.digits.padStart(4, '0');
+  const mrz = (a, b) => [`P<${code}${a}<<${b}<<<<<<<<<`, `${fl}0000${code}${yymm}${b.slice(0, 10)}<<<<<<<<<`];
+  mrzLines($('mrz0'), ...mrz(mrzName(G) || 'GUEST', C.names.map(mrzName).join('')));
+  mrzLines($('mrzEnd'), ...mrz(mrzName(C.names[0]), mrzName(C.names[1])));
+}
+const book = $('book');
+let leaves = [], N = 0, idx = 0;
+const place = () => leaves.forEach((l, i) => { l.style.zIndex = i < idx ? i : N - i; l.classList.toggle('flipped', i < idx); });
+const label = () => { $('pcount').textContent = idx === 0 ? 'Cover' : idx >= N ? 'End' : `Page ${idx} of ${N - 1}`; $('prev').disabled = idx === 0; $('next').disabled = idx >= N - 1; $('bookHint').textContent = idx === 0 ? 'Tap the passport to open it' : idx < N - 1 ? 'Tap a page to turn it' : 'Tap the page to turn back'; };
+const stampLeaf = (l) => { const box = l?.querySelector('.stampbox'); if (!box || box.classList.contains('go')) return; box.classList.add('go'); l.classList.add('thud'); thunk(); setTimeout(() => l.classList.remove('thud'), 400); };
+function drawPassport() {
+  book.querySelectorAll('.leaf[data-ev]').forEach((l) => l.remove());
+  const end = $('leaf-end');
+  C.events.forEach((e, i) => {
+    const leaf = document.createElement('div'); leaf.className = 'leaf'; leaf.dataset.ev = i;
+    const t = e.t, date = t ? `${t.weekday} ${t.d} ${t.month}` : '', no = t ? t.hm.replace(':', '') : '';
+    leaf.innerHTML = `<div class="face front page"><div class="vp"><div class="top"><span>Visa · Entry permit</span><span>No. ${esc(C.prefix ? C.prefix + '-' : '')}${no}</span></div><h3></h3>
+    <dl></dl><div class="stampbox"></div><p class="mrz"></p>
+    <div class="acts"><button class="btn" data-ics>Add to calendar</button><a class="btn" target="_blank" rel="noopener">Map</a></div></div></div>
+    <div class="face back page"><div class="note"><div class="top">Conditions of entry</div><p class="look"></p><p class="enote"></p><b class="dn">Day ${e.day || i + 1}</b><div class="sw"></div><div class="ln"></div></div></div>`;
+    leaf.querySelector('h3').textContent = e.name + (e.script ? ` · ${e.script}` : '');
+    dl(leaf.querySelector('dl'), [['Date', date], ['Time', t?.clock], ['Venue', e.place], ['Gate', e.gate]]);
+    const code = mrzName(C.toCode).replace(/</g, '');
+    leaf.querySelector('.mrz').textContent = `V<${code}${mrzName(e.short).slice(0, 14)}<<${e.flight.replace(/\s/g, '')}<<<<<<<<<<<<<<<<<<<<`;
+    const map = leaf.querySelector('.acts a'); if (e.map) map.href = e.map; else map.hidden = true;
+    leaf.querySelector('[data-ics]').hidden = !e.iso;
+    const look = leaf.querySelector('.look'); look.textContent = e.look; look.hidden = !e.look;
+    const note = leaf.querySelector('.enote'); note.textContent = e.note; note.hidden = !e.note;
+    leaf.querySelector('.sw').replaceChildren(...e.sw.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
+    const ln = leaf.querySelector('.ln'); ln.replaceChildren(e.addr || e.where, ...(t ? [document.createElement('br'), `Boarding ${t.clock}`] : []));
+    putStamp(leaf.querySelector('.stampbox'), e.stamp);
+    book.insertBefore(leaf, end);
+  });
+  putStamp($('finalStamp'), { kind: 'round', col: '#1d8587', a: up(C.city ? `Welcome to ${C.city}` : 'Welcome'), b: 'SEE YOU THERE', big: up(C.toCode), year: C.mainT?.year || '', rot: -10 });
+  leaves = [...book.children]; N = leaves.length; idx = Math.min(idx, N - 1);
+  leaves.forEach((l, i) => { if (i <= idx) l.querySelector('.stampbox')?.classList.add('go'); });
+  place(); label();
+}
+function turn(dir) {
+  const to = clamp(idx + dir, 0, N - 1); if (to === idx) return;
+  const moving = leaves[dir > 0 ? idx : to]; moving.style.zIndex = N + 2; idx = to;
+  book.classList.toggle('open', idx > 0);
+  leaves.forEach((l, i) => { if (l !== moving) { l.style.zIndex = i < idx ? i : N - i; l.classList.toggle('flipped', i < idx); } });
+  moving.classList.toggle('flipped', dir > 0); buzz(8);
+  setTimeout(() => { place(); if (dir > 0) setTimeout(() => stampLeaf(leaves[idx]), 120); }, 950);
+  label();
+}
+book.addEventListener('click', (ev) => {
+  const leaf = ev.target.closest('.leaf'); if (!leaf) return;
+  if (ev.target.closest('a')) return;
+  if (ev.target.closest('[data-ics]')) {
+    const e = C.events[+leaf.dataset.ev]; if (!e?.iso) return;
+    ics({ title: `${e.name}: ${C.couple}`, start: e.iso, end: e.end, place: e.where, details: [e.t ? `Boarding ${e.t.clock}.` : '', e.look].filter(Boolean).join(' ') });
+    return;
+  }
+  const i = leaves.indexOf(leaf);
+  if (i === idx) turn(1); else if (i === idx - 1) turn(-1);
+});
+$('next').addEventListener('click', () => turn(1)); $('prev').addEventListener('click', () => turn(-1));
+
+/* ---------------- packing tags ---------------- */
+const tagsEl = $('tags'), packSec = $('packing'), caseEl = $('case');
+const swatches = () => { const s = C.events.map((e, i) => (e.sw[1] || e.sw[0] || SW[i % 4][1])); while (s.length && s.length < 4) s.push(s[s.length % Math.max(1, C.events.length)]); return s.length ? s : SW.map((x) => x[1]); };
+function drawPack() {
+  tagsEl.replaceChildren(...C.events.map((e, i) => {
+    const d = document.createElement('div'); d.className = 'tag'; d.style.setProperty('--c', e.cl); d.style.setProperty('--r', [-1.2, 0.9, -0.6, 1.1][i % 4] + 'deg'); d.style.transitionDelay = (0.25 + i * 0.12) + 's';
+    d.innerHTML = '<h3></h3><div class="when"></div><p></p><div class="sw"></div>';
+    d.querySelector('h3').textContent = e.name;
+    d.querySelector('.when').textContent = e.t ? `${e.t.weekday} ${e.t.d} ${e.t.month} · ${e.t.clock}` : '';
+    const p = d.querySelector('p'); p.textContent = e.look; p.hidden = !e.look;
+    d.querySelector('.sw').replaceChildren(...e.sw.map((c) => Object.assign(document.createElement('i'), { style: `background:${c}` })));
+    return d;
+  }));
+  $('packExtra').replaceChildren(...C.packing.map(([h, t]) => { const d = document.createElement('div'); if (h) d.append(Object.assign(document.createElement('b'), { textContent: h })); d.append(t); return d; }));
+  $('packIntro').textContent = C.packIntro; $('packIntro').hidden = !C.packIntro;
+  caseApi?.setSwatches(swatches());
+}
+let caseBusy = false, caseShown = false;
+function openCase() { packSec.classList.add('open'); caseEl.classList.add('open'); caseApi?.open(); $('caseHint').textContent = 'Tap the suitcase to close it'; buzz([10, 30, 10]); }
+function closeCase() { packSec.classList.remove('open'); caseEl.classList.remove('open'); caseApi?.close(); $('caseHint').textContent = 'Tap the suitcase to open it'; }
+const toggleCase = () => (packSec.classList.contains('open') ? closeCase() : openCase());
+caseEl.addEventListener('click', toggleCase);
+caseEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCase(); } });
+new IntersectionObserver(([e]) => {
+  caseShown = e.isIntersecting; caseApi?.setActive(caseShown);
+  if (e.isIntersecting && !caseApi && !caseBusy && gl) { caseBusy = true; gl.suitcase($('caseCanvas'), { swatches: swatches() }).then((a) => { caseApi = a; a.setSwatches(swatches()); a.setActive(caseShown); if (packSec.classList.contains('open')) a.open(); }).catch((x) => console.warn(x)).finally(() => (caseBusy = false)); }
+}, { rootMargin: '60% 0px' }).observe(caseEl);
+
+/* ---------------- the words on the boarding pass, passport cover, luggage tag and stickers (gl.js redrawText) ---------------- */
+function copy() {
+  const t = C.mainT, main = C.events[C.mainIdx];
+  return {
+    airline: up(C.airline), passLabel: 'BOARDING PASS', stubLabel: 'BOARDING PASS',
+    lPassenger: 'PASSENGER', lFrom: 'FROM', lTo: 'TO', fromCode: up(C.fromCode), toCode: up(C.toCode), fromCity: up(C.fromCity), toCity: up(C.toCity),
+    lFlight: 'FLIGHT', lDate: 'DATE', lBoarding: 'BOARDING', lGate: 'GATE', lSeat: 'SEAT', lClass: 'CLASS',
+    flight: up(C.flight), date: t ? up(`${t.d} ${t.mon} ${t.year}`) : '', boarding: t?.hm || '', gate: up(main?.gate || ''), seat: up(C.seat), cls: up(C.cls),
+    footer: [C.couple ? `THE WEDDING OF ${up(C.couple)}` : '', ...C.footer.map(up)].filter(Boolean).join('  ·  '),
+    defaultGuest: 'Honoured Guest', names: C.couple, guest: G,
+    passport: { top: 'REPUBLIC OF', title: up(C.country), word: 'PASSPORT', line: up(coverLine()) },
+    tag: { airline: up(C.airline), lPassenger: 'PASSENGER', lDest: 'DEST', code: up(C.toCode), defaultGuest: 'GUEST' },
+    stickers: [
+      { txt: up(C.toCode), sub: up(C.toCity), bg: '#e9d9a8', fg: '#7a1f1f' },
+      { txt: up(C.flight), sub: up(C.seat), bg: '#f1e7dc', fg: '#0e3a52' },
+      { txt: up(C.sticker[0] || ''), sub: up(C.sticker[1] || ''), bg: '#1d8587', fg: '#fdf3e0' },
+    ],
+  };
+}
+const coverLine = () => [C.couple, [C.city, C.mainT?.year].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+function redraw3d() { gl?.redrawText(copy()); }
+
+/* ---------------- draw everything from C ---------------- */
+function draw() {
+  const main = C.events[C.mainIdx];
+  $('gateKick').textContent = [C.airline, C.flight, C.city].filter(Boolean).join(' · ');
+  $('heroKick').textContent = C.toCity ? `Now arriving · ${C.toCity}` : 'Now arriving';
+  $('heroDate').textContent = dots(C.ds);
+  $('footDates').textContent = spans(C.ds);
+  if (C.mainIso) cd.set(C.mainIso);
+  $('ppCountry').textContent = up(C.country); $('ppLine').textContent = coverLine();
+  $('holderNo').textContent = C.prefix || C.digits ? `No. ${C.prefix}${C.prefix ? '-' : ''}${C.digits.padStart(4, '0')}` : '';
+  if (!G) $('holderName').textContent = 'Honoured Guest';
+  dl($('holderDl'), [['Nationality', C.holder[0]], ['Issued', C.holder[1]], ['Valid', spans(C.ds, true)], ['Seat', C.seat]]);
+  $('endTop').textContent = [C.city, up(C.toCode)].filter(Boolean).join(' · ');
+  $('endTitle').textContent = C.fin[0] || ''; $('endTitle').hidden = !C.fin[0];
+  dl($('endDl'), [['Status', C.fin[1]], ['Baggage', C.fin[2]]]);
+  $('ciFlight').textContent = C.flight ? `Check-in · ${C.flight}` : 'Check-in';
+  $('ciGate').textContent = main?.gate ? `Gate: ${main.gate}` : '';
+  const grid = $('arrGrid');
+  grid.replaceChildren(...C.notes.map(([h, t]) => { const d = document.createElement('div'); if (h) d.append(Object.assign(document.createElement('b'), { textContent: h })); d.append(Object.assign(document.createElement('p'), { textContent: t })); return d; }));
+  grid.hidden = !C.notes.length;
+  drawMrz(); drawBoard(); drawPassport(); drawPack(); redraw3d();
+}
+C = model({ ...SAMPLE, lines: {} });
+draw();
+
+/* ---------------- the couple's words (fill.js fills the data-f text; this takes what the canvases, board and passport need) ---------------- */
+live((d) => {
+  C = model(d);
+  ownMusic = d.ownMusic !== false && !/[?&]quiet\b/.test(location.search);
+  musicBtn.hidden = !ownMusic;
+  if (!ownMusic && tune.playing) setMusic(false);
+  draw();
+  if (G) greet(G);
+});
+onGuest(greet);
+const g0 = guest(); if (g0) greet(g0);
+reveals();
+
+/* ---------------- scenes ---------------- */
+const prog = [0, 0];
+const setProg = () => { if (!wantOpen) loadLabel.textContent = `Preparing your invitation… ${Math.round((prog[0] * 0.45 + prog[1] * 0.55) * 100)}%`; };
+setProg();
+try { gl = await import('./gl.js'); } catch (e) { console.warn('3D unavailable', e); }
+redraw3d();
+if (gl) {
+  try { gateApi = await gl.gate($('gateCanvas'), { onProgress: (f) => { prog[0] = f; setProg(); } }); } catch (e) { console.warn(e); }
+  prog[0] = 1;
+  try { heroApi = await gl.hero($('heroCanvas'), { onProgress: (f) => { prog[1] = f; setProg(); } }); heroApi.setActive(false); } catch (e) { console.warn(e); }
+}
+ready = true;
+if (wantOpen) openGate(wantOpen === 'fast'); else loadLabel.textContent = 'Tap to tear your stub and board';
+
+window.__udaan = { get done() { return done; }, get C() { return C; }, get hero() { return heroApi; } };
+</script>
+</body>
+</html>
