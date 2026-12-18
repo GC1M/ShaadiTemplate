@@ -4,7 +4,7 @@ import { designPath, invokesGanesh, mainOf, mapsUrl, linkIds, picked, THEME, typ
 import { Music, THEMES } from '../music'
 import { COUPLE, SHOTS } from '../photos'
 import { Blessings, GuestPhotos, RsvpForm } from '../shared'
-import { SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
+import { REBRANDED, SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
 
@@ -15,7 +15,7 @@ import '../site.css'
 // RSVP and blessings buttons open the site's own forms here, so replies reach the couple like on every design.
 
 // What the page needs, in plain values (fill.js derives the day, month and clock from each start).
-function content(d: Design, preview: boolean) {
+function content(d: Design, preview: boolean, slug?: string) {
   const main = mainOf(d)
   const links = linkIds(d.events)
   return {
@@ -46,6 +46,7 @@ function content(d: Design, preview: boolean) {
     style: d.style ?? {},
     // The editor's preview never starts music on its own.
     preview,
+    credit: slug && REBRANDED.has(slug) ? 'ElysianInvites' : 'Made with ShaadiTemplate',
   }
 }
 
@@ -64,7 +65,7 @@ export default function Themed({ d, mode, slug }: SiteProps) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [open, setOpen] = useState<'rsvp' | 'bless' | 'about' | null>(() => (mode === 'hosted' && slug && d.premium && location.hash === '#photos' ? 'bless' : null)) // the venue QR card's link (#photos) opens the pane the photo section sits in
   const back = useRef<Element | null>(null)
-  const data = useMemo(() => (mode === 'demo' ? null : content(d, mode === 'preview')), [d, mode])
+  const data = useMemo(() => (mode === 'demo' ? null : content(d, mode === 'preview', slug)), [d, mode, slug])
   const pass = useMemo(() => (mode === 'preview' ? null : guestPass(d)), [d, mode])
   useEffect(() => {
     const send = () => {
