@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it free at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<script src="/microsites/fill.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ananya &amp; Arjun · Shubh Vivah · 26 November 2027</title>
+<meta name="description" content="Ananya and Arjun invite you to their wedding by the Ganga in Rishikesh, 24 to 27 November 2027.">
+<meta name="theme-color" content="#12071f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Tiro+Devanagari+Sanskrit:ital@0;1&family=Manrope:wght@400;500;600&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{
+  --night:#12071f; --plum:#3a1030; --sindoor:#8e1b1b; --red:#c0262d; --marigold:#f2a23a; --haldi:#f5c518; --ivory:#fbf3e4; --cream:#f3e6cc; --henna:#7a3b1e; --leaf:#1f7a5a;
+  --serif:'DM Serif Display',Georgia,serif; --sans:'Manrope',system-ui,sans-serif; --deva:'Tiro Devanagari Sanskrit',serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip;background:var(--night);color:var(--ivory);font:400 16.5px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+img,svg,canvas{display:block}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--haldi);outline-offset:3px;border-radius:4px}
+.eyebrow{font:600 .7rem/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--marigold)}
+.btn{display:inline-flex;align-items:center;gap:.5em;padding:.85em 1.4em;border:1.5px solid currentColor;border-radius:999px;font:600 .74rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;transition:background .25s,color .25s,transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.solid{background:var(--marigold);border-color:var(--marigold);color:var(--night)}
+.wrap{width:min(1100px,100% - 2.5rem);margin-inline:auto}
+.pad{padding:clamp(5rem,12vw,9rem) 0}
+.center{display:grid;justify-items:center;text-align:center;gap:1.1rem}
+h2{font:400 clamp(2.3rem,6.4vw,4.4rem)/1.02 var(--serif)}
+h2 em{font-style:italic;color:var(--marigold)}
+.cream{background:var(--cream);color:#3a1a10}
+.cream .eyebrow{color:var(--sindoor)} .cream h2 em{color:var(--red)}
+.deva{font-family:var(--deva)}
+[data-reveal]{transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+[data-reveal].pre{opacity:0;transform:translateY(26px)}
+
+/* ---------- gate ---------- */
+#gate{position:fixed;inset:0;z-index:50;background:#070303;transition:opacity 1.3s ease}
+#gate.gone{opacity:0;pointer-events:none}
+#gate canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
+.gate-top{position:absolute;top:calc(1.6rem + env(safe-area-inset-top));left:0;right:0;display:grid;justify-items:center;gap:.6rem;text-align:center;padding:0 1.2rem;pointer-events:none;transition:opacity .8s}
+.gate-top .deva{font-size:clamp(1.3rem,3.6vw,1.9rem);color:var(--haldi)}
+.gate-top h1{font:400 clamp(1.6rem,4.4vw,2.6rem)/1.15 var(--serif)}
+.gate-bottom{position:absolute;bottom:calc(1.8rem + env(safe-area-inset-bottom));left:0;right:0;display:grid;justify-items:center;gap:.9rem;padding:0 1rem;transition:opacity .8s}
+.gate-bottom p{font:600 .7rem/1.4 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.75;text-align:center}
+.meter{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--marigold),var(--haldi))}
+.chip{padding:.55em 1.05em;border:1px solid rgba(245,197,24,.4);border-radius:999px;font:600 .66rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;background:rgba(7,3,3,.55);backdrop-filter:blur(6px)}
+.gate-skip{position:absolute;top:calc(1rem + env(safe-area-inset-top));right:1rem}
+.lit .gate-top,.lit .gate-bottom,.lit .gate-skip{opacity:0}
+
+/* ---------- mandap stage ---------- */
+.stage{height:900svh;position:relative}
+.stage .pin{position:sticky;top:0;height:100svh;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.hero-copy{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:.9rem;padding:0 1.2rem 18svh;pointer-events:none;text-shadow:0 2px 24px rgba(18,7,31,.9)}
+.hero-copy .deva{font-size:clamp(1.15rem,3vw,1.6rem);color:var(--haldi)}
+.names{font:400 clamp(3.4rem,12vw,9rem)/.92 var(--serif)}
+.names i{font-style:italic;color:var(--marigold);font-size:.5em;display:block;margin:.12em 0}
+.when{font:600 .78rem/1.7 var(--sans);letter-spacing:.28em;text-transform:uppercase}
+.guest-line{font:italic 400 1.15rem/1.4 var(--serif);color:var(--cream)}
+.stage-hint{position:absolute;bottom:calc(1.4rem + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:600 .66rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;opacity:.7;pointer-events:none;transition:opacity .5s}
+.vow{position:absolute;left:50%;bottom:clamp(1.2rem,6svh,3.5rem);transform:translateX(-50%);width:min(560px,100% - 2rem);padding:1.3rem 1.5rem 1.2rem;border-radius:18px;background:rgba(18,7,31,.62);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(242,162,58,.35);text-align:center;opacity:0;transition:opacity .6s;pointer-events:none}
+.vow.on{opacity:1}
+.vow .n{font:600 .68rem/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--marigold)}
+.vow .sa{font:400 1.2rem/1.5 var(--deva);color:var(--haldi);margin:.45rem 0 .2rem}
+.vow h3{font:400 clamp(1.5rem,3.6vw,2.1rem)/1.1 var(--serif)}
+.vow p{opacity:.85;margin-top:.35rem;font-size:.98rem}
+.vow .dots{display:flex;gap:.35rem;justify-content:center;margin-top:.8rem}
+.vow .dots i{width:7px;height:7px;border-radius:50%;background:rgba(242,162,58,.25);transition:background .3s}
+.vow .dots i.on{background:var(--marigold)}
+.finale{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:.6rem;opacity:0;pointer-events:none;text-shadow:0 2px 24px rgba(18,7,31,.9)}
+.finale h2{font-size:clamp(2.6rem,8vw,5.4rem)}
+
+/* ---------- shloka ---------- */
+.shloka{background:var(--sindoor);background-image:radial-gradient(120% 80% at 50% 0,#a5262a,var(--sindoor) 60%,#5e0f12)}
+.shloka .sa{font:400 clamp(1.4rem,3.6vw,2.2rem)/1.9 var(--deva);color:var(--haldi)}
+.shloka .tr{font:italic 400 clamp(1.1rem,2.3vw,1.35rem)/1.6 var(--serif);max-width:40ch;opacity:.92}
+.ganesh{width:64px;height:64px;color:var(--haldi)}
+
+/* ---------- couple ---------- */
+.couple{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(1rem,4vw,3rem);align-items:center;text-align:center;margin-top:2.5rem}
+.person h3{font:400 clamp(2.6rem,6.4vw,4.4rem)/1 var(--serif)}
+.person .full{font:600 .74rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--sindoor);margin:.9rem 0 1rem}
+.person p{font:400 1.08rem/1.6 var(--serif);color:#5a3424}
+.knot{width:clamp(80px,10vw,120px);color:var(--red)}
+@media (max-width:700px){.couple{grid-template-columns:1fr}.knot{margin:0 auto}}
+
+/* ---------- mehndi hunt ---------- */
+.mehndi{background:#f6ead2;color:var(--henna);background-image:radial-gradient(circle at 50% 50%,#fbf3e4,#f0dcb8 80%)}
+.mehndi .eyebrow{color:var(--henna)} .mehndi h2 em{color:#b4532a}
+.palm{position:relative;width:min(560px,100%);aspect-ratio:1;margin:2.4rem auto 0;cursor:crosshair}
+.palm svg{width:100%;height:100%}
+.palm .ink{fill:none;stroke:var(--henna);stroke-linecap:round;stroke-linejoin:round}
+.palm .fill{fill:var(--henna)}
+.palm.draw .ink{stroke-dasharray:1 1;stroke-dashoffset:1;animation:ink 3.2s cubic-bezier(.4,.1,.2,1) forwards}
+@keyframes ink{to{stroke-dashoffset:0}}
+.palm .hidden-name{font:600 15px/1 'Dancing Script',cursive;fill:var(--henna)}
+.palm.found .hidden-name{fill:var(--red);filter:drop-shadow(0 0 6px #f2a23a)}
+.ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid var(--henna);pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.hunt-status{min-height:1.7em;font:italic 400 1.2rem/1.4 var(--serif);margin-top:1.2rem}
+.hint-ring{fill:none;stroke:#f2a23a;stroke-width:3;opacity:0;transition:opacity .6s}
+.palm.hinted .hint-ring{opacity:.9;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+/* ---------- haldi date ---------- */
+.haldi{background:var(--ivory);color:#3a1a10}
+.haldi .eyebrow{color:#a06a00}
+.card{position:relative;-webkit-user-select:none;user-select:none;width:min(520px,100%);aspect-ratio:1.5;border-radius:20px;overflow:hidden;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle at 30% 30%,#ffe066,#f5c518 45%,#e3a400);color:#5a1d00;box-shadow:0 30px 70px -30px rgba(160,100,0,.6)}
+.card .inner{display:grid;gap:.4rem;padding:1.4rem}
+.card .day{font:600 .76rem/1 var(--sans);letter-spacing:.3em;text-transform:uppercase}
+.card .big{font:400 clamp(2.6rem,8vw,4.3rem)/1 var(--serif)}
+.card .sub{font:italic 400 1.1rem/1.4 var(--serif)}
+.card canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.count{display:flex;gap:clamp(.9rem,3vw,2rem);justify-content:center;margin-top:1rem;transition:opacity 1s}
+.count.hidden{opacity:0}
+.count div{display:grid;justify-items:center;min-width:3.4ch}
+.count b{font:400 clamp(2.2rem,6vw,3.4rem)/1 var(--serif);font-variant-numeric:tabular-nums}
+.count span{font:600 .64rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#a06a00;margin-top:.5rem}
+.rub-hint{font:600 .7rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#a06a00}
+
+/* ---------- events ---------- */
+.events{--bg:#2b0f2a;--fg:var(--ivory);--ac:var(--marigold);background:var(--bg);color:var(--fg);transition:background .8s,color .8s}
+.events .eyebrow{color:var(--ac)} .events h2 em{color:var(--ac)}
+.tabs{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:2.4rem 0 2rem}
+.tab{padding:.75em 1.2em;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--fg) 30%,transparent);font:600 .74rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:.3s}
+.tab[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+.panel{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(1.5rem,5vw,4rem);align-items:center;text-align:left}
+.panel h3{font:400 clamp(2.6rem,7vw,4.6rem)/1 var(--serif)}
+.panel .when{color:var(--ac);margin:.8rem 0 1.2rem}
+.panel .deva{font-size:1.15rem;color:var(--ac);margin-bottom:.3rem}
+.panel .place{font:400 1.3rem/1.4 var(--serif)}
+.panel .blurb{margin-top:1rem;opacity:.9;max-width:44ch}
+.dress{padding:1.6rem;border-radius:18px;background:color-mix(in srgb,var(--fg) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 18%,transparent);display:grid;gap:1rem}
+.dress b{font:600 .7rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--ac)}
+.sw{display:flex;gap:.5rem}.sw i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)}
+.panel .btns{display:flex;gap:.6rem;flex-wrap:wrap}
+.panel.off{display:none!important}
+.panel-anim{animation:pin .6s cubic-bezier(.2,.7,.2,1)}
+@keyframes pin{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:760px){.panel{grid-template-columns:1fr;text-align:center}.panel .btns,.sw{justify-content:center}.panel .blurb{margin-inline:auto}}
+
+/* ---------- rsvp ---------- */
+.rsvp{background:radial-gradient(90% 60% at 50% 0,#4a1438,var(--night) 70%)}
+form{display:grid;gap:1.3rem;width:min(560px,100%);margin:2.4rem auto 0;text-align:left}
+label.f{display:grid;gap:.45rem;font:600 .7rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--marigold)}
+input[type=text],input[type=number],textarea{width:100%;padding:.85rem 1rem;border-radius:12px;border:1px solid rgba(242,162,58,.35);background:rgba(255,255,255,.05);color:var(--ivory);font:400 1.05rem/1.4 var(--sans);letter-spacing:0;text-transform:none}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--haldi)}
+fieldset{border:0;padding:0}
+legend{font:600 .7rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--marigold);margin-bottom:.7rem}
+.pills{display:flex;flex-wrap:wrap;gap:.5rem}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;inset:0}
+.pills span{display:block;padding:.7em 1.1em;border-radius:999px;border:1px solid rgba(242,162,58,.4);font-size:.95rem;transition:.25s}
+.pills input:checked+span{background:var(--marigold);border-color:var(--marigold);color:var(--night)}
+.pills input:focus-visible+span{outline:2px solid var(--haldi);outline-offset:2px}
+.thanks{display:none;text-align:center;font:italic 400 1.25rem/1.6 var(--serif);color:var(--haldi)}
+.thanks.on{display:block}
+.note{font-size:.84rem;opacity:.6;text-align:center}
+.venue address{font:400 1.3rem/1.4 var(--serif);font-style:normal}
+.venue .s{max-width:46ch;opacity:.85}
+.venue ul{list-style:none;padding:0}
+.hero-copy .when i{font-style:normal}
+footer a{opacity:.8}
+
+/* ---------- closing ---------- */
+.closing .sa{font:400 clamp(1.3rem,3.4vw,1.9rem)/1.8 var(--deva);color:var(--sindoor)}
+.closing .tr{font:italic 400 1.1rem/1.6 var(--serif);max-width:42ch}
+footer{padding:2.5rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center;font-size:.84rem;opacity:.6}
+
+.dock{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:calc(1rem + env(safe-area-inset-bottom));z-index:40}
+.dock button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(18,7,31,.72);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(242,162,58,.45)}
+.eq{display:flex;gap:2px;align-items:flex-end;height:16px}
+.eq i{width:3px;background:var(--marigold);height:30%;border-radius:1px}
+.on .eq i{animation:eq 1s ease-in-out infinite}.on .eq i:nth-child(2){animation-delay:-.3s}.on .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.palm.draw .ink{stroke-dashoffset:0}}
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body class="locked">
+
+<!-- ============ gate: light the diya ============ -->
+<div id="gate" role="dialog" aria-label="Invitation cover">
+  <canvas id="gateCanvas" aria-hidden="true"></canvas>
+  <button class="chip gate-skip" id="skip">Skip</button>
+  <div class="gate-top">
+    <p class="deva" lang="sa">॥ शुभ विवाह ॥</p>
+    <h1 id="gateTitle">Every beginning starts with a lamp</h1>
+  </div>
+  <div class="gate-bottom">
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <p id="gateHint">Tap to light the diya</p>
+    <button class="chip" id="lightBtn">Light the diya</button>
+  </div>
+</div>
+
+<main>
+<!-- ============ mandap + saptapadi ============ -->
+<section class="stage" id="stage" aria-label="The mandap and the seven steps">
+  <div class="pin">
+    <canvas id="mandapCanvas" aria-label="A marigold mandap around the sacred fire. Tap to shower petals."></canvas>
+    <div class="hero-copy" id="heroCopy">
+      <p class="deva" lang="sa">॥ श्री गणेशाय नमः ॥</p>
+      <p class="eyebrow">Together with their families</p>
+      <h2 class="names"><span data-f="couple.0">Ananya</span><i>weds</i><span data-f="couple.1">Arjun</span></h2>
+      <p class="when"><span id="range">24 – 27 November 2027</span> · <span data-f="city">Rishikesh</span></p>
+      <p class="guest-line" id="guestLine" hidden></p>
+    </div>
+    <p class="stage-hint" id="stageHint">Tap to shower petals · scroll to walk the seven steps</p>
+    <div class="vow" id="vow" aria-live="polite"><p class="n"></p><p class="sa" lang="sa"></p><h3></h3><p class="b"></p><div class="dots"></div></div>
+    <div class="finale" id="finale"><p class="eyebrow">Saptapadi</p><h2>Seven steps.<br><em>One life.</em></h2></div>
+  </div>
+</section>
+
+<!-- ============ shloka ============ -->
+<section class="shloka pad">
+  <div class="wrap center">
+    <svg class="ganesh" viewBox="0 0 64 64" aria-hidden="true"><text x="32" y="46" text-anchor="middle" font-size="44" fill="currentColor" font-family="Tiro Devanagari Sanskrit">ॐ</text></svg>
+    <p class="sa" lang="sa" data-reveal data-f="invocation" data-f-opt>वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ । निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा ॥</p>
+    <p class="tr" data-reveal data-f="note" data-f-opt>O Ganesha of the curved trunk and mighty form, bright as a thousand suns: clear every obstacle from our path, in all we begin, always.</p>
+  </div>
+</section>
+
+<!-- ============ couple ============ -->
+<section class="cream pad" id="couple">
+  <div class="wrap center">
+    <p class="eyebrow">With the blessings of our elders</p>
+    <h2>Two families, <em>one celebration</em></h2>
+    <p class="deva" lang="hi" data-f="nativeNames" data-f-opt style="font-size:1.5rem;color:var(--sindoor)">अनन्या · अर्जुन</p>
+    <p data-f="invite" data-f-opt style="max-width:34rem;opacity:.85">Ananya and Arjun, with the blessings of their families, invite you to celebrate their wedding by the Ganga in Rishikesh.</p>
+    <div class="couple">
+      <div class="person" data-reveal><h3 data-f="couple.0">Ananya</h3><p data-f="parents.0" style="margin-top:1rem">Daughter of Shri Rajesh Sharma &amp; Smt. Meera Sharma, Dehradun</p></div>
+      <svg class="knot" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle r="44"/><circle r="30" stroke-dasharray="2 5"/><path d="M-18 0a18 18 0 1 0 36 0a18 18 0 1 0-36 0M0-18v36M-18 0h36"/></g><circle r="5" fill="currentColor"/></svg>
+      <div class="person" data-reveal><h3 data-f="couple.1">Arjun</h3><p data-f="parents.1" style="margin-top:1rem">Son of Shri Vikram Mehta &amp; Smt. Sunita Mehta, New Delhi</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ mehndi hunt ============ -->
+<section class="mehndi pad" id="mehndi">
+  <div class="wrap center">
+    <p class="eyebrow">A mehndi tradition</p>
+    <h2>Find <em data-f="couple.1">Arjun</em> in the mehndi</h2>
+    <p style="max-width:46ch">The groom’s name is hidden somewhere in the bride’s henna. Tradition says he has to find it. You get a head start.</p>
+    <div class="palm" id="palm"></div>
+    <p class="hunt-status" id="huntStatus" aria-live="polite"></p>
+    <button class="btn" id="giveUp" style="color:var(--henna)">Show me</button>
+  </div>
+</section>
+
+<!-- ============ haldi date ============ -->
+<section class="haldi pad" id="date">
+  <div class="wrap center">
+    <p class="eyebrow">Save the date</p>
+    <h2>Rub on the <em style="color:#d99400">haldi</em></h2>
+    <div class="card" id="card">
+      <div class="inner">
+        <p class="day">Pheras · shubh muhurat <span data-f="main.clock">8:41 PM</span></p>
+        <p class="big" id="bigDate">26 · 11 · 2027</p>
+        <p class="sub" id="saka"></p>
+      </div>
+      <canvas id="paste" aria-label="Plain card. Rub it, or press Enter, to reveal the date in haldi."></canvas>
+    </div>
+    <p class="rub-hint" id="rubHint">Tap or rub the card to apply haldi</p>
+    <div class="count hidden" id="count" aria-label="Time until the pheras">
+      <div><b id="cd">0</b><span>days</span></div><div><b id="ch">00</b><span>hours</span></div><div><b id="cm">00</b><span>minutes</span></div><div><b id="cs">00</b><span>seconds</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ events ============ -->
+<section class="events pad" id="events">
+  <div class="wrap center">
+    <p class="eyebrow" data-f="evKick">Four ceremonies of celebration</p>
+    <h2>The <em>celebrations</em></h2>
+  </div>
+  <div class="wrap">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panel" role="tabpanel" data-f-each="events">
+      <div class="panel panel-anim off" data-f-item>
+        <div><p class="deva" lang="hi" data-f=".script" data-f-opt>हल्दी</p><h3 data-f=".name">Haldi</h3><p class="when"><span data-f=".weekday">Wednesday</span> <span data-f=".day">24</span> <span data-f=".month">November</span> · <span data-f=".clock">10 AM</span></p><p class="place" data-f=".where" data-f-opt>Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand</p><p class="blurb" data-f=".note" data-f-opt>Turmeric, marigold and a lot of laughter. Expect to get yellow.</p></div>
+        <div class="dress"><div data-f-if=".look" style="display:grid;gap:1rem"><b>What to wear</b><p data-f=".look">Yellow and white, clothes you don’t mind staining.</p></div><div class="sw"><i style="background:#f5c518"></i><i style="background:#fff3c4"></i><i style="background:#ffffff"></i></div>
+          <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Saffron+Ghat+Retreat+Tapovan+Rishikesh" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div></div>
+      </div>
+      <div class="panel panel-anim off" data-f-item>
+        <div><p class="deva" lang="hi" data-f=".script" data-f-opt>मेहंदी · संगीत</p><h3 data-f=".name">Mehndi &amp; Sangeet</h3><p class="when"><span data-f=".weekday">Thursday</span> <span data-f=".day">25</span> <span data-f=".month">November</span> · <span data-f=".clock">4 PM</span></p><p class="place" data-f=".where" data-f-opt>Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand</p><p class="blurb" data-f=".note" data-f-opt>Henna in the afternoon, then the families face off on the dance floor.</p></div>
+        <div class="dress"><div data-f-if=".look" style="display:grid;gap:1rem"><b>What to wear</b><p data-f=".look">Greens and pinks. Lehenga, sharara, kurta: whatever you can dance in.</p></div><div class="sw"><i style="background:#1f7a5a"></i><i style="background:#e2407a"></i><i style="background:#ffb3c8"></i></div>
+          <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Saffron+Ghat+Retreat+Tapovan+Rishikesh" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div></div>
+      </div>
+      <div class="panel panel-anim off" data-main="true" data-f-item>
+        <div><p class="deva" lang="hi" data-f=".script" data-f-opt>बारात · फेरे</p><h3 data-f=".name">Baraat &amp; Pheras</h3><p class="when"><span data-f=".weekday">Friday</span> <span data-f=".day">26</span> <span data-f=".month">November</span> · <span data-f=".clock">8:41 PM</span></p><p class="place" data-f=".where" data-f-opt>Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand</p><p class="blurb" data-f=".note" data-f-opt>The baraat arrives with the dhol; the pheras begin at the muhurat, beside the river.</p></div>
+        <div class="dress"><div data-f-if=".look" style="display:grid;gap:1rem"><b>What to wear</b><p data-f=".look">Traditional. Reds, golds and every shade of festive.</p></div><div class="sw"><i style="background:#c0262d"></i><i style="background:#d9a441"></i><i style="background:#8e1b1b"></i></div>
+          <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Saffron+Ghat+Retreat+Tapovan+Rishikesh" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div></div>
+      </div>
+      <div class="panel panel-anim off" data-f-item>
+        <div><p class="deva" lang="hi" data-f=".script" data-f-opt>रिसेप्शन</p><h3 data-f=".name">Reception</h3><p class="when"><span data-f=".weekday">Saturday</span> <span data-f=".day">27</span> <span data-f=".month">November</span> · <span data-f=".clock">7:30 PM</span></p><p class="place" data-f=".where" data-f-opt>Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand</p><p class="blurb" data-f=".note" data-f-opt>An evening to meet the newlyweds, and to eat very well.</p></div>
+        <div class="dress"><div data-f-if=".look" style="display:grid;gap:1rem"><b>What to wear</b><p data-f=".look">Evening formal. Jewel tones or classic black.</p></div><div class="sw"><i style="background:#1d2a6b"></i><i style="background:#5b1640"></i><i style="background:#111111"></i></div>
+          <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Saffron+Ghat+Retreat+Tapovan+Rishikesh" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ venue ============ -->
+<section class="venue cream pad">
+  <div class="wrap center">
+    <p class="eyebrow">The venue</p>
+    <h2 data-f="venueName">Saffron Ghat Retreat</h2>
+    <address data-reveal data-f="venueRest">Tapovan, Rishikesh, Uttarakhand</address>
+    <p class="s" data-reveal data-f="stay" data-f-opt>A riverside retreat above the Ganga. The ghat mandap faces the water, so the pheras are held to the sound of the current. Parking is at the main gate, and a shuttle runs from Laxman Jhula.</p>
+    <ul class="s" data-f-each="notes" data-f-if="notes" data-reveal><li data-f-item data-f="."></li></ul>
+    <a class="btn" data-reveal id="mapBtn" data-f-href="map" data-f-opt style="color:var(--sindoor)" href="https://www.google.com/maps/search/?api=1&amp;query=Saffron+Ghat+Retreat+Tapovan+Rishikesh" target="_blank" rel="noopener">Open in Maps</a>
+  </div>
+</section>
+
+<!-- ============ rsvp ============ -->
+<section class="rsvp pad" id="rsvp" data-f-hide="rsvp">
+  <div class="wrap center">
+    <p class="eyebrow">Kindly reply by <span data-f="rsvpBy">31 October 2027</span></p>
+    <h2>Will you <em>be there?</em></h2>
+    <p style="opacity:.8;max-width:30rem">Tell us which ceremonies you will attend, and leave the couple your ashirwad.</p>
+    <p style="display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center"><button class="btn solid" data-act="rsvp">Reply to the invitation</button><button class="btn" data-act="bless">Send a blessing</button></p>
+  </div>
+</section>
+
+<!-- ============ closing ============ -->
+<section class="closing cream pad">
+  <div class="wrap center">
+    <p class="sa" lang="sa">सर्वे भवन्तु सुखिनः । सर्वे सन्तु निरामयाः ॥</p>
+    <p class="tr">May all be happy, may all be free from illness.</p>
+    <p class="eyebrow" style="margin-top:.8rem">With love, <span data-f="families.0">The Sharma family</span> &amp; <span data-f="families.1">The Mehta family</span></p>
+    <button class="btn" id="shareBtn" style="color:var(--sindoor);margin-top:.6rem">Share this invitation</button>
+  </div>
+</section>
+<footer><span data-f="couple.0">Ananya</span> &amp; <span data-f="couple.1">Arjun</span> · <span data-f="city">Rishikesh</span> · <span data-f="main.year">2027</span> · <a href="CREDITS.md" style="font-size:.8em">Credits</a></footer>
+</main>
+
+<div class="dock"><button id="musicBtn" aria-label="Play music" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span></button></div>
+
+<script type="module">
+import { drive, reveals, guest, onGuest, live, isoOf, countdown, calDate, scratch, ics, share, music, buzz, clamp, range, reduced } from '../_shared/invite.js';
+const $ = (id) => document.getElementById(id);
+
+/* ---------------- content ---------------- */
+const C = {
+  couple: 'Ananya & Arjun',
+  groom: 'Arjun',
+  city: 'Rishikesh',
+  pheras: '2027-11-26T20:41:00+05:30',
+  vows: [
+    { sa: 'ॐ इषे एकपदी भव', t: 'Nourishment', b: 'We will provide for our home and share every meal, lean or full.' },
+    { sa: 'ऊर्जे द्विपदी भव', t: 'Strength', b: 'We will grow strong in body, mind and spirit, and lend that strength to each other.' },
+    { sa: 'रायस्पोषाय त्रिपदी भव', t: 'Prosperity', b: 'We will earn honestly, spend wisely and give generously.' },
+    { sa: 'मायोभव्याय चतुष्पदी भव', t: 'Joy', b: 'We will seek happiness together and honour both our families.' },
+    { sa: 'प्रजाभ्यः पञ्चपदी भव', t: 'Family', b: 'We will care for the children and elders who will share our life.' },
+    { sa: 'ऋतुभ्यः षट्पदी भव', t: 'Every season', b: 'Through summer and monsoon, through health and hardship, we stay side by side.' },
+    { sa: 'सखे सप्तपदी भव', t: 'Friendship', b: 'Above all, we will be friends, for this life and beyond.' },
+  ],
+  // The sample page's own functions, in the shape live() builds from a couple's.
+  events: [
+    { name: 'Haldi', place: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', dress: 'Yellow and white, clothes you don’t mind staining.', startIso: '2027-11-24T10:00:00+05:30' },
+    { name: 'Mehndi & Sangeet', place: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', dress: 'Greens and pinks. Lehenga, sharara, kurta: whatever you can dance in.', startIso: '2027-11-25T16:00:00+05:30' },
+    { name: 'Baraat & Pheras', place: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', dress: 'Traditional. Reds, golds and every shade of festive.', startIso: '2027-11-26T18:30:00+05:30' },
+    { name: 'Reception', place: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', dress: 'Evening formal. Jewel tones or classic black.', startIso: '2027-11-27T19:30:00+05:30' },
+  ],
+};
+// Each function's page colours are part of the design, kept by position (a longer list cycles through them).
+const PAGE = [
+  { bg: '#f5c518', fg: '#3a1a00', ac: '#8e1b1b' },
+  { bg: '#0f3d2e', fg: '#fbf3e4', ac: '#ff8fb8' },
+  { bg: '#5e0f12', fg: '#fbf3e4', ac: '#f2a23a' },
+  { bg: '#12071f', fg: '#fbf3e4', ac: '#d9a441' },
+];
+C.events.forEach((e) => (e.endIso = new Date(new Date(e.startIso).getTime() + 3 * 3600e3).toISOString()));
+
+/* ---------------- guest ---------------- */
+let g = guest();
+function greet(name) { g = name; $('gateTitle').textContent = `${g}, every beginning starts with a lamp`; const gl = $('guestLine'); gl.hidden = false; gl.textContent = `${g}, your blessings complete our day.`; }
+onGuest(greet);
+if (g) greet(g);
+
+/* ---------------- sound ---------------- */
+const tune = music({ root: 138.59, scale: [0, 2, 4, 6, 7, 9, 11, 12], tempo: 0.8, gain: 0.14 }); // Yaman-like, over a tanpura-ish drone
+const musicBtn = $('musicBtn');
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.classList.toggle('on', on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); };
+musicBtn.addEventListener('click', () => setMusic(!tune.playing));
+let ac;
+const audio = () => (ac ??= new AudioContext());
+function bell(f = 420, gain = 0.22) { // temple bell: inharmonic partials, long decay
+  const a = audio(), t = a.currentTime;
+  [[1, 1], [2.02, 0.5], [2.76, 0.35], [5.4, 0.2], [8.9, 0.08]].forEach(([m, k]) => {
+    const o = a.createOscillator(), v = a.createGain(); o.frequency.value = f * m;
+    v.gain.setValueAtTime(gain * k, t); v.gain.exponentialRampToValueAtTime(0.0001, t + 4 / Math.sqrt(m));
+    o.connect(v).connect(a.destination); o.start(t); o.stop(t + 4.2);
+  });
+}
+let lastTing = 0;
+function ting() { const now = performance.now(); if (now - lastTing < 120) return; lastTing = now; bell(900 + Math.random() * 500, 0.05); }
+
+/* ---------------- tilt ---------------- */
+let tilt = null;
+async function askTilt() {
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function' && (await DeviceOrientationEvent.requestPermission()) !== 'granted') return; } catch { return; }
+  addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; tilt = { x: clamp(e.gamma / 60, -0.5, 0.5), y: clamp((e.beta - 45) / 80, -0.5, 0.5) }; scene?.setTilt(tilt); });
+}
+
+/* ---------------- 3D ---------------- */
+let gl = null, gate = null, scene = null;
+try { gl = await import('./gl.js'); } catch (e) { console.warn('3D unavailable', e); }
+let sceneReady = null;
+
+let unlocked = false, opened = false;
+function unlock() { if (unlocked) return; unlocked = true; audio().resume(); setMusic(true); askTilt(); }
+$('gateCanvas').addEventListener('pointerdown', unlock);
+
+function openSite(fast) {
+  if (opened) return; opened = true;
+  startMandap();
+  document.body.classList.remove('locked');
+  $('gate').classList.add('gone');
+  setTimeout(() => { gate?.dispose(); $('gate').remove(); }, 1400);
+}
+const hintText = $('gateHint').textContent;
+const fallback = () => { $('gateHint').textContent = 'Press the button to light the diya'; };
+if (gl) {
+  $('gateHint').textContent = 'Preparing your invitation… 0%';
+  gl.diyaGate($('gateCanvas'), { onProgress: (n) => { if (!gate) $('gateHint').textContent = `Preparing your invitation… ${Math.round(n * 100)}%`; } })
+    .then((g) => {
+      if (opened) { g.dispose(); return; }
+      gate = g; $('gateHint').textContent = hintText;
+      gate.onIgnite = () => { $('gate').classList.add('lit'); bell(); buzz([30, 60, 30]); };
+      gate.done().then(() => openSite());
+      (function meter() { if (opened) return; $('meter').style.width = `${gate.nearness() * 100}%`; requestAnimationFrame(meter); })();
+      // load the mandap behind the gate so it is ready when the diya catches
+      sceneReady = gl.mandap($('mandapCanvas'), { onPetal: ting }).then((api) => { api.setActive(false); return api; });
+      sceneReady.catch((e) => console.warn(e));
+    })
+    .catch((e) => { console.warn(e); fallback(); });
+} else fallback();
+$('lightBtn').addEventListener('click', () => { unlock(); if (gate && !reduced) gate.light(); else { bell(); openSite(true); } });
+$('skip').addEventListener('click', () => { unlock(); openSite(true); });
+// a plain tap anywhere on the scene lights it too
+$('gateCanvas').addEventListener('click', () => $('lightBtn').click());
+
+async function startMandap() {
+  const stage = $('stage'), hero = $('heroCopy'), hint = $('stageHint'), vow = $('vow'), finale = $('finale');
+  const dots = vow.querySelector('.dots'); dots.innerHTML = '<i></i>'.repeat(7);
+  const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
+  const showStep = (s) => {
+    vow.classList.toggle('on', s >= 0);
+    if (s < 0) return;
+    const v = C.vows[s];
+    vow.querySelector('.n').textContent = `${ordinal[s]} step · ${s + 1} of 7`;
+    vow.querySelector('.sa').textContent = v.sa; vow.querySelector('h3').textContent = v.t; vow.querySelector('.b').textContent = v.b;
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= s));
+    bell(320 + s * 30, 0.08);
+  };
+  if (gl) {
+    try {
+      scene = await (sceneReady || gl.mandap($('mandapCanvas'), { onPetal: ting }));
+      scene.setActive(true);
+      if (tilt) scene.setTilt(tilt);
+      scene.onStep = showStep;
+      new IntersectionObserver(([e]) => scene.setActive(e.isIntersecting)).observe(stage);
+    } catch (e) { console.warn(e); }
+  }
+  let lastStep = -2;
+  drive(stage, (p) => {
+    scene?.setProgress(p);
+    hero.style.opacity = 1 - range(p, 0.03, 0.1);
+    hero.style.transform = `translateY(${-range(p, 0, 0.12) * 8}vh)`;
+    hint.style.opacity = 0.7 * (1 - range(p, 0.02, 0.06));
+    const end = range(p, 0.93, 0.98);
+    finale.style.opacity = end; vow.style.opacity = vow.classList.contains('on') ? 1 - range(p, 0.9, 0.93) : '';
+    if (!scene) { const s = p < 0.12 ? -1 : Math.min(6, Math.floor(((p - 0.12) / 0.8) * 7)); if (s !== lastStep) { lastStep = s; showStep(s); } }
+  });
+}
+
+/* ---------------- mehndi hunt ---------------- */
+{
+  const palm = $('palm'), status = $('huntStatus');
+  const NS = 'http://www.w3.org/2000/svg';
+  const C0 = 300, P = (r, a) => [C0 + Math.cos(a) * r, C0 + Math.sin(a) * r].map((n) => n.toFixed(1)).join(' ');
+  let d = '';
+  const ink = (path, w = 1.6) => (d += `<path class="ink" pathLength="1" stroke-width="${w}" d="${path}"/>`);
+  const dot = (x, y, r) => (d += `<circle class="fill" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`);
+  const circle = (r, w) => ink(`M${C0 - r} ${C0}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`, w);
+  circle(288, 2.4); circle(280, 1.2);
+  for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2; dot(C0 + Math.cos(a) * 270, C0 + Math.sin(a) * 270, 2.6); }
+  // scallops
+  for (let i = 0; i < 36; i++) { const a0 = (i / 36) * Math.PI * 2, a1 = ((i + 1) / 36) * Math.PI * 2; ink(`M${P(250, a0)} Q${P(272, (a0 + a1) / 2)} ${P(250, a1)}`, 1.4); }
+  circle(248, 1.4);
+  // big petals, each with a vein and a row of dots
+  const PETALS = 12;
+  for (let i = 0; i < PETALS; i++) {
+    const a = (i / PETALS) * Math.PI * 2, w = Math.PI / PETALS * 0.92;
+    ink(`M${P(120, a)} C${P(170, a - w)} ${P(225, a - w * 0.7)} ${P(240, a)} C${P(225, a + w * 0.7)} ${P(170, a + w)} ${P(120, a)}`, 1.8);
+    ink(`M${P(135, a)} C${P(160, a - w * 0.45)} ${P(205, a - w * 0.38)} ${P(222, a)}`, 1);
+    ink(`M${P(135, a)} C${P(160, a + w * 0.45)} ${P(205, a + w * 0.38)} ${P(222, a)}`, 1);
+    for (let k = 0; k < 4; k++) { const rr = 150 + k * 18; dot(C0 + Math.cos(a) * rr, C0 + Math.sin(a) * rr, 1.7); }
+    // paisley between petals
+    const b = a + Math.PI / PETALS;
+    ink(`M${P(200, b)} C${P(232, b - 0.09)} ${P(236, b + 0.12)} ${P(214, b + 0.1)} C${P(196, b + 0.08)} ${P(186, b - 0.04)} ${P(200, b)}`, 1.4);
+    dot(C0 + Math.cos(b) * 214, C0 + Math.sin(b) * 214, 2.2);
+  }
+  circle(118, 1.8); circle(108, 1);
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; ink(`M${P(62, a)} Q${P(98, a + 0.13)} ${P(104, a + 0.26)}`, 1.3); }
+  circle(60, 1.8); circle(44, 1);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ink(`M${P(10, a)} C${P(30, a - 0.5)} ${P(40, a - 0.2)} ${P(40, a)} C${P(40, a + 0.2)} ${P(30, a + 0.5)} ${P(10, a)}`, 1.4); }
+  dot(C0, C0, 5);
+  // hide the name along the vein of a random petal, reading outward
+  const pi = Math.floor(Math.random() * PETALS), na = (pi / PETALS) * Math.PI * 2, nr = 178, deg = (na * 180) / Math.PI;
+  const nx = C0 + Math.cos(na) * nr, ny = C0 + Math.sin(na) * nr;
+  const flip = Math.cos(na) < 0 ? 180 : 0; // keep it upright-ish
+  d += `<g transform="translate(${nx.toFixed(1)} ${ny.toFixed(1)}) rotate(${(deg + flip).toFixed(1)})">
+          <text class="hidden-name" text-anchor="middle" dominant-baseline="middle">${C.groom}</text>
+          <rect class="name-hit" x="-30" y="-14" width="60" height="28" fill="transparent"/></g>
+        <circle class="hint-ring" cx="${C0}" cy="${C0}" r="180"/>`;
+  palm.innerHTML = `<svg viewBox="0 0 600 600" role="img" aria-label="A round mehndi design with the groom's name hidden in one petal">${d}</svg>`;
+  const ring = palm.querySelector('.hint-ring');
+  ring.setAttribute('cx', nx); ring.setAttribute('cy', ny); ring.setAttribute('r', 46);
+
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { palm.classList.add('draw'); io.disconnect(); } }, { threshold: 0.35 }).observe(palm);
+  let misses = 0, found = false;
+  const win = (shown) => {
+    if (found) return; found = true; palm.classList.add('found'); palm.classList.remove('hinted'); $('giveUp').hidden = true;
+    status.textContent = shown ? 'There it is, tucked into a petal. ${C.groom} will have to look harder on the day.' : `Found it${misses ? ` after ${misses} ${misses === 1 ? 'try' : 'tries'}` : ' first time'}! Better than the groom will do.`;
+    if (!shown) { bell(660, 0.12); buzz([20, 40, 20, 40, 60]); scene?.shower(); }
+  };
+  palm.addEventListener('click', (e) => {
+    if (found) return;
+    if (e.target.closest('.name-hit, .hidden-name')) return win(false);
+    misses++; buzz(8);
+    const r = palm.getBoundingClientRect(), rp = document.createElement('span'); rp.className = 'ripple';
+    rp.style.left = `${e.clientX - r.left}px`; rp.style.top = `${e.clientY - r.top}px`; palm.append(rp); setTimeout(() => rp.remove(), 650);
+    status.textContent = ['Not there. Look closer.', 'Keep looking, it is small.', 'Try the petals.'][Math.min(2, misses - 1)];
+    if (misses === 4) { palm.classList.add('hinted'); status.textContent = 'Here is a clue: look inside the glowing ring.'; }
+  });
+  $('giveUp').addEventListener('click', () => win(true));
+}
+
+/* ---------------- haldi date ---------------- */
+function setDate(iso) {
+  const d = new Date(iso), p2 = (n) => String(n).padStart(2, '0');
+  const saka = calDate(iso, 'indian');
+  $('saka').textContent = saka ? `${saka.replace(/\s*[ŚS]aka$/i, '')} · Shaka Samvat` : 'An auspicious day';
+  $('bigDate').textContent = `${p2(d.getDate())} · ${p2(d.getMonth() + 1)} · ${d.getFullYear()}`;
+}
+setDate(C.pheras);
+function paper(ctx, w, h) {
+  ctx.fillStyle = '#fbf3e4'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1800; i++) { ctx.fillStyle = `rgba(120,90,40,${Math.random() * 0.06})`; ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  ctx.strokeStyle = 'rgba(192,38,45,.5)'; ctx.lineWidth = w / 300; ctx.strokeRect(w * 0.04, w * 0.04, w * 0.92, h - w * 0.08);
+  ctx.fillStyle = '#8e1b1b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `400 ${w / 13}px 'DM Serif Display', serif`; ctx.fillText('शुभ', w / 2, h * 0.42);
+  ctx.font = `600 ${w / 34}px Manrope, sans-serif`; ctx.fillText('R U B   T O   A P P L Y   H A L D I', w / 2, h * 0.62);
+}
+document.fonts.ready.then(() => scratch($('paste'), {
+  paint: paper, brush: 34, goal: 0.5, done() {
+    $('rubHint').textContent = `See you in ${C.city}`;
+    $('count').classList.remove('hidden'); bell(520, 0.1);
+  },
+}));
+const cd = countdown(C.pheras, { d: $('cd'), h: $('ch'), m: $('cm'), s: $('cs') });
+
+/* ---------------- events: tabs recolour the whole section (fill.js builds one panel per function) ---------------- */
+const tabs = $('tabs'), panel = $('panel'), sec = $('events');
+const hexOk = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#d9a441');
+const panels = () => [...panel.children].filter((x) => x.matches('.panel'));
+let cur = -1, picked = false;
+function show(i, focus) {
+  const ps = panels(); if (!ps.length) return;
+  cur = i = Math.min(Math.max(i, 0), ps.length - 1);
+  const col = PAGE[i % PAGE.length];
+  [...tabs.children].forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
+  if (focus) tabs.children[i].focus();
+  sec.style.setProperty('--bg', col.bg); sec.style.setProperty('--fg', col.fg); sec.style.setProperty('--ac', col.ac);
+  panel.setAttribute('aria-labelledby', `tab-${i}`);
+  ps.forEach((p, k) => { p.classList.toggle('off', k !== i); p.classList.remove('panel-anim'); });
+  void ps[i].offsetWidth; ps[i].classList.add('panel-anim');
+}
+function buildTabs() {
+  const ps = panels();
+  tabs.replaceChildren(...ps.map((p, i) => {
+    const t = document.createElement('button'); t.className = 'tab'; t.role = 'tab'; t.id = `tab-${i}`; t.textContent = p.querySelector('h3')?.textContent ?? '';
+    t.onclick = () => { picked = true; show(i); buzz(6); };
+    t.onkeydown = (ev) => { const k = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (k) { ev.preventDefault(); picked = true; show((i + k + ps.length) % ps.length, true); } };
+    return t;
+  }));
+  const main = ps.findIndex((p) => p.dataset.main);
+  show(picked && cur >= 0 ? cur : Math.max(0, main));
+}
+// one handler on the list, so a refill keeps it
+panel.addEventListener('click', (ev) => {
+  if (!ev.target.closest('[data-ics]')) return;
+  const e = C.events[panels().indexOf(ev.target.closest('.panel'))];
+  if (e) ics({ title: `${e.name} · ${C.couple}`, start: e.startIso, end: e.endIso, place: e.place, details: e.dress });
+});
+buildTabs();
+
+/* ---------------- the couple's words (fill.js fills the data-f text; this takes what the 3D page and panels need) ---------------- */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function rangeOf(evs) {
+  const ds = evs.map((e) => window.msDate?.(e.start)).filter(Boolean).sort((a, b) => a - b);
+  if (!ds.length) return '';
+  const a = ds[0], z = ds[ds.length - 1], f = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  if (a.toDateString() === z.toDateString()) return f(a);
+  if (a.getMonth() === z.getMonth() && a.getFullYear() === z.getFullYear()) return `${a.getDate()} – ${f(z)}`;
+  return `${f(a)} – ${f(z)}`;
+}
+let shareText = '';
+live((d) => {
+  C.couple = d.couple.join(' & ');
+  C.groom = d.couple[1] || '';
+  C.city = d.city || '';
+  document.querySelectorAll('.hidden-name').forEach((t) => (t.textContent = C.groom));
+  const main = d.main?.start ? isoOf(d.main.start) : '';
+  if (main) { C.pheras = main; cd.set(main); setDate(main); }
+  const evs = d.events ?? [];
+  C.events = evs.map((e) => ({
+    name: e.name, place: e.where || d.venue, dress: e.look,
+    startIso: isoOf(e.start), endIso: isoOf(e.start) && new Date(new Date(isoOf(e.start)).getTime() + 3 * 3600e3).toISOString(),
+  }));
+  panels().forEach((p, i) => p.querySelector('.sw').replaceChildren(...(evs[i]?.colors ?? []).map((c) => Object.assign(document.createElement('i'), { style: `background:${hexOk(c)}` }))));
+  const range = rangeOf(evs);
+  if (range) $('range').textContent = range;
+  ownMusic = d.ownMusic !== false;
+  musicBtn.hidden = !ownMusic;
+  if (!ownMusic && tune.playing) setMusic(false);
+  buildTabs();
+  shareText = `You are invited to the wedding of ${C.couple}, ${range || [d.main?.day, d.main?.month, d.main?.year].filter(Boolean).join(' ')}, ${d.city}.`;
+});
+
+$('shareBtn').addEventListener('click', () => share(`${C.couple} · Shubh Vivah`, shareText || 'You are invited to the wedding of Ananya & Arjun, 24 – 27 November 2027, Rishikesh.'));
+reveals();
+</script>
+</body>
+</html>
