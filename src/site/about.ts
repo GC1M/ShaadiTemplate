@@ -170,6 +170,20 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It is made for a destination wedding, in Goa or anywhere guests travel to, with a light, playful feel. The reply form and the blessings book open from the check-in ticket. It plays a film song unless you pick your own. The site stays live until 5 days after your last function.',
     ],
   ],
+  'baraat-drive': [
+    [
+      'From the street to the wedding gate',
+      'The site opens on a lit Delhi street with the baraat’s flower-decked vintage car; one tap starts it, and it drives itself to the wedding gate in about ten seconds, with an optional tap to either side to steer past a rickshaw, a cow and a dhol cart and collect flowers. A Skip button is always there. The gate board carries your names and date, and the doors open onto the invitation.',
+    ],
+    [
+      'Your names on the street signs',
+      'The gate board, the number plate and every shop sign along the street are yours to rewrite, in English and Hindi. A gold-foil card hides the muhurat and a countdown, each function has its directions and a calendar entry, and the reply form and the blessings book open from the page. The sample is a three-day New Delhi wedding.',
+    ],
+    [
+      'Who Baraat Drive suits',
+      'It is made for a North Indian family that wants a fun, playful invitation guests will play and share. It plays a Punjabi film song unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
   'nikah-noor': [
     [
       'From the lanterns to the Nikah',

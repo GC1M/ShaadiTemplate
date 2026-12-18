@@ -38,7 +38,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz' | 'udaan-goa'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz' | 'udaan-goa' | 'baraat-drive'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -719,7 +719,7 @@ export const LOOKS: Look[] = [
       parents: ['Daughter of Mr. Suresh Rao & Mrs. Lakshmi Rao, Pali Hill, Mumbai', 'Son of Mr. Arjun Malhotra & Mrs. Neha Malhotra, Juhu, Mumbai'],
       note: 'Thank you for being part of the story that brought us here. We cannot wait to toast with you.',
       notes: [],
-      music: song('uchiyaan'),
+      music: song('lamhon-2'),
       city: 'Mumbai',
       venue: 'The Oleander Terrace, Pali Hill, Bandra West, Mumbai',
       stay: 'A rooftop in Pali Hill. Take the lift to the top floor; valet parking is at the gate.',
@@ -889,6 +889,60 @@ export const LOOKS: Look[] = [
         fillers: "Day 1, 14:00, Welcome desk, Villa, Check in\nDay 1, 21:30, Shuttle home, Beach, On time\nDay 2, 07:30, Sunrise yoga, Dunes, Optional\nDay 2, 19:30, Susegad dinner, Courtyard, On time\nDay 3, 09:00, Beach breakfast, Shack, On time\nDay 3, 23:45, Last call, Courtyard, Delayed",
         packIntro: "Goa in February is warm, bright and breezy. Here is what to bring for each event.",
         packing: "Weather: About 31 C by day, 22 C at night. Sea breeze after sunset.\nFootwear: Sand is lovely, heels are not. Bring wedges or go barefoot.\nAlso pack: Sunscreen, sunglasses, a light wrap and a big appetite.",
+      },
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'baraat-drive',
+    name: 'Baraat Drive',
+    blurb: 'Drive the flower-decked baraat car down a Delhi street to the wedding gate.',
+    tradition: 'Hindu wedding · Delhi',
+    tour: "It opens on a lit night street in Delhi, strung with fairy lights and lined with marigold and rose beds, painted shop signs and a white vintage tourer carrying the groom in a pink safa. One tap starts the baraat. The car drives itself toward the wedding gate in about ten seconds, and a tap on either side steers it past an auto-rickshaw, a cow and a dhol cart while it collects flowers; a Skip button is always there. At the sandstone gate, whose board carries the couple's names and date, fireworks go up and the doors open onto a courtyard with a marigold mandap. The invitation then shows the couple's names over the parked car, with their flower count. Next come the two families on cream, a gold-foil card that one tap scratches away to show the muhurat, the Shaka Samvat date and a countdown, and the celebrations as cards with directions and calendar buttons. The venue, the reply buttons, and a Sanskrit blessing with a share button close the page. The sample is a three-day New Delhi wedding: Haldi, Mehendi, Sangeet, Baraat and Pheras.",
+    bespoke: 'baraat-drive',
+    cover: '/microsites/baraat-drive/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#0a0b16', raised: '#121634', accent: '#ff9f1c', text: '#fff4de', soft: '#f2c14e', display: '"Fraunces", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Tara', 'Veer'],
+      invocation: '॥ शुभ विवाह ॥',
+      families: ['The Malhotra family', 'The Khanna family'],
+      parents: ['Daughter of Shri Anil Malhotra & Smt. Rekha Malhotra, Greater Kailash, New Delhi', 'Son of Shri Rajiv Khanna & Smt. Neelam Khanna, Model Town, New Delhi'],
+      note: 'The baraat is only complete when everyone we love has arrived. Come dance with us.',
+      notes: [],
+      music: song('uchiyaan'),
+      city: 'New Delhi',
+      venue: 'Rajmahal Lawns, Chhatarpur, New Delhi 110074',
+      stay: 'Valet parking is at the main gate. Rooms for guests from out of town are held in the Rajmahal guest wing.',
+      invite: 'Tara and Veer, with the blessings of their elders, invite you to their wedding in New Delhi.',
+      rsvpBy: '15 January 2028',
+      story: [],
+      mainEvent: 4,
+      events: [
+        { name: 'Haldi', date: '2028-02-09', time: '11:00', where: 'The Garden Lawn, Rajmahal', note: 'Turmeric, marigold and a lot of laughter. Expect to get yellow.', photo: SHOTS.marigold },
+        { name: 'Mehendi', date: '2028-02-09', time: '16:30', where: 'The Terrace, Rajmahal', note: 'Henna artists, chai and chaat. Find your name hidden in the bride’s design.', photo: SHOTS.rangoli },
+        { name: 'Sangeet', date: '2028-02-10', time: '19:30', where: 'The Grand Lawn, Rajmahal', note: 'Both families, one dance floor, and rehearsals that did not go to plan.', photo: SHOTS.diyas },
+        { name: 'Baraat', date: '2028-02-11', time: '18:30', where: 'Leaves Gulmohar Chowk, arrives at the Rajmahal gate', note: 'Veer arrives on a white vintage car, with the dhol, the dancing and very little sense of time.', photo: SHOTS.marigold },
+        { name: 'Pheras', date: '2028-02-11', time: '21:12', where: 'The Mandap, Rajmahal', note: 'The seven vows, beneath a marigold canopy. Dinner follows.', photo: SHOTS.diyas },
+      ],
+      dress: [
+        { event: 'Haldi', look: 'Wear yellow or white, and something you do not mind staining.', colors: ['#f2c14e'] },
+        { event: 'Mehendi', look: 'Greens and pinks. Anything you can sit down in for an hour.', colors: ['#3a8a4a', '#e5337c'] },
+        { event: 'Sangeet', look: 'Glitter, sequins and shoes you can dance in.', colors: ['#c0245f'] },
+        { event: 'Baraat', look: 'Bright and festive. Bring your best dance moves.', colors: ['#ff9f1c'] },
+        { event: 'Pheras', look: 'Traditional. Reds, golds and jewel tones.', colors: ['#a3121f', '#d9a441'] },
+      ],
+      lines: {
+        gateTitle: "Bring the baraat to the wedding",
+        gateSub: "Steer past the rickshaw, the cow and the dhol cart. Collect marigolds and roses on the way.",
+        startBtn: "Start the baraat",
+        finish: "The gates are open",
+        arrival: "The whole family is waiting inside.",
+        gateBoard: "Shubh Vivah",
+        plate: "DL 11 SHUBH",
+        shops: "Sharma Sweets\nPandit Paan Bhandar\nNew Kapoor Tailors\nGupta Chai Wala\nBansal Cloth House\nRaj Medical Store\nDelhi Jewellers\nAnand Electricals",
+        shopsHindi: "शर्मा स्वीट्स\nपंडित पान भंडार\nन्यू कपूर टेलर्स\nगुप्ता चाय वाला\nबंसल क्लॉथ हाउस\nराज मेडिकल स्टोर\nदिल्ली ज्वेलर्स\nआनंद इलेक्ट्रिकल्स",
+        shloka: "सर्वे भवन्तु सुखिनः । सर्वे सन्तु निरामयाः ॥",
       },
       photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
     },
