@@ -814,7 +814,9 @@ export function SiteNav({ d, mode, links, show, className = '', namesClass = 'ov
 // Published sites whose couple asked for no footer at all.
 const NO_FOOTER = new Set(['suyash-weds-shreya'])
 // Published sites made for a couple by another studio, credited at the very end.
-const MADE_BY: Record<string, string> = { 'jhanvi-rakshit': 'ElysianInvites' }
+const MADE_BY: Record<string, string> = { 'jhanvi-rakshit': 'ElysianInvites', 'anshika-aman': 'ElysianInvites' }
+// Sites ElysianInvites made for a client: its name stands alone, with no ShaadiTemplate credit or "make your own" box.
+export const REBRANDED = new Set(['anshika-aman'])
 
 export function SiteFooter({ d, mode, slug }: SiteProps) {
   const video = d.video && youTubeId(d.video)
@@ -826,7 +828,7 @@ export function SiteFooter({ d, mode, slug }: SiteProps) {
   if (mode === 'hosted' && slug && NO_FOOTER.has(slug)) return film || null
   // Premium: no "make your own" box and no credit line. Report this site stays (abuse), and so do photo credits (the
   // licences ask for them).
-  const plain = (mode === 'hosted' || mode === 'preview') && d.premium && !d.credit
+  const plain = ((mode === 'hosted' || mode === 'preview') && d.premium && !d.credit) || (mode === 'hosted' && !!slug && REBRANDED.has(slug))
   return (
     <>
           {film}
