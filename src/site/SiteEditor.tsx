@@ -109,11 +109,27 @@ function fromCard(c: Content, card: TypedCover): Partial<Content> {
   }
 }
 
+// A draft brought to a design (switched to it, or saved before the design gained a part) gets that design's sample
+// in every part it has nothing for, so the preview never shows the design with a section missing: the left-over
+// check flags the sample words like any other. A part the couple emptied themselves (the design they came from had
+// words there) stays empty, and a published site is never filled: its edits go live.
+const blank = (v: unknown): boolean => v == null || v === '' || (Array.isArray(v) ? v.every(blank) : typeof v === 'object' && Object.values(v).every(blank))
+function gapsFilled(c: Content, from: Look | undefined, to: Look): Content {
+  const was = from && fresh(from)
+  const now = fresh(to)
+  const out = { ...c } as Record<string, unknown>
+  for (const [k, v] of Object.entries(now)) {
+    if (k === 'music' || k === 'events' || k === 'mainEvent') continue
+    if (out[k] === undefined || (!blank(v) && blank(out[k]) && (!was || blank((was as Record<string, unknown>)[k])))) out[k] = v
+  }
+  return out as Content
+}
+
 function startDraft(lookId: string): Draft {
   const look = lookById(lookId) ?? LOOKS[0]
   try {
     const saved = JSON.parse(localStorage.getItem(DRAFT) ?? 'null', (_, v) => (typeof v?.src === 'string' && !v.small ? { ...v, small: v.src } : v)) as Draft | null
-    if (saved?.content) return { ...saved, look: look.id }
+    if (saved?.content) return { ...saved, look: look.id, content: saved.key ? saved.content : gapsFilled(saved.content, lookById(saved.look), look) }
   } catch {
     /* no draft */
   }
@@ -362,7 +378,8 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
     // Coming to a themed design brings its own soundtrack unless a song is already picked (between two themed designs
     // the choice stays, "No music" too); other designs have none to keep.
     const themed = (id: string) => lookById(id)?.demo.music === THEME
-    setDraft((d) => ({ ...d, look, content: { ...d.content, music: themed(look) ? (themed(d.look) ? d.content.music : (d.content.music ?? THEME)) : d.content.music === THEME ? undefined : d.content.music } }))
+    const to = lookById(look)
+    setDraft((d) => ({ ...d, look, content: { ...(d.key || !to ? d.content : gapsFilled(d.content, lookById(d.look), to)), music: themed(look) ? (themed(d.look) ? d.content.music : (d.content.music ?? THEME)) : d.content.music === THEME ? undefined : d.content.music } }))
   }
   // Back to a blank site: after deleting one, or to make another. From an edit link this leaves for the new-site page.
   const restart = () => {
