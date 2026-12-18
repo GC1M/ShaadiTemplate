@@ -53,4 +53,4 @@ for (const kind of ['static', 'video']) {
   assert.equal(workers[0], apps[0], `${kind} offer price differs between src/price.ts and worker/src/index.ts`)
   assert.equal(workers[1], apps[1], `${kind} full price differs between src/price.ts and worker/src/index.ts`)
 }
-assert.equal(one('src/price.ts', /export const OFFER_ENDS = '([^']+)'/), one('worker/src/index.ts', /Date\.parse\('([^']+)'\)/), 'OFFER_ENDS differs between src/price.ts and worker/src/index.ts')
+assert.equal(one('src/price.ts', /export const OFFER_ENDS = '([^']+)'/), one('worker/src/index.ts', /const OFFER_ENDS = Date\.parse\('([^']+)'\)/), 'OFFER_ENDS differs between src/price.ts and worker/src/index.ts')
