@@ -272,7 +272,7 @@ async function finishSite(env: Env) {
       c.events?.some((e: { where?: string }) => !e.where?.trim()) && 'Add the venue for each function, so guests get directions.',
       !c.story?.some((x: { body?: string }) => x.body?.trim()) && 'Write your story in a few lines.',
     ].filter(Boolean)
-    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} is live, but it has no photos yet.\n\nA few minutes will finish it:\n\n${todo.map((t) => `- ${t}`).join('\n')}\n\nOpen your secret edit link (it is in the first email we sent you, "Your wedding website edit link") and press Publish when you are done.`
+    const text = `Your wedding website ${env.SITE_URL}/w/${r.slug} is published, but it has no photos yet.\n\nA few minutes will finish it:\n\n${todo.map((t) => `- ${t}`).join('\n')}\n\nOpen your secret edit link (it is in the first email we sent you, "Your wedding website edit link") and press Publish when you are done.`
     await nightly(env, r.slug, await mail(env, r.email, 'Finish your wedding website', text), 'finish_sent = 1')
   }
 }
@@ -1944,7 +1944,8 @@ async function mailEditLink(env: Env, slug: string, email: string, key: string, 
   let sent = false
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
-    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country)
+    const st = await env.DB.prepare('SELECT data, created, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; created: number; premium: number }>()
+    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country, !!st && !st.premium && themed(JSON.parse(st.data).look, st.created))
     sent = await mail(env, email, subject, m.text, m.html)
     if (!sent) await env.DB.prepare('UPDATE contacts SET sent = sent - 1 WHERE slug = ?').bind(slug).run()
   }
@@ -1991,12 +1992,13 @@ function cardMail(site: string, link: string, template: string, country: string,
   })
 }
 
-function siteMail(site: string, live: string, link: string, country: string) {
+// due: a paid design not paid yet, so guests can't open it: the email says so instead of "live".
+function siteMail(site: string, live: string, link: string, country: string, due = false) {
   return richMail(site, {
     campaign: 'edit_link',
-    title: 'Your wedding website is live',
+    title: due ? 'Your wedding website is saved' : 'Your wedding website is live',
     preheader: 'Your secret edit link: open it to change your site and see who has replied.',
-    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>. Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
+    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>.${due ? ` Your design is a paid one (${['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country) ? '₹199' : '$12'}, Premium included): guests can open the site once you pay in your edit link.` : ''} Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
     link,
     button: 'Edit my website',
     note: 'Keep this email private: anyone with the link can change your site.',
