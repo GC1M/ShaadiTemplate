@@ -77,12 +77,12 @@ function drawFace(ctx: CanvasRenderingContext2D, face: HTMLCanvasElement, el: HT
 // progress(done, total): frames made so far.
 // A phone also takes the encoder back from a page in another app ("The object is in an invalid state"). The encoder
 // holds the video so far, so the whole video is made once more, from the start, when the page is back on screen.
-export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unknown, ...infer A] ? A : never) {
+export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unknown, unknown, ...infer A] ? A : never) {
   // Each try lets go of its files, decoders and encoder when it ends, so a failed one does not hold the phone's few.
-  const attempt = async () => {
+  const attempt = async (low = false) => {
     const undo: (() => unknown)[] = []
     try {
-      return await makeMp4(undo, ...args)
+      return await makeMp4(undo, low, ...args)
     } finally {
       undo.forEach((f) => f())
     }
@@ -90,6 +90,9 @@ export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unkn
   try {
     return await attempt()
   } catch (e) {
+    // Safari can pass the encoder check and still refuse those settings once the video starts ("This specific encoder
+    // configuration ... is not supported", seen on iPhones on 16 Dec): one more try at the lower qualities only.
+    if (e instanceof Error && /encoder configuration/i.test(e.message)) return attempt(true)
     // (Safari also answers "Encoder creation failed" (NotSupportedError) while a page in another app holds its encoder, and a
     // capture that came back empty twice is a browser moment too: one more try from the start gets past both.)
     if (!(e instanceof DOMException && /InvalidState|Encoding|NotSupported/.test(e.name)) && !(e instanceof Error && e.message === 'empty capture')) throw e
@@ -99,7 +102,7 @@ export async function buildMp4(...args: Parameters<typeof makeMp4> extends [unkn
 }
 
 // undo: what to let go of when this try ends, done or failed.
-async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
+async function makeMp4(undo: (() => unknown)[], low: boolean, container: HTMLElement, baseName: string, music?: string, progress?: (done: number, total: number) => void) {
   // A file that will not load (the phone lost its signal) fails after about 8 seconds of tries instead of waiting forever.
   const open = (url: string) => {
     const input = new Input({ source: new UrlSource(url, { getRetryDelay: (n) => (n > 5 ? null : Math.min(2 ** (n - 2), 8)) }), formats: ALL_FORMATS })
@@ -110,7 +113,7 @@ async function makeMp4(undo: (() => unknown)[], container: HTMLElement, baseName
   // then Safari refused the high quality ones ("This specific encoder configuration ... is not supported").
   let codec: Awaited<ReturnType<typeof getFirstEncodableVideoCodec>> = null
   let bitrate = QUALITY_HIGH
-  for (bitrate of [QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW]) {
+  for (bitrate of low ? [QUALITY_MEDIUM, QUALITY_LOW] : [QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW]) {
     codec = await getFirstEncodableVideoCodec(['avc'], { width: W, height: H, bitrate, frameRate: FPS })
     if (codec) break
   }
