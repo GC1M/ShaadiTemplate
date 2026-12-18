@@ -11,7 +11,7 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { boxAt, eventMaps, hasShagun, siteBoxes, storyMax } from './boxes'
+import { boxAt, eventMaps, hasShagun, readSite, siteBoxes, storyMax, writeSite } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
@@ -139,6 +139,8 @@ const PARTS: [string, (d: Content) => (string | undefined)[]][] = [
   ['things to note', (d) => d.notes],
   ['about the two of you', (d) => d.meet?.map((m) => m.bio) ?? []],
   ['best compliments', (d) => d.compliments ?? []],
+  ['what to wear', (d) => d.dress?.flatMap((x) => [x.event, x.look]) ?? []],
+  ['people to call', (d) => [...(d.rsvpContact?.names ?? []), ...(d.rsvpContact?.phones ?? [])]],
 ]
 // Every sample sentence of every design, to tag a box still holding one while the couple edits. Not the cities:
 // a couple may really marry in Udaipur.
@@ -170,6 +172,12 @@ const prep = (c: Content, look?: Look): Content => ({
   stay: c.stay?.trim() || undefined,
   shagun: c.shagun && hasShagun(look) ? { upi: c.shagun.upi.trim(), name: c.shagun.name.trim(), note: c.shagun.note?.trim() || undefined } : undefined,
   music: c.music?.trim() || undefined,
+  dress: c.dress?.some((x) => x.event.trim() && x.look.trim()) ? c.dress.filter((x) => x.event.trim() && x.look.trim()) : undefined,
+  rsvpContact: (() => {
+    const names = c.rsvpContact?.names.map((n) => n.trim()).filter(Boolean) ?? []
+    const phones = c.rsvpContact?.phones.map((n) => n.trim()).filter(Boolean) ?? []
+    return names.length || phones.length ? { names, phones } : undefined
+  })(),
 })
 
 // After a save: the server's copy (uploaded photos now have addresses), keeping the lines and bios as typed.
@@ -184,6 +192,8 @@ const stored = (mine: Content, server: Content): Content => ({
   note: mine.note,
   stay: mine.stay,
   shagun: mine.shagun,
+  rsvpContact: mine.rsvpContact,
+  dress: mine.dress,
 })
 
 const photosIn = (c: Content) =>
@@ -984,6 +994,13 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <Text field="note" label="A note from the two of you (optional)" value={c.note ?? ''} onChange={(note) => up(() => ({ note }))} multiline maxLength={400} />
               <Text field="notes" label="Things to note, one per line (optional)" value={c.notes.join('\n')} onChange={(v) => up(() => ({ notes: v.split('\n').slice(0, 20) }))} multiline rows={4} />
               <Text field="compliments" label="With best compliments from, one per line (optional)" value={(c.compliments ?? []).join('\n')} onChange={(v) => up(() => ({ compliments: v.split('\n').slice(0, 20) }))} multiline rows={3} />
+              {lookById(draft.look)?.bespoke === 'seal' && (
+                <>
+                  <Text field="dress" label="What to wear, one function per line, like Mehendi: Pastel greens (optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={3} />
+                  <Text field="rsvpContact.names" label="Who guests can ask about the RSVP, one name per line (optional)" value={readSite(c, 'rsvpContact.names')} onChange={(v) => up((c) => writeSite(c, 'rsvpContact.names', v.split('\n').slice(0, 6).join('\n')))} multiline rows={2} />
+                  <Text field="rsvpContact.phones" label="Their phone numbers, one per line (optional)" value={readSite(c, 'rsvpContact.phones')} onChange={(v) => up((c) => writeSite(c, 'rsvpContact.phones', v.split('\n').slice(0, 4).join('\n')))} multiline rows={2} placeholder="+91 98765 43210" />
+                </>
+              )}
             </section>
 
             {hasShagun(lookById(draft.look)) && <ShagunField value={c.shagun} couple={c.couple} onChange={(shagun) => up(() => ({ shagun }))} />}
