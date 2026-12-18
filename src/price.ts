@@ -42,6 +42,22 @@ if (!rupeeZone && kept() === null && !import.meta.env.DEV)
     .catch(() => {})
 export const price = (inr: string, usd: string) => (RUPEES ? inr : usd)
 
+type Checkout = { open(): void; on(event: string, fn: (r: never) => void): void }
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => Checkout
+  }
+}
+// Razorpay's Checkout script, loaded when Pay is tapped (not before, so the page stays light). False if it can't load
+// within 8 seconds: Pay then falls back to Razorpay's own payment page.
+export const checkoutJs = () =>
+  window.Razorpay
+    ? Promise.resolve(true)
+    : new Promise<boolean>((done) => {
+        document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://checkout.razorpay.com/v1/checkout.js', async: true, onload: () => done(!!window.Razorpay), onerror: () => done(false) }))
+        setTimeout(() => done(false), 8000)
+      })
+
 // Wedding website designs that cost THEME_PRICE, Premium included: publishing and editing are free, guests can open the
 // site once it is paid. The Worker's PAID_SITES and THEME_PAISE say the same (keep them in step); sites made before
 // 19 Dec 2026 keep these designs free. Dollars go by WhatsApp, as Premium does.

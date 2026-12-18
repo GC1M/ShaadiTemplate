@@ -15,7 +15,7 @@ import { boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax,
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { cardCover, forgetPremiumCode, PAID_SITES, premiumCode, price, RUPEES, THEME_PRICE } from '../price'
+import { cardCover, checkoutJs, forgetPremiumCode, PAID_SITES, premiumCode, price, RUPEES, THEME_PRICE } from '../price'
 import { shrinkPhoto } from '../photo'
 import { qrPath } from '../qr'
 import { zip } from './zip'
@@ -651,7 +651,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
 
             {draft.key && <Replies slug={draft.slug} edit={draft.key} events={c.events} premium={draft.premium} guests={draft.guests} />}
 
-            {draft.key && draft.due && (
+            {draft.key && draft.due && !draft.premium && (
               <div role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
                 <p className="font-medium text-maroon">Guests can’t open your website yet</p>
                 <p className="text-[15px] text-ink/80">
@@ -1922,13 +1922,17 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
         setDraft((d) => ({ ...d, premium: r.premium, keepDays: r.keepDays }))
         setState(r.premium ? 'on' : 'kept')
         premiumPaid(r.id, r.plan)
+        return true
       } else if (loud) setState('waiting')
     } catch (e) {
       if (loud) (setState('waiting'), setNote((e as Error).message))
     }
+    return false
   }
   useEffect(() => {
     if (draft.premium) return
+    // Razorpay's Checkout script loads while the page is idle, so Pay opens it at once.
+    if (RUPEES) (window.requestIdleCallback ?? setTimeout)(() => void checkoutJs())
     const q = new URLSearchParams(location.search)
     const back = q.has('razorpay_payment_link_status')
     // Razorpay's ids leave the address straight away; the worker asks Razorpay itself.
@@ -1947,7 +1951,10 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     if (!RUPEES) return void (location.href = whatsApp(plan))
     setState('opening')
     try {
-      const r = await api<{ url?: string; premium?: boolean; keepDays?: number; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key, body: { plan } })
+      // Standard Checkout in the page (UPI apps open directly on phones); Razorpay's own page when it can't load.
+      const checkout = await checkoutJs()
+      const r = await api<{ url?: string; order?: string; key?: string; prefill?: Record<string, string>; premium?: boolean; keepDays?: number; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key, body: { plan, ...(checkout && { flow: 'checkout' }) } })
+      if (r.order && window.Razorpay) return openCheckout(r.order, r.key!, r.prefill ?? {}, plan)
       // Already paid (an earlier link, another tab, or switched on by hand): the plan goes on here, no payment page.
       if (!r.url) {
         popup.current?.close()
@@ -1955,6 +1962,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
         setState(r.premium ? 'on' : 'kept')
         return void premiumPaid(r.id, r.premium ? 'premium' : 'keep')
       }
+      track('checkout_fallback', { design: draft.look, site: true, script: checkout })
       keepKey(draft.slug, draft.key!) // Razorpay sends them back to /w/<slug>/edit, which reads the key from this tab
       location.href = r.url
     } catch (e) {
@@ -1964,6 +1972,37 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       setNote((e as Error).message)
       document.getElementById('premium')?.scrollIntoView({ block: 'start' }) // the message shows in the card
     }
+  }
+  // Razorpay Checkout over the editor: UPI first (the app opens straight away on phones, QR on computers). Once Razorpay
+  // says paid, the Worker is asked (it checks the order with Razorpay itself) up to three times, a moment apart, and the
+  // site goes live right here. Closed mid-UPI: the quiet check on the next visit finds the payment.
+  const openCheckout = (order: string, key: string, prefill: Record<string, string>, plan: 'premium' | 'keep') => {
+    popup.current?.close() // the popup sits above everything, Checkout included
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    const phone = ios || /Android/i.test(navigator.userAgent)
+    const rz = new window.Razorpay!({
+      key,
+      order_id: order,
+      name: 'ShaadiTemplate',
+      description: plan === 'keep' ? 'Keep your wedding website' : theme ? `${lookById(draft.look)?.name} wedding website` : 'Premium wedding website',
+      prefill,
+      theme: { color: '#5b1a2b' },
+      config: { display: { blocks: { upi: { name: 'Pay by UPI', instruments: [{ method: 'upi', flows: ios ? ['intent', 'collect'] : phone ? ['intent'] : ['qr', 'collect'] }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
+      handler: async () => {
+        setState('checking')
+        for (let i = 0; i < 3; i++) {
+          if (i) await new Promise((d) => setTimeout(d, 1500 * i))
+          if (await check(i === 2)) return
+        }
+      },
+      modal: { ondismiss: () => (track('checkout_dismiss', { design: draft.look, site: true, ios, phone }), setState('idle')) },
+    })
+    rz.on('payment.failed', (f: { error?: { code?: string; reason?: string; step?: string } }) => {
+      const e = f?.error ?? {}
+      track('pay_failed', { design: draft.look, site: true, ios, phone, code: String(e.code ?? '').slice(0, 40), reason: String(e.reason ?? '').slice(0, 60), step: String(e.step ?? '').slice(0, 40) })
+    })
+    rz.open()
+    track('checkout_open', { design: draft.look, site: true, ios, phone })
   }
   const saveExtras = async (patch: { pass?: string; guests?: Guest[] }) => {
     const r = await api<{ pass: string; guests: Guest[] }>(`sites/${draft.slug}/extras`, { method: 'PUT', key: draft.key, body: { pass: draft.pass ?? '', guests: draft.guests ?? [], ...patch } })
@@ -2222,7 +2261,7 @@ function Live({ draft, fresh, unsaved, onKey }: { draft: Draft; fresh: boolean; 
   const mail = `mailto:?subject=${encodeURIComponent('Our wedding website: edit link')}&body=${encodeURIComponent(`Our wedding website: ${live}\n\nSecret edit link (keep it private, anyone with it can change the site):\n${edit}`)}`
   return (
     <div className={`space-y-4 rounded-md p-5 ring-1 ${fresh ? 'bg-paper ring-zari' : 'bg-paper/70 ring-wine/10'}`}>
-      {fresh && <p className="font-display text-2xl">{draft.due ? 'Your website is saved. It opens for guests once paid.' : 'Your website is live.'}</p>}
+      {fresh && <p className="font-display text-2xl">{draft.due && !draft.premium ? 'Your website is saved. It opens for guests once paid.' : 'Your website is live.'}</p>}
       {fresh && (
         <a href="/?event=wedding" onClick={() => track('bundle_cross_sell_click', { from: 'site', design: draft.look })} className="block text-[14px] text-wine underline underline-offset-2 pointer-coarse:py-2">
           Matching card: pick a wedding card for the same day (it starts with the names from this website)

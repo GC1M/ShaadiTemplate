@@ -21,7 +21,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, cardCover, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -1941,21 +1941,6 @@ function known() {
     return {}
   }
 }
-type Checkout = { open(): void; on(event: string, fn: (r: never) => void): void }
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => Checkout
-  }
-}
-// Razorpay's Checkout script, loaded when Pay is tapped (not before, so the page stays light). False if it can't load
-// within 8 seconds: Pay then falls back to Razorpay's own payment page.
-const checkoutJs = () =>
-  window.Razorpay
-    ? Promise.resolve(true)
-    : new Promise<boolean>((done) => {
-        document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://checkout.razorpay.com/v1/checkout.js', async: true, onload: () => done(!!window.Razorpay), onerror: () => done(false) }))
-        setTimeout(() => done(false), 8000)
-      })
 
 // After a payment: the one "Send a friend 10% off" code that payment earns (worker referral), to share on WhatsApp or copy.
 function PreviewAsk({ file, text, url, template, onClose }: { file: File; text: string; url: string; template: string; onClose: () => void }) {

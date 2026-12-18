@@ -7,7 +7,7 @@
 //                                        the password. With the edit key: also {pass, guests}, and never locked.
 //   PUT    /api/sites/:slug/extras       (Bearer key, Premium) {pass, guests} -> {pass, guests}
 //   POST   /api/sites/:slug/song         (Bearer key, Premium) {src} -> {src}; the couple's own song (an MP3 or M4A data URL)
-//   POST   /api/sites/:slug/premium      (Bearer key) {plan}    -> {url}: a Razorpay payment page for Premium (₹149) or Keep (₹49, plan 'keep'; 503 if not set up)
+//   POST   /api/sites/:slug/premium      (Bearer key) {plan, flow?} -> {url}, or with flow 'checkout' {order, key, amount, prefill} for Checkout in the page: a Razorpay payment page for Premium (₹149) or Keep (₹49, plan 'keep'; 503 if not set up)
 //   POST   /api/sites/:slug/premium/check (Bearer key)          -> {premium, keepDays}; switches the plan on once Razorpay says it was paid
 //   PUT    /api/sites/:slug              (Bearer key) {look, content, updated} -> {look, content, updated}; 409 if saved since
 //   POST   /api/sites/:slug/photos       (Bearer key) {src}     -> {src}; one new photo (a data URL) stored, for the next
@@ -665,13 +665,25 @@ const planState = async (env: Env, slug: string) => {
 
 async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
-  const plan: Plan = (await body(req).catch(() => null))?.plan === 'keep' ? 'keep' : 'premium'
+  const b = await body(req).catch(() => null)
+  const plan: Plan = b?.plan === 'keep' ? 'keep' : 'premium'
+  const checkout = b?.flow === 'checkout' // Standard Checkout in the editor's page; else a Payment Link (the fallback)
   if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS)) return json(await planState(env, slug))
   const theme = plan === 'premium' && themed(JSON.parse(s.data).look, s.created)
   const notes: RzpLinkNotes = { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }), ...(theme && { theme: '1' }) }
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
   // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
+  // An order opened before (Checkout closed mid-UPI, or Pay tapped again): paid switches the plan on, still open for the
+  // same plan and price is opened again.
+  if (/^order_[A-Za-z0-9]+$/.test(s.paylink)) {
+    const o = await orderFor(env, s.paylink, slug)
+    if (o?.paid) {
+      await setPlan(env, slug, o.paid)
+      return json({ ...(await planState(env, slug)), id: s.paylink })
+    }
+    if (checkout && o?.open && o.notes.plan === plan && o.notes.up === notes.up && o.notes.theme === notes.theme) return json({ order: s.paylink, key: env.RAZORPAY_KEY_ID, amount: o.amount, prefill: await sitePrefill(env, slug) })
+  }
   if (/^plink_[A-Za-z0-9]+$/.test(s.paylink)) {
     const old = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
     const l = old?.ok ? await old.json<RzpLink>() : null
@@ -682,7 +694,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
     }
     // Open and for the same plan and price: the couple gets it back. (A link for the other plan, or from before the
     // plans, is left behind.)
-    if (l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url && l.notes?.plan === plan && l.notes.up === notes.up && l.notes.theme === notes.theme) return json({ url: l.short_url })
+    if (!checkout && l && (l.status === 'created' || l.status === 'partially_paid') && l.short_url && l.notes?.plan === plan && l.notes.up === notes.up && l.notes.theme === notes.theme) return json({ url: l.short_url })
   }
   // Back to the editor the couple paid from: our site, or a local copy while testing. The edit key stays in that
   // tab (sessionStorage), so the address carries none.
@@ -690,9 +702,18 @@ async function payPremium(req: Request, env: Env, slug: string) {
   const back = /^http:\/\/localhost(:\d+)?$/.test(from) ? from : env.SITE_URL
   // The email and WhatsApp number the couple gave for their edit link fill Razorpay's contact step, so they go
   // straight to paying. Razorpay sends nothing itself (notify off); it only shows them.
-  const c = await env.DB.prepare('SELECT email, phone FROM contacts WHERE slug = ?').bind(slug).first<{ email: string; phone: string }>()
-  const phone = c?.phone.replace(/[^\d+]/g, '') ?? ''
-  const customer = { ...(c?.email && { email: c.email }), ...(/^\+?\d{10,15}$/.test(phone) && { contact: phone }) }
+  const customer = await sitePrefill(env, slug)
+  if (checkout) {
+    const amount = planDue(plan, s.keep_days, theme)
+    const r = await rzp(env, 'orders', { method: 'POST', body: JSON.stringify({ amount, currency: 'INR', receipt: `s${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`, notes }) }).catch((e) => (console.error(`site order: ${e}`), null))
+    if (!r || !r.ok) {
+      if (r) console.error(`site order ${r.status}: ${await r.text()}`)
+      return fail(502, 'Could not open the payment. Please try again.')
+    }
+    const o = await r.json<{ id: string }>()
+    await env.DB.prepare('UPDATE sites SET paylink = ? WHERE slug = ?').bind(o.id, slug).run()
+    return json({ order: o.id, key: env.RAZORPAY_KEY_ID, amount, prefill: customer })
+  }
   const r = await rzp(env, 'payment_links', {
     method: 'POST',
     body: JSON.stringify({
@@ -715,14 +736,44 @@ async function payPremium(req: Request, env: Env, slug: string) {
   return json({ url: link.short_url })
 }
 
+// The couple's email and WhatsApp number from their edit link, to fill Razorpay's contact step so they go straight to paying.
+async function sitePrefill(env: Env, slug: string) {
+  const c = await env.DB.prepare('SELECT email, phone FROM contacts WHERE slug = ?').bind(slug).first<{ email: string; phone: string }>()
+  const phone = c?.phone.replace(/[^\d+]/g, '') ?? ''
+  return { ...(c?.email && { email: c.email }), ...(/^\+?\d{10,15}$/.test(phone) && { contact: phone }) }
+}
+// A site's Checkout order, as Razorpay has it: paid (the plan its payment covers in full, in rupees, for this site) or
+// still open. An authorized payment for the whole order is captured here (the account's auto-capture may be off), as for
+// cards. Razorpay is the only source of truth, so the browser's signature is not needed. Null if Razorpay can't be reached.
+async function orderFor(env: Env, id: string, slug: string) {
+  const [ro, rp] = await Promise.all([rzp(env, `orders/${id}`), rzp(env, `orders/${id}/payments`)].map((x) => x.catch(() => null)))
+  if (!ro?.ok || !rp?.ok) fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  const o = await ro!.json<{ amount: number; status: string; notes: RzpLinkNotes }>()
+  if (o.notes?.slug !== slug) return null
+  const plan: Plan = o.notes.plan === 'keep' ? 'keep' : 'premium'
+  const due = planDue(plan, o.notes.up === '1' ? KEEP_PAID_DAYS : 0, o.notes.theme === '1')
+  for (let p of (await rp!.json<{ items?: { id: string; status: string; amount: number; currency: string }[] }>()).items ?? []) {
+    if (p.status === 'authorized' && p.amount === o.amount && o.amount >= due) {
+      const c = await rzp(env, `payments/${p.id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
+      if (c?.ok) p = await c.json()
+    }
+    if (p.status === 'captured' && p.currency === 'INR' && p.amount >= due) return { paid: plan, open: false, notes: o.notes, amount: o.amount }
+  }
+  return { paid: null, open: o.status !== 'paid', notes: o.notes, amount: o.amount }
+}
+
 // Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches its plan on.
 async function checkPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   const now = { premium: !!s.premium, keepDays: s.keep_days }
-  if (s.premium || !/^plink_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
-  const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
-  if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-  const paid = paidFor(await r.json<RzpLink>(), slug)
+  if (s.premium || !/^(plink|order)_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
+  let paid: Plan | null
+  if (s.paylink.startsWith('order_')) paid = (await orderFor(env, s.paylink, slug))?.paid ?? null
+  else {
+    const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
+    if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
+    paid = paidFor(await r.json<RzpLink>(), slug)
+  }
   if (!paid) return json(now)
   await setPlan(env, slug, paid)
   return json({ ...(await planState(env, slug)), id: s.paylink, plan: paid })
