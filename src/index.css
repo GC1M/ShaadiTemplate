@@ -202,6 +202,11 @@ html:is([data-view='editor'], [data-view='site']) :is(#site-info, #site-closing,
   /* On phones the gateway would push the gallery another screen down; the header and hero buttons link the websites. */
   .scene-gate { display: none; }
 }
+/* Phones go straight from the names box to the designs; the gallery's language chips show the language switch on every card. */
+@media (max-width: 767px) {
+  .hero-grid { gap: 0; }
+  .hero-scene { display: none; }
+}
 
 /* The mandap (viewBox 600x900) draws itself; the card stands on its platform (top edge at y 840) between the
    pillars, and the website phone at its right foot. */
@@ -373,3 +378,8 @@ html[data-offer-banner='1'] .scroll-mt-24 { scroll-margin-top: calc(var(--offer-
 }
 @keyframes popup-in { from { opacity: 0; translate: 0 24px; scale: .97; } }
 @keyframes popup-fade { from { opacity: 0; } }
+
+/* Phones: notes and toasts that sit at the foot of the editor rise above its action bar. */
+@media (max-width: 1023px) {
+  body:has(.phone-bar) .fixed:is([role='status'], [role='alert']) { bottom: 6rem; }
+}
