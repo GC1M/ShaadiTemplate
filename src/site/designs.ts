@@ -657,7 +657,7 @@ export const LOOKS: Look[] = [
   {
     id: 'padharo-rajwada',
     name: 'Padharo Rajwada',
-    blurb: 'A Rajasthani lake palace: open the haveli doors, float a diya, and throw cowries across a chaupar board to each celebration.',
+    blurb: 'A lake palace: open the haveli doors, float a diya, throw cowries to each function.',
     tradition: 'Rajasthani wedding · Udaipur',
     tour: 'It opens on a carved sandstone haveli doorway hung with marigold torans and guarded by wooden elephants; one tap swings the studded doors open. Scrolling then glides across Lake Pichola at dusk toward a lit palace, and a tap on the water floats a diya for the couple. The two families follow on a bandhani ground, then a mirror-work cloth that lifts with a tap to reveal the date, its Shaka Samvat date and a countdown. A 3D chaupar board comes next: each tap throws six cowries and a brass token hops to the next celebration, opening its card. The celebrations also sit behind carved jharokha windows whose shutters open on a tap, with calendar and map buttons, followed by the venue. A 3D safa turban re-ties itself in each dress-code colour, and a kathputli puppet dances and shares news on each tap. Then come the reply buttons and a closing line over desert dunes with camels. The sample is a four-day Udaipur wedding: Ganesh Puja, Mehendi, Sangeet, Baraat and Pheras.',
     bespoke: 'padharo-rajwada',
@@ -706,7 +706,7 @@ export const LOOKS: Look[] = [
   {
     id: 'sagai-ring',
     name: 'Sagai Ring',
-    blurb: 'A velvet ring box on a Mumbai rooftop: open it, toast the couple, and read the news as a text.',
+    blurb: 'A velvet ring box on a Mumbai rooftop: open it, toast, read the news as a text.',
     tradition: 'Engagement · Sagai',
     tour: "It opens on a crimson velvet ring box on a rosewood table at night. One tap lifts the lid on a diamond ring, and tapping the ring spins it and makes it sparkle. An Honest version chip at the top flips the page's wording between polite and teasing. The two families follow. Scrolling then dollies onto a rooftop terrace under string lights, through the chapters of the couple's story, and tapping the champagne glasses makes a toast while tapping the lights makes them twinkle. Next is a phone: tapping it opens a lock-screen notification, then a chat that arrives one bubble per tap, with the date, the venue, a voice note, a photo of the ring and a sticker, ending in reply buttons. The date sits under gold foil that a tap reveals with a countdown. The ring ceremony and dinner are flip cards with dress, swatches, directions and a calendar entry, then come getting-there details, a dress code with colour swatches, the reply buttons and a closing note. The sample is a Mumbai terrace engagement.",
     bespoke: 'sagai-ring',
@@ -758,7 +758,7 @@ export const LOOKS: Look[] = [
   {
     id: 'jodi-quiz',
     name: 'Jodi Quiz',
-    blurb: 'A golden-hour cafe table in Bengaluru: snap the camera, take the couple quiz, unlock the family chapter.',
+    blurb: 'A Bengaluru cafe table: snap the camera, take the couple quiz, open the family chapter.',
     tradition: 'Wedding · Bengaluru',
     tour: "It opens on a photoreal cafe table at golden hour, with two steaming coffees, a vintage camera and scattered polaroids. One tap on the camera fires a flash, and a polaroid slides out and develops into the couple's names, date and city. Below sit the couple's own story of how they met and the two families. Next comes a six-question couple quiz: one tap answers each question and reveals what really happened, a polaroid is pinned to a corkboard for every answer, and a score card with a playful title can be shared. A sealed envelope then hides a family-only chapter (schedule, seating and a note from the parents) that opens with a code from the family group or a link carrying it. The celebrations follow as taped cards with dress notes, directions and a calendar entry, then getting there, the reply buttons and a warm closing. The sample is a four-day Bengaluru wedding: Mehendi, Sangeet, Wedding and Reception.",
     bespoke: 'jodi-quiz',
