@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import trMeetTheCouple from './tr/meet-the-couple-save-the-date'
 
-// Meet the Couple Save the Date, an animated English card copied from the owner's video: a scrapbook on crumpled paper
+// Meet the Couple Save the Date, an animated English card built from the owner's licensed video: a scrapbook on crumpled paper
 // that introduces her ("Ghar ki choti beti" with her sticker doodles), him ("Ghar ka eklauta beta"), the two of them
 // ("Meet the Couple") and then the announcement with the names, the rings, a hashtag and the date. The video here is
 // the original with every word and all three photos taken out (the paper, doodles and flowers stay in it), and the words are typed back in on cue

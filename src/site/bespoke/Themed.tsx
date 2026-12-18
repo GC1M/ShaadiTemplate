@@ -8,7 +8,7 @@ import { REBRANDED, SiteFooter, themeVars, type SiteProps } from '../WeddingSite
 import '../organza.css'
 import '../site.css'
 
-// The themed websites (Night Call, Web Line, Forge Heart, Vice Nights): each is its own hand-built page in
+// The themed websites (Night Call, Comic Line, Forge Heart, Neon Beach): each is its own hand-built page in
 // public/microsites/<id>/, shown here full screen in a frame. Its music plays here, not in the page: a theme (THEME)
 // or a song from YouTube, or a track. Its sample page is the demo; for a couple's site or
 // the editor's preview this sends the couple's words in (public/microsites/fill.js fills the page), and the page's

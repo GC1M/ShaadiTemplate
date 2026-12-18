@@ -3,7 +3,7 @@ import type { Template } from '../templates'
 import { gujarati } from './designs-f'
 import trMorMahel, { build, guWords } from './tr/mor-mahel-kankotri'
 
-// Mor Mahel: a Gujarati kankotri copied from a printed card (teal-green floral arch, peacock palace, cream panels, Ganesha
+// Mor Mahel: a Gujarati kankotri built from licensed artwork of a printed card (teal-green floral arch, peacock palace, cream panels, Ganesha
 // and Khodiyar Maa). Each page is the original artwork with its words and the real family's photos taken out; the words
 // are typed back in Kankotri Gujarati, every one of them in a box where the printed card had it, so every language lays
 // out exactly as the original. Painted lettering (the wedding title, the occasions lockup, the hands, Thank You) are

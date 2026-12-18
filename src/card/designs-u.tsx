@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import trMissingPuzzle from './tr/missing-puzzle-save-the-date'
 
-// Missing Puzzle Save the Date, an animated English card copied from the owner's video: "The Missing Pieces" (the bride
+// Missing Puzzle Save the Date, an animated English card built from the owner's licensed video: "The Missing Pieces" (the bride
 // and groom, each a jigsaw piece, far apart) and "The Perfect Fit" (the pieces joined). The artwork is the video's own
 // two scenes with its words and photos taken out: the pieces are see-through windows (Design pages windows) over a photo
 // each, which the family replaces with their own and moves and zooms in the editor, and every word is typed back in

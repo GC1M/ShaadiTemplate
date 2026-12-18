@@ -73,13 +73,13 @@ p{margin:0 0 1em}
 .night{position:absolute;left:0;right:0;bottom:16vh;text-align:center;padding:0 16px;pointer-events:none;opacity:clamp(0,calc(var(--p,0)*3 - 1.6),1)}
 .night p{font-family:Anton,sans-serif;font-size:clamp(30px,5vw,60px);text-transform:uppercase;margin:0;line-height:1;color:var(--sand);text-shadow:0 0 22px rgba(255,79,154,.9),0 0 3px #ff4f9a}
 .night span{display:block;margin-top:12px;font-size:16px;color:var(--sand-2)}
-/* HUD: minimap and wanted stars, fixed to the screen */
+/* HUD: minimap and party-meter hearts, fixed to the screen */
 .hud{position:fixed;z-index:20;pointer-events:none;transition:opacity .4s}
 .mini{left:18px;bottom:18px;width:118px;height:118px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 0 0 2px rgba(255,241,220,.5),0 8px 24px rgba(0,0,0,.4);overflow:hidden;background:#24576b}
 .mini svg{width:100%;height:100%}
 .mini .lbl{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:800 9px Archivo;color:var(--sand);background:rgba(26,11,36,.75);padding:1px 6px;border-radius:6px;white-space:nowrap}
 .stars{top:14px;right:14px;display:flex;gap:4px;align-items:center;background:rgba(26,11,36,.7);padding:6px 10px;border-radius:20px}
-.stars i{width:22px;height:22px;background:var(--sand);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.22;transition:opacity .3s,background .3s}
+.stars i{width:22px;height:22px;background:var(--sand);clip-path:polygon(50% 94%,9% 56%,2% 36%,6% 18%,18% 7%,32% 6%,44% 12%,50% 22%,56% 12%,68% 6%,82% 7%,94% 18%,98% 36%,91% 56%);opacity:.22;transition:opacity .3s,background .3s}
 .stars i.on{opacity:1;background:var(--mango);filter:drop-shadow(0 0 4px rgba(255,193,77,.8))}
 .stars span{font:800 11px Archivo;color:var(--sand);margin-right:6px;text-shadow:0 1px 4px #000;text-transform:uppercase;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:640px){.mini{display:none}.stars i{width:15px;height:15px}}
@@ -215,7 +215,7 @@ p{margin:0 0 1em}
 .tips details[open] summary::after{transform:rotate(45deg)}
 .tips details p{color:var(--sand-2);padding-bottom:18px;margin:0}
 
-/* ---------- SIGN-OFF: "mission passed" splash ---------- */
+/* ---------- SIGN-OFF: "see you there" splash ---------- */
 .passed{min-height:90vh;display:grid;place-content:center;text-align:center;overflow:hidden;padding:0 16px;background:linear-gradient(transparent,#3a1240 70%,#2b1240)}
 .passed .big{font-family:Anton,sans-serif;font-size:clamp(56px,13vw,170px);line-height:.9;text-transform:uppercase;margin:0;color:var(--mango);text-shadow:5px 5px 0 #000;
   transform:scale(calc(.75 + var(--p,0)*.5));opacity:clamp(0,calc(var(--p,0)*3 - .4),1)}
@@ -224,7 +224,7 @@ p{margin:0 0 1em}
 .passed .date{color:var(--sand-2);margin-top:8px}
 footer{padding:28px 16px 40px;text-align:center;font-size:12px;color:rgba(255,241,220,.62)}
 
-/* ---------- RSVP sent: full-screen "mission passed" ---------- */
+/* ---------- RSVP sent: full-screen "see you there" ---------- */
 #won{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;
   background:radial-gradient(ellipse at 50% 40%,rgba(255,79,154,.35),transparent 60%),rgba(26,11,36,.94);animation:won .5s ease both}
 #won .big{font-family:Anton,sans-serif;font-size:clamp(56px,13vw,170px);line-height:.9;text-transform:uppercase;margin:0;color:var(--mango);text-shadow:5px 5px 0 #000;animation:stamp .6s cubic-bezier(.2,1.6,.4,1) both}
@@ -306,7 +306,7 @@ html.loading{overflow:hidden}
 })();
 </script>
 
-<div class="hud stars" id="stars" aria-hidden="true"><span id="starsLbl">Wanted</span><i></i><i></i><i></i><i></i><i></i></div>
+<div class="hud stars" id="stars" aria-hidden="true"><span id="starsLbl">Party</span><i></i><i></i><i></i><i></i><i></i></div>
 <div class="hud mini" id="mini" aria-hidden="true">
   <svg viewBox="0 0 120 120">
     <rect width="120" height="120" fill="#24576b"/>
@@ -317,7 +317,7 @@ html.loading{overflow:hidden}
     <circle cx="70" cy="14" r="6" fill="#ffc14d" stroke="#1a0b24" stroke-width="2"/>
     <path d="M60 52 L66 66 L60 62 L54 66 Z" fill="#fff1dc" stroke="#1a0b24" stroke-width="1.5"/>
   </svg>
-  <span class="lbl" id="miniLbl">Ocean Drive</span>
+  <span class="lbl" id="miniLbl">Beach Road</span>
 </div>
 
 <main>
@@ -383,7 +383,7 @@ html.loading{overflow:hidden}
 
   <section class="sec" aria-labelledby="h-missions">
     <div class="wrap">
-      <h2 id="h-missions" class="rv">Story missions</h2>
+      <h2 id="h-missions" class="rv">The functions</h2>
       <p class="lede rv" data-f-sample>Five functions across four days. Complete them all for full completion.</p>
       <p class="lede rv" hidden data-f-if="events">Every function, in order. Complete them all for full completion.</p>
       <div class="missions" id="missions" data-f-each="events">
@@ -440,7 +440,7 @@ html.loading{overflow:hidden}
 
   <section class="sec count" aria-labelledby="h-count" id="count">
     <div class="wrap">
-      <h2 id="h-count" class="rv">Mission starts in</h2>
+      <h2 id="h-count" class="rv">The party starts in</h2>
       <p class="lede rv" style="margin:0 auto"><span data-f="main.clock">7 PM</span> on <span data-f="main.weekday">Sunday</span>, <span data-f="main.day">14</span> <span data-f="main.month">February</span> <span data-f="main.year">2027</span>.</p>
       <div id="cd" role="timer" aria-live="off"></div>
     </div>
@@ -505,7 +505,7 @@ html.loading{overflow:hidden}
       <h2 id="h-faq" class="rv">Loading screen tips</h2>
       <!-- SAMPLE -->
       <div class="tips" data-f-sample>
-        <details><summary>What should I wear?</summary><p>Each mission has a dress code where it matters. For everything else, festive and comfortable wins. Bring flat shoes for the Sangeet.</p></details>
+        <details><summary>What should I wear?</summary><p>Each function has a dress code where it matters. For everything else, festive and comfortable wins. Bring flat shoes for the Sangeet.</p></details>
         <details><summary>Can I bring the kids?</summary><p>Yes. Little ones are welcome at every function, and there is a quiet room near the Grand Hall.</p></details>
         <details><summary>Is there parking?</summary><p>Valet parking is available at every venue. No need to borrow anyone's car.</p></details>
         <details><summary>When should I reply by?</summary><p>Please reply by 10 January 2027 so we can plan seats and food.</p></details>
@@ -516,8 +516,8 @@ html.loading{overflow:hidden}
   </section>
 
   <section class="passed" data-track aria-labelledby="h-passed">
-    <p class="big" aria-hidden="true">Mission passed</p>
-    <p class="resp" aria-hidden="true">Respect +∞</p>
+    <p class="big" aria-hidden="true">See you there</p>
+    <p class="resp" aria-hidden="true">Love +∞</p>
     <h2 id="h-passed">With love, <span data-f="couple.0">Bhupen</span> &amp; <span data-f="couple.1">Kiara</span></h2>
     <p class="date" data-f="main.dmy">14.02.27</p>
   </section>
@@ -559,7 +559,7 @@ watch();
 var cd = document.getElementById('cd'), T = new Date('2027-02-14T19:00:00+05:30').getTime();
 function tick() {
   var s = Math.max(0, ((T - Date.now()) / 1000) | 0);
-  if (!s) { cd.innerHTML = '<p class="begun">The mission has started</p>'; return; }
+  if (!s) { cd.innerHTML = '<p class="begun">The party has started</p>'; return; }
   cd.innerHTML = [[86400, 'Days'], [3600, 'Hours'], [60, 'Minutes'], [1, 'Seconds']].map(function (u) {
     var v = (s / u[0]) | 0; s %= u[0]; return '<div><b>' + (v < 10 ? '0' : '') + v + '</b><span>' + u[1] + '</span></div>';
   }).join('');
@@ -570,9 +570,9 @@ tick(); setInterval(tick, 1000);
 new IntersectionObserver(function (es, o) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); o.disconnect(); } }); }, { threshold: .4 })
   .observe(document.getElementById('thread'));
 
-/* HUD: wanted stars fill as you scroll; minimap street name follows the section */
+/* HUD: party-meter hearts fill as you scroll; minimap street name follows the section */
 var stars = [].slice.call(document.querySelectorAll('#stars i')), lbl = document.getElementById('miniLbl');
-var streets = ['Ocean Drive', 'Temple Row', 'Cast Avenue', 'Mission Blvd', 'Family Lane', 'Text Street', 'Clock Tower', 'Waypoint Way', 'RSVP Road', 'Tips Alley', 'Home'];
+var streets = ['Beach Road', 'Temple Row', 'Cast Avenue', 'Function Blvd', 'Family Lane', 'Text Street', 'Clock Tower', 'Waypoint Way', 'RSVP Road', 'Tips Alley', 'Home'];
 var secs = [].slice.call(document.querySelectorAll('main > section')), last = -1;
 function hud() {
   var f = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), n = Math.round(f * 5);
@@ -629,13 +629,13 @@ addEventListener('message', function (e) {
   if (e.data.type === 'microsite-rsvp-done') won(e.data);
 });
 
-/* The reply is in (the site's RSVP form, sent here by Themed.tsx): a full-screen "mission passed". */
+/* The reply is in (the site's RSVP form, sent here by Themed.tsx): a full-screen "see you there". */
 function won(r) {
   var old = document.getElementById('won'); if (old) old.remove();
   var d = document.createElement('div'); d.id = 'won'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'won-h');
   var first = String(r.name || '').trim().split(' ')[0].slice(0, 40);
-  var h = document.createElement('p'); h.className = 'big'; h.id = 'won-h'; h.textContent = r.coming ? 'Mission passed' : 'Maybe next mission';
-  var s = document.createElement('p'); s.className = 'resp'; s.textContent = r.coming ? 'Respect +1' : 'We’ll miss you';
+  var h = document.createElement('p'); h.className = 'big'; h.id = 'won-h'; h.textContent = r.coming ? 'See you there' : 'Maybe next time';
+  var s = document.createElement('p'); s.className = 'resp'; s.textContent = r.coming ? 'Love +1' : 'We’ll miss you';
   var p = document.createElement('p'); p.textContent = r.coming ? 'See you there' + (first ? ', ' + first : '') + '. Your reply is in.' : 'Thank you for telling us' + (first ? ', ' + first : '') + '.';
   var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Back to the invite';
   var close = function () { d.remove(); removeEventListener('keydown', esc); };

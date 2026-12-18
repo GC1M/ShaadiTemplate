@@ -8,7 +8,7 @@ import trGardenTerrace from './tr/garden-terrace-mehndi'
 import trChandelierNight from './tr/chandelier-night-engagement'
 import trBlushWatercolour from './tr/blush-watercolour-engagement'
 
-// Four English mehndi cards and two English engagement cards copied from digital cards, built like designs-l: each
+// Four English mehndi cards and two English engagement cards built from licensed artwork of digital cards, built like designs-l: each
 // page is the artwork with its words painted out and the words typed back in. Two came from videos: Garden Terrace
 // plays like its video in the editor's preview (motion.ts), Blush Watercolour keeps its still frame. The 5:7 mehndi
 // cards were made 9:16 by adding plain arch or more of their repeating damask in the middle; the 9:16 cards print

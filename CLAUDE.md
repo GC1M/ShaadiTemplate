@@ -17,7 +17,7 @@ See `doc/SEO.md` for the plan (the `doc/` folder is private and gitignored; it l
 
 Changing a card's language must keep its format exactly the same: the same pages, the same sections in the same order, the same sizes, artwork and ornaments. Only the words change. Every template added from now on must hold to this.
 
-- A template with its own `pages` (a copied printed card) needs `tr` with every other language in `LANG_IDS`, page for page and section for section, in `src/card/tr/<id>.ts`. Keep every mark (`*`, `**`, `~`, `<<`, `>>`, `<>`, `___`) and every `[[ornament]]` name; translate only the words.
+- A template with its own `pages` (a licensed printed card) needs `tr` with every other language in `LANG_IDS`, page for page and section for section, in `src/card/tr/<id>.ts`. Keep every mark (`*`, `**`, `~`, `<<`, `>>`, `<>`, `___`) and every `[[ornament]]` name; translate only the words.
 - Artwork with words painted on it (a lettered title, a ribbon, a label under joined hands) must not show those words in other languages. Mark the cut-out with `gujarati()` in `src/card/designs-f.tsx` and give it its words as `[[name|words]]`; if the piece has a part worth keeping without the words, save it as `<name>-plain.png` and list it with where the words go (`over`, `below` or `above`). A whole page with painted words gets a `plain` page artwork (see Sandhya).
 - Run `node scripts/languages-check.mjs` (CI runs it) and look at the card in every language before calling it done.
 

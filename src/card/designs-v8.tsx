@@ -4,7 +4,7 @@ import type { Template } from '../templates'
 import trDancingCouple from './tr/dancing-couple-mehndi'
 import trMehendiMehfil from './tr/mehendi-mehfil'
 
-// Two animated English mehndi invitations copied from the owner's videos, built like the haldi clips in designs-v7: each
+// Two animated English mehndi invitations built from the owner's licensed videos, built like the haldi clips in designs-v7: each
 // plays its video with the words taken out (a clean plate pasted over the typed lines, frame by frame) and types the
 // words back on cue, so every line stays editable and translatable; stills and downloads are the video's last frame,
 // the card, with the words typed on it. Dancing Couple Mehndi opens on a marigold wreath round a gold Ganesha before

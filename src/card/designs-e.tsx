@@ -5,7 +5,7 @@ import type { Template } from '../templates'
 import trRajMahel from './tr/raj-mahel-kankotri'
 import trMorBagh from './tr/mor-bagh-kankotri'
 
-// Two Gujarati kankotris copied from the couples' own printed cards. Each page is the original artwork with its
+// Two Gujarati kankotris built from the couples' own printed cards (used with permission). Each page is the original artwork with its
 // printed words removed; titles and headings set in the card's curly display face (no web font has it) are lifted
 // from the artwork as images and placed back in the text as [[name]], and everything else is typed in Hind Vadodara.
 

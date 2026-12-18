@@ -3,7 +3,7 @@ import type { Design } from './designs'
 import type { Template } from '../templates'
 import trLakePalace from './tr/lake-palace-save-the-date'
 
-// Lake Palace Save the Date, an animated English card copied from the owner's video: a Udaipur terrace of
+// Lake Palace Save the Date, an animated English card built from the owner's licensed video: a Udaipur terrace of
 // bougainvillea, lanterns, a peacock and two swans gliding over the lake, under an arch where the words come one after
 // another. Like the other video cards (designs-o.tsx) the preview plays the video with its words taken out and types them
 // back in on cue; the HR monogram and the lettered Save the Date are painted cut-outs that give way to typed words once

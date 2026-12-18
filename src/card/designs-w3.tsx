@@ -4,7 +4,7 @@ import type { Template } from '../templates'
 import { gujarati } from './designs-f'
 import trHarit, { build, gu } from './tr/harit-haveli-kankotri'
 
-// Harit Haveli: a Gujarati kankotri copied from a printed card (green floral arch, cream peacock haveli, illustrated
+// Harit Haveli: a Gujarati kankotri built from licensed artwork of a printed card (green floral arch, cream peacock haveli, illustrated
 // couple). Each page is the original artwork with its words taken out. The lettered titles with their small gods
 // (Ganesha, Radha-Krishna, Khodiyar, Chamunda), the joined hands, the monogram wreath, the map pins, the rules and
 // scrolls were vector pieces over the page images: they are lifted out as [[name]] cut-outs, and the words are typed

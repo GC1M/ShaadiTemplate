@@ -8,7 +8,7 @@ import trEucalyptusRing from './tr/eucalyptus-ring-engagement'
 import trSageScript from './tr/sage-script-engagement'
 import trLanternCanopy from './tr/lantern-canopy-engagement'
 
-// Five English engagement cards copied from painted digital cards, built like the chandla set in designs-k: each
+// Five English engagement cards built from licensed artwork of painted digital cards, built like the chandla set in designs-k: each
 // page is the artwork with its words painted out, widened from 5:7 to 9:16 by repeating plain rows, and the words
 // are typed back in. Eucalyptus Ring keeps its empty gold frame; its title (the first section) is a lead, fitted into
 // the frame on its own.

@@ -3,7 +3,7 @@ import type { Design, Ornaments } from './designs'
 import type { Template } from '../templates'
 import trPowerCouple from './tr/power-couple-save-the-date'
 
-// Power Couple Save the Date, an animated English card copied from the owner's video: "Meet our power couple", the
+// Power Couple Save the Date, an animated English card built from the owner's licensed video: "Meet our power couple", the
 // bride and groom each named in script with eight one-word traits beside a dashed red arrow, over their cut-out
 // photo with a white and black sticker outline, on cream paper. The artwork is the video's own final page with its
 // words and photo taken out: the sticker is a see-through window (Design pages windows) over one couple photo the

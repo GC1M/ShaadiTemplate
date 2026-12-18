@@ -31,8 +31,8 @@ document.documentElement.className='js'+(rm?' rm':'')+(rm||seen||window.parent!=
   --ivory:#efe8da;
   --gold:#d9b36a;
   --gold-deep:#9c7634;
-  --red:#c8141f;
-  --red-deep:#6a0610;
+  --red:#c96a43;
+  --red-deep:#5a2a18;
   --arc:#8cf0ff;
   --serif:'Cinzel','Trajan Pro',Georgia,serif;
   --tech:'Chakra Petch',system-ui,sans-serif;
@@ -393,14 +393,14 @@ h1,h2,h3,p,dl,dd{margin:0}
 <main>
   <section id="hero" data-hud="Assembly bay" aria-labelledby="h-names">
     <div class="hero-pin">
-      <div class="strip tech"><span><b>Kavach</b><span class="opt"> &nbsp;guest systems</span></span><span>Dwg. <span class="dwg">VM-1704</span><span class="opt"> &nbsp;Rev. forever</span></span></div>
+      <div class="strip tech"><span><b>Dhadkan</b><span class="opt"> &nbsp;guest systems</span></span><span>Dwg. <span class="dwg">VM-1704</span><span class="opt"> &nbsp;Rev. forever</span></span></div>
       <div class="copy" id="copy">
         <h1 class="names" id="h-names"><span class="fit" data-f="couple.0">Vivaan</span><span class="pair" aria-hidden="true"><i></i><em>paired <span data-f="main.dmy">17.04.27</span></em></span><span class="sr">and </span><span class="fit" data-f="couple.1">Meera</span></h1>
         <p class="lede">request the pleasure of your company as they become one, on <span data-f="main.weekday">Saturday</span>, <span data-f="main.day">17</span> <span data-f="main.month">April</span> <span data-f="main.year">2027</span>, at <span data-f="venueName">The Leela Palace</span><span data-f-if="venueRest">, <span data-f="venueRest">New Delhi</span></span>.</p>
         <p class="cue tech" id="cue">Scroll to assemble</p>
       </div>
       <div class="stage" id="stage">
-        <svg id="helm" viewBox="-110 10 600 480" role="img" aria-label="An armoured helmet in red lacquer and gold, assembling plate by plate from a blueprint wireframe">
+        <svg id="helm" viewBox="-110 10 600 480" role="img" aria-label="A mechanical heart in brushed steel and rose gold, assembling plate by plate from a blueprint wireframe, its core lighting up">
           <defs>
             <radialGradient id="hSpot" gradientUnits="userSpaceOnUse" cx="200" cy="236" r="290"><stop offset="0" stop-color="#4a4f57" stop-opacity=".5"/><stop offset=".45" stop-color="#22262b" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
             <radialGradient id="hPool"><stop offset="0" stop-color="#c9d1da" stop-opacity=".12"/><stop offset="1" stop-color="#c9d1da" stop-opacity="0"/></radialGradient>
@@ -473,7 +473,7 @@ h1,h2,h3,p,dl,dd{margin:0}
         <dl>
           <dt>Role</dt><dd>Bride</dd>
           <dt data-f-sample>Power source</dt><dd data-f-sample>Love, with a masala chai booster</dd>
-          <dt data-f-sample>Finish</dt><dd data-f-sample>Red lacquer and gold</dd>
+          <dt data-f-sample>Finish</dt><dd data-f-sample>Brushed steel and rose gold</dd>
           <dt data-f-sample>Targeting</dt><dd data-f-sample>Never misses</dd>
           <dt data-f-sample>Known weakness</dt><dd data-f-sample>His puns</dd>
           <dt>Status</dt><dd><span class="status">Engaged</span></dd>
@@ -678,14 +678,14 @@ h1,h2,h3,p,dl,dd{margin:0}
     <div class="faq" data-f-sample>
       <details><summary>What should I wear?</summary><p>Each mission card has a dress code where it matters. Delhi evenings in April are warm, so light fabrics for the lawns, and flat shoes for the Sangeet.</p></details>
       <details><summary>Can I bring the kids?</summary><p>Yes. Children are welcome at every function.</p></details>
-      <details><summary>Is there parking?</summary><p>Valet parking is at the hotel porch on Diplomatic Enclave, so leave the suit of armour at home.</p></details>
+      <details><summary>Is there parking?</summary><p>Valet parking is at the hotel porch on Diplomatic Enclave, so leave the welding gear at home.</p></details>
       <details><summary>When should I reply by?</summary><p>Please reply by 1 April so we can plan seats and food.</p></details>
       <details><summary>What about gifts?</summary><p>Your company is the gift. If you insist, a handwritten note will be kept far longer than anything wrapped.</p></details>
     </div>
   </section>
 
   <section class="sec sign" data-hud="Sign-off" aria-label="Sign-off">
-    <p class="tech">Kavach, standing down</p>
+    <p class="tech">Dhadkan, standing down</p>
     <h2><small>With love,</small><span class="fit" data-f="couple.0">Vivaan</span> &amp; <span class="fit" data-f="couple.1">Meera</span></h2>
     <p class="date" data-f="main.dmy">17.04.27</p>
     <div class="foot tech"><span>Built by hand for the people we love</span><span>Dwg. <span class="dwg">VM-1704</span>, sheet 1 of 1</span></div>
@@ -722,47 +722,56 @@ el('path',{'class':'dim',d:'M78 468 V476 M322 468 V476 M78 472 H322',stroke:'rgb
 var dim=el('text',{'class':'dim',x:200,y:488,'text-anchor':'middle',fill:'#c9ced6',stroke:'none','font-family':'Chakra Petch','font-size':12,'letter-spacing':.5},bp);dim.textContent='244.0';
 el('path',{d:'M-90 240 H490 M200 -10 V490',stroke:'rgba(140,240,255,.1)','stroke-dasharray':'8 6'},bp);
 
-/* Helmet geometry. Left halves are authored; the right side is mirrored about x=200. */
+/* Heart geometry: a parametric heart, mirrored about x=200; plates are cut from its outline. */
+function mir(d){var n=0;return d.replace(/[A-Za-z]|-?[\d.]+/g,function(t){if(/[A-Za-z]/.test(t)){n=0;return t}return n++%2?t:String(400-parseFloat(t))})}
 function sym(a){
   var d='M'+a[0].join(' '),pts=[a[0]],i,s,q;
   for(i=1;i<a.length;i++){d+=(a[i].length>2?'C':'L')+a[i].join(' ');pts.push(a[i].slice(-2))}
   for(i=a.length-1;i>0;i--){s=a[i];q=pts[i-1];
     d+=s.length>2?'C'+(400-s[2])+' '+s[3]+' '+(400-s[0])+' '+s[1]+' '+(400-q[0])+' '+q[1]:'L'+(400-q[0])+' '+q[1]}
   return d+'Z'}
-function mir(d){var n=0;return d.replace(/[A-Za-z]|-?[\d.]+/g,function(t){if(/[A-Za-z]/.test(t)){n=0;return t}return n++%2?t:String(400-parseFloat(t))})}
-var SIL=sym([[200,40],[140,40,94,84,90,152],[88,182,89,206,92,226],[95,256,97,280,102,300],[106,322,114,342,126,356],[146,378,166,398,184,407],[190,410,195,411,200,411]]);
-var VIS=sym([[200,207],[190,203,180,200,168,198],[150,195,134,191,124,188],[120,187,118,191,121,195],[130,210,148,224,170,229],[184,232,194,229,200,226]]);
-var EYE='M134 199 C148 202 164 206 182 210 C186 211 187 214 184 215 C166 214 149 209 135 204 C132 203 131 200 134 199 Z';
-var EYES=EYE+' '+mir(EYE);
+/* Left half of a heart centred on x=200: t runs 0 (top cleft) to PI (bottom tip) */
+function hp(t,cy,k){return [200-k*121.6*Math.pow(Math.sin(t),3),cy-k*10.5*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]}
+function half(cy,k,keep){var a=[];for(var i=0;i<=96;i++){var p=hp(i/96*Math.PI,cy,k);if(!keep||keep(p))a.push(p)}return a}
+function poly(a){return 'M'+a.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1)}).join('L')+'Z'}
+function heart(cy,k){var l=half(cy,k);return poly(l.concat(l.slice(1,-1).reverse().map(function(p){return [400-p[0],p[1]]})))}
+function circ(cx,cy,r){return 'M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0Z'}
+var SIL=heart(225,1);
+var CY=252,CORE=circ(200,CY,26),SOCKET=circ(200,CY,36);
+var EYES=heart(CY-5,.14);
+var HOUSING=heart(CY-12,.46);
+var LOWER=(function(){var l=half(225,1,function(p){return p[1]>=318});return poly(l.concat(l.slice(0,-1).reverse().map(function(p){return [400-p[0],p[1]]})))})();
+var SHELL=poly(half(225,1,function(p){return p[1]<=326}).concat([[200,326]]));
+var CAP=poly(half(225,1,function(p){return p[1]<=150}));
 
 /* Surface details */
-function groove(d){return '<path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".72" stroke-width="1.5" stroke-linecap="round"/><path d="'+d+'" transform="translate(.4 1.05)" fill="none" stroke="#ffe8cc" stroke-opacity=".34" stroke-width=".6" stroke-linecap="round"/>'}
+function groove(d){return '<path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".72" stroke-width="1.5" stroke-linecap="round"/><path d="'+d+'" transform="translate(.4 1.05)" fill="none" stroke="#ffe8dc" stroke-opacity=".3" stroke-width=".6" stroke-linecap="round"/>'}
 function rivet(x,y){return '<circle cx="'+x+'" cy="'+(y+.9)+'" r="3.1" fill="#000" opacity=".6"/><circle cx="'+x+'" cy="'+y+'" r="2.3" fill="url(#rv)"/><circle cx="'+(x-.8)+'" cy="'+(y-.9)+'" r=".6" fill="#fff" opacity=".9"/>'}
-function vent(d){return '<path d="'+d+'" fill="url(#vent)"/><path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".85" stroke-width=".8"/><path d="'+d+'" transform="translate(.3 .9)" fill="none" stroke="#ffd9c8" stroke-opacity=".22" stroke-width=".5"/>'}
+function vent(d){return '<path d="'+d+'" fill="url(#vent)"/><path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".85" stroke-width=".8"/><path d="'+d+'" transform="translate(.3 .9)" fill="none" stroke="#d8f2f5" stroke-opacity=".2" stroke-width=".5"/>'}
 var seed=11;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
 function scratches(b,n,o){var s='';for(var i=0;i<n;i++){var x=b.x+rnd()*b.width,y=b.y+rnd()*b.height,l=3+rnd()*12,an=rnd()*6.28,cx=Math.cos(an)*l,cy=Math.sin(an)*l;
   s+='M'+x.toFixed(1)+' '+y.toFixed(1)+'q'+(cx/2+rnd()*2-1).toFixed(1)+' '+(cy/2+rnd()*2-1).toFixed(1)+' '+cx.toFixed(1)+' '+cy.toFixed(1)}
   return '<path d="'+s+'" fill="none" stroke="#fff" stroke-opacity="'+o+'" stroke-width=".3"/>'}
 var gills='',ribs=[];
-for(i=0;i<3;i++)gills+=vent('M99 '+(276+9*i)+' L119 '+(283+9*i)+' L119 '+(287+9*i)+' L100 '+(280+9*i)+' Z');
-for(i=0;i<5;i++)ribs.push('M84 '+(236+11*i)+' C90 '+(235+11*i)+' 97 '+(235+11*i)+' 103 '+(236+11*i));
-var slats='';for(i=0;i<5;i++)slats+='<rect x="'+(183.6+7.2*i)+'" y="330" width="3.6" height="44" fill="url(#slat)"/>';
-var GRILLE='M178 330 L222 330 L214 373 L186 373 Z';
+for(i=0;i<3;i++)gills+=vent('M98 '+(214+10*i)+' L122 '+(220+10*i)+' L122 '+(224+10*i)+' L99 '+(218+10*i)+' Z');
+for(i=0;i<4;i++)ribs.push('M126 '+(70+8*i)+' H152');
 var LAME='M113 418 C140 428 170 432 200 432 C230 432 260 428 287 418',HEM='M108 444 C136 454 168 458 200 458 C232 458 264 454 292 444';
+var VALVE='M126 112 L126 66 C126 58 152 58 152 66 L152 112 Z';
+var SEAM='M200 176 V244';
 
 /* Studio light shared by every plate (clipped to each one, so reflections stay continuous once assembled) */
 var LIGHT=
-  '<path d="M113 120 C117 93 133 70 157 55 L169 67 C149 80 136 99 130 124 Z" fill="url(#box)" filter="url(#soft)"/>'+
-  '<path d="M135 127 C140 106 152 89 171 75 L177 81 C160 94 149 110 144 129 Z" fill="url(#box)" opacity=".7" filter="url(#soft)"/>'+
-  '<path d="M94 206 C94 242 98 278 106 314 L111 313 C104 278 100 242 100 206 Z" fill="url(#box)" opacity=".5" filter="url(#soft)"/>'+
-  '<path d="M302 118 C307 170 307 232 300 292" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" filter="url(#soft2)"/>'+
-  '<path d="M92 302 C140 320 260 320 308 302" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.3" filter="url(#soft)"/>'+
+  '<ellipse cx="128" cy="132" rx="40" ry="17" transform="rotate(-38 128 132)" fill="url(#box)" filter="url(#soft)"/>'+
+  '<ellipse cx="150" cy="118" rx="14" ry="6" transform="rotate(-30 150 118)" fill="url(#box)" opacity=".7" filter="url(#soft)"/>'+
+  '<path d="M90 190 C96 236 116 280 146 318" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="5" filter="url(#soft2)"/>'+
+  '<path d="M314 150 C322 200 304 260 262 318" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3" filter="url(#soft2)"/>'+
   '<path d="'+SIL+'" fill="none" stroke="url(#rim)" stroke-width="3.4" filter="url(#soft)"/>';
 
 /* Materials: base paint, texture, how much form shading / sheen / studio light they take */
+var brushTex=function(b){return '<rect x="'+b.x+'" y="'+b.y+'" width="'+b.width+'" height="'+b.height+'" filter="url(#brush)" opacity=".55" style="mix-blend-mode:overlay"/>'};
 var MAT={
-  red:{fill:'red',shade:1,sheen:.75,env:1,scr:.05,tex:function(b){return '<rect x="'+b.x+'" y="'+b.y+'" width="'+b.width+'" height="'+b.height+'" filter="url(#flake)" opacity=".5" style="mix-blend-mode:screen"/>'}},
-  gold:{fill:'gold',shade:.7,sheen:.9,env:.75,scr:.09,tex:function(b){return '<rect x="'+b.x+'" y="'+b.y+'" width="'+b.width+'" height="'+b.height+'" filter="url(#brush)" opacity=".55" style="mix-blend-mode:overlay"/>'}},
+  steel:{fill:'steel',shade:.9,sheen:.8,env:1,scr:.08,tex:brushTex},
+  copper:{fill:'copper',shade:.7,sheen:.9,env:.75,scr:.09,tex:brushTex},
   chrome:{fill:'chrome',shade:.6,sheen:.6,env:.8,scr:.07},
   glass:{fill:'glass',shade:.25,sheen:1,env:1,scr:.03}
 };
@@ -771,29 +780,22 @@ var MAT={
 var L=[
  {id:'collar',m:'chrome',d:sym([[200,380],[150,366],[134,372,124,384,118,398],[114,412,110,428,108,444],[136,454,168,458,200,458]]),gv:[],w:[LAME],
   x:'<path d="'+LAME+'" transform="translate(0 2)" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="3" filter="url(#soft)"/><path d="'+LAME+'" fill="none" stroke="url(#goldS)" stroke-width="2.4"/><path d="'+HEM+'" fill="none" stroke="url(#goldS)" stroke-width="3"/>'+rivet(132,424)+rivet(166,430)+rivet(234,430)+rivet(268,424),
-  o:[0,110,0],code:'AM-09',name:'collar'},
- {id:'recvL',m:'gold',d:'M104 214 C88 216 78 236 78 259 C78 282 88 302 104 306 Z',gv:ribs,w:[],x:'',o:[-180,-10,0],code:'AM-05',name:'receiver, left',flip:'recvR',code2:'AM-06',name2:'receiver, right'},
- {id:'jaw',m:'red',d:sym([[200,320],[108,320],[112,338,118,350,126,356],[146,378,166,398,184,407],[190,410,195,411,200,411]]),gv:[],w:[],x:rivet(138,352)+rivet(262,352),o:[0,80,0],code:'AM-08',name:'jaw'},
- {id:'shellL',m:'red',d:'M112 196 L91 212 C92 250 96 280 102 300 C104 310 105 316 107 324 L156 338 L134 300 L126 236 L128 196 Z',gv:['M92 244 C102 243 112 244 124 246'],w:[],x:gills+rivet(104,230),o:[-150,30,-10],code:'AM-02',name:'side shell, left',flip:'shellR',code2:'AM-03',name2:'side shell, right'},
- {id:'face',m:'gold',d:sym([[200,148],[172,146],[146,150,126,166,120,192],[118,236],[118,264,122,288,130,306],[140,328,154,346,168,362],[180,378,190,390,200,397]]),
-  gv:['M119 240 C128 272 146 300 176 326',mir('M119 240 C128 272 146 300 176 326'),'M176 326 L200 304 L224 326'],w:[GRILLE,'M200 228 V302'],
-  h:'<path d="M200 226 V304" stroke="#000" stroke-opacity=".5" stroke-width="12"/>',
-  x:'<path d="'+VIS+'" fill="#0a0602" stroke="#000" stroke-width="3.4"/><path d="'+VIS+'" transform="translate(0 1.6)" fill="none" stroke="#fff1c8" stroke-opacity=".35" stroke-width=".8"/>'+
-    '<path d="'+GRILLE+'" fill="#090502"/><clipPath id="kGr"><path d="'+GRILLE+'"/></clipPath><g clip-path="url(#kGr)">'+slats+'<rect x="176" y="326" width="48" height="10" fill="#000" opacity=".7" filter="url(#soft2)"/></g>'+groove(GRILLE)+
-    '<path d="M199.1 232 V300" stroke="#fff6dc" stroke-opacity=".6" stroke-width=".9"/><path d="M201 232 V300" stroke="#2a1a05" stroke-opacity=".55" stroke-width="1"/>'+rivet(132,318)+rivet(268,318)+rivet(190,386)+rivet(210,386),
-  o:[0,-34,0],code:'AM-04',name:'faceplate'},
- {id:'optics',m:'glass',d:VIS,gv:[],w:[EYES],ao:false,
-  x:'<path d="'+EYES+'" fill="#1d3238" opacity=".8"/>',
-  top:'<path d="'+VIS+'" transform="translate(0 -3)" fill="none" stroke="#000" stroke-width="7" filter="url(#soft2)"/>'+
-    '<path d="M127 190 L149 195 L141 213 L129 203 Z" fill="url(#box)" opacity=".55" filter="url(#soft)"/><path d="M155 197 L161 198 L154 216 L149 214 Z" fill="#fff" opacity=".22" filter="url(#soft)"/>'+
-    '<path d="M248 199 L262 196 L258 210 L246 214 Z" fill="#fff" opacity=".1" filter="url(#soft)"/>',
-  o:[0,-90,0],code:'AM-07',name:'optics'},
- {id:'crown',m:'red',d:sym([[200,40],[140,40,94,84,90,152],[89,176,89,198,91,216],[110,210],[118,182,140,160,170,154],[186,152,195,157,200,164]]),
-  gv:[],w:['M190 50 C185 90 185 128 189 156',mir('M190 50 C185 90 185 128 189 156')],
-  h:'<path d="M200 44 V162" stroke="#000" stroke-opacity=".45" stroke-width="16"/>',
-  x:'<path d="M190 50 C185 90 185 128 189 156" fill="none" stroke="url(#goldS)" stroke-width="1.6"/><path d="'+mir('M190 50 C185 90 185 128 189 156')+'" fill="none" stroke="url(#goldS)" stroke-width="1.6"/>'+
-    vent('M126 146 L148 137 L149 141 L128 150 Z')+vent('M129 155 L149 147 L150 151 L131 159 Z')+vent(mir('M126 146 L148 137 L149 141 L128 150 Z'))+vent(mir('M129 155 L149 147 L150 151 L131 159 Z'))+rivet(97,198)+rivet(303,198),
-  o:[0,-120,-6],code:'AM-01',name:'crown'}
+  o:[0,110,0],code:'FH-09',name:'cradle'},
+ {id:'recvL',m:'copper',d:VALVE,gv:ribs,w:[],x:'',o:[-60,-150,-8],code:'FH-05',name:'valve, left',flip:'recvR',code2:'FH-06',name2:'valve, right'},
+ {id:'jaw',m:'steel',d:LOWER,gv:['M168 372 L200 340 L232 372'],w:[],x:rivet(150,334)+rivet(250,334)+rivet(200,384),o:[0,90,0],code:'FH-08',name:'lower shell'},
+ {id:'shellL',m:'steel',d:SHELL,gv:['M96 196 C110 232 132 270 166 306'],w:[],x:gills+rivet(112,272)+rivet(180,314),o:[-160,30,-10],code:'FH-02',name:'side plate, left',flip:'shellR',code2:'FH-03',name2:'side plate, right'},
+ {id:'face',m:'copper',d:HOUSING,gv:[SEAM],w:[SOCKET],
+  x:'<path d="'+SOCKET+'" fill="#050708" stroke="#000" stroke-width="3.4"/><path d="'+SOCKET+'" transform="translate(0 1.6)" fill="none" stroke="#ffe4d4" stroke-opacity=".35" stroke-width=".8"/>'+
+    rivet(176,302)+rivet(224,302)+rivet(200,322)+rivet(160,204)+rivet(240,204),
+  o:[0,-40,0],code:'FH-04',name:'core housing'},
+ {id:'optics',m:'glass',d:CORE,gv:[],w:[EYES],ao:false,
+  x:'<path d="'+EYES+'" fill="#123238" opacity=".8"/>',
+  top:'<path d="'+CORE+'" transform="translate(0 -3)" fill="none" stroke="#000" stroke-width="6" filter="url(#soft2)"/>'+
+    '<ellipse cx="190" cy="240" rx="10" ry="5" transform="rotate(-30 190 240)" fill="url(#box)" opacity=".55" filter="url(#soft)"/>',
+  o:[0,-100,0],code:'FH-07',name:'core'},
+ {id:'crown',m:'steel',d:CAP,gv:[],w:[],
+  x:vent('M118 128 L146 118 L147 122 L120 132 Z')+vent('M122 138 L148 128 L149 132 L124 142 Z')+rivet(98,146)+rivet(176,140),
+  o:[-30,-130,-6],code:'FH-01',name:'lobe cap, left',flip:'crownR',code2:'FH-01',name2:'lobe cap, right'}
 ];
 var P=[];
 L.forEach(function(p){
@@ -801,7 +803,7 @@ L.forEach(function(p){
   if(p.flip)P.push({id:p.flip,m:p.m,d:mir(p.d),gv:p.gv.map(mir),w:p.w.map(mir),x:'<g transform="matrix(-1 0 0 1 400 0)">'+p.x+'</g>',o:[-p.o[0],p.o[1],-p.o[2]],code:p.code2,name:p.name2});
 });
 
-/* Build pieces: a raster lacquer image (painted once, below) over a live cyan wireframe */
+/* Build pieces: a raster plate image (painted once, below) over a live cyan wireframe */
 var piecesG=document.getElementById('pieces');
 var N=P.length;
 P.forEach(function(p,i){
@@ -810,24 +812,22 @@ P.forEach(function(p,i){
   p.wire=el('g',{fill:'none',stroke:'#8cf0ff','stroke-width':1},p.el);
   p.out=el('path',{d:p.d},p.wire);
   p.gv.concat(p.w).forEach(function(d){el('path',{d:d,'stroke-opacity':.6},p.wire)});
-  if(p.id==='face')el('path',{d:VIS,'stroke-opacity':.6},p.wire);
-  p.s=i*0.064;
+    p.s=i*0.064;
 });
 var eyesImg=document.getElementById('eyes');
 
 /* Shared paint: gradients and the static (paint-once) filters */
 function defs(S){
   var hm='<feGaussianBlur in="SourceAlpha" stdDeviation="36" result="b1"/><feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b2"/><feComposite in="b1" in2="b2" operator="arithmetic" k2=".8" k3=".25" result="h"/>',ss=(110*S).toFixed(1);
-  return '<radialGradient id="red" gradientUnits="userSpaceOnUse" cx="160" cy="110" r="330"><stop offset="0" stop-color="#ef2a33"/><stop offset=".4" stop-color="#c3121d"/><stop offset=".75" stop-color="#7d0711"/><stop offset="1" stop-color="#3a0207"/></radialGradient>'
-  +'<radialGradient id="gold" gradientUnits="userSpaceOnUse" cx="200" cy="60" r="360"><stop offset="0" stop-color="#fff6da"/><stop offset=".25" stop-color="#fbe6b0"/><stop offset=".33" stop-color="#e9c477"/><stop offset=".45" stop-color="#a67a33"/><stop offset=".53" stop-color="#6a4716"/><stop offset=".565" stop-color="#f3d79b"/><stop offset=".58" stop-color="#fffbe9"/><stop offset=".6" stop-color="#503409"/><stop offset=".7" stop-color="#3c2707"/><stop offset=".82" stop-color="#6d4c1b"/><stop offset=".93" stop-color="#b58b44"/><stop offset="1" stop-color="#d6ad60"/></radialGradient>'
+  return '<radialGradient id="steel" gradientUnits="userSpaceOnUse" cx="150" cy="120" r="330"><stop offset="0" stop-color="#b9c2cb"/><stop offset=".3" stop-color="#7d8790"/><stop offset=".62" stop-color="#3b4249"/><stop offset="1" stop-color="#14181c"/></radialGradient>'
+  +'<radialGradient id="copper" gradientUnits="userSpaceOnUse" cx="175" cy="200" r="170"><stop offset="0" stop-color="#ffeadf"/><stop offset=".28" stop-color="#e9ae90"/><stop offset=".55" stop-color="#b8714f"/><stop offset=".8" stop-color="#7d432b"/><stop offset="1" stop-color="#5a2e1d"/></radialGradient>'
   +'<radialGradient id="chrome" gradientUnits="userSpaceOnUse" cx="200" cy="330" r="140"><stop offset="0" stop-color="#2a2e33"/><stop offset=".3" stop-color="#0d0f12"/><stop offset=".5" stop-color="#50565d"/><stop offset=".6" stop-color="#c9cfd6"/><stop offset=".63" stop-color="#f2f5f7"/><stop offset=".66" stop-color="#0b0c0e"/><stop offset=".85" stop-color="#060708"/><stop offset="1" stop-color="#1b1e22"/></radialGradient>'
-  +'<linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="186" x2="0" y2="232"><stop offset="0" stop-color="#2a3138"/><stop offset=".35" stop-color="#07090b"/><stop offset=".7" stop-color="#030405"/><stop offset="1" stop-color="#11181d"/></linearGradient>'
+  +'<linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="226" x2="0" y2="278"><stop offset="0" stop-color="#2a3138"/><stop offset=".35" stop-color="#07090b"/><stop offset=".7" stop-color="#030405"/><stop offset="1" stop-color="#11181d"/></linearGradient>'
   +'<linearGradient id="box" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>'
   +'<linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="78" y1="0" x2="322" y2="0"><stop offset="0" stop-color="#bcdcff" stop-opacity=".6"/><stop offset=".12" stop-color="#bcdcff" stop-opacity="0"/><stop offset=".84" stop-color="#ffd8c4" stop-opacity="0"/><stop offset="1" stop-color="#ffe4d4"/></linearGradient>'
-  +'<radialGradient id="rv" fx=".35" fy=".3"><stop offset="0" stop-color="#fff4d2"/><stop offset=".45" stop-color="#c39a4c"/><stop offset="1" stop-color="#3b2708"/></radialGradient>'
-  +'<linearGradient id="vent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#0b0103"/><stop offset="1" stop-color="#42050b"/></linearGradient>'
-  +'<linearGradient id="slat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3e2808"/><stop offset=".35" stop-color="#f7e0a4"/><stop offset=".6" stop-color="#a87d36"/><stop offset="1" stop-color="#241704"/></linearGradient>'
-  +'<linearGradient id="goldS" gradientUnits="userSpaceOnUse" x1="100" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#7a5520"/><stop offset=".3" stop-color="#fff0c4"/><stop offset=".55" stop-color="#b58b44"/><stop offset=".8" stop-color="#f3d79b"/><stop offset="1" stop-color="#5e4219"/></linearGradient>'
+  +'<radialGradient id="rv" fx=".35" fy=".3"><stop offset="0" stop-color="#ffe9dc"/><stop offset=".45" stop-color="#b9785a"/><stop offset="1" stop-color="#3b1a0c"/></radialGradient>'
+  +'<linearGradient id="vent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#02080a"/><stop offset="1" stop-color="#0d3a40"/></linearGradient>'
+  +'<linearGradient id="goldS" gradientUnits="userSpaceOnUse" x1="100" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#6b3a26"/><stop offset=".3" stop-color="#ffe4d4"/><stop offset=".55" stop-color="#b0704f"/><stop offset=".8" stop-color="#eebda2"/><stop offset="1" stop-color="#4a2416"/></linearGradient>'
   +'<radialGradient id="spill"><stop offset="0" stop-color="#8cf0ff" stop-opacity=".5"/><stop offset="1" stop-color="#8cf0ff" stop-opacity="0"/></radialGradient>'
   +'<filter id="shade" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'+hm+'<feDiffuseLighting in="h" surfaceScale="'+ss+'" diffuseConstant="1.35" lighting-color="#fff"><feDistantLight azimuth="230" elevation="40"/></feDiffuseLighting></filter>'
   +'<filter id="sheen" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'+hm+'<feSpecularLighting in="h" surfaceScale="'+ss+'" specularConstant="1" specularExponent="24" lighting-color="#fff3e8"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting></filter>'
@@ -836,7 +836,7 @@ function defs(S){
   +'<filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>'
   +'<filter id="bloom" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="7"/></filter>'
   +'<filter id="brush" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".006 .8" numOctaves="2" seed="3"/><feColorMatrix values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1"/></filter>'
-  +'<filter id="flake" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.3" seed="9"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .85 4.5 0 0 0 -2.75"/></filter>';
+  ;
 }
 
 /* One plate, fully lit: occlusion shadow, base paint, texture, grooves, form shading, sheen, studio light, wear */
@@ -850,7 +850,7 @@ function plateArt(p,b){
    +'<g filter="url(#sheen)" style="mix-blend-mode:screen" opacity="'+m.sheen+'">'+hm+'</g>'
    +'<g opacity="'+m.env+'">'+LIGHT+'</g>'+(p.top||'')+scratches(b,22,m.scr)+'</g>';
 }
-var EYE_ART='<ellipse cx="160" cy="208" rx="56" ry="28" fill="url(#spill)"/><ellipse cx="240" cy="208" rx="56" ry="28" fill="url(#spill)"/>'
+var EYE_ART='<circle cx="200" cy="'+CY+'" r="70" fill="url(#spill)"/>'
   +'<path d="'+EYES+'" fill="#19c6ff" filter="url(#bloom)"/><path d="'+EYES+'" fill="#8cf0ff" filter="url(#soft2)"/><path d="'+EYES+'" fill="#effeff"/>';
 
 /* Paint each plate once into a bitmap, so scrolling only moves images (no filters re-run per frame) */
@@ -871,17 +871,17 @@ function paint(){
   // ponytail: painted once at load resolution; a big zoom or resize later just scales the bitmap
   var S=Math.min(3.2,Math.max(1.5,(devicePixelRatio||1)*r.width/vb.width*1.25)),D=defs(S);
   P.forEach(function(p){var bb=p.out.getBBox(),b={x:Math.floor(bb.x-16),y:Math.floor(bb.y-14),width:Math.ceil(bb.width+32),height:Math.ceil(bb.height+34)};raster(p.lac,plateArt(p,b),b,S,D)});
-  raster(eyesImg,EYE_ART,{x:90,y:160,width:220,height:100},S,D);
+  raster(eyesImg,EYE_ART,{x:120,y:CY-80,width:160,height:160},S,D);
 }
 
 /* Callouts (desktop only via CSS): leader from the part to a fixed label column on each side.
-   a = anchor on the SVG helmet. */
+   a = anchor on the SVG heart. */
 var C=[
- {k:'crown',a:[146,82],y:70,right:false,t1:'AM-01 crown',t2:'Candy-apple lacquer'},
- {k:'recvL',a:[82,258],y:250,right:false,t1:'AM-05 receivers',t2:'Tuned to vows'},
- {k:'optics',a:[262,203],y:190,right:true,t1:'AM-07 optics',t2:'Eyes only for you',eye:true},
- {k:'face',a:[264,318],y:320,right:true,t1:'AM-04 faceplate',t2:'Hot-rod gold'},
- {k:'collar',a:[282,441],y:446,right:true,t1:'AM-09 collar',t2:'Sherwani compatible'}
+ {k:'recvL',a:[126,70],y:50,right:false,t1:'FH-05 valves',t2:'Tuned to vows'},
+ {k:'crown',a:[96,150],y:150,right:false,t1:'FH-01 lobe caps',t2:'Brushed steel'},
+ {k:'optics',a:[222,240],y:200,right:true,t1:'FH-07 core',t2:'Beats only for you',eye:true},
+ {k:'face',a:[246,300],y:310,right:true,t1:'FH-04 core housing',t2:'Rose-gold plate'},
+ {k:'collar',a:[282,441],y:446,right:true,t1:'FH-09 cradle',t2:'Sherwani compatible'}
 ];
 var callG=document.getElementById('callouts'),callSvg=document.getElementById('callSvg');
 function layoutCallouts(){
@@ -935,7 +935,7 @@ function assemble(p){
   });
   var eye=clamp((p-EYE_AT)/.1),fl=clamp((p-.55)/.35);
   eyesImg.setAttribute('opacity',eye.toFixed(3));
-  if(eye<1&&label==='Assembly complete')label='Optics warming';
+  if(eye<1&&label==='Assembly complete')label='Core warming';
   ring.setAttribute('transform','rotate('+(p*48).toFixed(2)+' 200 240)');
   bp.setAttribute('opacity',(1-.55*p).toFixed(3));
   studio.setAttribute('opacity',(.25+.75*p).toFixed(3));
@@ -1084,8 +1084,8 @@ if(root.classList.contains('booting')){
   var guest='';
   try{guest=(new URLSearchParams(location.search).get('guest')||'').trim().slice(0,40)}catch(e){}
   var BL=[
-    ['','Kavach online. Plating polished.'],
-    ['ok','Red lacquer cured'],
+    ['','Dhadkan online. Plating polished.'],
+    ['ok','Core beating steady'],
     ['hi','Good evening, '+(guest||'honoured guest')+'. You are expected.']
   ];
   var li=0,ci=0,line=null,caret=document.createElement('span');caret.className='caret';

@@ -975,7 +975,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
 
             <section className="space-y-5">
               <Step n={5} title="Your story" />
-              {/* Three themed designs have no story section, and Web Line has room for two chapters. */}
+              {/* Three themed designs have no story section, and Comic Line has room for two chapters. */}
               {!stories && <p className="text-[15px] text-ink/70">This design has no story section. Pick another design to tell your story.</p>}
               {stories > 0 && stories < 6 && <p className="text-[15px] text-ink/70">This design has room for {stories} chapters.</p>}
               {c.story.slice(0, stories).map((s, i) => (
@@ -1277,9 +1277,9 @@ function MusicField({ value, theme, onChange, songs = [], onSongs, onSample, upl
         <div className={`${row} ${ring(choice === THEME)}`}>
           <label className="flex flex-1 cursor-pointer items-center gap-3">
             <input type="radio" name="music" checked={choice === THEME} onChange={() => pick(THEME, () => setHearing('theme'))} className="size-4 accent-wine" />
-            The design’s theme music
+            The song picked for this design
           </label>
-          {toggle(hearing === 'theme', 'the theme music', () => hear('theme'))}
+          {toggle(hearing === 'theme', 'the song picked for this design', () => hear('theme'))}
         </div>
       )}
       <label className={`${row} ${ring(choice === '')}`}>
