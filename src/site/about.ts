@@ -100,6 +100,90 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It is made for a Hindu family that wants the invitation to feel like walking into a temple courtyard: maroon, gold and cream, Hindi lettering beside English, and Mahadev and Mata Parvati blessing the page. The long, slow scroll suits a wedding with several functions across a few days, and the families’ names and compliments close it. Kailash Vivah is free to use, and the site stays live until 5 days after your last function.',
     ],
   ],
+  'nikah-noor': [
+    [
+      'From the lanterns to the Nikah',
+      'A 3D courtyard of lanterns opens the site, and a tap on the gate leads in. Scrolling carries the guest past a thread that draws itself through up to four moments of the couple’s story. The save-the-date is a card to scratch or tap, and a countdown runs to the Nikah. Each function is a card that turns over for what to wear, directions and a calendar entry.',
+    ],
+    [
+      'Replies for Mehndi, Nikah and Walima',
+      'The reply form and the blessings book open from the page. The functions can carry their names in Urdu or Arabic script beside the English, and the closing dua is a box of its own. The sample is a three-day Hyderabad wedding: Mehndi, Nikah after Asr and a Walima dinner.',
+    ],
+    [
+      'Who Noor Nikah suits',
+      'It is made for a Muslim family that wants a calm, lantern-lit invitation with the Nikah at its centre, white and ivory for the day, and Urdu or Arabic script beside English. It also shows the Hijri date for the Nikah. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'mandap-vivah': [
+    [
+      'From the havan to the seven pheras',
+      'A lamp-lit gate opens onto a mandap on a river ghat, with a havan whose flames flare at a tap. Scrolling walks through the seven pheras, each with its Sanskrit line and its meaning in English. The date is a card to scratch or tap, with a countdown to the muhurat.',
+    ],
+    [
+      'A page that changes colour for each function',
+      'Haldi, Mehndi and Sangeet, Baraat and Pheras, and the Reception each sit on their own tab and take their own colours, with what to wear and a swatch strip, directions and a calendar entry. The reply form and blessings book open from the page.',
+    ],
+    [
+      'Who Ghat Mandap suits',
+      'It is made for a North Indian Hindu family planning a destination wedding by a river, such as Rishikesh or Haridwar, that wants the pheras to be the heart of the site. The Ganesh shloka at the foot is a box you can change. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'goan-chapel': [
+    [
+      'From the bell rope to the first dance',
+      'The site opens on a hillside chapel in Goa. A tap on the bell rope rings the bell and reveals the date, and a countdown runs to the Nuptial Mass. Below, a seaside reception section, a venue card and a reply form follow.',
+    ],
+    [
+      'Roce, Mass and Reception',
+      'Each function is a card that turns over for what to wear, swatches, directions and a calendar entry. A line under each name, such as the coconut-milk blessing of the Roce, is a box you can rewrite. The monogram initials follow your names.',
+    ],
+    [
+      'Who Chapel by the Sea suits',
+      'It is made for a Goan or Mangalorean Catholic family marrying in a village chapel, with a Roce the day before and a seaside reception. Soft pastels and a bell make it quieter than the other designs. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'anand-karaj': [
+    [
+      'From the palla to the rings',
+      'The site opens on a courtyard at morning. A tap joins the two rings, which carry the couple’s names and date, and a countdown runs to the Anand Karaj. The four Laavan are given as short plain-English paraphrases, with no Gurmukhi script and no images of the Gurus.',
+    ],
+    [
+      'Chunni, Maiyan and Anand Karaj',
+      'Each function is a card that turns over for what to wear, with a note on covering the head, directions and a calendar entry. The reply form and blessings book open from the page, and the sample is a four-day Amritsar wedding.',
+    ],
+    [
+      'Who Anand Karaj suits',
+      'It is made for a Sikh family that wants a quiet, soft-coloured invitation without sacred imagery on the screen. The wording of the Laavan lines is best checked with your family or granthi before you publish. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'shubho-biye': [
+    [
+      'From the banana leaves to the sindoor',
+      'The site opens on a courtyard of potted plants and brass at a North Kolkata rajbari. A tap leads in, and scrolling passes the shubho drishti, mala badal, saat paak and sindoor daan on the wedding card. The date is a card to scratch or tap, with a countdown to the lagna.',
+    ],
+    [
+      'Aiburobhat to Bou Bhaat',
+      'Each function can carry its name in Bengali beside the English, and turns over to show what to wear, swatches, directions and a calendar entry. The reply form and blessings book open from the page.',
+    ],
+    [
+      'Who Rajbari Biye suits',
+      'It is made for a Bengali family with a programme that runs from the aiburobhat lunch to the bou bhaat dinner, and a wedding at a family house or heritage venue. The Bengali lines are best proofread by a family member before you publish. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'telugu-muhurtham': [
+    [
+      'From the jasmine curtain to the mangalsutra',
+      'The site opens on a gate of banana stems, mango leaves and palms on a beach, hung with a curtain of jasmine strings. One tap parts it onto a pavilion at sunset, where a tap on a brass lamp makes it flare and scrolling walks into the hall. Further down, a 3D dais lets a guest lower the silk cloth, shower turmeric rice and watch the mangalsutra tied. A gold thread draws itself through up to four moments of the couple’s story.',
+    ],
+    [
+      'Replies for a four-day programme',
+      'Each function is a card that turns over to show what to wear, with colour swatches, a directions button and an add-to-calendar button. The save-the-date is covered in turmeric powder that a guest rubs away, or taps once, to reveal the muhurtham date and a live countdown. The reply form and blessings book open from the page, and answers reach the couple like on every design.',
+    ],
+    [
+      'Who Muhurtham by the Sea suits',
+      'It is made for a Telugu family that wants the invitation to carry Telugu script beside English: the names, each function’s name and the closing shloka can all be written in Telugu. The seaside, lamp-lit mood suits a night muhurtham on a beach or garden, and the site stays live until 5 days after your last function.',
+    ],
+  ],
   'neel-kamal': [
     [
       'From the aarti to the pheras',

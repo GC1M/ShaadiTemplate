@@ -136,6 +136,7 @@
     apply(document.body, data)
     if (data.couple) document.title = data.couple.join(' & ')
     restyle(data.style || {})
+    window.msContent = data // for a page script that starts after this first fill
     document.dispatchEvent(new CustomEvent('microsite:content', { detail: data }))
   }
   // The couple's text size and colours (SiteEditor.tsx StyleField). Colours go into the page's own variables for its

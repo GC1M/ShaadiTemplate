@@ -10,16 +10,27 @@ const LISTS = ['notes', 'compliments']
 // What each themed website (public/microsites/<id>/) has no place for, by its fill.js markup: no names in another
 // script, no "meet" letters, no time-and-place line per function.
 const THEMED = /^(nativeNames|meet\.\d+\.bio|events\.\d+\.where)$/
+// The photoreal 3D invitations (public/microsites/<id>/, from the Downloads/web set): each function also has its name in
+// the family's own script (events.N.script) and a place line (where), and a what-to-wear line with its colours (dress).
+// What a page leaves out is listed per design below; site-boxes-check.mjs fails if a box has no place on its page.
+export const RICH = new Set(['nikah-noor', 'mandap-vivah', 'telugu-muhurtham', 'goan-chapel', 'anand-karaj', 'shubho-biye'])
+const RICH_NONE = /^(meet\.\d+\.bio|events\.\d+\.live|compliments)$/
 // Vice Nights has no compliments and no directions per function (only the main venue's).
 const THEMED_NONE: Record<string, RegExp> = {
   vicenights: /^(compliments|events\.\d+\.map)$/,
   // Instant Love shows the names, one line of welcome and one of closing, the date, venue, dress code (notes), reply-by and each function's name and time.
+  'nikah-noor': RICH_NONE,
+  'mandap-vivah': RICH_NONE,
+  'telugu-muhurtham': RICH_NONE,
+  'goan-chapel': RICH_NONE,
+  'anand-karaj': RICH_NONE,
+  'shubho-biye': RICH_NONE,
   'kailash-vivah': /^(nativeNames|meet\.\d+\.bio|events\.\d+\.(where|map|live))$/,
   engagement: /^(families\.\d|parents\.\d|invocation|stay|compliments|events\.\d+\.(note|map|live))$/,
 }
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Comic Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.
@@ -31,7 +42,7 @@ export function photoSlots(look?: Look, galleryMax = 20): PhotoSlots {
   const b = look?.bespoke
   if (!b || !(b in STORY)) return { hero: true, venue: true, gallery: galleryMax, events: true, extras: true }
   const themed = { venue: false, events: false, extras: false }
-  if (b === 'kailash-vivah') return { ...themed, hero: false, gallery: 0 }
+  if (b === 'kailash-vivah' || RICH.has(b)) return { ...themed, hero: false, gallery: 0 }
   return { ...themed, hero: true, gallery: b === 'engagement' ? 0 : Math.min(2, galleryMax) }
 }
 export const storyMax = (look?: Look) => STORY[look?.bespoke ?? ''] ?? 6
@@ -57,6 +68,7 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
   if (look?.bespoke === 'seal') return [...all.filter((f) => !SEAL.test(f)), 'dress', 'rsvpContact.names', 'rsvpContact.phones']
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
+  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !none?.test(f)), 'dress']
   return all.filter((f) => !THEMED.test(f) && !none?.test(f))
 }
 
@@ -66,6 +78,7 @@ export function themedPaths(field: string): string[] {
   const [k, i, f] = field.split('.')
   if (k === 'venue') return ['venueName', 'venueRest']
   if (k === 'events') return [`.${f}`]
+  if (k === 'dress') return ['.look']
   return [field]
 }
 
@@ -78,7 +91,11 @@ export function writeSite(c: Content, field: string, value: string): Content {
       dress: value.split('\n').map((l) => {
         const [event, ...rest] = l.split(':')
         const ev = event.trim()
-        return { event: rest.length ? ev : l, look: rest.join(':').trim(), colors: c.dress?.find((x) => x.event === ev)?.colors }
+        // Colours: "#f6f1e6 #e9dcc4" at the end of a line are its swatches; with none typed, the ones it had stay.
+        const text = rest.join(':')
+        const typed = text.match(/(?:\s*#[0-9a-f]{6}\b)+\s*$/i)
+        const colors = typed ? typed[0].trim().split(/\s+/).map((x) => x.toLowerCase()).slice(0, 5) : c.dress?.find((x) => x.event === ev)?.colors
+        return { event: rest.length ? ev : l, look: (typed ? text.slice(0, typed.index) : text).trim(), colors }
       }),
     }
   if (field === 'rsvpContact.names') return { ...c, rsvpContact: { phones: [], ...c.rsvpContact, names: value.split('\n') } }
@@ -93,7 +110,7 @@ export function writeSite(c: Content, field: string, value: string): Content {
 }
 
 export function readSite(c: Content, field: string): string {
-  if (field === 'dress') return (c.dress ?? []).map((x) => (x.look ? `${x.event}: ${x.look}` : x.event)).join('\n')
+  if (field === 'dress') return (c.dress ?? []).map((x) => (x.look ? `${x.event}: ${x.look}${x.colors?.length ? ' ' + x.colors.join(' ') : ''}` : x.event)).join('\n')
   const v = field.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], c)
   return Array.isArray(v) ? v.join('\n') : typeof v === 'string' ? v : ''
 }
