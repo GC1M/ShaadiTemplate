@@ -61,8 +61,13 @@ export function onGuest(fn) {
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** fn(content) on every fill: the sample page once, a couple's page each time the editor sends new words. */
 export const live = (fn) => { document.addEventListener('microsite:content', (e) => fn(e.detail)); if (window.msContent) fn(window.msContent); };
-/** fill.js start ("20270212T221400", local clock) as an ISO instant, or '' */
-export const isoOf = (s) => { const d = window.msDate?.(s); return d ? d.toISOString() : ''; };
+/** fill.js start ("20270212T221400", the venue's wall time) as an ISO instant in the couple's time zone, or ''.
+ *  The app sends the instant as `iso` beside each start; opened on its own, the guest's clock stands in. */
+export const isoOf = (s) => {
+  const c = window.msContent, hit = [c?.main, ...(c?.events || [])].find((x) => x && x.start === s && x.iso);
+  if (hit) return hit.iso;
+  const d = window.msDate?.(s); return d ? d.toISOString() : '';
+};
 
 /* ---------- countdown ---------- */
 export function countdown(iso, els, onDone) {
@@ -130,6 +135,7 @@ export function scratch(canvas, { paint, goal = 0.55, brush = 26, done }) {
 /* ---------- calendar (.ics) ---------- */
 const icsDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 export function ics({ title, start, end, place, details = '' }) {
+  if (!start || Number.isNaN(new Date(start).getTime())) return; // a function with no date has nothing to add
   const esc = (s) => s.replace(/[,;\\]/g, '\\$&').replace(/\n/g, '\\n');
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//invite//EN', 'BEGIN:VEVENT',
     `UID:${icsDate(start)}-${title.length}@invite`, `DTSTAMP:${icsDate(new Date().toISOString())}`,

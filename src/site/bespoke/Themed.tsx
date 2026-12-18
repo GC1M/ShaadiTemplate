@@ -4,7 +4,7 @@ import { designPath, invokesGanesh, mainOf, mapsUrl, linkIds, picked, THEME, typ
 import { Music, THEMES } from '../music'
 import { COUPLE, SHOTS } from '../photos'
 import { Blessings, GuestPhotos, RsvpForm } from '../shared'
-import { REBRANDED, SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
+import { istDate, REBRANDED, SiteFooter, themeVars, type SiteProps } from '../WeddingSite'
 import '../organza.css'
 import '../site.css'
 
@@ -13,6 +13,9 @@ import '../site.css'
 // or a song from YouTube, or a track. Its sample page is the demo; for a couple's site or
 // the editor's preview this sends the couple's words in (public/microsites/fill.js fills the page), and the page's
 // RSVP and blessings buttons open the site's own forms here, so replies reach the couple like on every design.
+
+// A start (the venue's wall time) as the real instant in the site's zone, for calendar files and countdowns.
+const instant = (start: string | undefined, zone?: string) => { const t = start ? istDate(start, zone).getTime() : NaN; return Number.isNaN(t) ? '' : new Date(t).toISOString() }
 
 // What the page needs, in plain values (fill.js derives the day, month and clock from each start).
 function content(d: Design, preview: boolean, slug?: string) {
@@ -36,8 +39,8 @@ function content(d: Design, preview: boolean, slug?: string) {
     notes: d.notes,
     compliments: d.compliments ?? [],
     story: d.story.map(({ year, title, body }) => ({ year, title, body })),
-    events: d.events.map((e, i) => ({ id: links[i], script: e.script ?? '', where: e.where || d.venue, look: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.look ?? '', colors: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.colors ?? [], name: e.name, date: e.date, time: e.time, note: e.note, map: e.map ?? '', live: e.live ?? '', start: e.start, main: e.id === main?.id })),
-    main: { name: main?.name ?? '', date: main?.date ?? '', time: main?.time ?? '', start: main?.start ?? '' },
+    events: d.events.map((e, i) => ({ id: links[i], script: e.script ?? '', where: e.where || d.venue, look: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.look ?? '', colors: d.dress?.find((x) => x.event.trim().toLowerCase() === e.name.trim().toLowerCase())?.colors ?? [], name: e.name, date: e.date, time: e.time, note: e.note, map: e.map ?? '', live: e.live ?? '', start: e.start, iso: instant(e.start, d.zone), main: e.id === main?.id })),
+    main: { name: main?.name ?? '', date: main?.date ?? '', time: main?.time ?? '', start: main?.start ?? '', iso: instant(main?.start, d.zone) },
     venue: d.venue,
     venueName: d.venue.split(',')[0].trim(),
     venueRest: d.venue.split(',').slice(1).join(',').trim(),

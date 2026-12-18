@@ -27,7 +27,7 @@ const THEMED_NONE: Record<string, RegExp> = {
   'shubho-biye': RICH_NONE,
   'lagna-marathi': RICH_NONE,
   'padharo-rajwada': RICH_NONE,
-  // Jodi Quiz: no names in another script, no script names or notes per function, no invocation (its slots stay hidden).
+  // Sagai Ring and Jodi Quiz: no names in another script, no script name per function, no invocation.
   'sagai-ring': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
   'jodi-quiz': /^(meet\.\d+\.bio|events\.\d+\.(live|script)|compliments|nativeNames|invocation)$/,
   'kailash-vivah': /^(nativeNames|meet\.\d+\.bio|events\.\d+\.(where|map|live))$/,
@@ -148,7 +148,7 @@ export function siteBoxes(look: Look | undefined, c: Content): string[] {
   if (!look?.bespoke || !(look.bespoke in STORY)) return all
   const none = THEMED_NONE[look.bespoke]
   const own = lineBoxes(look).map((b) => `lines.${b.key}`)
-  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !/^(nativeNames|meet\.\d+\.bio)$/.test(f) || f === 'nativeNames').filter((f) => !none?.test(f)), 'dress', ...own]
+  if (RICH.has(look.bespoke)) return [...all.flatMap((f) => (/^events\.\d+\.name$/.test(f) ? [f, f.replace('.name', '.script')] : [f])).filter((f) => !none?.test(f)), 'dress', ...own]
   return [...all.filter((f) => !THEMED.test(f) && !none?.test(f)), ...own]
 }
 

@@ -64,7 +64,7 @@ h2 em{font-style:italic;color:var(--marigold)}
 .names i{font-style:italic;color:var(--marigold);font-size:.5em;display:block;margin:.12em 0}
 .when{font:600 .78rem/1.7 var(--sans);letter-spacing:.28em;text-transform:uppercase}
 .guest-line{font:italic 400 1.15rem/1.4 var(--serif);color:var(--cream)}
-.stage-hint{position:absolute;bottom:calc(1.4rem + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:600 .66rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;opacity:.7;pointer-events:none;transition:opacity .5s}
+.stage-hint{position:absolute;bottom:calc(1.4rem + env(safe-area-inset-bottom));left:0;right:0;padding:0 4.2rem;text-align:center;font:600 .66rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;opacity:.7;pointer-events:none;transition:opacity .5s}
 .vow{position:absolute;left:50%;bottom:clamp(1.2rem,6svh,3.5rem);transform:translateX(-50%);width:min(560px,100% - 2rem);padding:1.3rem 1.5rem 1.2rem;border-radius:18px;background:rgba(18,7,31,.62);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(242,162,58,.35);text-align:center;opacity:0;transition:opacity .6s;pointer-events:none}
 .vow.on{opacity:1}
 .vow .n{font:600 .68rem/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--marigold)}
@@ -357,7 +357,7 @@ footer{padding:2.5rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:cent
 <div class="dock"><button id="musicBtn" aria-label="Play music" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span></button></div>
 
 <script type="module">
-import { drive, reveals, guest, onGuest, live, isoOf, countdown, calDate, scratch, ics, share, music, buzz, clamp, range, reduced } from '../_shared/invite.js';
+import { drive, reveals, guest, onGuest, esc, live, isoOf, countdown, calDate, scratch, ics, share, music, buzz, clamp, range, reduced } from '../_shared/invite.js';
 const $ = (id) => document.getElementById(id);
 
 /* ---------------- content ---------------- */
@@ -401,7 +401,7 @@ if (g) greet(g);
 /* ---------------- sound ---------------- */
 const tune = music({ root: 138.59, scale: [0, 2, 4, 6, 7, 9, 11, 12], tempo: 0.8, gain: 0.14 }); // Yaman-like, over a tanpura-ish drone
 const musicBtn = $('musicBtn');
-let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
 const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.classList.toggle('on', on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); };
 musicBtn.addEventListener('click', () => setMusic(!tune.playing));
 let ac;
@@ -533,7 +533,7 @@ async function startMandap() {
   const nx = C0 + Math.cos(na) * nr, ny = C0 + Math.sin(na) * nr;
   const flip = Math.cos(na) < 0 ? 180 : 0; // keep it upright-ish
   d += `<g transform="translate(${nx.toFixed(1)} ${ny.toFixed(1)}) rotate(${(deg + flip).toFixed(1)})">
-          <text class="hidden-name" text-anchor="middle" dominant-baseline="middle">${C.groom}</text>
+          <text class="hidden-name" text-anchor="middle" dominant-baseline="middle"${C.groom.length > 9 ? ' textLength="60" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(C.groom)}</text>
           <rect class="name-hit" x="-30" y="-14" width="60" height="28" fill="transparent"/></g>
         <circle class="hint-ring" cx="${C0}" cy="${C0}" r="180"/>`;
   palm.innerHTML = `<svg viewBox="0 0 600 600" role="img" aria-label="A round mehndi design with the groom's name hidden in one petal">${d}</svg>`;
@@ -544,7 +544,7 @@ async function startMandap() {
   let misses = 0, found = false;
   const win = (shown) => {
     if (found) return; found = true; palm.classList.add('found'); palm.classList.remove('hinted'); $('giveUp').hidden = true;
-    status.textContent = shown ? 'There it is, tucked into a petal. ${C.groom} will have to look harder on the day.' : `Found it${misses ? ` after ${misses} ${misses === 1 ? 'try' : 'tries'}` : ' first time'}! Better than the groom will do.`;
+    status.textContent = shown ? `There it is, tucked into a petal. ${C.groom} will have to look harder on the day.` : `Found it${misses ? ` after ${misses} ${misses === 1 ? 'try' : 'tries'}` : ' first time'}! Better than the groom will do.`;
     if (!shown) { bell(660, 0.12); buzz([20, 40, 20, 40, 60]); scene?.shower(); }
   };
   palm.addEventListener('click', (e) => {
@@ -633,7 +633,7 @@ live((d) => {
   C.couple = d.couple.join(' & ');
   C.groom = d.couple[1] || '';
   C.city = d.city || '';
-  document.querySelectorAll('.hidden-name').forEach((t) => (t.textContent = C.groom));
+  document.querySelectorAll('.hidden-name').forEach((t) => (C.groom.length > 9 ? (t.setAttribute('textLength', 60), t.setAttribute('lengthAdjust', 'spacingAndGlyphs')) : (t.removeAttribute('textLength'), t.removeAttribute('lengthAdjust')), t.textContent = C.groom));
   const main = d.main?.start ? isoOf(d.main.start) : '';
   if (main) { C.pheras = main; cd.set(main); setDate(main); }
   const evs = d.events ?? [];
@@ -653,6 +653,24 @@ live((d) => {
 
 $('shareBtn').addEventListener('click', () => share(`${C.couple} · Shubh Vivah`, shareText || 'You are invited to the wedding of Ananya & Arjun, 24 – 27 November 2027, Rishikesh.'));
 reveals();
+</script>
+<script>
+/* a long name (up to 40 letters) shrinks until its longest word fits the screen, so it is never cut off */
+(function () {
+  const ctx = document.createElement('canvas').getContext('2d');
+  function fit() {
+    document.querySelectorAll('.names span,.person h3').forEach((e) => {
+      e.style.fontSize = '';
+      const cs = getComputedStyle(e); if (cs.display === 'none') return;
+      const room = e.matches('.names span') ? innerWidth - 48 : Math.min(e.parentElement.clientWidth, innerWidth - 48);
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      const widest = Math.max(...e.textContent.split(/\s+/).map((w) => ctx.measureText(w).width));
+      if (room > 0 && widest > room) e.style.fontSize = (parseFloat(cs.fontSize) * room / widest * 0.96) + 'px';
+    });
+  }
+  document.addEventListener('microsite:content', () => setTimeout(fit, 60));
+  addEventListener('resize', fit); document.fonts && document.fonts.ready.then(fit); fit();
+})();
 </script>
 </body>
 </html>
