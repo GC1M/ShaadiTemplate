@@ -992,10 +992,10 @@ export const designKind = (d: { tradition: string }) => {
 }
 // The words a search engine reads on a sample design's page: the site itself is the fictional couple's, and its
 // own heading only appears once a guest opens the gate (WeddingSite.tsx).
-export function designIntro(d: Pick<Design, 'name' | 'tradition' | 'blurb' | 'couple' | 'city' | 'events'>) {
+export function designIntro(d: Pick<Design, 'id' | 'name' | 'tradition' | 'blurb' | 'couple' | 'city' | 'events'>) {
   const names = d.events.map((e) => e.name)
   return {
-    heading: `${d.name}: a free ${designKind(d)} website`,
+    heading: PAID_SITES.includes(d.id) ? `${d.name}: a ${designKind(d)} website, ₹199 with Premium` : `${d.name}: a free ${designKind(d)} website`,
     body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${and(names)} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 5 days after your last function, or longer if you keep it (90 days for ₹49, forever with Premium ₹149).`,
   }
 }
@@ -1017,7 +1017,9 @@ export function designTour(d: Design) {
   ].filter((x): x is string => !!x)
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
-export const designTitle = (d: { name: string; tradition: string }) => `${d.name}: Free ${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
+// Website designs that cost ₹199 (THEME_PRICE in src/price.ts), Premium included; the Worker's PAID_SITES is the same list.
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).
 export const go = (path: string) => {

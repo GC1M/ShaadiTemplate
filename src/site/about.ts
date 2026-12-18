@@ -26,8 +26,8 @@ export const GALLERY_ABOUT: Sections = [
     'Two designs are painted scenes drawn just for this site: Mahal at Dusk, a palace with elephants and a curtain, and Diya Aangan, a haveli courtyard the guest lights by pulling a rope. The photo designs each start from a region and a ceremony, from a Rajasthani palace wedding and a Gujarati hast melap to an Anand Karaj in Amritsar, a Tamil muhurtham, a Goan church wedding and a nikah in Lucknow, with one plain modern design for couples who want none of that. The four themed designs, comic noir, a comic book, an engineered heart and a neon beach party, are for couples who want something playful. A sample only shows what a design was first made for: any couple’s words and photos can wear any design, and switching design in the editor keeps everything already typed.',
   ],
   [
-    'Free, and how long it stays up',
-    'There is no login and no charge. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
+    'What it costs, and how long it stays up',
+    'There is no login, and most designs cost nothing. Diya Aangan, Mahal at Dusk and Rajwada Rose cost ₹199 one time with Premium included; guests can open them once paid. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
   ],
 ]
 

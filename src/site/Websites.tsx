@@ -2,6 +2,7 @@ import { SiteHeader } from '../Hero'
 import { DESIGNS, WEBSITES_TITLE, designPath, lookById, type Design } from './designs'
 import { track } from '../analytics'
 import { API } from './api'
+import { PAID_SITES, THEME_PRICE } from '../price'
 import { useTitle } from './shared'
 import { useEffect, useRef, useState } from 'react'
 import { Gate, themeVars } from './WeddingSite'
@@ -110,11 +111,12 @@ export function Showcase() {
               </div>
               <h3 className="mt-5 text-center font-display text-[22px]">{d.name}</h3>
               <p className="mt-1 text-center text-sm text-rose/70">{d.tradition}</p>
+              {PAID_SITES.includes(d.id) && <p className="mt-1 text-center text-sm text-zari">{THEME_PRICE}, Premium included</p>}
             </a>
             {API && (
               <div className="mt-4 text-center">
                 <a href={`${designPath(d)}edit/`} className="zari-button inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-wine-deep">
-                  Make yours free
+                  {PAID_SITES.includes(d.id) ? 'Make yours' : 'Make yours free'}
                 </a>
               </div>
             )}
@@ -186,7 +188,7 @@ function Demo() {
         <p className="mt-4 max-w-[40ch] text-rose/80 max-sm:mx-auto">Tap the gate, scroll the story, try the RSVP. Every design works like this on any phone, with your names, photos and functions.</p>
         {API && (
           <a href={`${designPath(look)}edit/?utm_source=websites_demo`} onClick={() => track('websites_demo_click', { design: look.id })} className="zari-button mt-6 inline-flex min-h-12 items-center rounded-full px-7 text-[15px] font-medium text-wine-deep">
-            Make yours free
+            {PAID_SITES.includes(look.id) ? 'Make yours' : 'Make yours free'}
           </a>
         )}
       </div>
@@ -220,11 +222,12 @@ export default function Websites() {
                 <h2 className="mt-6 font-display text-2xl">{d.name}</h2>
                 <p className="mt-1 text-sm uppercase tracking-[0.14em] text-zari">{d.tradition}</p>
                 <p className="mt-2 text-rose/75">{d.blurb}</p>
+                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{THEME_PRICE} one time, Premium included</p>}
               </a>
               <div className="mt-4 flex flex-wrap gap-3">
                 {API && (
                   <a href={`${designPath(d)}edit/`} className="zari-button inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-wine-deep">
-                    Make yours free
+                    {PAID_SITES.includes(d.id) ? 'Make yours' : 'Make yours free'}
                   </a>
                 )}
                 <a href={designPath(d)} className="inline-flex min-h-11 items-center rounded-full border border-zari px-5 text-sm text-zari hover:bg-zari hover:text-wine-deep">
@@ -246,11 +249,12 @@ export default function Websites() {
                 <h3 className="mt-6 font-display text-2xl">{d.name}</h3>
                 <p className="mt-1 text-sm uppercase tracking-[0.14em] text-zari">{d.tradition.split(' · ')[0].replace(/ wedding$/, '')}</p>
                 <p className="mt-2 text-rose/75">{d.blurb}</p>
+                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{THEME_PRICE} one time, Premium included</p>}
               </a>
               <div className="mt-4 flex flex-wrap gap-3">
                 {API && (
                   <a href={`${designPath(d)}edit/`} className="zari-button inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium text-wine-deep">
-                    Make yours free
+                    {PAID_SITES.includes(d.id) ? 'Make yours' : 'Make yours free'}
                   </a>
                 )}
                 <a href={designPath(d)} className="inline-flex min-h-11 items-center rounded-full border border-zari px-5 text-sm text-zari hover:bg-zari hover:text-wine-deep">

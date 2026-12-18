@@ -357,13 +357,16 @@ def main():
     looks = re.findall(r"^    id: '([\w-]+)',\n    name: '([^']+)',\n    blurb: '([^']+)',$", designs.read_text(), re.M)
     assert len(looks) == len(re.findall(r"^    id: '", designs.read_text(), re.M)), 'a design in designs.ts is not id, name, blurb in that order'
     shots = website_images()
+    # Paid website designs (PAID_SITES in designs.ts) say their price where they are listed.
+    paid_sites = re.search(r"^export const PAID_SITES = \[([^\]]*)\]", designs.read_text(), re.M)[1]
+    paid = ' (₹199, Premium included)'
     changed = max(last_changed(designs), last_changed(ROOT / 'vite.config.ts'))  # vite.config.ts writes their text
     entries += [(f'{SITE}/websites/', changed, [shots['websites']])]
     entries += [(f'{SITE}/websites/{i}/', changed, [shots[f'websites-{i}']]) for i, _, _ in looks]
     # Those pages have no content in their HTML until the app runs, so nothing static links to each design. List
     # them between the <!-- websites --> marks, for crawlers to follow.
     for path, base, cls in [(ROOT / 'index.html', '', ' class="text-wine underline underline-offset-4"'), (PUBLIC / 'templates/index.html', '../', '')]:
-        items = ['<!-- websites -->', *(f'<li><a{cls} href="{base}websites/{i}/">{html.escape(name)}</a>: {html.escape(blurb)}</li>' for i, name, blurb in looks), '<!-- /websites -->']
+        items = ['<!-- websites -->', *(f'<li><a{cls} href="{base}websites/{i}/">{html.escape(name)}</a>: {html.escape(blurb)}{paid if f"'{i}'" in paid_sites else ""}</li>' for i, name, blurb in looks), '<!-- /websites -->']
         page, n = re.subn(r'([ \t]*)<!-- websites -->.*?<!-- /websites -->', lambda m: '\n'.join(m[1] + t for t in items), path.read_text(), flags=re.S)
         assert n == 1, f'{path} has no <!-- websites --> marks'
         path.write_text(page)
