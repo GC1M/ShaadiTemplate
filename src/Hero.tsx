@@ -18,11 +18,11 @@ export const preview = (id: string) => `templates/previews/${id}.webp`
 // The site header: both products, then the guides, on every page.
 export function SiteHeader() {
   return (
-  <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 sm:px-6">
+  <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 max-md:py-3 sm:px-6">
     <a href="/" aria-label="ShaadiTemplate home">
       <Wordmark />
     </a>
-    <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+    <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:flex-nowrap max-md:overflow-x-auto max-md:whitespace-nowrap max-md:px-4 max-md:[scrollbar-width:none]">
       {[['Invitation cards', '/#templates'], ['Wedding websites', '/websites/'], ['Guides', '/guides/'], ['We make it for you', '/made-for-you.html']].map(([label, href]) => (
         <a key={href} href={href} className="text-rose/80 underline-offset-[6px] hover:text-rose hover:underline">
           {label}
@@ -206,15 +206,15 @@ export function Hero({ draftName, elapsed = 0, demo, quick, onCta }: { draftName
   return (
     <div className="velvet text-rose" style={{ '--t0': `${-Math.round(elapsed)}ms` } as CSSProperties}>
       <SiteHeader />
-      <section className="hero hero-grid mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 md:pb-20 md:pt-10">
+      <section className="hero hero-grid mx-auto max-w-6xl px-4 pb-6 pt-3 sm:px-6 md:pb-20 md:pt-10">
         <div className="hero-copy">
-          <h1 className="intro font-display text-[42px] leading-[1.04] tracking-[-0.02em] [text-wrap:balance] sm:text-[54px] lg:text-[58px]" style={{ animationDelay: 'calc(200ms + var(--t0, 0ms))' }}>
+          <h1 className="intro font-display text-[32px] leading-[1.04] tracking-[-0.02em] [text-wrap:balance] sm:text-[54px] lg:text-[58px]" style={{ animationDelay: 'calc(200ms + var(--t0, 0ms))' }}>
             Indian wedding invitations in your family's language
           </h1>
-          <p className="intro mt-6 max-w-[46ch] text-[18px] leading-relaxed text-rose/80" style={{ animationDelay: 'calc(350ms + var(--t0, 0ms))' }}>
+          <p className="intro mt-6 max-w-[46ch] text-[18px] leading-relaxed text-rose/80 max-md:hidden" style={{ animationDelay: 'calc(350ms + var(--t0, 0ms))' }}>
             Make the card for WhatsApp and the printing press, and a wedding website with every function, the venue map and RSVPs, plus a link of its own for each function, for guests invited to only some. Free, with no login.
           </p>
-          <div className="intro mt-9 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ animationDelay: 'calc(500ms + var(--t0, 0ms))' }}>
+          <div className="intro mt-9 flex flex-wrap items-center gap-x-6 gap-y-4 max-md:hidden" style={{ animationDelay: 'calc(500ms + var(--t0, 0ms))' }}>
             <a href="#templates" onClick={() => onCta?.('card')} className="zari-button shine relative inline-flex min-h-13 items-center overflow-hidden rounded-full px-8 text-[16px] font-medium text-wine-deep">
               Make your invitation card
             </a>
@@ -222,7 +222,7 @@ export function Hero({ draftName, elapsed = 0, demo, quick, onCta }: { draftName
               Make a wedding website
             </a>
           </div>
-          {quick ?? <div className={`mt-8 md:hidden ${QUICK_H}`} />}
+          {quick ?? <div className={`mt-5 md:hidden ${QUICK_H}`} />}
           {draftName && (
             <p className="intro mt-6 text-[15px] text-rose/70" style={{ animationDelay: 'calc(600ms + var(--t0, 0ms))' }}>
               Your card is saved on this phone.{' '}

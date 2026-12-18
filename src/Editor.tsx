@@ -8,6 +8,7 @@ import { boxes } from './boxes'
 import { DESIGNS } from './card/designs'
 import { DATE_FORMATS, formatDate, type DateFormat } from './dates'
 import { LANGS, SAMPLES } from './i18n'
+import { SAMPLE_NAMES } from './card/sampleNames'
 import { CITIES, cityNames, cityOf, setCity } from './cities'
 import { keepEdits, samplePages, sectionsPage, stripIds, templateById, typedCover } from './templates'
 import { TransliterateInput } from './transliterate'
@@ -548,9 +549,20 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const [sendNow, setSendNow] = useState(false)
   const [nudge, setNudge] = useState<'png' | 'pdf' | 'share' | null>(null)
   const nudged = useRef(false)
+  const sampleAsked = useRef(false)
   const download = (kind: 'png' | 'pdf' | 'share' | 'video', skipNudge?: boolean) => {
     if (API && stillMark && kind !== 'video' && !skipNudge && !nudged.current && owes(invite, 'video')) return ((nudged.current = true), setNudge(kind), track('video_nudge', { kind, template: invite.templateId }))
     const need = API ? owes(invite, kind) : null
+    // Still the sample couple's names (Tanmay & Sejal...): a payment would fix them on the card. Ask for the family's own
+    // names first, once per visit, so a real couple who share the sample's names can still go on with a second tap.
+    if (need && !sampleAsked.current && stillSampleNames(invite)) {
+      sampleAsked.current = true
+      track('pay_sample_names', { kind, template: invite.templateId })
+      if (canStart) setStart(true)
+      else backToEditing()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return setToast(`Type your own ${what} first: they are fixed on the card once you pay.`)
+    }
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId, item_id: invite.templateId, value: cardValue(need), currency: CURRENCY }))
     fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
     return API ? (setAsk(kind), track('export_ask', { kind, template: invite.templateId })) : run(kind)
@@ -661,6 +673,20 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     ) : null
   }
   const sendFirst = canShare && matchMedia('(pointer: coarse)').matches
+  // Phones keep the one main action in a bar at the foot of the screen, under the thumb; the header keeps the rest.
+  const primary: 'video' | 'share' | 'png' = animated ? 'video' : sendFirst ? 'share' : 'png'
+  const onBar = (k: typeof primary) => (k === primary ? 'max-lg:hidden' : '')
+  const seeCard = () => {
+    editY.current = window.scrollY
+    previewRef.current?.querySelector(`[data-page="${page.id}"]`)?.scrollIntoView({ behavior: 'smooth' })
+  }
+  const canStart = startBoxes(invite).length > 0 && !(API && invite.pages.some((_, i) => fixedBoxes(invite, i).length))
+  const phoneStep = start && canStart ? 'names' : previewSeen ? 'send' : 'details'
+  const steps = [
+    ...(canStart ? [{ id: 'names', label: 'Names', go: () => (setStart(true), window.scrollTo({ top: 0, behavior: 'smooth' })) }] : []),
+    { id: 'details', label: 'Date and venue', go: () => (setStart(false), backToEditing()) },
+    { id: 'send', label: 'Send', go: () => (setStart(false), seeCard()) },
+  ]
   // The name boxes a payment fixed on this page: read-only, with a way to pay to change them.
   const fixed = API ? fixedBoxes(invite, index) : []
   const paidKind = PAID[invite.templateId]
@@ -692,7 +718,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
 
   return (
     // Families' names, dates and venues never reach Clarity recordings; clicks and layout still do.
-    <div className="min-h-screen" data-clarity-mask="true">
+    <div className="min-h-screen max-lg:pb-24" data-clarity-mask="true">
       <OfferBanner />
       <header ref={headRef} className="offer-sticky-header velvet sticky top-0 z-20 text-rose shadow-[0_8px_24px_-12px_rgba(10,0,4,0.6)]">
         <div className="flex items-center gap-x-4 px-4 py-3 sm:px-6">
@@ -706,7 +732,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           </a>
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             {animated && (
-              <button onClick={() => download('video')} disabled={!!busy} className={`${btn} zari-button text-wine-deep`}>
+              <button onClick={() => download('video')} disabled={!!busy} className={`${btn} zari-button text-wine-deep ${onBar('video')}`}>
                 {busy === 'video' ? <Loader2 className="size-4 animate-spin" /> : <Clapperboard className="size-4" />}
                 <span>
                   <span className="hidden sm:inline">Download</span> Video{cost('video')}
@@ -716,7 +742,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             {/* Image and PDF are free on every animated card; paid ones sell only the video, so there they are a quiet line under the header. */}
             {!stillMark && (
               <>
-                <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
+                <button onClick={() => download('png')} disabled={!!busy} className={`${btn} ${onBar('png')} ${sendFirst || animated ? 'border border-zari/70 text-rose hover:bg-white/10' : 'zari-button text-wine-deep'}`}>
                   {busy === 'png' ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
                   <span className="sm:hidden">Save{cost('png', !!(sendFirst || animated))}</span>
                   <span className="hidden sm:inline">Download {invite.pages.length > 1 ? `${invite.pages.length} images` : 'image'}{cost('png', !!(sendFirst || animated))}</span>
@@ -740,7 +766,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               <span><span className="hidden sm:inline">Copy design </span>link</span>
             </button>
             {canShare && (
-              <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
+              <button onClick={() => download('share')} disabled={!!busy} aria-label="Send the card" className={`${btn} ${onBar('share')} ${sendFirst ? 'zari-button text-wine-deep' : 'border border-zari/70 text-rose hover:bg-white/10'}`}>
                 {busy === 'share' ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />}
                 <span className={sendFirst ? '' : 'hidden sm:inline'}>{sendFirst ? 'Send' : 'Share'}{cost('share', !sendFirst)}</span>
               </button>
@@ -762,6 +788,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
             with our mark
           </p>
         )}
+        {/* Phones: where the family is in making the card. Names (the start panel), then the rest of the words, then the card to send. */}
+        <nav aria-label="Steps" className="flex border-t border-zari/25 lg:hidden">
+          {steps.map((s, i) => (
+            <button key={s.id} type="button" onClick={s.go} aria-current={phoneStep === s.id ? 'step' : undefined} className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 border-b-2 text-[13px] ${phoneStep === s.id ? 'border-zari text-rose' : 'border-transparent text-rose/60'}`}>
+              <span className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] ${phoneStep === s.id ? 'bg-zari text-wine-deep' : 'ring-1 ring-rose/40'}`}>{i + 1}</span>
+              {s.label}
+            </button>
+          ))}
+        </nav>
       </header>
       {replaced && (
         <Modal id="replaced-title">
@@ -795,7 +830,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               {invite.pages.length >= 4 && <div className="max-lg:hidden">{madeForYou('editor_top')}</div>}
             </div>
 
-            <section ref={formRef} className="scroll-mt-24 space-y-5">
+            <section ref={formRef} className="scroll-mt-24 max-lg:scroll-mt-[calc(var(--editor-header-h,96px)+8px)] space-y-5">
               <Step n={1} title={`Words on page ${index + 1}`} />
               {L !== 'en' && (
                 <label className="flex items-start gap-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
@@ -1050,7 +1085,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </div>
 
         {/* Phones open on the card the family picked, with the form below it (it used to sit four screens down). */}
-        <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 text-rose max-lg:order-first">
+        <aside ref={asideRef} className="velvet relative min-w-0 scroll-mt-16 max-lg:scroll-mt-[calc(var(--editor-header-h,96px)+8px)] text-rose max-lg:order-first">
           {split.handle}
           <div className="offer-sticky-preview flex flex-col lg:sticky">
             {start && !(API && invite.pages.some((_, i) => fixedBoxes(invite, i).length)) && ( // a payment that fixes the names closes it
@@ -1060,8 +1095,8 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   {startBoxes(invite).map((b) => (
                     <Field key={`${b.id}:${b.field}`} label={b.label} field={b.field} value={b.value} onChange={(v) => startEdit(b.id, b.put, v)} lang={L} phonetic={phonetic} person={b.person} />
                   ))}
-                  <button onClick={() => setStart(false)} className="inline-flex w-full items-center justify-center rounded-full bg-wine px-4 py-2.5 text-sm font-medium text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
-                    Done, edit everything
+                  <button onClick={() => (setStart(false), stacked() && backToEditing())} className="inline-flex w-full items-center justify-center rounded-full bg-wine px-4 py-2.5 text-sm font-medium text-rose pointer-coarse:min-h-11 hover:bg-wine-deep">
+                    Next: date and venue
                   </button>
                 </div>
               </div>
@@ -1137,7 +1172,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                   }}
                   aria-label={`Edit page ${i + 1}`}
                   aria-current={p.id === page.id}
-                  className={`mx-auto block scroll-mt-24 transition-[outline-color] max-lg:shrink-0 max-lg:snap-center ${invite.pages.length > 1 ? 'max-lg:w-[82%]!' : ''} ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
+                  className={`mx-auto block scroll-mt-24 max-lg:scroll-mt-[calc(var(--editor-header-h,96px)+8px)] transition-[outline-color] max-lg:shrink-0 max-lg:snap-center ${invite.pages.length > 1 ? 'max-lg:w-[82%]!' : ''} ${p.id === page.id ? 'outline outline-1 outline-offset-[7px] outline-zari' : 'opacity-80 hover:opacity-100'}`}
                   style={zoom === 'fit' ? { width: '100%', maxWidth: invite.format === 'story' ? 400 : 480 } : { width: w }}
                 >
                   {/* The words a tap would edit show a dashed outline under the pointer. */}
@@ -1169,26 +1204,30 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
         </div>
       )}
 
-      {!previewSeen && !toast && !saved && !undo && !progress && (
-        <button
-          type="button"
-          // Straight to the page being edited: on phones the preview is part of the page, so its top shows page 1.
-          onClick={() => {
-            editY.current = window.scrollY
-            previewRef.current?.querySelector(`[data-page="${page.id}"]`)?.scrollIntoView({ behavior: 'smooth' })
-          }}
-          className="zari-button fixed bottom-5 right-4 z-30 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-wine-deep lg:hidden [body:has(:is(textarea,input:not([type])):focus)_&]:hidden"
-        >
-          <Eye className="size-4" aria-hidden /> Preview page {index + 1}
+      {/* Phones: switch between the card and its words, and the main action, in one bar under the thumb (hidden while typing). */}
+      <div className="phone-bar velvet fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-rose shadow-[0_-8px_24px_-12px_rgba(10,0,4,0.6)] lg:hidden [body:has(:is(textarea,input:not([type])):focus)_&]:hidden">
+        {previewSeen ? (
+          <button type="button" onClick={backToEditing} className={`${btn} shrink-0 border border-zari/70 text-rose`}>
+            <Pencil className="size-4" aria-hidden /> Edit words
+          </button>
+        ) : (
+          <button
+            type="button"
+            // Straight to the page being edited: on phones the preview is part of the page, so its top shows page 1.
+            onClick={seeCard}
+            className={`${btn} shrink-0 border border-zari/70 text-rose`}
+          >
+            <Eye className="size-4" aria-hidden /> See card
+          </button>
+        )}
+        <button type="button" onClick={() => download(primary)} disabled={!!busy} aria-label={primary === 'share' ? 'Send the card' : undefined} className={`${btn} zari-button flex-1 py-3 text-[15px] text-wine-deep`}>
+          {busy === primary ? <Loader2 className="size-4 animate-spin" /> : primary === 'video' ? <Clapperboard className="size-4" /> : primary === 'share' ? <Share2 className="size-4" /> : <ImageDown className="size-4" />}
+          <span>
+            {primary === 'video' ? 'Get video' : primary === 'share' ? 'Send card' : 'Save image'}
+            {cost(primary)}
+          </span>
         </button>
-      )}
-
-      {/* On phones the form sits below every page of the card: a way down to the words. */}
-      {previewSeen && !toast && !saved && !undo && !progress && (
-        <button type="button" onClick={backToEditing} className="zari-button fixed bottom-5 right-4 z-30 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-wine-deep lg:hidden">
-          <Pencil className="size-4" aria-hidden /> Edit words
-        </button>
-      )}
+      </div>
 
       {ask && <ReachAsk onAnswer={answer} />}
       {nudge && (
@@ -1480,6 +1519,14 @@ type Fixed = (field: string) => ReactNode
 // design's cover has them. Names live where NAMES says (the cover, or [page, section] boxes); a design not listed there
 // has no panel. Each is a Field, so no formatting marks show (Field, plain.ts).
 type StartBox = { id: string; label: string; field: string; value: string; put: (p: Page, v: string) => Page; person?: boolean }
+// True while the card still shows the design's sample couple (SAMPLE_NAMES) in its own language, in any case.
+function stillSampleNames(inv: Invite) {
+  const names = SAMPLE_NAMES[inv.templateId]?.[inv.lang]
+  if (!names?.length || WORDS.has(inv.templateId)) return false
+  const text = JSON.stringify(inv.pages).toLowerCase()
+  return names.every((n) => text.includes(n.toLowerCase()))
+}
+
 function startBoxes(inv: Invite): StartBox[] {
   const at = NAMES[inv.templateId]
   if (!at || WORDS.has(inv.templateId)) return []
@@ -1503,7 +1550,7 @@ function startBoxes(inv: Invite): StartBox[] {
 // The box shows plain words; the card's formatting marks stay in the saved text around them (plain.ts).
 function Field({ label, field, value, onChange, lang, phonetic, multiline, rows = 3, person, note }: FieldProps) {
   return (
-    <label className="block scroll-mt-24" data-field={field}>
+    <label className="block scroll-mt-24 max-lg:scroll-mt-[calc(var(--editor-header-h,96px)+8px)]" data-field={field}>
       <span className="text-[13px] text-ink/65">{label}</span>
       <TransliterateInput lang={lang} enabled={phonetic} person={person} value={toPlain(value)} onChange={(v) => onChange(fromPlain(v, value))} multiline={multiline} rows={multiline ? rows : undefined} readOnly={!!note} className={`${inputCls}${note ? ' opacity-70' : ''}`} />
       {note}
