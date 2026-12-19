@@ -268,42 +268,6 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It is made for a Telugu family that wants the invitation to carry Telugu script beside English: the names, each function’s name and the closing shloka can all be written in Telugu. The seaside, lamp-lit mood suits a night muhurtham on a beach or garden, and the site stays live until 5 days after your last function.',
     ],
   ],
-  'neel-kamal': [
-    [
-      'From the aarti to the pheras',
-      'Past the doors, the couple’s names glow over the river at dusk, followed by an invitation that begins with the grace of Mahadev. Each family’s scroll names parents and grandparents. The save-the-date stays covered until tapped, a small surprise that suits the dark page. The story moves as swipeable chapter cards, and the four functions, Tilak, Haldi, a Ganga Aarti watched from a boat and the Vivaah, lie on a timeline with directions and calendar buttons. Relatives sending their compliments get a scroll, the couple’s own note sits near the end, and boats moored at the ghat close the page.',
-    ],
-    [
-      'Replies for the ghats and the boat',
-      'Guests reply over a photograph of boats gathered at Dashashwamedh Ghat. The form asks for a name, whose family they belong with, and whether they can come; a yes shows the four functions to tick and a counter for the size of the party. A free line takes anything else, which is where a guest mentions a late train or an elderly parent who cannot manage the ghat steps. For the boat aarti, where places are limited, the couple can send that function’s link only to the people on the boat. Replies collect in the couple’s editor with each guest’s functions and numbers, and a couple who gave an email gets a daily note when new ones come in.',
-    ],
-    [
-      'Sound by the river',
-      'The sample uses a stretch of the Kalank title track, though a couple marrying in Kashi might choose a shehnai piece or a bhajan from YouTube instead. Whatever is chosen tries to play the moment the site loads, and phones that wait for a touch start it on the guest’s first tap, usually the doors. It pauses on its own when the guest flips to WhatsApp to answer the family group, and the button at the bottom of the screen pauses or resumes it at any time.',
-    ],
-    [
-      'Who Neel Kamal suits',
-      'Neel Kamal is for families from Banaras, Purvanchal and Bihar, Shiva devotees, and couples marrying at a ghat-side hotel. The indigo page looks best opened after dark and carries an evening wedding by the river well. The sample’s notes cover boats from the hotel jetty, e-rickshaws in the narrow lanes and modest dress for the aarti, the questions out-of-town guests ask about Varanasi. A tilak, central to weddings in the region, sits naturally at the top of its timeline. There is no fee for Neel Kamal, and the Ganga-night site remains online until 5 days after the last ceremony, then goes away with every reply and blessing.',
-    ],
-  ],
-  pichola: [
-    [
-      'A short site for a lake at night',
-      'Pichola Nights keeps things brief. Past the doors, the names float over the water with the Devanagari spelling below, then a one-line invitation and the two family scrolls. After the save-the-date, the couple’s story hangs in frames, and three functions, a mehendi on the lawns, a haldi in the courtyard and pheras by the water, sit on arch-topped cards. The venue returns with the lake photograph and a button for maps, followed by the reply form, guest blessings and a few things to note before the closing thank-you.',
-    ],
-    [
-      'RSVP for a destination wedding',
-      'A couple walking a tree-lined road forms the backdrop for “Will you join us?”. Guests fill in their name, their side, the functions they will attend and how many are coming, plus an optional note. For a destination wedding the note line earns its keep, since guests use it for flight times, and the sample’s notes promise cars at the airport for every flight. After sending, the guest sees a line such as “See you in Udaipur” with their party size, and can change the reply later from the same phone. In their editor the couple sees each party’s size and notes, and can download the whole list.',
-    ],
-    [
-      'A slower song',
-      'The second part of In Lamhon Ke Daaman Mein plays on the sample, a gentler stretch of the song that suits the lake. It is set to begin once the page loads, and if the phone holds sound back, the guest’s first tap, normally on the doors, sets it going. It stays out of the way: one small button to pause, and silence as soon as the guest switches tabs. Couples can pick a different YouTube song, set where it starts and ends, or have no music at all.',
-    ],
-    [
-      'Who Pichola Nights suits',
-      'It suits a destination wedding in Udaipur or any lakeside palace hotel, where most guests travel and the programme is small. The kohl and gold page reads like evening, so it pairs well with sunset pheras and dinner on the lawns. Because everything is set in one serif face without flourishes, long names and formal lines stay easy to read, and families who want a calm, elegant site rather than a busy one will find it restrained. Pichola Nights is free, and the lake-palace site stays up until 5 days after the final function, long enough for guests who stayed on in Udaipur to find the photos.',
-    ],
-  ],
   phulkari: [
     [
       'Bright panels from Jaago to doli',

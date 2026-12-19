@@ -211,18 +211,18 @@ assert.equal(img.headers.get('Content-Type'), 'image/jpeg')
 
 // Edit: needs the key; dropping the story photo keeps the shared file, dropping the hero too deletes it.
 const edited = { ...got.data.content, city: 'Mumbai' }
-assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: got.data.updated }, 'wrong')).status, 403)
-assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: got.data.updated }, key)).status, 200)
+assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: edited, updated: got.data.updated }, 'wrong')).status, 403)
+assert.equal((await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: edited, updated: got.data.updated }, key)).status, 200)
 const after = await call('GET', `/api/sites/${slug}`)
-assert.equal(after.data.look, 'pichola')
+assert.equal(after.data.look, 'phulkari')
 assert.equal(after.data.content.city, 'Mumbai')
 assert.equal(after.data.content.photos.hero.src, hero)
 const noPhotos = { ...edited, story: [], events: edited.events.map(({ photo, ...e }) => e), photos: { gallery: [] } }
-const bare = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: noPhotos, updated: after.data.updated }, key)
+const bare = await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: noPhotos, updated: after.data.updated }, key)
 assert.equal(bare.status, 200)
 assert.equal((await fetch(hero)).status, 404)
 // Words that still name the deleted photo save without it.
-const stale = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: edited, updated: bare.data.updated }, key)
+const stale = await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: edited, updated: bare.data.updated }, key)
 assert.equal(stale.status, 200)
 assert.equal(stale.data.content.photos.hero, undefined)
 
@@ -238,7 +238,7 @@ const [cover, spare] = sent.map((r) => r.data.src)
 assert.match(cover, new RegExp(`/api/photo/${slug}/[a-f0-9]{16}\\.jpg$`))
 assert.equal((await fetch(cover)).status, 200)
 assert.equal(r2Count(slug), ifLocal(2))
-const withCover = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: { ...noPhotos, photos: { hero: { src: cover, alt: 'cover' }, gallery: [] } }, updated: stale.data.updated }, key)
+const withCover = await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: { ...noPhotos, photos: { hero: { src: cover, alt: 'cover' }, gallery: [] } }, updated: stale.data.updated }, key)
 assert.equal(withCover.status, 200, JSON.stringify(withCover.data))
 assert.equal(withCover.data.content.photos.hero.src, cover)
 assert.equal((await fetch(spare)).status, 404) // sent, but the save didn't use it
@@ -248,7 +248,7 @@ const filled = await Promise.all(Array.from({ length: 47 }, () => upload(JPEG).t
 assert.deepEqual([...new Set(filled)], [201])
 assert.equal((await upload(JPEG)).status, 429)
 // The next save clears what it doesn't use, and uploads work again.
-const cleared = await call('PUT', `/api/sites/${slug}`, { look: 'pichola', content: withCover.data.content, updated: withCover.data.updated }, key)
+const cleared = await call('PUT', `/api/sites/${slug}`, { look: 'phulkari', content: withCover.data.content, updated: withCover.data.updated }, key)
 assert.equal(cleared.status, 200)
 assert.equal(r2Count(slug), ifLocal(1))
 assert.equal((await upload(JPEG)).status, 201)
