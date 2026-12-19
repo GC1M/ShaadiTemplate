@@ -401,6 +401,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
+  if (kind === 'sets' && slug === 'open' && !sub && m === 'POST') return openSet(req, env)
   if (kind === 'cards' && slug === 'discount' && !sub && m === 'POST') return cardDiscount(req, env)
   if (kind === 'cards' && slug === 'referral' && !sub && m === 'POST') return referral(req, env)
   if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
@@ -798,6 +799,36 @@ const SET_CARDS: Record<string, [string, string]> = {
   'shehar-sketch': ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'],
   'peeli-gaadi': ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'],
 }
+// The couple's two names as one key, the same in the browser (setPair in src/price.ts): lower case, spaces tidied,
+// sorted, so the order and capitals don't matter.
+const pairKey = (a: unknown, b: unknown) => {
+  const n = [a, b].map((x) => String(x ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim())
+  return n[0] && n[1] ? n.sort().join('|') : ''
+}
+const SET_TOKEN = /^[A-Za-z0-9]{24}$/
+const setToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x % 56]).join('')
+type SetOrder = { token: string; pay: string; set_id: string; names: string | null }
+// What a set link opens: its pieces' unlocks and the names fixed on them (null until the first download or website code).
+// names (optional) fixes them if none are fixed yet; once fixed they never change, and the answer gives the fixed ones.
+async function openSet(req: Request, env: Env) {
+  const b = await body(req)
+  await callGuard(req, env, 'check', 300)
+  const token = typeof b?.token === 'string' && SET_TOKEN.test(b.token) ? b.token : ''
+  const o = token ? await env.DB.prepare('SELECT token, pay, set_id, names FROM set_orders WHERE token = ?').bind(token).first<SetOrder>() : null
+  if (!o) return fail(404, 'This set link is not right. Open the link from your email or WhatsApp again.')
+  const want = Array.isArray(b?.names) ? pairKey(b.names[0], b.names[1]) : ''
+  if (want && !o.names) {
+    await env.DB.prepare('UPDATE set_orders SET names = ? WHERE token = ? AND names IS NULL').bind(want, token).run()
+    o.names = (await env.DB.prepare('SELECT names FROM set_orders WHERE token = ?').bind(token).first<{ names: string }>())!.names
+  }
+  const cards = (await env.DB.prepare('SELECT code, template, kind FROM card_coupons WHERE pay = ?').bind(o.pay).all<{ code: string; template: string; kind: string }>()).results
+  const site = await env.DB.prepare('SELECT code, slug FROM premium_codes WHERE pay = ?').bind(o.pay).first<{ code: string; slug: string | null }>()
+  return json({ set: o.set_id, names: o.names, cards, site: site?.code ?? '', siteUsed: !!site?.slug })
+}
+// The names a set fixed on this site, if its website code was used here ("a|b" as pairKey gives), or ''.
+const siteSetNames = async (env: Env, slug: string) =>
+  (await env.DB.prepare('SELECT so.names FROM premium_codes pc JOIN set_orders so ON so.pay = pc.pay WHERE pc.slug = ? AND pc.site = 1').bind(slug).first<{ names: string | null }>())?.names ?? ''
+const SET_NAMES = 'Your set is for one couple: the names on this site must stay the same as on your set'
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the small "shaaditemplate.com" mark on every frame (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
 const CREDIT_PAISE = 900
@@ -1113,7 +1144,7 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
   }
   // A set's unlocks, made once per payment (a recheck or another browser gets the same ones): an ST- code already used for
   // each of its two cards, and a PR- code for the website that also opens its paid design. Mailed when first made.
-  let set: { cards: { template: string; kind: string; code: string }[]; site: string } | undefined
+  let set: { cards: { template: string; kind: string; code: string }[]; site: string; token: string } | undefined
   if (paid && note.kind === 'set' && Object.hasOwn(SET_CARDS, note.template)) {
     const at = Date.now()
     const have = await env.DB.prepare('SELECT 1 AS n FROM card_coupons WHERE pay = ?').bind(id).first()
@@ -1123,14 +1154,16 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
         env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, video, 'video', id),
         env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, card, 'static', id),
         env.DB.prepare('INSERT OR IGNORE INTO premium_codes (code, pay, made, site) VALUES (?, ?, ?, 1)').bind(newCode('PR'), id, at),
+        env.DB.prepare('INSERT OR IGNORE INTO set_orders (token, pay, set_id, made) VALUES (?, ?, ?, ?)').bind(setToken(), id, note.template, at),
       ])
     }
     const cs = (await env.DB.prepare('SELECT code, template, kind FROM card_coupons WHERE pay = ?').bind(id).all<{ code: string; template: string; kind: string }>()).results
     const site = (await env.DB.prepare('SELECT code FROM premium_codes WHERE pay = ?').bind(id).first<{ code: string }>())?.code
-    if (cs.length && site) {
-      set = { cards: cs, site }
+    const token = (await env.DB.prepare('SELECT token FROM set_orders WHERE pay = ?').bind(id).first<{ token: string }>())?.token
+    if (cs.length && site && token) {
+      set = { cards: cs, site, token }
       if (!have && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
-        await mail(env, email, 'Your matching set codes', `Thank you. Your set is paid. Open each card in the editor on this phone or computer and it is unlocked. If you open it somewhere else, use these one-time codes (Have a code? in the download step): ${cs.map((c) => `${c.template} ${c.code}`).join(', ')}.\n\nYour wedding website code is ${site}. Open ${env.SITE_URL}/websites/, publish your site and enter it in its Premium section. It works for one site, once.`).catch((e) => console.error(`set mail ${id}: ${e}`))
+        await mail(env, email, 'Your matching set link', `Thank you. Your set is paid.\n\nYour set link: ${env.SITE_URL}/?set=${token}\n\nOpen it on any phone or computer to make your save the date, your wedding invitation and your wedding website. The couple's names you download first are fixed on all three. Keep this link private: it is your set.`).catch((e) => console.error(`set mail ${id}: ${e}`))
     }
   }
   return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }), ...(set && { set }) }
@@ -1145,7 +1178,7 @@ async function redeemPremium(req: Request, env: Env, slug: string) {
   const code = str((await body(req))?.code, 20).trim().toUpperCase()
   const right = await guessGuard(req, env, 'code')
   // A set's website code (site = 1) also opens a paid design; a bundle code is for a free design only.
-  const set = PCODE.test(code) ? await env.DB.prepare('SELECT site FROM premium_codes WHERE code = ?').bind(code).first<{ site: number }>() : null
+  const set = PCODE.test(code) ? await env.DB.prepare('SELECT pc.site, so.token, so.names FROM premium_codes pc LEFT JOIN set_orders so ON so.pay = pc.pay WHERE pc.code = ?').bind(code).first<{ site: number; token: string | null; names: string | null }>() : null
   if (themed(JSON.parse(s.data).look, s.created) && !s.design_paid && !set?.site) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
   if (r?.meta.changes !== 1) {
@@ -1153,6 +1186,18 @@ async function redeemPremium(req: Request, env: Env, slug: string) {
     return fail(400, c ? 'This code was already used.' : 'That code is not right.')
   }
   await right()
+  // A set's code: the site's names must be the set's (fixed by now, or fixed here by this site's names).
+  if (set?.site && set.token) {
+    const mine = pairKey(JSON.parse(s.data).content?.couple?.[0], JSON.parse(s.data).content?.couple?.[1])
+    const undo = () => env.DB.prepare('UPDATE premium_codes SET used = NULL, slug = NULL WHERE code = ?').bind(code).run()
+    if (!mine) return (await undo(), fail(400, 'Type both of your names on your website first, then use the code.'))
+    await env.DB.prepare('UPDATE set_orders SET names = ? WHERE token = ? AND names IS NULL').bind(mine, set.token).run()
+    const fixed = (await env.DB.prepare('SELECT names FROM set_orders WHERE token = ?').bind(set.token).first<{ names: string }>())!.names
+    if (fixed !== mine) {
+      await undo()
+      fail(400, `${SET_NAMES} (${fixed.split('|').join(' & ')}).`)
+    }
+  }
   await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
   return json({ premium: true })
 }
@@ -1444,6 +1489,13 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       const xs = arr(c.dress, 12, (x) => ({ event: str(x?.event, 60), look: str(x?.look, 160), colors: arr(x?.colors, 6, (h) => (/^#[0-9a-f]{6}$/i.test(String(h)) ? String(h) : '')).filter(Boolean) })).filter((x) => x.event && x.look)
       return xs.length ? xs.map((x) => ({ ...x, colors: x.colors.length ? x.colors : undefined })) : undefined
     })(),
+    // A themed design's own words (src/site/boxes.ts LINES: a quiz, chat bubbles, an "honest version"), by box name.
+    // Plain text only: the page puts them in with textContent.
+    lines: (() => {
+      const o = c.lines && typeof c.lines === 'object' && !Array.isArray(c.lines) ? c.lines : {}
+      const xs = Object.entries(o).filter(([k]) => /^[a-z][a-zA-Z0-9]{0,23}$/.test(k)).slice(0, 60).map(([k, v]) => [k, str(v, 1200)])
+      return xs.length ? Object.fromEntries(xs) : undefined
+    })(),
     rsvpContact: (() => {
       const names = arr(c.rsvpContact?.names, 6, (x) => str(x, 60)).filter(Boolean)
       const phones = arr(c.rsvpContact?.phones, 4, (x) => str(x, 20)).filter((x) => /^\+?[\d ()-]{7,20}$/.test(x))
@@ -1606,6 +1658,8 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key).filter((k) => !isGuestKey(slug, k)))
   const prefix = `${origin}/api/photo/`
   const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium, s.keep_days)
+  const fixed = s.premium ? await siteSetNames(env, slug) : ''
+  if (fixed && pairKey(content.couple[0], content.couple[1]) !== fixed) fail(400, `${SET_NAMES} (${fixed.split('|').join(' & ')}).`)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
   if (content.music?.startsWith(prefix)) keep.add(content.music.slice(prefix.length)) // the couple's own song
   const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond

@@ -100,6 +100,90 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'It is made for a Hindu family that wants the invitation to feel like walking into a temple courtyard: maroon, gold and cream, Hindi lettering beside English, and Mahadev and Mata Parvati blessing the page. The long, slow scroll suits a wedding with several functions across a few days, and the families’ names and compliments close it. Kailash Vivah is free to use, and the site stays live until 5 days after your last function.',
     ],
   ],
+  'lagna-marathi': [
+    [
+      'From the antarpat to the Lagna',
+      'The site opens in the courtyard of an old Pune wada, with a turmeric-yellow antarpat held between the guest and the couple; one tap lowers it. Scrolling walks through the Lagna mandap and up to four rituals of the day, a tap showers akshata, and another ties the mundavalya. The date sits under a paithani silk that a tap lifts to show the muhurat, the Shaka date and a countdown.',
+    ],
+    [
+      'Replies for every function, in Marathi too',
+      'The reply form and the blessings book open from the page. Each function can carry its name in Marathi beside the English, the blessing painted on the antarpat is the couple’s own line, and the closing blessing is a box of its own. The sample is a three-day Pune wedding: Sakharpuda and Kelvan, Haldi, Lagna and Reception.',
+    ],
+    [
+      'Who Wada Lagna suits',
+      'It is made for a Maharashtrian family that wants a traditional Lagna invitation with the Ganesh invocation, paithani colours and Marathi beside English. It plays a sitar raag unless you pick your own song. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'padharo-rajwada': [
+    [
+      'From the haveli doors to the lake',
+      'The site opens on a carved haveli doorway hung with marigold torans; one tap swings the doors open onto Lake Pichola at dusk, where a tap floats a diya. The date sits under a mirror-work cloth that a tap lifts to show the Shaka date and a countdown. A 3D chaupar board follows: each tap throws the cowries and a brass token hops to the next celebration.',
+    ],
+    [
+      'Replies, safas and a kathputli',
+      'The reply form and the blessings book open from the page. Each function can carry its name in Hindi beside the English, a turban re-ties itself in each dress-code colour, and a kathputli puppet says the lines you write, one per tap. The sample is a four-day Udaipur wedding: Ganesh Puja, Mehendi, Sangeet, Baraat and Pheras.',
+    ],
+    [
+      'Who Padharo Rajwada suits',
+      'It is made for a Rajasthani family, or anyone marrying in a palace or haveli, that wants a royal invitation with a welcome in Marwari or Hindi. It plays a song from Jodhaa Akbar unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'sagai-ring': [
+    [
+      'From the ring box to the rooftop',
+      'The site opens on a velvet ring box on a rosewood table at night; one tap lifts the lid on the ring. Scrolling moves onto a rooftop terrace under string lights through the chapters of your story, where a tap on the glasses makes a toast. A phone then shows your news as a chat, one bubble per tap, and the date sits under gold foil with a countdown.',
+    ],
+    [
+      'An honest version, and replies',
+      'An Honest version button flips the page between the polite wording and a teasing one you write, line for line; leave the honest lines empty and the button goes away. The reply form and the blessings book open from the page. The sample is a Mumbai terrace engagement: a ring ceremony, then dinner and dancing.',
+    ],
+    [
+      'Who Sagai Ring suits',
+      'It is made for an engagement or ring ceremony with a modern, playful feel, for a couple who would rather send a text than a formal card. It plays a romantic film song unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'jodi-quiz': [
+    [
+      'From the camera to the quiz',
+      'The site opens on a cafe table at golden hour; one tap on the camera fires a flash and a polaroid develops into your names, date and city. Your invitation and the two families follow, then a quiz about the two of you: up to six questions you write, each answered with one tap that shows what really happened, and a score card guests can share.',
+    ],
+    [
+      'A chapter only family can open',
+      'A sealed envelope holds a family-only chapter with the family schedule, seating and a note from the parents, which opens with a code you share in the family group or a link that carries it. The code only hides the chapter; it does not make it secret. The reply form and the blessings book open from the page. The sample is a four-day Bengaluru wedding.',
+    ],
+    [
+      'Who Jodi Quiz suits',
+      'It is made for a city couple who want guests to play along, with a relaxed cafe feel. It plays a Carnatic flute melody unless you pick your own song. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'udaan-goa': [
+    [
+      'From the boarding pass to the beach',
+      'The site opens on a table with a boarding pass printed with the guest’s name; one tap tears off the stub, and the view flies through a plane window down onto a Goan beach at sunset with a countdown to boarding. A split-flap departures board lists every function by day, and each tap flips it on.',
+    ],
+    [
+      'A passport stamp for every function',
+      'Each function is a passport page that gets stamped on a tap, with its time, place, gate, directions and a calendar entry, and what to wear on the back. A suitcase opens to clothes in each function’s colours, beside packing tips. The flight number, gates, stamps and the words on the pass are all yours to change. The sample is a three-day beach wedding in North Goa.',
+    ],
+    [
+      'Who Udaan Goa suits',
+      'It is made for a destination wedding, in Goa or anywhere guests travel to, with a light, playful feel. The reply form and the blessings book open from the check-in ticket. It plays a film song unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
+  'baraat-drive': [
+    [
+      'From the street to the wedding gate',
+      'The site opens on a lit Delhi street with the baraat’s flower-decked vintage car; one tap starts it, and it drives itself to the wedding gate in about ten seconds, with an optional tap to either side to steer past a rickshaw, a cow and a dhol cart and collect flowers. A Skip button is always there. The gate board carries your names and date, and the doors open onto the invitation.',
+    ],
+    [
+      'Your names on the street signs',
+      'The gate board, the number plate and every shop sign along the street are yours to rewrite, in English and Hindi. A gold-foil card hides the muhurat and a countdown, each function has its directions and a calendar entry, and the reply form and the blessings book open from the page. The sample is a three-day New Delhi wedding.',
+    ],
+    [
+      'Who Baraat Drive suits',
+      'It is made for a North Indian family that wants a fun, playful invitation guests will play and share. It plays a Punjabi film song unless you pick your own. The site stays live until 5 days after your last function.',
+    ],
+  ],
   'nikah-noor': [
     [
       'From the lanterns to the Nikah',

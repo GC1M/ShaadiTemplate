@@ -11,7 +11,7 @@ import { TRACKS, SONGS, THEMES, PAUSE, onPreviewPlaying, ownSong, youTubeClip, y
 import { Segmented, useSplit } from '../ui'
 import type { TypedCover } from '../templates'
 import { TransliterateInput } from '../transliterate'
-import { RICH, boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
+import { RICH, boxAt, lineBoxes, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, storyMax, writeSite } from './boxes'
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
@@ -120,6 +120,11 @@ function gapsFilled(c: Content, from: Look | undefined, to: Look): Content {
   const out = { ...c } as Record<string, unknown>
   for (const [k, v] of Object.entries(now)) {
     if (k === 'music' || k === 'events' || k === 'mainEvent') continue
+    // A design's own words, box by box: one the draft has no word for yet gets the sample's.
+    if (k === 'lines') {
+      out.lines = { ...(v as object), ...(out.lines as object) }
+      continue
+    }
     if (out[k] === undefined || (!blank(v) && blank(out[k]) && (!was || blank((was as Record<string, unknown>)[k])))) out[k] = v
   }
   return out as Content
@@ -157,6 +162,7 @@ const PARTS: [string, (d: Content) => (string | undefined)[]][] = [
   ['best compliments', (d) => d.compliments ?? []],
   ['what to wear', (d) => d.dress?.flatMap((x) => [x.event, x.look]) ?? []],
   ['people to call', (d) => [...(d.rsvpContact?.names ?? []), ...(d.rsvpContact?.phones ?? [])]],
+  ['the design’s own words', (d) => Object.values(d.lines ?? {}).flatMap((v) => v.split('\n'))],
 ]
 // Every sample sentence of every design, to tag a box still holding one while the couple edits. Not the cities:
 // a couple may really marry in Udaipur.
@@ -210,6 +216,7 @@ const stored = (mine: Content, server: Content): Content => ({
   shagun: mine.shagun,
   rsvpContact: mine.rsvpContact,
   dress: mine.dress,
+  lines: mine.lines,
 })
 
 // Same rule as the Worker's clean() for the RSVP contact phones.
@@ -1039,6 +1046,9 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               {RICH.has(lookById(draft.look)?.bespoke ?? '') && (
                 <Text field="dress" label="What to wear, one function per line, like Nikah: White or ivory #f6f1e6 #e9dcc4 (the # colours are the swatches; optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={4} />
               )}
+              {lineBoxes(lookById(draft.look)).map((b) => (
+                <Text key={b.key} field={`lines.${b.key}`} label={b.label} value={c.lines?.[b.key] ?? ''} onChange={(v) => up((c) => writeSite(c, `lines.${b.key}`, v))} multiline={!!b.rows} rows={b.rows} maxLength={b.max} />
+              ))}
               {lookById(draft.look)?.bespoke === 'seal' && (
                 <>
                   <Text field="dress" label="What to wear, one function per line, like Mehendi: Pastel greens (optional)" value={readSite(c, 'dress')} onChange={(v) => up((c) => writeSite(c, 'dress', v.split('\n').slice(0, 12).join('\n')))} multiline rows={3} />
@@ -1931,7 +1941,7 @@ function PremiumCode({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draf
   ) : (
     <form onSubmit={use} className="mt-3 space-y-2">
       <label className="block text-[14px] text-ink/75" htmlFor="premium-code">
-        Your Premium code (from your card payment)
+        Your Premium code (from your card or set payment)
       </label>
       <div className="flex gap-2">
         <input id="premium-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" className="min-w-0 flex-1 rounded-md px-3 py-2 uppercase ring-1 ring-wine/30" />
@@ -2191,7 +2201,8 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
-        {!theme && <PremiumCode draft={draft} setDraft={setDraft} />}
+        {/* A bundle code is for a free design only, a set's code also opens its paid design: the Worker decides. */}
+        <PremiumCode draft={draft} setDraft={setDraft} />
         <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">

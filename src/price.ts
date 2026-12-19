@@ -161,6 +161,74 @@ export const SETS = [
 export const SET_PRICE = 199 // keep equal to the Worker's FULL_PAISE.set
 // What the three pieces cost apart less SET_PRICE (video + invitation + website at their full prices), in rupees.
 export const setSaving = (set: (typeof SETS)[number]) => set.cards.reduce((n, id) => n + cardValue(PAID[id]), 0) + 199 - SET_PRICE
+// A set bought together (src/setPay.ts): this browser keeps its link token and, once fixed, the couple's names ("a|b",
+// as setPair gives them, the Worker's pairKey) under setlock:<set id>. Each of its cards holds "<ST- code>|set" until
+// its first download, which fixes the names for the whole set (on the Worker too, so every device and the website
+// follow) and turns the card's own unlock into the usual "<code>|<names>".
+export const setPair = (n: [string, string] | null) => {
+  const v = n?.map((x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim())
+  return v && v[0] && v[1] ? v.sort().join('|') : ''
+}
+type SetLock = { token: string; names: string | null }
+export const setLock = (id: string): SetLock | null => {
+  try {
+    return JSON.parse(localStorage.getItem(`setlock:${id}`) ?? 'null')
+  } catch {
+    return null
+  }
+}
+export const keepSetLock = (id: string, lock: SetLock) => {
+  try {
+    localStorage.setItem(`setlock:${id}`, JSON.stringify(lock))
+  } catch {
+    /* storage off: the set link opens it again */
+  }
+}
+// A set card still waiting for the set's names: unlocked once the family's own names are on it and they are the set's
+// (or the set has none fixed yet). Sample names never count.
+const setOk = (inv: Invite) => {
+  const lock = setLock(setOf(inv.templateId)?.id ?? '')
+  const pair = setPair(cardCouple(inv))
+  return !!lock && !!pair && (!lock.names || lock.names === pair)
+}
+// This card's set already has other names fixed: the editor says so instead of only asking to pay.
+export const setOther = (inv: Invite) => {
+  const k = PAID[inv.templateId]
+  const lock = setLock(setOf(inv.templateId)?.id ?? '')
+  try {
+    return !!k && !!lock?.names && (localStorage.getItem(slot(inv.templateId, k)) ?? '').endsWith('|set') && setPair(cardCouple(inv)) !== lock.names ? lock.names.split('|').map((n) => n.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())).join(' & ') : ''
+  } catch {
+    return ''
+  }
+}
+// The first download of a set card: fixes the set's names on the Worker (the first device wins; the answer is the names
+// fixed) and this card's unlock to them. False when the set already holds other names.
+export async function fixSet(inv: Invite) {
+  const set = setOf(inv.templateId)
+  const lock = set && setLock(set.id)
+  const k = PAID[inv.templateId]
+  const v = k && localStorage.getItem(slot(inv.templateId, k))
+  if (!set || !lock || !k || !v?.endsWith('|set')) return true
+  const couple = cardCouple(inv)
+  const pair = setPair(couple)
+  if (!pair) return false
+  if (!lock.names) {
+    const r = await api<{ names: string | null }>('sets/open', { method: 'POST', body: { token: lock.token, names: couple } })
+    lock.names = r.names
+    keepSetLock(set.id, lock)
+  }
+  if (lock.names !== pair) return false
+  localStorage.setItem(slot(inv.templateId, k), `${v.split('|')[0]}|${coupleNames(inv)}`)
+  return true
+}
+export const setWaits = (inv: Invite) => {
+  const k = PAID[inv.templateId]
+  try {
+    return !!k && (localStorage.getItem(slot(inv.templateId, k)) ?? '').endsWith('|set')
+  } catch {
+    return false
+  }
+}
 export const setOf = (templateId: string) => SETS.find((s) => (s.cards as readonly string[]).includes(templateId))
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
@@ -280,6 +348,7 @@ export function unlocked(inv: Invite, k: PaidKind) {
   try {
     if (localStorage.getItem('paid:team') === '1') return true
     const v = localStorage.getItem(slot(inv.templateId, k))
+    if (v?.endsWith('|set')) return setOk(inv)
     const names = v?.includes('|') && v.slice(v.indexOf('|') + 1)
     if (names && names.endsWith('|f:*')) return names.slice(0, -4) === coupleNames(inv, false)
     return !!v && (!names || names === '*' || names === coupleNames(inv))
@@ -308,7 +377,7 @@ export function fixedBoxes(inv: Invite, i: number) {
     const at = NAMES[inv.templateId]
     const k = PAID[inv.templateId]
     const v = k && localStorage.getItem('paid:team') !== '1' && localStorage.getItem(slot(inv.templateId, k))
-    if (!at || !v || !v.includes('|') || v.endsWith('|*') || !unlocked(inv, k)) return []
+    if (!at || !v || !v.includes('|') || v.endsWith('|*') || v.endsWith('|set') || !unlocked(inv, k)) return []
     return at === 'cover' ? (inv.pages[i]?.kind === 'cover' ? ['bride.name', 'groom.name'] : []) : at.filter(([a]) => a === i).map(([, j]) => `sections.${j}.body`)
   } catch {
     return []
@@ -369,7 +438,7 @@ export function paidBy(inv: Invite) {
     const k = PAID[inv.templateId]
     const all = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))
     // Not while a payment to change names leaves them open ("|*"): the link would unlock any names. The next download fixes them.
-    const v = all && !all.endsWith('|*') && all.split('|')[0]
+    const v = all && !all.endsWith('|*') && !all.endsWith('|set') && all.split('|')[0]
     return v && /^((?:plink|pay)_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined

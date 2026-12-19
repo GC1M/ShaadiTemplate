@@ -1,16 +1,29 @@
 import { paid as gaPaid, track } from './analytics'
 import { api } from './site/api'
-import { checkoutJs, keepPremiumCode, SET_PRICE, unlock, type PaidKind } from './price'
+import { checkoutJs, heldBy, keepPremiumCode, keepSetLock, SET_PRICE, setLock, unlock, type PaidKind } from './price'
 
 // Buying a matching set (SETS, price.ts) together, in rupees: one Razorpay order for SET_PRICE (worker kind "set"). The
-// confirmed payment answers with an ST- code for each card (already used for its design) and a PR- code for the website;
-// this browser keeps them like any card payment, so the cards open unlocked (the names are tied on first open) and the
-// site editor's Premium box already holds the website code.
-type Done = { paid: boolean; set?: { cards: { template: string; kind: string; code: string }[]; site: string } }
+// confirmed payment answers with an ST- code for each card (already used for its design), a PR- code for the website and
+// the set's link token (shaaditemplate.com/?set=<token>, also emailed), which opens the same set on any device
+// (openSetLink). The couple's names are fixed for all three at the first download (price.ts fixSet) or the website code.
+type Piece = { template: string; kind: string; code: string }
+type Done = { paid: boolean; set?: { cards: Piece[]; site: string; token: string } }
 const KEY = 'setorder'
-const mine = (id: string, v: Done['set'], value: number) => {
-  for (const c of v!.cards) unlock(c.template, c.kind as PaidKind, c.code)
-  keepPremiumCode(v!.site)
+// Keeps a set's unlocks in this browser: each card waits for the set's names ("<code>|set"), unless it already holds
+// this code tied to names; the website code waits in the site editor's Premium box.
+const keep = (set: string, token: string, cards: Piece[], site: string, names: string | null, siteUsed = false) => {
+  for (const c of cards) if (heldBy(c.template, c.kind as PaidKind) !== c.code) unlock(c.template, c.kind as PaidKind, `${c.code}|set`)
+  if (!siteUsed) keepPremiumCode(site)
+  keepSetLock(set, { token, names: names ?? setLock(set)?.names ?? null })
+}
+// The set link opened (?set=<token>): asks the Worker for the set and keeps it here. Returns the set's id.
+export async function openSetLink(token: string) {
+  const r = await api<{ set: string; names: string | null; cards: Piece[]; site: string; siteUsed: boolean }>('sets/open', { method: 'POST', body: { token } })
+  keep(r.set, token, r.cards, r.site, r.names, r.siteUsed)
+  return r.set
+}
+const mine = (set: string, id: string, v: NonNullable<Done['set']>, value: number) => {
+  keep(set, v.token, v.cards, v.site, null)
   try {
     localStorage.removeItem(KEY)
   } catch {
@@ -25,17 +38,17 @@ const confirm = async (set: string, id: string, sig?: string) => {
     v = await api<Done>('cards/paid', { method: 'POST', body: { id, ...(sig && { sig }), template: set, kind: 'set' } }).catch(() => undefined)
   }
   if (!v?.paid || !v.set) throw new Error('Your payment was received but could not be confirmed just now. Open this page again in a minute and the set unlocks.')
-  mine(id, v.set, SET_PRICE)
+  mine(set, id, v.set, SET_PRICE)
 }
 // A set order the page lost the answer to (UPI app switch, closed tab): asked again when the gallery opens.
 export async function resumeSet() {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { set: string; id: string } | null
-    if (!o) return false
+    if (!o) return ''
     await confirm(o.set, o.id)
-    return true
+    return o.set
   } catch {
-    return false
+    return ''
   }
 }
 export async function paySet(set: string): Promise<void> {
