@@ -234,7 +234,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised)
+      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised, faceSlots!.ink)
       set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
       setPicked((p) => ({ ...p, [i]: { file, own, surprised } }))
       if (turned) setToast('That face is turned to one side, so it may look stretched. A photo looking straight at the camera fits best.')
@@ -876,7 +876,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               })}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. {faceSlots.ink ? 'Your face is drawn into the card’s sketch style; the veil and turban stay as drawn.' : 'When the photo shows your whole head, your own hair, turban or veil comes along too.'}{faceSlots.video && ' For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".'}</p>
                   {facesFixed && (
                     <p className="text-[13px] text-ink/65">
                       Faces are fixed after payment.{' '}
@@ -894,12 +894,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
                         <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0], undefined, picked[i]?.surprised), (e.target.value = ''))} />
                       </label>
-                      {invite.faces?.[i] && picked[i] && (
+                      {invite.faces?.[i] && picked[i] && !faceSlots?.ink && (
                         <button onClick={() => pickFace(i, picked[i].file, !picked[i].own, picked[i].surprised)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
                           {picked[i].own ? "Use the sample's hair" : 'Use my own hair'}
                         </button>
                       )}
-                      {invite.faces?.[i] && picked[i] && (
+                      {invite.faces?.[i] && picked[i] && faceSlots?.video && (
                         <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                           {picked[i].surprised ? 'Change surprised photo' : 'Add a surprised photo'}
                           <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (e.target.files?.[0] && pickFace(i, picked[i].file, picked[i].own, e.target.files[0]), (e.target.value = ''))} />

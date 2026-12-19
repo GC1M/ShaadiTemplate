@@ -53,6 +53,7 @@ export type Faces = {
   print: FacePos[]
   sample: string[]
   marks: string
+  ink?: boolean // a drawn couple: their faces are drawn into the card's ink-and-wash style, hair and headwear stay the sample's
   video?: { fps: number; fade: [number, number]; track: [number, FacePos, FacePos][] }
 }
 

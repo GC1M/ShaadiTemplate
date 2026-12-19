@@ -114,6 +114,56 @@ function blur(a: Float32Array, r: number) {
   return a
 }
 
+// How far a drawn couple's face colour moves toward the drawn skin's (0: the photo's own, 1: the drawn skin's).
+const PULL = 0.5
+
+// A face drawn into an ink-and-wash card (a drawn couple, ink: true): the photo's skin flattened to soft washes, its
+// eyes, brows and lips kept and drawn round with thin dark-brown ink lines, inside the face mask `m` only, so the
+// sample's own line work, hair and clothes are untouched.
+function illustrate(px: ImageData, m: Float32Array, drawn: number[]) {
+  const d = px.data
+  const N = W * H
+  const chan = (c: number) => Float32Array.from({ length: N }, (_, i) => d[i * 4 + c])
+  const L = Float32Array.from({ length: N }, (_, i) => 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2])
+  const [rgb0, rgb1] = [[0, 1, 2].map((c) => blur(chan(c), 4)), [0, 1, 2].map((c) => blur(chan(c), 1))]
+  const [soft, wide] = [blur(Float32Array.from(L), 1), blur(Float32Array.from(L), 4)]
+  const fine = soft
+  let [sum, n] = [0, 0]
+  for (let i = 0; i < N; i++) if (m[i] > 0.9) (sum += wide[i]), n++
+  const skinL = sum / (n || 1)
+  // The face's wash moves part of the way to the drawn skin's colour (the neck, the ears), keeping its own light and shade.
+  const mean = [0, 1, 2].map((c) => {
+    let t = 0
+    for (let i = 0; i < N; i++) if (m[i] > 0.9) t += rgb0[c][i]
+    return t / (n || 1)
+  })
+  const pull = [0, 1, 2].map((c) => PULL * (drawn[c] - mean[c]))
+  const y = (i: number) => Math.floor(i / W)
+  for (let i = 0; i < N; i++) {
+    if (!m[i]) continue
+    // Darker than the skin's wash (an eye, a brow, a lip's edge, a nostril): kept sharp, the rest is flattened.
+    const keep = unit((skinL - soft[i] - 8) / 40)
+    // A thin ink line where a feature meets the skin: dark against its surroundings.
+    const line = unit((wide[i] - fine[i] - 6) / 22)
+    // And one round the jaw and cheeks, where the drawn faces have their outline.
+    const jaw = 4 * m[i] * (1 - m[i]) * unit((y(i) - FACE.eye[1] - 0.15 * FACE.cheek) / (0.3 * FACE.cheek))
+    const ink = 0.9 * line
+    // The wash in steps of light, as a painted shade (cel shading), its colour kept.
+    const step = 14
+    const lw = 0.299 * rgb0[0][i] + 0.587 * rgb0[1][i] + 0.114 * rgb0[2][i]
+    const t = lw / step
+    const q = (Math.floor(t) + unit((t % 1 - 0.35) / 0.3)) * step
+    const cel = q / (lw || 1)
+    for (let c = 0; c < 3; c++) {
+      const wash = (rgb0[c][i] + pull[c]) * cel
+      const v = (1 - keep) * wash + keep * rgb1[c][i]
+      const out = v * (1 - ink) + [58, 31, 26][c] * ink
+      const face = d[i * 4 + c] + m[i] * (out - d[i * 4 + c])
+      d[i * 4 + c] = face + 0.55 * jaw * ([58, 31, 26][c] - face)
+    }
+  }
+}
+
 // How far the family's own features stay where they are on their face rather than moving onto the sample's (0: the
 // sample's face shape with their skin, 1: their own shape, with the sample's expression added to it). Anything less
 // pulls their face toward the sample's and it stops looking like them.
@@ -319,7 +369,7 @@ async function read(file: File) {
 // a JPEG data URL (`url`), whether their own hair is on it (`own`) and whether the photo shows it whole (`whole`), and
 // `tone` for the sample's skin on the rest of the card (skin.ts retone). surprised: a photo of them with their mouth
 // open, for the open-mouthed box. Throws 'no-face' when no face is found.
-export async function swapFace(file: File, sprite: string, marks: number[][], hair?: boolean, surprised?: File) {
+export async function swapFace(file: File, sprite: string, marks: number[][], hair?: boolean, surprised?: File, ink?: boolean) {
   const main = await read(file)
   // A second photo of them with their mouth open, for the open-mouthed box: their own open mouth and wide eyes, where
   // one photo can only have the sample's mouth inside their lips.
@@ -353,7 +403,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
       for (let d = Math.round(0.55 * FACE.cheek); d < 0.95 * FACE.cheek; d++, all++) n += first[y * W + FACE.eye[0] + sign * d] > 0.5 ? 1 : 0
     return n / (all || 1)
   })) > 0.3
-  const head = hair ?? (whole && !flowing)
+  // (A drawn couple keeps its drawn hair, veil and turban: only the face is the family's.)
+  const head = ink ? false : hair ?? (whole && !flowing)
   // With their own hair on, the sample's head is painted out, so a surprised photo that cuts off the top of theirs
   // would leave that frame bald.
   if (alt && head && !flowing && !alt.whole) throw new Error('surprised-cut')
@@ -575,7 +626,8 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
     // The sample's own skin around their face (ears, neck, the forehead's edge) turned to their skin's tone, so face
     // and surroundings read as one person; its own light and shade stay. The inside of an open mouth goes part of the
     // way with it.
-    for (let i = 0; i < N; i++) {
+    // (Not on a drawn couple: its paper is nearly the colour of its drawn skin, so the paper would be toned too.)
+    for (let i = 0; i < N && !ink; i++) {
       if (m[i] > 0.99) continue
       // (Right under the chin the neck counts as skin more readily: lit from above, it is paler than the face.)
       const band = (1 - jaw[i]) * unit(1 - Math.abs(i / W - chinY - 0.05 * C) / (0.2 * C))
@@ -622,6 +674,7 @@ export async function swapFace(file: File, sprite: string, marks: number[][], ha
       const rgb = toRgb(Math.min(100, Math.max(0, lab[0])), lab[1], lab[2])
       for (let c = 0; c < 3; c++) px.data[i * 4 + c] += m[i] * (rgb[c] - px.data[i * 4 + c])
     }
+    if (ink) illustrate(px, m, toRgb(its[0], its[1], its[2]))
     oc.putImageData(px, cell * W, 0)
   }
   // small: their face is fewer px across in the photo than the card shows it, so it will look soft.
