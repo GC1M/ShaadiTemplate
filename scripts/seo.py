@@ -236,7 +236,7 @@ def structured(path, page, url, title, desc, image, cards):
              'inLanguage': ['en', 'hi', 'mr', 'gu', 'pa', 'ta'], 'image': image, 'publisher': ORG,
              'featureList': ['Invitations for Save the Date, Engagement (Ring Ceremony), Haldi, Mehendi, Sangeet, Wedding, Reception and Baby Shower (Simant)', 'English, Hindi, Marathi, Gujarati, Punjabi and Tamil',
                              'Phonetic typing in Indian scripts', '1080x1920 image for WhatsApp', '5x7 inch print-ready PDF', 'Free wedding website with RSVP', 'No login',
-                             'No forced watermark: the small shaaditemplate.com line on the card can be switched off',
+                             'The small shaaditemplate.com line can be removed for ₹9 per design in India and its neighbours',
                              'A separate RSVP link for each function, so guests see and reply to only the functions they are invited to']},
         ]
     if rel in ('templates/index.html', 'guides/index.html'):
@@ -365,7 +365,7 @@ def main():
     shots = website_images()
     # Paid website designs (PAID_SITES in designs.ts) say their price where they are listed.
     paid_sites = re.search(r"^export const PAID_SITES = \[([^\]]*)\]", designs.read_text(), re.M)[1]
-    paid = ' (₹199, Premium included)'
+    paid = ' (₹49)'
     changed = max(last_changed(designs), last_changed(ROOT / 'vite.config.ts'))  # vite.config.ts writes their text
     entries += [(f'{SITE}/websites/', changed, [shots['websites']])]
     entries += [(f'{SITE}/websites/{i}/', changed, [shots[f'websites-{i}']]) for i, _, _ in looks]

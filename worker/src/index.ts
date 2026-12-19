@@ -401,6 +401,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (kind === 'cards' && slug === 'contact' && !sub && m === 'POST') return cardContact(req, env)
   if (kind === 'cards' && slug === 'pay' && !sub && m === 'POST') return payCard(req, env)
   if (kind === 'cards' && slug === 'paid' && !sub && m === 'POST') return checkCard(req, env)
+  if (kind === 'sets' && slug === 'open' && !sub && m === 'POST') return openSet(req, env)
   if (kind === 'cards' && slug === 'discount' && !sub && m === 'POST') return cardDiscount(req, env)
   if (kind === 'cards' && slug === 'referral' && !sub && m === 'POST') return referral(req, env)
   if (kind === 'cards' && slug === 'coupons' && !sub && m === 'POST') return makeCoupons(req, env)
@@ -569,22 +570,23 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
+type Site = { data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; design_paid: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
 const FINISHING = 'The couple are still finishing this wedding website. Please check back soon.'
 // Paid website designs (PAID_SITES in src/price.ts, keep both in step): publishing and editing are free, but guests see
 // FINISHING until the couple pays THEME_PAISE, which also switches Premium on (the theme's price includes it). A site
 // made before PAID_SITES_FROM keeps its design free.
 // ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
 // sites are all gone a few days after their weddings, so this closes itself.
-const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
-const THEME_PAISE = 19900
+const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
+const THEME_PAISE = 19900 // the design with Premium (a set, or paying for both at once)
+const DESIGN_PAISE = 4900 // the design alone: guests can open the site, no Premium (design_paid). Keep equal to DESIGN_PRICE in src/price.ts
 const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
 const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM
 // Whether this site's paid design still waits for payment (guests can't open it yet).
-const themeDue = (s: Site) => !s.premium && themed(JSON.parse(s.data).look, s.created)
+const themeDue = (s: Site) => !s.premium && !s.design_paid && themed(JSON.parse(s.data).look, s.created)
 // editing: the owner's routes, which a site being finished (hidden = 3) still answers.
 async function site(env: Env, slug: string, editing = false) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, design_paid, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden === 3 ? !editing : s!.hidden) fail(s!.hidden === 3 ? 423 : 410, s!.hidden === 3 ? FINISHING : 'This wedding website has been taken down.')
   return s!
@@ -637,22 +639,23 @@ const rzp = (env: Env, path: string, init: RequestInit = {}) =>
     headers: { Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`, 'Content-Type': 'application/json' },
   })
 
-type Plan = 'keep' | 'premium'
+type Plan = 'keep' | 'premium' | 'design'
 type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string; plan?: string; up?: string; theme?: string } }
 type RzpLinkNotes = NonNullable<RzpLink['notes']>
 // What a plan costs this site (paise): Premium (or a paid design's price, theme, which includes Premium) less what a Keep site already paid.
-const planDue = (plan: Plan, keepDays: number, theme = false) => (plan === 'keep' ? KEEP_PAISE : (theme ? THEME_PAISE : PREMIUM_PAISE) - (keepDays === KEEP_PAID_DAYS ? KEEP_PAISE : 0))
+const planDue = (plan: Plan, keepDays: number, theme = false) => (plan === 'design' ? DESIGN_PAISE : plan === 'keep' ? KEEP_PAISE : (theme ? THEME_PAISE : PREMIUM_PAISE) - (keepDays === KEEP_PAID_DAYS ? KEEP_PAISE : 0))
 // The plan a link was paid for, in full, in rupees, for this site; null if not. The link's notes are ours alone (set when it was made).
 const paidFor = (l: RzpLink, slug: string): Plan | null => {
   if (l.status !== 'paid' || l.currency !== 'INR' || l.notes?.slug !== slug) return null
   const plan = l.notes.plan
-  const due = plan === 'keep' ? KEEP_PAISE : plan === 'premium' ? planDue('premium', l.notes.up === '1' ? KEEP_PAID_DAYS : 0, l.notes.theme === '1') : OLD_PREMIUM_PAISE
-  return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : 'premium') : null
+  const due = plan === 'keep' ? KEEP_PAISE : plan === 'design' ? DESIGN_PAISE : plan === 'premium' ? planDue('premium', l.notes.up === '1' ? KEEP_PAID_DAYS : 0, l.notes.theme === '1') : OLD_PREMIUM_PAISE
+  return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : plan === 'design' ? 'design' : 'premium') : null
 }
 // Switches a paid plan on. Keep holds the site 90 days from its last function and asks for the deletion reminder again
 // (remind() sends it before those 90 days end).
 async function setPlan(env: Env, slug: string, plan: Plan) {
   // A site being finished (hidden = 3) comes back once it is Premium or Keep, which the nightly check leaves alone.
+  if (plan === 'design') return void (await env.DB.prepare('UPDATE sites SET design_paid = 1, hidden = CASE WHEN hidden = 3 THEN 0 ELSE hidden END WHERE slug = ?').bind(slug).run())
   if (plan === 'premium') return void (await env.DB.prepare('UPDATE sites SET premium = 1, hidden = CASE WHEN hidden = 3 THEN 0 ELSE hidden END WHERE slug = ?').bind(slug).run())
   await env.DB.prepare('UPDATE sites SET hidden = 0 WHERE slug = ? AND hidden = 3').bind(slug).run()
   const r = await env.DB.prepare('UPDATE sites SET keep_days = ? WHERE slug = ? AND keep_days < ?').bind(KEEP_PAID_DAYS, slug, KEEP_PAID_DAYS).run()
@@ -660,16 +663,17 @@ async function setPlan(env: Env, slug: string, plan: Plan) {
 }
 const planState = async (env: Env, slug: string) => {
   const s = await site(env, slug)
-  return { premium: !!s.premium, keepDays: s.keep_days }
+  return { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
 }
 
 async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   const b = await body(req).catch(() => null)
-  const plan: Plan = b?.plan === 'keep' ? 'keep' : 'premium'
+  const plan: Plan = b?.plan === 'keep' ? 'keep' : b?.plan === 'design' ? 'design' : 'premium'
   const checkout = b?.flow === 'checkout' // Standard Checkout in the editor's page; else a Payment Link (the fallback)
-  if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS)) return json(await planState(env, slug))
-  const theme = plan === 'premium' && themed(JSON.parse(s.data).look, s.created)
+  if (plan === 'design' && !themed(JSON.parse(s.data).look, s.created)) fail(400, 'This design is free.')
+  if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS) || (plan === 'design' && s.design_paid)) return json(await planState(env, slug))
+  const theme = plan === 'premium' && !s.design_paid && themed(JSON.parse(s.data).look, s.created)
   const notes: RzpLinkNotes = { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }), ...(theme && { theme: '1' }) }
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
@@ -720,7 +724,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
       ...(Object.keys(customer).length && { customer, notify: { sms: false, email: false } }),
       amount: planDue(plan, s.keep_days, theme),
       currency: 'INR',
-      description: `${plan === 'keep' ? 'Keep' : 'Premium'} wedding website ${slug}`,
+      description: `${plan === 'keep' ? 'Keep' : plan === 'design' ? 'Design' : 'Premium'} wedding website ${slug}`,
       reference_id: `p${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
       notes,
       callback_url: `${back}/w/${slug}/edit`,
@@ -750,7 +754,7 @@ async function orderFor(env: Env, id: string, slug: string) {
   if (!ro?.ok || !rp?.ok) fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const o = await ro!.json<{ amount: number; status: string; notes: RzpLinkNotes }>()
   if (o.notes?.slug !== slug) return null
-  const plan: Plan = o.notes.plan === 'keep' ? 'keep' : 'premium'
+  const plan: Plan = o.notes.plan === 'keep' ? 'keep' : o.notes.plan === 'design' ? 'design' : 'premium'
   const due = planDue(plan, o.notes.up === '1' ? KEEP_PAID_DAYS : 0, o.notes.theme === '1')
   for (let p of (await rp!.json<{ items?: { id: string; status: string; amount: number; currency: string }[] }>()).items ?? []) {
     if (p.status === 'authorized' && p.amount === o.amount && o.amount >= due) {
@@ -765,7 +769,7 @@ async function orderFor(env: Env, id: string, slug: string) {
 // Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches its plan on.
 async function checkPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
-  const now = { premium: !!s.premium, keepDays: s.keep_days }
+  const now = { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
   if (s.premium || !/^(plink|order)_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
   let paid: Plan | null
   if (s.paylink.startsWith('order_')) paid = (await orderFor(env, s.paylink, slug))?.paid ?? null
@@ -787,8 +791,44 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 // paid just after (due() uses the link's created_at).
 const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep in sync with src/price.ts
 // mark: a free design's ₹9 to remove the small "shaaditemplate.com" mark (src/price.ts MARK_PRICE); no code, ending or bundle goes with it.
-const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900 }
-const FULL_PAISE: Record<string, number> = { static: 3900, video: 7900, mark: 900 }
+// set: a matching set (SETS in src/price.ts, SET_CARDS below) bought together: its save the date video, its wedding invitation and its
+// paid website with Premium, for SET_PRICE (src/price.ts, rupees only). No code, mark discount or bundle goes with it.
+const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900, set: 19900 }
+const FULL_PAISE: Record<string, number> = { static: 3900, video: 7900, mark: 900, set: 19900 }
+const SET_CARDS: Record<string, [string, string]> = {
+  'shehar-sketch': ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'],
+  'peeli-gaadi': ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'],
+}
+// The couple's two names as one key, the same in the browser (setPair in src/price.ts): lower case, spaces tidied,
+// sorted, so the order and capitals don't matter.
+const pairKey = (a: unknown, b: unknown) => {
+  const n = [a, b].map((x) => String(x ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim())
+  return n[0] && n[1] ? n.sort().join('|') : ''
+}
+const SET_TOKEN = /^[A-Za-z0-9]{24}$/
+const setToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x % 56]).join('')
+type SetOrder = { token: string; pay: string; set_id: string; names: string | null }
+// What a set link opens: its pieces' unlocks and the names fixed on them (null until the first download or website code).
+// names (optional) fixes them if none are fixed yet; once fixed they never change, and the answer gives the fixed ones.
+async function openSet(req: Request, env: Env) {
+  const b = await body(req)
+  await callGuard(req, env, 'check', 300)
+  const token = typeof b?.token === 'string' && SET_TOKEN.test(b.token) ? b.token : ''
+  const o = token ? await env.DB.prepare('SELECT token, pay, set_id, names FROM set_orders WHERE token = ?').bind(token).first<SetOrder>() : null
+  if (!o) return fail(404, 'This set link is not right. Open the link from your email or WhatsApp again.')
+  const want = Array.isArray(b?.names) ? pairKey(b.names[0], b.names[1]) : ''
+  if (want && !o.names) {
+    await env.DB.prepare('UPDATE set_orders SET names = ? WHERE token = ? AND names IS NULL').bind(want, token).run()
+    o.names = (await env.DB.prepare('SELECT names FROM set_orders WHERE token = ?').bind(token).first<{ names: string }>())!.names
+  }
+  const cards = (await env.DB.prepare('SELECT code, template, kind FROM card_coupons WHERE pay = ?').bind(o.pay).all<{ code: string; template: string; kind: string }>()).results
+  const site = await env.DB.prepare('SELECT code, slug FROM premium_codes WHERE pay = ?').bind(o.pay).first<{ code: string; slug: string | null }>()
+  return json({ set: o.set_id, names: o.names, cards, site: site?.code ?? '', siteUsed: !!site?.slug })
+}
+// The names a set fixed on this site, if its website code was used here ("a|b" as pairKey gives), or ''.
+const siteSetNames = async (env: Env, slug: string) =>
+  (await env.DB.prepare('SELECT so.names FROM premium_codes pc JOIN set_orders so ON so.pay = pc.pay WHERE pc.slug = ? AND pc.site = 1').bind(slug).first<{ names: string | null }>())?.names ?? ''
+const SET_NAMES = 'Your set is for one couple: the names on this site must stay the same as on your set'
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the small "shaaditemplate.com" mark on every frame (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
 const CREDIT_PAISE = 900
@@ -800,7 +840,8 @@ const due = (kind: string, createdAt?: number, credit = false, bundle = false) =
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
-  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
+  if (kind === 'set' && !Object.hasOwn(SET_CARDS, template)) fail(400, 'Choose a set to buy.')
+  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && kind !== 'set' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
 }
 // A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹8 off ₹79, ₹4
 // off ₹39, ₹7 off ₹70 with the mark). The discount is written into
@@ -842,7 +883,7 @@ async function cardDiscount(req: Request, env: Env) {
   const note = cardNote(b)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   oneOffer(code || 'code', note) // a code is being asked about, so the mark discount can't be on too
-  if (note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
+  if (note.kind === 'mark' || note.kind === 'set') fail(400, 'Codes do not apply to removing the mark or to a set.')
   const base = due(note.kind, undefined, false)
   const { off, by } = await codeOff(req, env, code, base)
   return json({ off: off / 100, pay: (base - off) / 100, ...(by && { by }) })
@@ -853,7 +894,7 @@ async function payCard(req: Request, env: Env) {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
-  if (code && note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
+  if (code && (note.kind === 'mark' || note.kind === 'set')) fail(400, 'Codes do not apply to removing the mark or to a set.')
   const base = due(note.kind, undefined, !!note.credit, !!note.bundle)
   oneOffer(code, note)
   const { off, share } = code ? await codeOff(req, env, code, base) : { off: 0, share: undefined }
@@ -883,7 +924,7 @@ async function payCard(req: Request, env: Env) {
     body: JSON.stringify({
       amount,
       currency: 'INR',
-      description: `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
+      description: note.kind === 'set' ? `Set ${note.template}` : `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
       reference_id: receipt,
       notes,
       callback_url: `${back}/`,
@@ -1010,18 +1051,18 @@ async function checkCard(req: Request, env: Env) {
     if (!r?.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
     for (const p of (await r.json<{ items?: { id: string }[] }>()).items ?? []) {
       const v = await verifyCard(env, p.id, note)
-      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }), ...(v.bundle && { bundle: v.bundle }) })
+      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }), ...(v.bundle && { bundle: v.bundle }), ...(v.set && { set: v.set }) })
     }
     return json({ paid: false })
   }
   const v = await verifyCard(env, b.id, note, typeof b.sig === 'string' ? b.sig : undefined)
-  return json({ paid: !!v, ...(v && v.credit && { credit: true }), ...(v && v.bundle && { bundle: v.bundle }) })
+  return json({ paid: !!v, ...(v && v.credit && { credit: true }), ...(v && v.bundle && { bundle: v.bundle }), ...(v && v.set && { set: v.set }) })
 }
 // Is this payment (pay_, from Standard Checkout) or Payment Link (plink_, started before Checkout) paid in full for this
 // design and kind? Asks Razorpay, which is the only source of truth. A Checkout payment first needs its signature
 // (HMAC-SHA256 of "order|payment" with the key secret) when the browser has just paid and sends it; later rechecks
 // by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
-async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string }> {
+async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string; set?: { cards: { template: string; kind: string; code: string }[]; site: string } }> {
   type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string; bundle?: string }
   type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string; email?: string }
   const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
@@ -1101,7 +1142,31 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     if (bundle && made.meta.changes && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
       await mail(env, email, 'Your Premium wedding website code', `Thank you for your card. Your one-time Premium code for your wedding website is ${bundle}.\n\nOpen the website editor at ${env.SITE_URL}/websites/, publish your site, and enter the code in its Premium section. It works for one site, once.`).catch((e) => console.error(`bundle mail ${id}: ${e}`))
   }
-  return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }) }
+  // A set's unlocks, made once per payment (a recheck or another browser gets the same ones): an ST- code already used for
+  // each of its two cards, and a PR- code for the website that also opens its paid design. Mailed when first made.
+  let set: { cards: { template: string; kind: string; code: string }[]; site: string; token: string } | undefined
+  if (paid && note.kind === 'set' && Object.hasOwn(SET_CARDS, note.template)) {
+    const at = Date.now()
+    const have = await env.DB.prepare('SELECT 1 AS n FROM card_coupons WHERE pay = ?').bind(id).first()
+    if (!have) {
+      const [video, card] = SET_CARDS[note.template]
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, video, 'video', id),
+        env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, card, 'static', id),
+        env.DB.prepare('INSERT OR IGNORE INTO premium_codes (code, pay, made, site) VALUES (?, ?, ?, 1)').bind(newCode('PR'), id, at),
+        env.DB.prepare('INSERT OR IGNORE INTO set_orders (token, pay, set_id, made) VALUES (?, ?, ?, ?)').bind(setToken(), id, note.template, at),
+      ])
+    }
+    const cs = (await env.DB.prepare('SELECT code, template, kind FROM card_coupons WHERE pay = ?').bind(id).all<{ code: string; template: string; kind: string }>()).results
+    const site = (await env.DB.prepare('SELECT code FROM premium_codes WHERE pay = ?').bind(id).first<{ code: string }>())?.code
+    const token = (await env.DB.prepare('SELECT token FROM set_orders WHERE pay = ?').bind(id).first<{ token: string }>())?.token
+    if (cs.length && site && token) {
+      set = { cards: cs, site, token }
+      if (!have && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+        await mail(env, email, 'Your matching set link', `Thank you. Your set is paid.\n\nYour set link: ${env.SITE_URL}/?set=${token}\n\nOpen it on any phone or computer to make your save the date, your wedding invitation and your wedding website. The couple's names you download first are fixed on all three. Keep this link private: it is your set.`).catch((e) => console.error(`set mail ${id}: ${e}`))
+    }
+  }
+  return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }), ...(set && { set }) }
 }
 
 // A bundle's PR- code, redeemed in the site editor's Premium section: the first use switches that site to Premium, any
@@ -1110,15 +1175,29 @@ const PCODE = /^PR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
 async function redeemPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   if (s.premium) return json({ premium: true })
-  if (themed(JSON.parse(s.data).look, s.created)) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const code = str((await body(req))?.code, 20).trim().toUpperCase()
   const right = await guessGuard(req, env, 'code')
+  // A set's website code (site = 1) also opens a paid design; a bundle code is for a free design only.
+  const set = PCODE.test(code) ? await env.DB.prepare('SELECT pc.site, so.token, so.names FROM premium_codes pc LEFT JOIN set_orders so ON so.pay = pc.pay WHERE pc.code = ?').bind(code).first<{ site: number; token: string | null; names: string | null }>() : null
+  if (themed(JSON.parse(s.data).look, s.created) && !s.design_paid && !set?.site) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
   if (r?.meta.changes !== 1) {
     const c = PCODE.test(code) ? await env.DB.prepare('SELECT used FROM premium_codes WHERE code = ?').bind(code).first<{ used: number | null }>() : null
     return fail(400, c ? 'This code was already used.' : 'That code is not right.')
   }
   await right()
+  // A set's code: the site's names must be the set's (fixed by now, or fixed here by this site's names).
+  if (set?.site && set.token) {
+    const mine = pairKey(JSON.parse(s.data).content?.couple?.[0], JSON.parse(s.data).content?.couple?.[1])
+    const undo = () => env.DB.prepare('UPDATE premium_codes SET used = NULL, slug = NULL WHERE code = ?').bind(code).run()
+    if (!mine) return (await undo(), fail(400, 'Type both of your names on your website first, then use the code.'))
+    await env.DB.prepare('UPDATE set_orders SET names = ? WHERE token = ? AND names IS NULL').bind(mine, set.token).run()
+    const fixed = (await env.DB.prepare('SELECT names FROM set_orders WHERE token = ?').bind(set.token).first<{ names: string }>())!.names
+    if (fixed !== mine) {
+      await undo()
+      fail(400, `${SET_NAMES} (${fixed.split('|').join(' & ')}).`)
+    }
+  }
   await env.DB.prepare('UPDATE sites SET premium = 1 WHERE slug = ?').bind(slug).run()
   return json({ premium: true })
 }
@@ -1410,6 +1489,13 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       const xs = arr(c.dress, 12, (x) => ({ event: str(x?.event, 60), look: str(x?.look, 160), colors: arr(x?.colors, 6, (h) => (/^#[0-9a-f]{6}$/i.test(String(h)) ? String(h) : '')).filter(Boolean) })).filter((x) => x.event && x.look)
       return xs.length ? xs.map((x) => ({ ...x, colors: x.colors.length ? x.colors : undefined })) : undefined
     })(),
+    // A themed design's own words (src/site/boxes.ts LINES: a quiz, chat bubbles, an "honest version"), by box name.
+    // Plain text only: the page puts them in with textContent.
+    lines: (() => {
+      const o = c.lines && typeof c.lines === 'object' && !Array.isArray(c.lines) ? c.lines : {}
+      const xs = Object.entries(o).filter(([k]) => /^[a-z][a-zA-Z0-9]{0,23}$/.test(k)).slice(0, 60).map(([k, v]) => [k, str(v, 1200)])
+      return xs.length ? Object.fromEntries(xs) : undefined
+    })(),
     rsvpContact: (() => {
       const names = arr(c.rsvpContact?.names, 6, (x) => str(x, 60)).filter(Boolean)
       const phones = arr(c.rsvpContact?.phones, 4, (x) => str(x, 20)).filter((x) => /^\+?[\d ()-]{7,20}$/.test(x))
@@ -1552,10 +1638,10 @@ async function create(req: Request, env: Env, origin: string) {
 // The reply for a publish sent again: the stored site when this key made it (nothing is uploaded, stored or mailed a
 // second time), null when there is no site at the address yet, and 409 when it is someone else's.
 async function republished(env: Env, slug: string, key: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number }>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, design_paid FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; design_paid: number }>()
   if (!s) return null
   if (s.hidden || (await sha256(key)) !== s.key_hash) fail(409, 'That address is taken. Try another.')
-  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false, due: !s.premium && themed(JSON.parse(s.data).look, s.created) })
+  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false, due: !s.premium && !s.design_paid && themed(JSON.parse(s.data).look, s.created) })
 }
 
 async function update(req: Request, env: Env, slug: string, origin: string) {
@@ -1572,6 +1658,8 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   const have = new Set((await env.PHOTOS.list({ prefix: `${slug}/` })).objects.map((o) => o.key).filter((k) => !isGuestKey(slug, k)))
   const prefix = `${origin}/api/photo/`
   const { content, photos } = clean(b.content, (src) => src.startsWith(prefix) && have.has(src.slice(prefix.length)), saved, !!s.premium, s.keep_days)
+  const fixed = s.premium ? await siteSetNames(env, slug) : ''
+  if (fixed && pairKey(content.couple[0], content.couple[1]) !== fixed) fail(400, `${SET_NAMES} (${fixed.split('|').join(' & ')}).`)
   const { keep, added } = await storePhotos(env, slug, origin, photos)
   if (content.music?.startsWith(prefix)) keep.add(content.music.slice(prefix.length)) // the couple's own song
   const updated = Math.max(Date.now(), s.updated + 1) // always moves, even for two saves in one millisecond
@@ -1586,7 +1674,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // Delete photos the site no longer uses.
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
-  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample, due: !s.premium && themed(b.look, s.created) })
+  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample, due: !s.premium && !s.design_paid && themed(b.look, s.created) })
 }
 
 // One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the
@@ -1946,8 +2034,8 @@ async function mailEditLink(env: Env, slug: string, email: string, key: string, 
   let sent = false
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
-    const st = await env.DB.prepare('SELECT data, created, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; created: number; premium: number }>()
-    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country, !!st && !st.premium && themed(JSON.parse(st.data).look, st.created))
+    const st = await env.DB.prepare('SELECT data, created, premium, design_paid FROM sites WHERE slug = ?').bind(slug).first<{ data: string; created: number; premium: number; design_paid: number }>()
+    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country, !!st && !st.premium && !st.design_paid && themed(JSON.parse(st.data).look, st.created))
     sent = await mail(env, email, subject, m.text, m.html)
     if (!sent) await env.DB.prepare('UPDATE contacts SET sent = sent - 1 WHERE slug = ?').bind(slug).run()
   }
@@ -2000,7 +2088,7 @@ function siteMail(site: string, live: string, link: string, country: string, due
     campaign: 'edit_link',
     title: due ? 'Your wedding website is saved' : 'Your wedding website is live',
     preheader: 'Your secret edit link: open it to change your site and see who has replied.',
-    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>.${due ? ` Your design is a paid one (${['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country) ? '₹199' : '$12'}, Premium included): guests can open the site once you pay in your edit link.` : ''} Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
+    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>.${due ? ` Your design is a paid one (${['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country) ? '₹49' : '$4'}): guests can open the site once you pay in your edit link.` : ''} Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
     link,
     button: 'Edit my website',
     note: 'Keep this email private: anyone with the link can change your site.',

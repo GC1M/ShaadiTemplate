@@ -10,6 +10,9 @@ import { Backdrop, Blessings, Shagun, GuestPhotos, PageSwitch, PhotoCredits, Rsv
 import '@fontsource/mrs-saint-delafield/400.css'
 import './organza.css'
 import './site.css'
+// Peeli Gaadi's two hands (the card app loads them in App.tsx, which a couple's site never loads).
+import '@fontsource/allison/400.css'
+import '@fontsource/gilda-display/400.css'
 
 // One wedding website, drawn from a design in designs.ts: a demo (/websites/<id>), a couple's published site
 // (HostedSite.tsx, mode 'hosted') or the editor's live preview (mode 'preview'). Every design shares the same sections and
@@ -922,7 +925,7 @@ function DesignAbout({ d }: { d: Design }) {
 // opened: past the opening screen from the start (scripts/site-boxes-check.mjs reads what the guest sees after it).
 export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string; opened?: boolean }
 const Themed = lazy(() => import('./bespoke/Themed'))
-const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed, 'kailash-vivah': Themed, 'nikah-noor': Themed, 'mandap-vivah': Themed, 'telugu-muhurtham': Themed, 'goan-chapel': Themed, 'anand-karaj': Themed, 'shubho-biye': Themed, seal: lazy(() => import('./bespoke/Seal')) }
+const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed, 'kailash-vivah': Themed, 'nikah-noor': Themed, 'mandap-vivah': Themed, 'telugu-muhurtham': Themed, 'goan-chapel': Themed, 'anand-karaj': Themed, 'shubho-biye': Themed, 'lagna-marathi': Themed, 'padharo-rajwada': Themed, 'sagai-ring': Themed, 'jodi-quiz': Themed, 'udaan-goa': Themed, 'baraat-drive': Themed, seal: lazy(() => import('./bespoke/Seal')) }
 
 // The couple's text size scales every rem on the page (most of the site's type; sizes tied to the screen width move
 // less). The themed websites scale their own text (public/microsites/fill.js).

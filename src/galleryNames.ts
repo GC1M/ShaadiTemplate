@@ -33,7 +33,7 @@ const GROOM_FIRST = new Set([
   'lantern-canopy-engagement', 'chandelier-night-engagement', 'blush-watercolour-engagement', 'marigold-arch-mehndi',
   'rose-lantern-haldi', 'missing-puzzle-save-the-date', 'lal-lehenga-save-the-date', 'power-couple-save-the-date',
   'meet-the-couple-save-the-date', 'marigold-haldi-invitation', 'meadow-haldi-invitation', 'archway-haldi-invitation',
-  'yellow-lawn-haldi-invitation', 'watercolor-haldi-invitation', 'gulabi-haveli-save-the-date', 'peeli-gaadi-save-the-date',
+  'yellow-lawn-haldi-invitation', 'watercolor-haldi-invitation', 'gulabi-haveli-save-the-date', 'peeli-gaadi-save-the-date', 'peeli-gaadi-wedding',
 ])
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
