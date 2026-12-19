@@ -546,8 +546,8 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
           <img src={art!.src} alt="" className="absolute inset-0 size-full object-cover" />
         </>
       )}
-      {/* With their faces, the sample couple's hands, arms and necks in their own skin tones. */}
-      {lang?.faces && lang.faces[art !== lang ? 'print' : 'still'].map((at, i) => invite.faces?.[i] && invite.tones?.[i] && <Skin key={i} at={at} k={k} crop={crop} tone={invite.tones[i]} />)}
+      {/* With their faces, the sample couple's hands, arms and necks in their own skin tones (not on a drawn couple: its washes are not skin to retone). */}
+      {lang?.faces && !lang.faces.ink && lang.faces[art !== lang ? 'print' : 'still'].map((at, i) => invite.faces?.[i] && invite.tones?.[i] && <Skin key={i} at={at} k={k} crop={crop} tone={invite.tones[i]} />)}
       {/* The family's own faces on the sample couple (card/faces.ts): each a row of FACE boxes, one showing at a time, set
           over the sample's head and faded out at the box's edge (well below the chin, where the neck meets the body). Wrapped, so the video download keeps them with
           the words over the video (video.ts), and moved through the video by motion.ts. */}

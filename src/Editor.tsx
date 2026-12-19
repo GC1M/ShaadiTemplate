@@ -22,7 +22,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, THEME_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -234,7 +234,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
     setCutting(i)
     try {
       const [{ swapFace }, marks] = await Promise.all([import('./card/faces'), fetch(faceSlots!.marks).then((r) => r.json())])
-      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised)
+      const { url, small, turned, own, tone } = await swapFace(file, faceSlots!.sample[i], marks[i], hair, surprised, faceSlots!.ink)
       set({ faces: { ...invite.faces, [i]: url }, tones: { ...invite.tones, [i]: tone } })
       setPicked((p) => ({ ...p, [i]: { file, own, surprised } }))
       if (turned) setToast('That face is turned to one side, so it may look stretched. A photo looking straight at the camera fits best.')
@@ -876,7 +876,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
               })}
               {faceSlots && (
                 <div className="space-y-3 rounded-md bg-wine/[0.04] p-4 text-[15px] text-ink/85 ring-1 ring-wine/10">
-                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. When the photo shows your whole head, your own hair, turban or veil comes along too. For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".</p>
+                  <p>Put your own faces on the couple. Use a clear, well lit photo of each of you looking at the camera, with nothing over your face. {faceSlots.ink ? 'Your face is drawn into the card’s sketch style; the veil and turban stay as drawn.' : 'When the photo shows your whole head, your own hair, turban or veil comes along too.'}{faceSlots.video && ' For the surprised moment in the video, add a second photo of yourself with your mouth open, as if saying "Oh!".'}</p>
                   {facesFixed && (
                     <p className="text-[13px] text-ink/65">
                       Faces are fixed after payment.{' '}
@@ -894,12 +894,12 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                         {cutting === i ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cutting === i ? 'Finding the face…' : invite.faces?.[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
                         <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (pickFace(i, e.target.files?.[0], undefined, picked[i]?.surprised), (e.target.value = ''))} />
                       </label>
-                      {invite.faces?.[i] && picked[i] && (
+                      {invite.faces?.[i] && picked[i] && !faceSlots?.ink && (
                         <button onClick={() => pickFace(i, picked[i].file, !picked[i].own, picked[i].surprised)} disabled={cutting >= 0} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 disabled:opacity-60">
                           {picked[i].own ? "Use the sample's hair" : 'Use my own hair'}
                         </button>
                       )}
-                      {invite.faces?.[i] && picked[i] && (
+                      {invite.faces?.[i] && picked[i] && faceSlots?.video && (
                         <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5 focus-within:ring-2 focus-within:ring-zari/60 ${cutting >= 0 ? 'pointer-events-none opacity-60' : ''}`}>
                           {picked[i].surprised ? 'Change surprised photo' : 'Add a surprised photo'}
                           <input type="file" accept="image/*" className="sr-only" disabled={cutting >= 0} onChange={(e) => (e.target.files?.[0] && pickFace(i, picked[i].file, picked[i].own, e.target.files[0]), (e.target.value = ''))} />
@@ -1363,6 +1363,33 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {mailed === 'queued' && <p className="mt-2 text-ink/70">We'll email you a link to keep editing this card within a day.</p>}
           {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
           {premiumCode() && <p className="mt-2 text-ink/70">Your Premium code for the website: <span className="font-medium text-ink">{premiumCode()}</span>. It is kept in this browser and goes in the website editor's Premium section.</p>}
+          {(() => {
+            const set = setOf(invite.templateId)
+            if (!set) return null
+            // The matching pieces of this card's set, each at its own price (no set discount), after the family has a card in hand.
+            const others = set.cards.filter((id) => id !== invite.templateId)
+            return (
+              <div className="mt-4 rounded-sm border border-zari/40 bg-white/60 px-4 py-3 text-sm">
+                <p className="font-medium text-ink">Same look, other pieces</p>
+                <ul className="mt-1.5 space-y-1">
+                  {others.map((id) => (
+                    <li key={id}>
+                      <a href={`/#template/${id}`} onClick={() => track('set_next', { from: invite.templateId, to: id })} className="text-wine underline underline-offset-2">
+                        {id.endsWith('save-the-date') ? 'Save the date video' : 'Wedding invitation'}
+                      </a>{' '}
+                      <span className="text-ink/60">{PAID[id] ? `${cardPrice(PAID[id])} to download` : 'Free'}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <a href={`/websites/${set.site}/edit/`} onClick={() => track('set_next', { from: invite.templateId, to: 'website' })} className="text-wine underline underline-offset-2">
+                      Wedding website
+                    </a>{' '}
+                    <span className="text-ink/60">{THEME_PRICE}, Premium included</span>
+                  </li>
+                </ul>
+              </div>
+            )
+          })()}
           <a
             href="/websites/"
             onClick={() => {
