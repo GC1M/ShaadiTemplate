@@ -33,14 +33,12 @@ export type Look = {
   gate?: 'doors' | 'trifold'
   flap?: string
   emblem?: SymbolId
-  // Painted doors (an image of both, meeting in the middle) in place of the carved lattice on the opening screen.
-  doors?: string
   // A save-the-date the guest reveals with a tap.
   dateReveal?: boolean
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz' | 'udaan-goa' | 'baraat-drive'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye' | 'lagna-marathi' | 'padharo-rajwada' | 'sagai-ring' | 'jodi-quiz' | 'udaan-goa' | 'baraat-drive' | 'peeli-gaadi' | 'shehar-sketch'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -1064,12 +1062,12 @@ export const LOOKS: Look[] = [
   {
     id: 'peeli-gaadi',
     name: 'Peeli Gaadi',
-    blurb: 'A painted palm road, a yellow taxi and a haveli gate. Matches the Peeli Gaadi cards.',
+    blurb: 'Ride a garlanded taxi down a painted palm road to the haveli gate. Matches the Peeli Gaadi cards.',
     tradition: 'Hindu wedding · Alibaug',
-    tour: 'Deep palm green with cream type and marigold gold, set in Gilda Display with an Allison hand, from the same painted miniature as the Peeli Gaadi save the date and wedding invitation. Every picture is a painting, not a photograph: the couple in a red lehenga and an ivory sherwani with a pink turban, beside the yellow painted taxi on a palm-lined road, open the page beside a paper panel with the names, a carved sandstone haveli gateway holds the venue, a quiet palm road sits behind the RSVP and the gateway seen from above behind the blessings. Each function has its own small painting: a brass bowl of marigolds for the haldi, a mehendi cone and hand, a dholak with dandiya sticks for the sangeet and a garlanded taxi for the wedding. Deep palm-green pages with marigold gold dates and cream type echo the road’s flower beds and garlands.',
+    tour: 'Every picture is a painting from the same miniature as the Peeli Gaadi save the date and wedding invitation, seen from above. It opens on the couple, a bride in a red lehenga and a groom in an ivory sherwani with a pink turban, beside a yellow taxi on a palm-lined sandstone road, with their names painted on the road in tall palm-green letters. Scrolling drives a garlanded yellow taxi down the road, weaving a little and leaving a trail of marigold petals; it bumps over painted black-and-yellow speed breakers, and tapping it sounds the horn. The invitation and a green highway sign with both families come first, then the story painted on the road year by year, a taxi meter with red digits counting down to the wedding, and a white milestone with a marigold-yellow cap for every function, with its day, time, directions and a calendar entry. At the end of the road the taxi turns in under a carved sandstone haveli gateway, marigolds rain down, and the venue, the reply form and the notes for the road wait inside the gate.',
+    bespoke: 'peeli-gaadi',
     layout: 'split',
-    doors: '/site-art/peeli-gaadi/doors.webp',
-    cover: '/site-art/peeli-gaadi/cover.webp',
+    cover: '/microsites/peeli-gaadi/cover.webp',
     theme: { bg: '#0c3631', raised: '#134842', accent: '#f0b13a', text: '#f7eedb', soft: '#f2a9a0', display: '"Gilda Display", Georgia, serif', script: '"Allison", cursive' },
     demo: {
       couple: ['Tanmay', 'Sejal'],
@@ -1132,12 +1130,12 @@ export const LOOKS: Look[] = [
   {
     id: 'shehar-sketch',
     name: 'Shehar Sketch',
-    blurb: 'Ink sketches on cream paper and a marigold mandap. Matches the Shehar Sketch cards.',
+    blurb: 'A sketchbook that draws itself in ink as you scroll. Matches the Shehar Sketch cards.',
     tradition: 'Hindu wedding · Jaipur',
-    tour: 'Black ink on cream paper, set in Marcellus with a Mrs Saint Delafield hand, from the same sketchbook as the Shehar Sketch save the date and wedding invitation. Every picture is a drawing, not a photograph: the couple in a red lehenga and an ivory sherwani before a marigold mandap open the page beside a paper panel with the names, an old haveli gate under an arch of flowers holds the venue, a city street with lanterns sits behind the RSVP and birds over an open sky behind the blessings. Each function has its own small sketch: a bowl of marigolds for the haldi, a mehendi cone, a dholak for the sangeet and a garlanded vintage car for the wedding. Maroon type and ink-blue dates follow the cards.',
+    tour: 'The site is a sketchbook lying open on a dark desk, its sheets bound with wire at the top, from the same drawings as the Shehar Sketch save the date and wedding invitation. Every drawing inks itself as the guest reaches it: pen hatching sweeps across the paper with a nib riding the line, then a watercolour wash blooms into the coloured parts. It opens on the couple in a red lehenga and an ivory sherwani before a marigold mandap, with their names written in a Mrs Saint Delafield hand above them; couples can have their own faces drawn onto the pair. Then come the invitation with both families, the story beside drawings of a city street, tall wooden doors and a garlanded vintage car, a countdown kept as tally marks in the margin, and the functions, each with its own drawing chosen by its name: a bowl of marigolds for the haldi, a mehendi cone, a dholak for the sangeet and the car for the wedding. An old haveli gate under an arch of flowers holds the venue, and the reply, the notes in the margin and the compliments close the book. Maroon words and ink-blue dates follow the cards.',
+    bespoke: 'shehar-sketch',
     layout: 'split',
-    doors: '/site-art/shehar-sketch/doors.webp',
-    cover: '/site-art/shehar-sketch/cover.webp',
+    cover: '/microsites/shehar-sketch/cover.webp',
     theme: { bg: '#f5eee0', raised: '#ece1cc', accent: '#0f2459', text: '#5a0a14', soft: '#b5546a', display: '"Marcellus", Georgia, serif', script: '"Mrs Saint Delafield", cursive' },
     demo: {
       couple: ['Kavya', 'Sahil'],
