@@ -652,46 +652,61 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
   )
 }
 
-// The set's website, scrolled like a guest would: the cover, then the site's own pictures, and back up. Plays only while on
-// screen; with reduced motion it stays on the cover.
+// The set's website as it really runs: its own animated page in a phone-sized frame, scaled to the tile, behind the cover still.
+// The frame loads when the tile first nears the screen. Taps go to the tile's link, not into the page.
 function SiteReel({ set, className }: { set: (typeof SETS)[number]; className: string }) {
-  const frame = useRef<HTMLDivElement>(null)
-  const strip = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [on, setOn] = useState(false)
+  const [scale, setScale] = useState(0.5)
+  const frame = useRef<HTMLIFrameElement>(null)
   useEffect(() => {
-    const f = frame.current
-    const s = strip.current
-    if (!f || !s || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let run: Animation | null = null
+    const f = box.current
+    if (!f) return
+    const size = new ResizeObserver(() => setScale(f.offsetWidth / 360))
     let seenNow = false
-    let gone = false
-    // The strip's height is known once its pictures load (they load lazily, when the tile nears the screen).
-    const start = () =>
-      Promise.all([...s.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined))).then(() => {
-        if (gone || run) return
-        const down = `translateY(-${s.offsetHeight - f.offsetHeight}px)`
-        run = s.animate(
-          [{ transform: 'none' }, { transform: 'none', offset: 0.15 }, { transform: down, offset: 0.6 }, { transform: down, offset: 0.75 }, { transform: 'none' }],
-          { duration: 16000, iterations: Infinity, easing: 'ease-in-out' },
-        )
-        if (!seenNow) run.pause()
-      })
-    const seen = new IntersectionObserver(([e]) => {
-      seenNow = e.isIntersecting
-      if (!seenNow) return run?.pause()
-      if (run) run.play()
-      else void start()
-    })
+    const seen = new IntersectionObserver(([e]) => ((seenNow = e.isIntersecting), seenNow && setOn(true)), { rootMargin: '200px' })
+    size.observe(f)
     seen.observe(f)
-    return () => ((gone = true), seen.disconnect(), run?.cancel())
+    // Scrolls the page down and back up like a guest (80px a second), resting 3 seconds on the cover each time, only while the tile is on screen; reduced motion leaves it still.
+    const slow = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let y = 0
+    let dir = 1
+    let last = 0
+    let hold = 3000
+    let raf = 0
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick)
+      const w = frame.current?.contentWindow
+      const max = w ? w.document.documentElement.scrollHeight - w.innerHeight : 0
+      if (slow || !seenNow || max <= 0) return void (last = 0)
+      const dt = last ? Math.min(t - last, 50) : 0
+      last = t
+      if (hold > 0) return void (hold -= dt)
+      y += dir * dt * 0.08
+      if (y >= max || y <= 0) {
+        if (y <= 0) hold = 3000
+        dir = -dir
+        y = Math.max(0, Math.min(max, y))
+      }
+      w!.scrollTo(0, y)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => (size.disconnect(), seen.disconnect(), cancelAnimationFrame(raf))
   }, [])
   return (
-    <div ref={frame} className={`relative aspect-[9/16] overflow-hidden ${className}`}>
-      <div ref={strip} className="absolute inset-x-0 top-0">
-        <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className="block w-full" />
-        {set.shots.map((n) => (
-          <img key={n} src={`/site-art/${set.site}/${n}.webp`} loading="lazy" alt="" className="block w-full" />
-        ))}
-      </div>
+    <div ref={box} className={`relative aspect-[9/16] overflow-hidden ${className}`}>
+      <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className="absolute inset-0 h-full w-full object-cover" />
+      {on && (
+        <iframe
+          ref={frame}
+          src={`/microsites/${set.site}/index.html`}
+          title={`${set.name} wedding website`}
+          tabIndex={-1}
+          loading="lazy"
+          className="pointer-events-none absolute left-0 top-0 h-[640px] w-[360px] origin-top-left border-0"
+          style={{ transform: `scale(${scale})` }}
+        />
+      )}
     </div>
   )
 }
