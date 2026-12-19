@@ -152,10 +152,11 @@ export const cardPrice = (k: PaidKind) => {
 
 // A matching set: one painted look across a save the date, a wedding invitation and a wedding website. Each piece can be
 // bought on its own at its own price, or all three together for SET_PRICE (rupees only, worker kind "set", src/setPay.ts). site is a
-// website design id (src/site/designs.ts), cover its opening picture.
+// website design id (src/site/designs.ts), cover its opening picture, shots the site's own pictures (public/site-art/<site>/)
+// that the gallery's website tile scrolls through below the cover.
 export const SETS = [
-  { id: 'shehar-sketch', name: 'Shehar Sketch', cards: ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'], site: 'shehar-sketch', cover: '/site-art/shehar-sketch/cover.webp' },
-  { id: 'peeli-gaadi', name: 'Peeli Gaadi', cards: ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'], site: 'peeli-gaadi', cover: '/site-art/peeli-gaadi/cover.webp' },
+  { id: 'shehar-sketch', name: 'Shehar Sketch', cards: ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'], site: 'shehar-sketch', cover: '/site-art/shehar-sketch/cover.webp', shots: ['mandap-sm', 'haldi-sm', 'mehendi-sm'] },
+  { id: 'peeli-gaadi', name: 'Peeli Gaadi', cards: ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'], site: 'peeli-gaadi', cover: '/site-art/peeli-gaadi/cover.webp', shots: ['hero-sm', 'haldi-sm', 'mehendi-sm'] },
 ] as const
 export const SET_PRICE = 199 // keep equal to the Worker's FULL_PAISE.set
 // What the three pieces cost apart less SET_PRICE (video + invitation + website at their full prices), in rupees.

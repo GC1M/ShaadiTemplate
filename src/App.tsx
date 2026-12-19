@@ -584,7 +584,7 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
                 </a>
               ))}
               <a href={`websites/${set.site}/`} onClick={() => track('set_open', { set: set.id, piece: 'website' })} className={tile}>
-                <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className={img} />
+                <SiteReel set={set} className={img} />
                 <span className="mt-2 text-[13px] font-medium leading-tight">Wedding website</span>
                 <span className="text-xs text-ink/60">{THEME_PRICE} with Premium</span>
               </a>
@@ -614,6 +614,50 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
         )
       })}
       {error && <p role="alert" className="text-sm text-wine sm:col-span-2">{error}</p>}
+    </div>
+  )
+}
+
+// The set's website, scrolled like a guest would: the cover, then the site's own pictures, and back up. Plays only while on
+// screen; with reduced motion it stays on the cover.
+function SiteReel({ set, className }: { set: (typeof SETS)[number]; className: string }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const f = frame.current
+    const s = strip.current
+    if (!f || !s || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let run: Animation | null = null
+    let seenNow = false
+    let gone = false
+    // The strip's height is known once its pictures load (they load lazily, when the tile nears the screen).
+    const start = () =>
+      Promise.all([...s.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined))).then(() => {
+        if (gone || run) return
+        const down = `translateY(-${s.offsetHeight - f.offsetHeight}px)`
+        run = s.animate(
+          [{ transform: 'none' }, { transform: 'none', offset: 0.15 }, { transform: down, offset: 0.6 }, { transform: down, offset: 0.75 }, { transform: 'none' }],
+          { duration: 16000, iterations: Infinity, easing: 'ease-in-out' },
+        )
+        if (!seenNow) run.pause()
+      })
+    const seen = new IntersectionObserver(([e]) => {
+      seenNow = e.isIntersecting
+      if (!seenNow) return run?.pause()
+      if (run) run.play()
+      else void start()
+    })
+    seen.observe(f)
+    return () => ((gone = true), seen.disconnect(), run?.cancel())
+  }, [])
+  return (
+    <div ref={frame} className={`relative aspect-[9/16] overflow-hidden ${className}`}>
+      <div ref={strip} className="absolute inset-x-0 top-0">
+        <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className="block w-full" />
+        {set.shots.map((n) => (
+          <img key={n} src={`/site-art/${set.site}/${n}.webp`} loading="lazy" alt="" className="block w-full" />
+        ))}
+      </div>
     </div>
   )
 }
