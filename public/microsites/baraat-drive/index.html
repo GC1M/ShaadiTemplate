@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <script src="/microsites/fill.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tara &amp; Veer · The Baraat · 11 February 2028</title>
-<meta name="description" content="Tara and Veer invite you to their wedding in New Delhi, 9 to 11 February 2028. Help the baraat reach the gate.">
+<title>Tara &amp; Veer · The Baraat · 11 February 2027</title>
+<meta name="description" content="Tara and Veer invite you to their wedding in New Delhi, 9 to 11 February 2027. Help the baraat reach the gate.">
 <meta name="theme-color" content="#0a0b16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Hind:wght@400;500;600&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
@@ -70,8 +70,22 @@ h2 em{font-style:italic;color:var(--marigold)}
 .go:not(:disabled):hover{transform:translateY(-1px)}
 #gateHint{font:600 .7rem/1.4 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.85;text-shadow:0 1px 12px rgba(5,6,16,.95)}
 .intro .eyebrow{padding:.55em .95em;background:rgba(10,11,22,.82);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,159,28,.5)}
+@keyframes tapl{0%,45%{transform:translate(12px,26px) scale(1)}15%{transform:translate(12px,26px) scale(.8)}55%,100%{transform:translate(32px,26px) scale(1)}70%{transform:translate(32px,26px) scale(.8)}}
+.finger{animation:tapl 2.4s infinite}
+.how{list-style:none;padding:.9rem 1rem;display:grid;gap:.7rem;width:min(470px,100%);text-align:left;border-radius:18px;background:rgba(8,9,20,.9);box-shadow:inset 0 0 0 2px rgba(255,159,28,.75)}
+.how li{display:grid;grid-template-columns:44px 1fr;gap:.8rem;align-items:center;font:600 1.2rem/1.25 var(--sans);color:#fff;text-shadow:none}
+.ic{width:44px;height:44px;display:grid;place-items:center}.ic svg{width:44px;height:44px}.fl.big{width:34px;height:34px}
+.keys{display:flex;gap:.5rem}.keys kbd{min-width:2.4em;padding:.35em .6em;text-align:center;border-radius:9px;border:2px solid var(--ivory);background:rgba(8,9,20,.9);font:700 1.1rem/1 var(--sans)}
+.safe{width:min(470px,100%);padding:.65rem .9rem;border-radius:14px;background:rgba(8,9,20,.9);font:600 1.1rem/1.4 var(--sans);color:var(--cream);text-align:left}
+@media (pointer:coarse){.key-only,.keys{display:none}}@media (pointer:fine){.touch-only{display:none}}
+.zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;pointer-events:none!important;z-index:1}
+.zones>div{display:grid;align-content:start;justify-items:center;gap:.5rem;padding-top:28svh;font:700 1.15rem/1.2 var(--sans);padding-inline:.8rem;color:#fff;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.9);background:linear-gradient(90deg,rgba(255,159,28,.34),rgba(255,159,28,.04))}
+.zones>div+div{background:linear-gradient(270deg,rgba(255,159,28,.34),rgba(255,159,28,.04));box-shadow:inset 2px 0 0 rgba(255,255,255,.35)}
+.zones svg{width:72px;height:72px;animation:nudge 1s ease-in-out infinite alternate}.zones>div+div svg{animation-direction:alternate-reverse}
+@keyframes nudge{to{transform:translateX(-12px)}}
+.playing .zones.on{opacity:1;visibility:visible}
 @media (min-width:900px){.intro{right:auto;width:min(50%,640px);top:50%;bottom:auto;transform:translateY(-50%);justify-items:start;text-align:left;padding:0 0 0 clamp(2rem,6vw,5.5rem)}.intro::before{content:"";position:absolute;inset:-22vh 0 -22vh -20vw;background:radial-gradient(ellipse 60% 50% at 38% 50%,rgba(5,6,16,.8),rgba(5,6,16,0));pointer-events:none;z-index:-1}.intro h1{font-size:clamp(2.2rem,4vw,3.5rem)}}
-@media (max-width:640px){.intro{gap:.55rem;bottom:calc(.9rem + env(safe-area-inset-bottom));padding:2.2rem 1.2rem 0}.intro::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,16,0),rgba(5,6,16,.86) 34%,rgba(5,6,16,.94));pointer-events:none;z-index:-1}.intro h1{font-size:1.75rem}.intro p.sub{font-size:.9rem;line-height:1.5;max-width:34ch}.intro .eyebrow{padding:.55em .95em;background:rgba(10,11,22,.82);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,159,28,.5);font-size:.64rem}.go{min-height:50px}}
+@media (max-width:640px){.intro{gap:.55rem;bottom:calc(.9rem + env(safe-area-inset-bottom));padding:2.2rem 1.2rem 0}.intro::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,16,0),rgba(5,6,16,.86) 34%,rgba(5,6,16,.94));pointer-events:none;z-index:-1}.intro h1{font-size:1.7rem}.intro p.sub{font-size:.9rem;line-height:1.5;max-width:34ch}.how li,.safe{font-size:18px}.intro .eyebrow{font-size:.7rem}.go{min-height:50px}}
 .playing .intro,.arrived .intro{opacity:0;visibility:hidden}
 .hud{position:absolute;top:calc(.9rem + env(safe-area-inset-top));left:1rem;right:calc(1rem + 150px);display:none;align-items:center;gap:.8rem;pointer-events:none}
 .playing .hud{display:flex}
@@ -181,7 +195,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
     <p class="deva" lang="hi" data-f="invocation" data-f-opt>॥ शुभ विवाह ॥</p>
     <p class="eyebrow">Together with their families</p>
     <h1 class="names"><span data-f="couple.0">Tara</span><i>weds</i><span data-f="couple.1">Veer</span></h1>
-    <p class="when"><span data-f="main.weekday">Friday</span> <span data-f="main.day">11</span> <span data-f="main.month">February</span> <span data-f="main.year">2028</span> · <span data-f="city">New Delhi</span></p>
+    <p class="when"><span data-f="main.weekday">Thursday</span> <span data-f="main.day">11</span> <span data-f="main.month">February</span> <span data-f="main.year">2027</span> · <span data-f="city">New Delhi</span></p>
     <p class="guest-line" id="guestLine" hidden></p>
     </div>
     <div>
@@ -214,7 +228,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
     <div class="card" id="card">
       <div class="inner">
         <p class="day"><span data-f="main.name">Pheras</span> · shubh muhurat <span data-f="main.clock">9:12 PM</span></p>
-        <p class="big" id="bigDate">11 · 02 · 2028</p>
+        <p class="big" id="bigDate">11 · 02 · 2027</p>
         <p class="sub" id="saka"></p>
       </div>
       <canvas id="paste" aria-label="Gold foil. Tap it, or press Enter, to reveal the date."></canvas>
@@ -235,7 +249,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
     </div>
     <div class="evgrid" id="evgrid" data-f-each="events">
     <article class="ev" data-f-item>
-      <p class="eyebrow when"><span data-f=".weekday">Wednesday</span> <span data-f=".day">9</span> <span data-f=".month">February</span> · <span data-f=".clock">11 AM</span></p>
+      <p class="eyebrow when"><span data-f=".weekday">Tuesday</span> <span data-f=".day">9</span> <span data-f=".month">February</span> · <span data-f=".clock">11 AM</span></p>
       <h3 data-f=".name">Haldi</h3>
       <p class="place" data-f=".where" data-f-opt>The Garden Lawn, Rajmahal</p>
       <p class="blurb" data-f=".note" data-f-opt>Turmeric, marigold and a lot of laughter. Expect to get yellow.</p>
@@ -243,7 +257,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
       <div class="btns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Rajmahal%20Lawns%2C%20Chhatarpur%2C%20New%20Delhi%20110074">Directions</a><button class="btn" type="button" data-ics>Add to calendar</button></div>
     </article>
     <article class="ev" data-f-item>
-      <p class="eyebrow when"><span data-f=".weekday">Wednesday</span> <span data-f=".day">9</span> <span data-f=".month">February</span> · <span data-f=".clock">4:30 PM</span></p>
+      <p class="eyebrow when"><span data-f=".weekday">Tuesday</span> <span data-f=".day">9</span> <span data-f=".month">February</span> · <span data-f=".clock">4:30 PM</span></p>
       <h3 data-f=".name">Mehendi</h3>
       <p class="place" data-f=".where" data-f-opt>The Terrace, Rajmahal</p>
       <p class="blurb" data-f=".note" data-f-opt>Henna artists, chai and chaat. Find your name hidden in the bride’s design.</p>
@@ -251,7 +265,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
       <div class="btns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Rajmahal%20Lawns%2C%20Chhatarpur%2C%20New%20Delhi%20110074">Directions</a><button class="btn" type="button" data-ics>Add to calendar</button></div>
     </article>
     <article class="ev" data-f-item>
-      <p class="eyebrow when"><span data-f=".weekday">Thursday</span> <span data-f=".day">10</span> <span data-f=".month">February</span> · <span data-f=".clock">7:30 PM</span></p>
+      <p class="eyebrow when"><span data-f=".weekday">Wednesday</span> <span data-f=".day">10</span> <span data-f=".month">February</span> · <span data-f=".clock">7:30 PM</span></p>
       <h3 data-f=".name">Sangeet</h3>
       <p class="place" data-f=".where" data-f-opt>The Grand Lawn, Rajmahal</p>
       <p class="blurb" data-f=".note" data-f-opt>Both families, one dance floor, and rehearsals that did not go to plan.</p>
@@ -259,7 +273,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
       <div class="btns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Rajmahal%20Lawns%2C%20Chhatarpur%2C%20New%20Delhi%20110074">Directions</a><button class="btn" type="button" data-ics>Add to calendar</button></div>
     </article>
     <article class="ev" data-f-item>
-      <p class="eyebrow when"><span data-f=".weekday">Friday</span> <span data-f=".day">11</span> <span data-f=".month">February</span> · <span data-f=".clock">6:30 PM</span></p>
+      <p class="eyebrow when"><span data-f=".weekday">Thursday</span> <span data-f=".day">11</span> <span data-f=".month">February</span> · <span data-f=".clock">6:30 PM</span></p>
       <h3 data-f=".name">Baraat</h3>
       <p class="place" data-f=".where" data-f-opt>Leaves Gulmohar Chowk, arrives at the Rajmahal gate</p>
       <p class="blurb" data-f=".note" data-f-opt>Veer arrives on a white vintage car, with the dhol, the dancing and very little sense of time.</p>
@@ -267,7 +281,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
       <div class="btns"><a class="btn" data-map data-f-href=".map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Rajmahal%20Lawns%2C%20Chhatarpur%2C%20New%20Delhi%20110074">Directions</a><button class="btn" type="button" data-ics>Add to calendar</button></div>
     </article>
     <article class="ev" data-f-item data-main="true">
-      <p class="eyebrow when"><span data-f=".weekday">Friday</span> <span data-f=".day">11</span> <span data-f=".month">February</span> · <span data-f=".clock">9:12 PM</span></p>
+      <p class="eyebrow when"><span data-f=".weekday">Thursday</span> <span data-f=".day">11</span> <span data-f=".month">February</span> · <span data-f=".clock">9:12 PM</span></p>
       <h3 data-f=".name">Pheras</h3>
       <p class="place" data-f=".where" data-f-opt>The Mandap, Rajmahal</p>
       <p class="blurb" data-f=".note" data-f-opt>The seven vows, beneath a marigold canopy. Dinner follows.</p>
@@ -291,7 +305,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
 <!-- ============ rsvp ============ -->
 <section class="rsvp pad" id="rsvp" data-f-hide="rsvp">
   <div class="wrap center">
-    <p class="eyebrow">Kindly reply by <span data-f="rsvpBy">15 January 2028</span></p>
+    <p class="eyebrow">Kindly reply by <span data-f="rsvpBy">15 January 2027</span></p>
     <h2>Will you <em>be there?</em></h2>
     <p class="lede">Tell us which celebrations you will dance at, and leave the couple your blessings.</p>
     <p class="row"><button class="btn solid" data-act="rsvp">Reply to the invitation</button><button class="btn" data-act="bless">Send your blessings</button></p>
@@ -307,7 +321,7 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
     <div class="row"><button class="btn" id="shareBtn" type="button">Share this invitation</button><button class="btn" id="beatBtn2" type="button" hidden>Beat my score</button></div>
   </div>
 </section>
-<footer><span data-f="couple.0">Tara</span> &amp; <span data-f="couple.1">Veer</span> · <span data-f="city">New Delhi</span> · <span data-f="main.year">2028</span><a class="credit" href="CREDITS.md">Credits</a></footer>
+<footer><span data-f="couple.0">Tara</span> &amp; <span data-f="couple.1">Veer</span> · <span data-f="city">New Delhi</span> · <span data-f="main.year">2027</span><a class="credit" href="CREDITS.md">Credits</a></footer>
 </main>
 
 <!-- ============ game layer ============ -->
@@ -316,13 +330,21 @@ footer{padding:2.5rem 0 calc(3rem + env(safe-area-inset-bottom));text-align:cent
   <div class="hud" id="hud"><span class="pill"><i class="fl"></i><b id="score">0</b></span><div class="track" aria-hidden="true"><i id="trackFill"></i><em id="trackCar"></em></div><div class="pips" id="pips" aria-label="Bumps"><i></i><i></i><i></i></div></div>
   <div class="flash" id="flash"></div>
   <div class="intro" id="intro">
-    <p class="eyebrow"><span data-f="city">New Delhi</span> · <span data-f="main.day">11</span> <span data-f="main.month">February</span> <span data-f="main.year">2028</span></p>
+    <p class="eyebrow"><span data-f="city">New Delhi</span> · <span data-f="main.day">11</span> <span data-f="main.month">February</span> <span data-f="main.year">2027</span></p>
     <h1 id="gateTitle" data-f="lines.gateTitle" data-f-opt>Bring the <em>baraat</em> to the wedding</h1>
     <p class="sub" id="gateSub" data-f="lines.gateSub" data-f-opt>Steer past the rickshaw, the cow and the dhol cart. Collect marigolds and roses on the way.</p>
+    <ol class="how" id="how">
+      <li><span class="ic"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="6" width="38" height="32" rx="7" fill="none" stroke="#ffd36a" stroke-width="2.5"/><path d="M22 6v32" stroke="#ffd36a" stroke-width="2" stroke-dasharray="3 3"/><g class="finger"><circle r="6" fill="#ff9f1c"/><circle r="10" fill="none" stroke="#ff9f1c" stroke-width="2" opacity=".6"/></g></svg></span><span><span class="touch-only">1. Tap the left or right side to steer</span><span class="key-only">1. Press the arrow keys, or A and D, to steer</span></span></li>
+      <li><span class="ic"><i class="fl big"></i></span><span>2. Collect the flowers</span></li>
+      <li><span class="ic"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 41 38H3z" fill="#e5373a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 16v10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="31.5" r="2.4" fill="#fff"/></svg></span><span>3. Dodge the cow, rickshaw and cart</span></li>
+    </ol>
+    <div class="keys" id="keys" aria-hidden="true"><kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>A</kbd><kbd>D</kbd></div>
+    <p class="safe" id="howSafe">You cannot lose. Bumps only slow you down, and Skip is always at the top.</p>
     <button class="go" id="openBtn" type="button" disabled>Start the baraat</button>
     <span hidden data-f="lines.startBtn"></span>
     <p id="gateHint">Preparing your invitation... 0%</p>
   </div>
+  <div class="zones" id="zones" aria-hidden="true"><div><svg viewBox="0 0 40 40"><path d="M26 6 10 20l16 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tap here to go left</span></div><div><svg viewBox="0 0 40 40"><path d="M14 6l16 14-16 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tap here to go right</span></div></div>
   <p class="tapcue" id="tapcue">Tap left or right to steer</p>
   <div class="arrive" id="arrive" role="status" aria-live="polite">
     <p class="eyebrow" data-f="lines.finish" data-f-opt>The gates are open</p>
@@ -339,15 +361,15 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- content: the sample couple; live() below swaps in a couple's own words ----------------
    window.C and window.redrawText(window.C) stay as the hook: change C, then redrawText repaints the 3D signs and cards. */
 let C = {
-  couple: 'Tara & Veer', city: 'New Delhi', when: '9 to 11 February 2028',
-  pheras: '2028-02-11T21:12:00+05:30',
+  couple: 'Tara & Veer', city: 'New Delhi', when: '9 to 11 February 2027',
+  pheras: '2027-02-11T21:12:00+05:30',
   venue: 'Rajmahal Lawns, Chhatarpur, New Delhi 110074',
   events: [
-    { name: 'Haldi', place: 'The Garden Lawn, Rajmahal', start: '2028-02-09T11:00:00+05:30', look: 'Wear yellow or white, and something you do not mind staining.' },
-    { name: 'Mehendi', place: 'The Terrace, Rajmahal', start: '2028-02-09T16:30:00+05:30', look: 'Greens and pinks. Anything you can sit down in for an hour.' },
-    { name: 'Sangeet', place: 'The Grand Lawn, Rajmahal', start: '2028-02-10T19:30:00+05:30', look: 'Glitter, sequins and shoes you can dance in.' },
-    { name: 'Baraat', place: 'Leaves Gulmohar Chowk, arrives at the Rajmahal gate', start: '2028-02-11T18:30:00+05:30', look: 'Bright and festive. Bring your best dance moves.' },
-    { name: 'Pheras', place: 'The Mandap, Rajmahal', start: '2028-02-11T21:12:00+05:30', look: 'Traditional. Reds, golds and jewel tones.' },
+    { name: 'Haldi', place: 'The Garden Lawn, Rajmahal', start: '2027-02-09T11:00:00+05:30', look: 'Wear yellow or white, and something you do not mind staining.' },
+    { name: 'Mehendi', place: 'The Terrace, Rajmahal', start: '2027-02-09T16:30:00+05:30', look: 'Greens and pinks. Anything you can sit down in for an hour.' },
+    { name: 'Sangeet', place: 'The Grand Lawn, Rajmahal', start: '2027-02-10T19:30:00+05:30', look: 'Glitter, sequins and shoes you can dance in.' },
+    { name: 'Baraat', place: 'Leaves Gulmohar Chowk, arrives at the Rajmahal gate', start: '2027-02-11T18:30:00+05:30', look: 'Bright and festive. Bring your best dance moves.' },
+    { name: 'Pheras', place: 'The Mandap, Rajmahal', start: '2027-02-11T21:12:00+05:30', look: 'Traditional. Reds, golds and jewel tones.' },
   ],
 };
 C.events.forEach((e) => (e.map = mapUrl(C.venue)));
@@ -375,7 +397,7 @@ function signs(names, board, date, plate, shops, hindi) {
     shops: Array.from({ length: n }, (_, i) => [shops[i], hindi[i]].filter(Boolean).join('|')),
   };
 }
-C.sign = signs(['Tara', 'Veer'], LINES.gateBoard, '11 February 2028', LINES.plate, lineList(LINES.shops), lineList(LINES.shopsHindi));
+C.sign = signs(['Tara', 'Veer'], LINES.gateBoard, '11 February 2027', LINES.plate, lineList(LINES.shops), lineList(LINES.shopsHindi));
 let startText = LINES.startBtn;
 
 /* ---------------- guest ---------------- */
@@ -397,7 +419,7 @@ const tone = (f, d = 0.2, type = 'sine', gain = 0.08, slide = 0) => { try { cons
 const sfx = { coin: () => { tone(988, 0.12, 'triangle', 0.07); setTimeout(() => tone(1319, 0.18, 'triangle', 0.06), 70); }, bump: () => tone(110, 0.25, 'sawtooth', 0.12, 0.4), jump: () => tone(300, 0.18, 'sine', 0.05, 1.8), boom: () => tone(70, 0.5, 'sine', 0.06, 0.5), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.4, 'triangle', 0.07), i * 110)) };
 
 /* ---------------- the game ---------------- */
-let api = null, score = 0, played = false, started = false, finished = false, ready = false, noGl = false, dismissTimer = 0;
+let api = null, score = 0, played = false, started = false, finished = false, ready = false, noGl = false, dismissTimer = 0, startAt = 0;
 const body = document.body, gate = $('gate'), stage = $('stage'), pips = [...$('pips').children];
 const flowers = (n) => (n ? `You brought ${n} flower${n === 1 ? '' : 's'}` : 'You made it to the gate');
 const hint = (s) => { $('gateHint').textContent = s; };
@@ -414,10 +436,13 @@ function finish() {
   $('cue').hidden = false;
 }
 function startGame() {
-  if (started || !ready) return; started = true; played = true;
+  if (started || !ready) return; started = true; played = true; startAt = performance.now();
+  // the game clock slows on a slow phone (frames are capped at 50 ms): the run still ends by 13.5 s of real time
+  dismissTimer = setTimeout(finish, 13500);
   try { audio().resume(); } catch {}
   body.classList.remove('locked'); body.classList.add('playing');
   api.start(); buzz(15);
+  $('zones').classList.add('on'); setTimeout(() => $('zones').classList.remove('on'), 4500);
   const c = $('tapcue'); c.textContent = 'Tap left or right to steer'; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 4000);
 }
 function steer(d) { if (!api) return; if (api.state === 'idle') startGame(); else api.steer(d); }
@@ -530,7 +555,7 @@ try {
   api = await gl.baraat($('gameCanvas'), { text: C.sign, onProgress: (n) => { if (!ready) hint(`Preparing your invitation... ${Math.round(n * 100)}%`); } });
   api.redrawText(C.sign); // words that arrived while it loaded
   api.on('coin', (n) => { score = n; const b = $('score'); b.textContent = n; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); sfx.coin(); buzz(6); });
-  api.on('steer', () => sfx.jump());
+  api.on('steer', () => { sfx.jump(); $('zones').classList.remove('on'); });
   api.on('bump', (n) => { pips.forEach((p, i) => p.classList.toggle('on', i < n)); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); sfx.bump(); buzz([40, 30, 40]); });
   api.on('boom', () => sfx.boom());
   api.on('auto', () => { const c = $('tapcue'); c.textContent = 'The baraat is nearly there'; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 3000); });
@@ -540,7 +565,7 @@ try {
     const h = $('arriveScore');
     if (score) { const em = document.createElement('em'); em.textContent = score; h.replaceChildren('You brought ', em, ` flower${score === 1 ? '' : 's'}`); } else h.textContent = flowers(0);
     body.classList.add('arrived'); sfx.win(); buzz([30, 60, 30, 60, 90]);
-    dismissTimer = setTimeout(finish, 3500); // never hold a guest at the gate
+    clearTimeout(dismissTimer); dismissTimer = setTimeout(finish, Math.min(3500, Math.max(1200, 13500 - (performance.now() - startAt)))); // never hold a guest at the gate
   });
   ready = true; hint('Tap anywhere to start');
   $('openBtn').disabled = false;
@@ -548,7 +573,7 @@ try {
 } catch (e) {
   console.warn('3D unavailable', e);
   noGl = true;
-  $('gateHint').hidden = true; $('openBtn').textContent = 'Open the invitation'; $('openBtn').disabled = false;
+  $('gateHint').hidden = true; for (const id of ['how', 'keys', 'howSafe']) $(id).style.display = 'none'; $('openBtn').textContent = 'Open the invitation'; $('openBtn').disabled = false;
   $('gateSub').textContent = 'The baraat is on its way.'; $('gateSub').hidden = false; $('gateSub').style.removeProperty('display');
 }
 </script>
