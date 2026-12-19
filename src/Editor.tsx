@@ -197,15 +197,15 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
   const fitOf = (key: number) => ({ ...PHOTO_FIT, ...invite.photos?.[key] })
   const setFit = (key: number, f: Photo) => setInvite((i) => i && { ...i, photos: { ...i.photos, [key]: f } })
   const [cuttingPhoto, setCuttingPhoto] = useState(-1)
-  const pickPhoto = async (key: number, file?: File, sticker?: boolean) => {
+  const pickPhoto = async (key: number, file?: File, sticker?: boolean, die?: boolean) => {
     if (!file) return
     try {
       // A sticker photo is the person cut out of it, so only they show on the card (card/faces.ts).
       if (sticker) {
         setCuttingPhoto(key)
         try {
-          const url = await import('./card/faces').then((m) => m.cutOut(file))
-          setFit(key, { ...PHOTO_FIT, src: url, cut: true })
+          const url = await import('./card/faces').then((m) => m.cutOut(file, 720, die))
+          setFit(key, { ...PHOTO_FIT, src: url, cut: true, ...(die && { edge: true }) })
           track('photo_upload', { template: invite.templateId })
           return
         } catch (e) {
@@ -872,7 +872,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                       <div className={`flex flex-wrap gap-2 ${facesFixed ? 'hidden' : ''}`}>
                         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-wine px-4 py-2 text-sm pointer-coarse:min-h-11 text-rose hover:bg-wine-deep focus-within:ring-2 focus-within:ring-zari/60">
                           {cuttingPhoto === slot.key ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />} {cuttingPhoto === slot.key ? 'Cutting out…' : ownPhoto ? 'Change photo' : 'Upload photo'}
-                          <input type="file" accept="image/*" className="sr-only" disabled={cuttingPhoto >= 0} onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0], slot.sticker), (e.target.value = ''))} />
+                          <input type="file" accept="image/*" className="sr-only" disabled={cuttingPhoto >= 0} onChange={(e) => (pickPhoto(slot.key, e.target.files?.[0], slot.sticker, 'die' in slot && slot.die), (e.target.value = ''))} />
                         </label>
                         {invite.photos?.[slot.key] && (
                           <button onClick={() => resetPhoto(slot.key)} className="rounded-full px-4 py-2 text-sm pointer-coarse:min-h-11 text-wine ring-1 ring-wine/25 hover:bg-wine/5">
@@ -1734,21 +1734,22 @@ function PhotoCrop({ slot, art, fit, onChange }: { slot: { box: number[]; src: s
   return (
     <div className="space-y-2">
       <div
-        className="relative cursor-grab touch-none overflow-hidden rounded ring-1 ring-wine/15 active:cursor-grabbing"
+        className={`relative cursor-grab touch-none rounded ring-1 ring-wine/15 active:cursor-grabbing ${fit.edge ? '' : 'overflow-hidden'}`}
         style={{ width: fw, height: fh }}
         onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), (drag.current = { x: e.clientX, y: e.clientY, fit }))}
         onPointerMove={move}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       >
-        <img ref={img} src={fit.src ?? slot.src} alt="" draggable={false} className={`size-full ${fit.cut ? 'object-contain' : 'object-cover'}`} style={fit.cut ? undefined : photoStyle(fit)} />
+        <img ref={img} src={fit.src ?? slot.src} alt="" draggable={false} className={`size-full ${fit.cut ? 'object-contain' : 'object-cover'}`} style={fit.cut ? { objectPosition: '50% 100%', ...(fit.edge && { transform: `scale(${fit.zoom})`, transformOrigin: '50% 100%' }) } : photoStyle(fit)} />
         {/* The artwork around the window, cropped to the frame, so the couple sees where the arch cuts the photo. */}
         {!slot.sticker && <div
           className="pointer-events-none absolute inset-0"
           style={{ background: `url("${art}") ${bw < 540 ? (bx * 100) / (540 - bw) : 0}% ${(by * 100) / (960 - bh)}% / ${(540 * 100) / bw}% auto no-repeat` }}
         />}
       </div>
-      {!fit.cut && <input type="range" min={1} max={3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />}
+      {/* A painted-edge sticker zooms smaller or a little bigger, about the foot of its box, as it sits on the card. */}
+      {(!fit.cut || fit.edge) && <input type="range" min={fit.edge ? 0.6 : 1} max={fit.edge ? 1.2 : 3} step={0.05} value={fit.zoom} aria-label="Zoom photo" className="w-full accent-wine" onChange={(e) => onChange({ ...fit, zoom: +e.target.value })} />}
     </div>
   )
 }

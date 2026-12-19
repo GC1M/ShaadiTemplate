@@ -111,9 +111,9 @@ export interface Design {
     // stickers: photos set on top of the page's artwork (a cut-out of a person with a white edge, a snapshot stuck on), each
     // in a box [x, y, w, h] in story px, with the sample's own cut-out in src. The family's photo takes its place as a
     // sticker-framed rectangle (same key as a window: where it is kept in Invite.photos; one key may sit in several
-    // boxes, so one photo shows in each). at: seconds into the page's video it appears and, if given, goes (a sticker with
+    // boxes, so one photo shows in each). die: the family's cut-out gets the samples' die-cut edge painted in (faces.ts dieCut). at: seconds into the page's video it appears and, if given, goes (a sticker with
     // no end stays, and is the one the still shows); without a video it only shows when it has no end.
-    stickers?: { box: [number, number, number, number]; src: string; key: number; label?: string; at?: [number, number?] }[]
+    stickers?: { box: [number, number, number, number]; src: string; key: number; label?: string; at?: [number, number?]; die?: boolean }[]
     boxes?: [number, number, number, number][]
     // faces: the couple's faces, which the family can swap for their own photos (Faces).
     faces?: Faces
