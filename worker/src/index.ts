@@ -576,7 +576,7 @@ const FINISHING = 'The couple are still finishing this wedding website. Please c
 // made before PAID_SITES_FROM keeps its design free.
 // ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
 // sites are all gone a few days after their weddings, so this closes itself.
-const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
 const THEME_PAISE = 19900
 const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
 const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM

@@ -6,6 +6,8 @@ import { track } from '../analytics'
 import { api, API } from './api'
 import { Music, youTubeId } from './music'
 import { Backdrop, Blessings, Shagun, GuestPhotos, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
+// Shehar Sketch's names hand (the card app loads it in App.tsx, which a couple's site never loads).
+import '@fontsource/mrs-saint-delafield/400.css'
 import './organza.css'
 import './site.css'
 // Peeli Gaadi's two hands (the card app loads them in App.tsx, which a couple's site never loads).

@@ -22,7 +22,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, THEME_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -1363,6 +1363,33 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
           {mailed === 'queued' && <p className="mt-2 text-ink/70">We'll email you a link to keep editing this card within a day.</p>}
           {mailed === 'failed' && <p className="mt-2 text-ink/70">We could not email your link. Use "Send this draft to my WhatsApp" in the form instead.</p>}
           {premiumCode() && <p className="mt-2 text-ink/70">Your Premium code for the website: <span className="font-medium text-ink">{premiumCode()}</span>. It is kept in this browser and goes in the website editor's Premium section.</p>}
+          {(() => {
+            const set = setOf(invite.templateId)
+            if (!set) return null
+            // The matching pieces of this card's set, each at its own price (no set discount), after the family has a card in hand.
+            const others = set.cards.filter((id) => id !== invite.templateId)
+            return (
+              <div className="mt-4 rounded-sm border border-zari/40 bg-white/60 px-4 py-3 text-sm">
+                <p className="font-medium text-ink">Same look, other pieces</p>
+                <ul className="mt-1.5 space-y-1">
+                  {others.map((id) => (
+                    <li key={id}>
+                      <a href={`/#template/${id}`} onClick={() => track('set_next', { from: invite.templateId, to: id })} className="text-wine underline underline-offset-2">
+                        {id.endsWith('save-the-date') ? 'Save the date video' : 'Wedding invitation'}
+                      </a>{' '}
+                      <span className="text-ink/60">{PAID[id] ? `${cardPrice(PAID[id])} to download` : 'Free'}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <a href={`/websites/${set.site}/edit/`} onClick={() => track('set_next', { from: invite.templateId, to: 'website' })} className="text-wine underline underline-offset-2">
+                      Wedding website
+                    </a>{' '}
+                    <span className="text-ink/60">{THEME_PRICE}, Premium included</span>
+                  </li>
+                </ul>
+              </div>
+            )
+          })()}
           <a
             href="/websites/"
             onClick={() => {

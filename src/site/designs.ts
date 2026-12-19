@@ -146,6 +146,21 @@ const CORMORANT = '"Cormorant Garamond", Georgia, serif'
 const PINYON = '"Pinyon Script", cursive'
 const GREAT_VIBES = '"Great Vibes", cursive'
 
+// Shehar Sketch's own ink drawings (public/site-art/shehar-sketch/), the same sketchbook as the save the date and
+// the wedding invitation of that name. Licensed art, so no credit line.
+const sketch = (name: string, alt: string, pos = 'center'): Photo => ({ src: `/site-art/shehar-sketch/${name}.webp`, small: `/site-art/shehar-sketch/${name}-sm.webp`, alt, pos })
+const SKETCH = {
+  mandap: sketch('mandap', 'An ink sketch of a bride in a red lehenga and a groom in an ivory sherwani holding hands before a marigold mandap', '50% 78%'),
+  gate: sketch('gate', 'An ink sketch of an old haveli gate under an arch of pink flowers and string lights', '50% 42%'),
+  doors: sketch('doors', 'An ink sketch of tall wooden doors on a quiet street, with lanterns and potted plants', '50% 70%'),
+  street: sketch('street', 'An ink sketch of a city street with balconies, lanterns and a flowering branch'),
+  haldi: sketch('haldi', 'An ink sketch of a brass bowl of marigolds for the haldi'),
+  dholak: sketch('dholak', 'An ink sketch of a dholak and a pair of dandiya sticks'),
+  mehendi: sketch('mehendi', 'An ink sketch of a mehendi cone beside a hand with a henna pattern'),
+  sky: sketch('gate', 'An ink sketch of birds crossing an open sky above an old haveli gate', '50% 12%'),
+  car: sketch('car', 'An ink sketch of a vintage wedding car with a flower garland on its bonnet', '35% 50%'),
+}
+
 // Peeli Gaadi's own paintings (public/site-art/peeli-gaadi/), the same miniature style as the Peeli Gaadi save the
 // date and wedding invitation of that name. Licensed art, so no credit line.
 const painted = (name: string, alt: string, pos = 'center'): Photo => ({ src: `/site-art/peeli-gaadi/${name}.webp`, small: `/site-art/peeli-gaadi/${name}-sm.webp`, alt, pos })
@@ -846,6 +861,43 @@ export const LOOKS: Look[] = [
     },
   },
   {
+    id: 'shehar-sketch',
+    name: 'Shehar Sketch',
+    blurb: 'Ink sketches on cream paper and a marigold mandap. Matches the Shehar Sketch cards.',
+    tradition: 'Hindu wedding · Jaipur',
+    tour: 'Black ink on cream paper, set in Marcellus with a Mrs Saint Delafield hand, from the same sketchbook as the Shehar Sketch save the date and wedding invitation. Every picture is a drawing, not a photograph: the couple in a red lehenga and an ivory sherwani before a marigold mandap open the page beside a paper panel with the names, an old haveli gate under an arch of flowers holds the venue, a city street with lanterns sits behind the RSVP and birds over an open sky behind the blessings. Each function has its own small sketch: a bowl of marigolds for the haldi, a mehendi cone, a dholak for the sangeet and a garlanded vintage car for the wedding. Maroon type and ink-blue dates follow the cards.',
+    layout: 'split',
+    doors: '/site-art/shehar-sketch/doors.webp',
+    cover: '/site-art/shehar-sketch/cover.webp',
+    theme: { bg: '#f5eee0', raised: '#ece1cc', accent: '#0f2459', text: '#5a0a14', soft: '#b5546a', display: '"Marcellus", Georgia, serif', script: '"Mrs Saint Delafield", cursive' },
+    demo: {
+      couple: ['Kavya', 'Sahil'],
+      nativeNames: 'काव्या संग साहिल',
+      families: ['Kavya’s family', 'Sahil’s family'],
+      parents: ['Daughter of Smt. Neelam and Shri Rajesh Kapoor', 'Son of Smt. Ritu and Shri Anil Shah'],
+      notes: ['Samode is an hour from Jaipur. Buses leave the city at 3 pm on both days.', 'January nights in the hills are cold. Bring a shawl for the pheras.', 'The sangeet is in the Durbar Hall. Dance shoes, not heels.'],
+      compliments: ['Shri Vinod Kapoor and family', 'Smt. Meena Shah and family'],
+      city: 'Jaipur',
+      venue: 'Samode Haveli, Gangapole, Jaipur',
+      invite: 'Together with their families, Kavya and Sahil invite you to their wedding.',
+      rsvpBy: '20 December',
+      music: song('lamhon-2'),
+      story: [
+        { year: '2019', title: 'A borrowed sketchbook', body: 'She left hers on a bus in Jaipur. He found it, drew one page of his own, and returned it.', photo: SKETCH.street },
+        { year: '2023', title: 'Every street in the Pink City', body: 'Four years of Sunday walks, one drawing each, and a sketchbook that filled up.', photo: SKETCH.doors },
+        { year: '2026', title: 'The last page', body: 'He drew a mandap on it and wrote one question underneath.', photo: SKETCH.mandap },
+      ],
+      mainEvent: 3,
+      events: [
+        { name: 'Haldi', date: '2027-01-16', time: '10:00', where: '10 am, at the family home', note: 'Turmeric, marigolds and every cousin in yellow.', photo: SKETCH.haldi },
+        { name: 'Mehendi', date: '2027-01-16', time: '16:00', where: '4 pm, on the garden lawns', note: 'Henna, folk songs and chai. Wear green or pink.', photo: SKETCH.mehendi },
+        { name: 'Sangeet', date: '2027-01-16', time: '20:00', where: '8 pm, in the Durbar Hall', note: 'Both families have rehearsed. Nobody is ready.', photo: SKETCH.dholak },
+        { name: 'Wedding', date: '2027-01-17', time: '19:00', where: '7 pm baraat, pheras at the auspicious hour', note: 'The baraat, the varmala and seven pheras under the stars.', photo: SKETCH.car },
+      ],
+      photos: { hero: SKETCH.mandap, venue: SKETCH.gate, rsvp: SKETCH.street, bless: SKETCH.sky, gallery: [SKETCH.mandap, SKETCH.gate, SKETCH.street, SKETCH.doors] },
+    },
+  },
+  {
     id: 'mahal',
     name: 'Mahal at Dusk',
     blurb: 'A painted palace at dusk, elephants and a curtain the couple pull open.',
@@ -1323,7 +1375,7 @@ export function designTour(d: Design) {
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 // Website designs that cost ₹199 (THEME_PRICE in src/price.ts), Premium included; the Worker's PAID_SITES is the same list.
-export const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
 export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).
