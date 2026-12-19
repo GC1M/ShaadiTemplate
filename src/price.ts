@@ -58,11 +58,14 @@ export const checkoutJs = () =>
         setTimeout(() => done(false), 8000)
       })
 
-// Wedding website designs that cost THEME_PRICE, Premium included: publishing and editing are free, guests can open the
+// Wedding website designs that cost DESIGN_PRICE (THEME_PRICE with Premium, for a set): publishing and editing are free, guests can open the
 // site once it is paid. The Worker's PAID_SITES and THEME_PAISE say the same (keep them in step); sites made before
 // 19 Dec 2026 keep these designs free. Dollars go by WhatsApp, as Premium does.
 export { PAID_SITES } from './site/designs'
 export const THEME_PRICE = price('₹199', '$12')
+// The design alone (no Premium): guests can open the site once this is paid (worker DESIGN_PAISE, plan "design"). Premium is
+// a separate upgrade after it. THEME_PRICE stays the price of the design with Premium (a set, or both at once).
+export const DESIGN_PRICE = price('₹49', '$4')
 
 // Designs that cost money to download. INR intro prices run until OFFER_ENDS (midnight India time): ₹19 / ₹9 while
 // the offer is live, then ₹79 (video MP4) / ₹39 (static PDF, PNG, Send). USD stays $9 / $4 either way (decision pending).
@@ -79,7 +82,7 @@ export const CARD_PRICE: Record<PaidKind, [number, number]> = LIVE
 export const afterPrice = (k: PaidKind) => price(`₹${AFTER[k][0]}`, `$${AFTER[k][1]}`)
 // No prototype, so an id like __proto__ from a made-up link finds nothing.
 export const PAID: Record<string, PaidKind> = Object.assign(Object.create(null), {
-  'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static',
+  'van-utsav-kankotri': 'static', 'sandhya-kankotri': 'static', 'raj-mahel-kankotri': 'static', 'peeli-gaadi-wedding': 'static',
   'shehar-sketch-save-the-date': 'video', 'gulabi-haveli-save-the-date': 'video',
   'peeli-gaadi-save-the-date': 'video', 'garden-terrace-mehndi': 'video', 'missing-puzzle-save-the-date': 'video',
   'lake-palace-save-the-date': 'video', 'meet-the-couple-save-the-date': 'video', 'tic-tac-toe-save-the-date': 'video', 'two-cities-save-the-date': 'video',
@@ -147,12 +150,85 @@ export const cardPrice = (k: PaidKind) => {
   return price(`₹${inr}`, `$${usd}`)
 }
 
-// A matching set: one painted look across a save the date, a wedding invitation and a wedding website. Each piece is
-// still bought on its own at its own price (no set discount); the set only shows families the other pieces. site is a
-// website design id (src/site/designs.ts), cover its opening picture.
+// A matching set: one painted look across a save the date, a wedding invitation and a wedding website. Each piece can be
+// bought on its own at its own price, or all three together for SET_PRICE (rupees only, worker kind "set", src/setPay.ts). site is a
+// website design id (src/site/designs.ts), cover its opening picture, shots the site's own pictures (public/site-art/<site>/)
+// that the gallery's website tile scrolls through below the cover.
 export const SETS = [
-  { id: 'shehar-sketch', name: 'Shehar Sketch', cards: ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'], site: 'shehar-sketch', cover: '/site-art/shehar-sketch/cover.webp' },
+  { id: 'shehar-sketch', name: 'Shehar Sketch', cards: ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'], site: 'shehar-sketch', cover: '/site-art/shehar-sketch/cover.webp', shots: ['mandap-sm', 'haldi-sm', 'mehendi-sm'] },
+  { id: 'peeli-gaadi', name: 'Peeli Gaadi', cards: ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'], site: 'peeli-gaadi', cover: '/site-art/peeli-gaadi/cover.webp', shots: ['hero-sm', 'haldi-sm', 'mehendi-sm'] },
 ] as const
+export const SET_PRICE = 199 // keep equal to the Worker's FULL_PAISE.set
+// What the three pieces cost apart less SET_PRICE (video + invitation + website at their full prices), in rupees.
+export const setSaving = (set: (typeof SETS)[number]) => set.cards.reduce((n, id) => n + cardValue(PAID[id]), 0) + 199 - SET_PRICE
+// A set bought together (src/setPay.ts): this browser keeps its link token and, once fixed, the couple's names ("a|b",
+// as setPair gives them, the Worker's pairKey) under setlock:<set id>. Each of its cards holds "<ST- code>|set" until
+// its first download, which fixes the names for the whole set (on the Worker too, so every device and the website
+// follow) and turns the card's own unlock into the usual "<code>|<names>".
+export const setPair = (n: [string, string] | null) => {
+  const v = n?.map((x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim())
+  return v && v[0] && v[1] ? v.sort().join('|') : ''
+}
+type SetLock = { token: string; names: string | null }
+export const setLock = (id: string): SetLock | null => {
+  try {
+    return JSON.parse(localStorage.getItem(`setlock:${id}`) ?? 'null')
+  } catch {
+    return null
+  }
+}
+export const keepSetLock = (id: string, lock: SetLock) => {
+  try {
+    localStorage.setItem(`setlock:${id}`, JSON.stringify(lock))
+  } catch {
+    /* storage off: the set link opens it again */
+  }
+}
+// A set card still waiting for the set's names: unlocked once the family's own names are on it and they are the set's
+// (or the set has none fixed yet). Sample names never count.
+const setOk = (inv: Invite) => {
+  const lock = setLock(setOf(inv.templateId)?.id ?? '')
+  const pair = setPair(cardCouple(inv))
+  return !!lock && !!pair && (!lock.names || lock.names === pair)
+}
+// This card's set already has other names fixed: the editor says so instead of only asking to pay.
+export const setOther = (inv: Invite) => {
+  const k = PAID[inv.templateId]
+  const lock = setLock(setOf(inv.templateId)?.id ?? '')
+  try {
+    return !!k && !!lock?.names && (localStorage.getItem(slot(inv.templateId, k)) ?? '').endsWith('|set') && setPair(cardCouple(inv)) !== lock.names ? lock.names.split('|').map((n) => n.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())).join(' & ') : ''
+  } catch {
+    return ''
+  }
+}
+// The first download of a set card: fixes the set's names on the Worker (the first device wins; the answer is the names
+// fixed) and this card's unlock to them. False when the set already holds other names.
+export async function fixSet(inv: Invite) {
+  const set = setOf(inv.templateId)
+  const lock = set && setLock(set.id)
+  const k = PAID[inv.templateId]
+  const v = k && localStorage.getItem(slot(inv.templateId, k))
+  if (!set || !lock || !k || !v?.endsWith('|set')) return true
+  const couple = cardCouple(inv)
+  const pair = setPair(couple)
+  if (!pair) return false
+  if (!lock.names) {
+    const r = await api<{ names: string | null }>('sets/open', { method: 'POST', body: { token: lock.token, names: couple } })
+    lock.names = r.names
+    keepSetLock(set.id, lock)
+  }
+  if (lock.names !== pair) return false
+  localStorage.setItem(slot(inv.templateId, k), `${v.split('|')[0]}|${coupleNames(inv)}`)
+  return true
+}
+export const setWaits = (inv: Invite) => {
+  const k = PAID[inv.templateId]
+  try {
+    return !!k && (localStorage.getItem(slot(inv.templateId, k)) ?? '').endsWith('|set')
+  } catch {
+    return false
+  }
+}
 export const setOf = (templateId: string) => SETS.find((s) => (s.cards as readonly string[]).includes(templateId))
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see
@@ -161,7 +237,7 @@ export const setOf = (templateId: string) => SETS.find((s) => (s.cards as readon
 // fixed instead (WORDS): a forwarded link gives only the same card the family already sends.
 export const NAMES: Record<string, 'cover' | [number, number][]> = Object.assign(Object.create(null), {
   'sandhya-kankotri': 'cover', 'van-utsav-kankotri': [[0, 1], [1, 4], [3, 4]], 'raj-mahel-kankotri': [[0, 4], [1, 4]],
-  'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]],
+  'shehar-sketch-save-the-date': [[0, 0]], 'gulabi-haveli-save-the-date': [[0, 2]], 'peeli-gaadi-save-the-date': [[0, 3]], 'peeli-gaadi-wedding': [[0, 1]],
   'garden-terrace-mehndi': [[1, 0]], 'missing-puzzle-save-the-date': [[1, 3]],
   'lake-palace-save-the-date': [[0, 3]], 'meet-the-couple-save-the-date': [[0, 14], [0, 16], [0, 17]], 'tic-tac-toe-save-the-date': [[0, 3]],
   'two-cities-save-the-date': [[0, 7], [0, 9]], 'power-couple-save-the-date': [[0, 3], [0, 12]], 'we-are-next-save-the-date': [[0, 0], [0, 1], [0, 2]],
@@ -272,6 +348,7 @@ export function unlocked(inv: Invite, k: PaidKind) {
   try {
     if (localStorage.getItem('paid:team') === '1') return true
     const v = localStorage.getItem(slot(inv.templateId, k))
+    if (v?.endsWith('|set')) return setOk(inv)
     const names = v?.includes('|') && v.slice(v.indexOf('|') + 1)
     if (names && names.endsWith('|f:*')) return names.slice(0, -4) === coupleNames(inv, false)
     return !!v && (!names || names === '*' || names === coupleNames(inv))
@@ -300,7 +377,7 @@ export function fixedBoxes(inv: Invite, i: number) {
     const at = NAMES[inv.templateId]
     const k = PAID[inv.templateId]
     const v = k && localStorage.getItem('paid:team') !== '1' && localStorage.getItem(slot(inv.templateId, k))
-    if (!at || !v || !v.includes('|') || v.endsWith('|*') || !unlocked(inv, k)) return []
+    if (!at || !v || !v.includes('|') || v.endsWith('|*') || v.endsWith('|set') || !unlocked(inv, k)) return []
     return at === 'cover' ? (inv.pages[i]?.kind === 'cover' ? ['bride.name', 'groom.name'] : []) : at.filter(([a]) => a === i).map(([, j]) => `sections.${j}.body`)
   } catch {
     return []
@@ -361,7 +438,7 @@ export function paidBy(inv: Invite) {
     const k = PAID[inv.templateId]
     const all = k && NAMES[inv.templateId] && unlocked(inv, k) && localStorage.getItem(slot(inv.templateId, k))
     // Not while a payment to change names leaves them open ("|*"): the link would unlock any names. The next download fixes them.
-    const v = all && !all.endsWith('|*') && all.split('|')[0]
+    const v = all && !all.endsWith('|*') && !all.endsWith('|set') && all.split('|')[0]
     return v && /^((?:plink|pay)_[A-Za-z0-9]+|ST-[A-Z0-9-]{9})$/.test(v) ? v : undefined
   } catch {
     return undefined

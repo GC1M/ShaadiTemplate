@@ -1079,3 +1079,90 @@
   padding: 0 1.7rem;
   font-size: 1.05rem;
 }
+
+/* Painted doors: each door shows its own half of one picture; on a wide screen the whole picture stands in the
+   middle on the page colour, and a soft wash of paper keeps the seal and names readable over the drawing. */
+.st-gate[data-art] .st-door {
+  background: var(--ov-kohl);
+  overflow: hidden;
+}
+.st-door-art {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 198%;
+  max-width: none;
+  object-fit: cover;
+}
+.st-door-l .st-door-art {
+  left: 0;
+}
+.st-door-r .st-door-art {
+  right: 0;
+}
+@media (orientation: landscape) {
+  .st-door-art {
+    object-fit: contain;
+  }
+}
+/* The seal's pressed letters are a darker shade of a gold accent; on an ink-blue seal they need the paper colour. */
+.st-gate[data-art] .st-seal {
+  color: var(--ov-kohl);
+}
+@media (orientation: landscape) {
+  /* Fade the drawing's sides into the paper, so it does not stand as a strip in the middle of a wide screen. */
+  .st-door-art {
+    --edge: calc(50% - 27.9vh);
+    mask-image: linear-gradient(to right, transparent var(--edge), #000 calc(var(--edge) + 90px), #000 calc(100% - var(--edge) - 90px), transparent calc(100% - var(--edge)));
+  }
+}
+/* A paper label with an ink hairline behind the seal and the words, so nothing sits on the door's lines. */
+.st-gate[data-art] .st-gate-center {
+  inset: 0;
+  margin: auto;
+  width: min(80vw, 310px);
+  height: fit-content;
+  padding: 1.5rem 1rem;
+  background: var(--ov-kohl);
+  border: 1px solid var(--ov-mogra);
+}
+.st-gate[data-art] .st-gate-center > p:last-child {
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  opacity: 1;
+}
+
+/* Peeli Gaadi: flat paint, so no gloss, halos or shadows on the seal, the rod or the names. */
+.st[data-look='peeli-gaadi'] .st-glow {
+  text-shadow: none;
+}
+.st[data-look='peeli-gaadi'] .st-seal {
+  background: var(--ov-zari);
+  box-shadow:
+    0 0 0 4px var(--ov-kohl),
+    0 0 0 5px var(--ov-zari);
+}
+.st[data-look='peeli-gaadi'] .st-rod {
+  height: 1px;
+  border-radius: 0;
+  background: var(--ov-mogra);
+  box-shadow: none;
+}
+.st[data-look='peeli-gaadi'] .st-rod::before,
+.st[data-look='peeli-gaadi'] .st-rod::after {
+  width: 7px;
+  height: 7px;
+  border-radius: 0;
+  background: var(--ov-mogra);
+  transform: translateY(-50%) rotate(45deg);
+}
+.st[data-look='peeli-gaadi'] .st-rod::before {
+  left: -4px;
+}
+.st[data-look='peeli-gaadi'] .st-rod::after {
+  right: -4px;
+}
+.st[data-look='peeli-gaadi'] .st-paper {
+  background: var(--st-panel);
+  border-inline: 1px solid color-mix(in srgb, var(--ov-mogra) 40%, transparent);
+}

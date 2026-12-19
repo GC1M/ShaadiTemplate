@@ -38,7 +38,8 @@ import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { cardPrice, keepFriendCode, PAID, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { cardPrice, keepFriendCode, PAID, RUPEES, SET_PRICE, setLock, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { openSetLink, paySet, resumeSet } from './setPay'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -504,6 +505,7 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
+// The 18 Dec Peeli Gaadi wedding invitation (paid, the save the date's matching invite) has no opens yet, so it closes the paid group.
 // The two 11 Dec mehndi cards (mehendi-mehfil paid, dancing-couple-mehndi free and featured) have no opens yet, so they close their groups.
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (to 14 Dec 2026 report),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
@@ -515,7 +517,7 @@ const ORDER = [
   'power-couple-save-the-date', 'two-cities-save-the-date', 'lake-palace-save-the-date',
   'two-cities-diagonal-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation',
   'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'two-cities-line-art-save-the-date',
-  'meadow-haldi-invitation', 'mehendi-mehfil', 'shehar-sketch-wedding', 'safar-save-the-date',
+  'meadow-haldi-invitation', 'mehendi-mehfil', 'shehar-sketch-wedding', 'peeli-gaadi-wedding', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'kamal-saath-chandla',
   'meadow-vows-engagement', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi',
   'marigold-arch-mehndi', 'emerald-damask-mehndi', 'rose-lantern-haldi', 'rose-lantern-mehndi',
@@ -546,17 +548,42 @@ const withFreeEveryRow = (ts: Template[]) => {
 // own. Shown on the All tab with no filter set, so it never replaces the filters' labels. Sets sit side by side (two
 // columns from the small breakpoint), so a second set fits next to the first.
 function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: string }) {
+  // Which set is being paid for, which is bought in this browser, and why a payment did not finish.
+  const [busy, setBusy] = useState('')
+  const [, setTick] = useState(0)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState('')
+  // A set bought here or opened from its link (?set=<token>, which then leaves the address) shows as owned.
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('set')
+    if (token) {
+      history.replaceState(null, '', location.pathname + location.hash)
+      openSetLink(token).then(
+        (id) => (setTick((n) => n + 1), requestAnimationFrame(() => document.getElementById(`set-${id}`)?.scrollIntoView({ block: 'center' }))),
+        (e: Error) => setError(e.message),
+      )
+    } else if (RUPEES) resumeSet().then((id) => id && setTick((n) => n + 1))
+  }, [])
+  const buy = (id: string) => {
+    setBusy(id)
+    setError('')
+    paySet(id)
+      .then(() => setTick((n) => n + 1))
+      .catch((e: Error) => e.message && setError(e.message))
+      .finally(() => setBusy(''))
+  }
   return (
     <div className="mt-10 grid gap-5 sm:grid-cols-2">
       {SETS.map((set) => {
         const cards = set.cards.map((id) => TEMPLATES.find((t) => t.id === id)).filter((t): t is Template => !!t)
+        const owned = setLock(set.id)
         const tile = 'group flex w-[30%] min-w-0 flex-col text-left sm:w-40'
         const img = 'aspect-[9/16] w-full rounded-sm object-cover shadow-md ring-1 ring-wine/15 transition-transform duration-300 group-hover:-translate-y-1'
         return (
-          <section key={set.id} aria-label={`${set.name} set`} className="min-w-0 rounded-sm border border-zari/40 bg-white/50 p-4 sm:p-6">
+          <section key={set.id} id={`set-${set.id}`} aria-label={`${set.name} set`} className="min-w-0 rounded-sm border border-zari/40 bg-white/50 p-4 sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-wine/70">Matching set</p>
             <h3 className="font-display text-2xl leading-snug">{set.name}</h3>
-            <p className="mt-1 max-w-[46ch] text-sm text-ink/65">One look for the whole wedding. Buy only the pieces you need, each at its own price.</p>
+            <p className="mt-1 max-w-[46ch] text-sm text-ink/65">{RUPEES ? 'One look for the whole wedding. Buy the pieces you need, or all three together and save.' : 'One look for the whole wedding. Buy only the pieces you need, each at its own price.'}</p>
             <div className="mt-4 flex gap-3 sm:gap-5">
               {cards.map((t) => (
                 <a key={t.id} href={`templates/${t.id}.html`} onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey || e.button ? undefined : (e.preventDefault(), track('set_open', { set: set.id, piece: t.id }), onOpen(t)))} className={tile}>
@@ -569,14 +596,102 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
                 </a>
               ))}
               <a href={`websites/${set.site}/`} onClick={() => track('set_open', { set: set.id, piece: 'website' })} className={tile}>
-                <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className={img} />
+                <SiteReel set={set} className={img} />
                 <span className="mt-2 text-[13px] font-medium leading-tight">Wedding website</span>
                 <span className="text-xs text-ink/60">{THEME_PRICE} with Premium</span>
               </a>
             </div>
+            {(RUPEES || owned) && (
+              <div className="mt-4 rounded-sm bg-wine px-3.5 py-3 text-paper sm:px-4">
+                {owned ? (
+                  <div className="space-y-2.5 text-sm">
+                    <p className="leading-relaxed">
+                      Your set is paid.{' '}
+                      {owned.names ? `Names on all three: ${owned.names.split('|').map((n) => n.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())).join(' & ')}.` : 'The names you download first are fixed on all three.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {cards.map((t) => (
+                        <button key={t.id} type="button" onClick={() => onOpen(t)} className="zari-button min-h-11 rounded-sm px-3.5 font-medium text-wine-deep">
+                          {t.event === 'save-the-date' ? 'Make the save the date' : 'Make the invitation'}
+                        </button>
+                      ))}
+                      <a href={`websites/${set.site}/edit/`} className="zari-button inline-flex min-h-11 items-center rounded-sm px-3.5 font-medium text-wine-deep">
+                        Make the website
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(`${location.origin}/?set=${owned.token}`).then(() => setCopied(set.id))}
+                      className="min-h-11 text-left text-paper/80 underline underline-offset-2"
+                    >
+                      {copied === set.id ? 'Set link copied. Keep it private: it opens your set on any phone.' : 'Copy your set link (opens all three on any phone)'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+                    <div className="min-w-0">
+                      <p className="flex items-baseline gap-2 leading-none">
+                        <span className="font-display text-[26px]">₹{SET_PRICE}</span>
+                        <s className="text-sm text-paper/55">₹{SET_PRICE + setSaving(set)}</s>
+                        <span className="text-sm font-medium text-zari-light">Save ₹{setSaving(set)}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-paper/70">All three, website with Premium</p>
+                    </div>
+                    <button type="button" disabled={!!busy} onClick={() => buy(set.id)} className="zari-button min-h-11 w-full rounded-sm px-5 text-sm font-medium text-wine-deep disabled:opacity-60 sm:w-auto">
+                      {busy === set.id ? 'Opening payment...' : 'Buy the set'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         )
       })}
+      {error && <p role="alert" className="text-sm text-wine sm:col-span-2">{error}</p>}
+    </div>
+  )
+}
+
+// The set's website, scrolled like a guest would: the cover, then the site's own pictures, and back up. Plays only while on
+// screen; with reduced motion it stays on the cover.
+function SiteReel({ set, className }: { set: (typeof SETS)[number]; className: string }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const f = frame.current
+    const s = strip.current
+    if (!f || !s || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let run: Animation | null = null
+    let seenNow = false
+    let gone = false
+    // The strip's height is known once its pictures load (they load lazily, when the tile nears the screen).
+    const start = () =>
+      Promise.all([...s.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined))).then(() => {
+        if (gone || run) return
+        const down = `translateY(-${s.offsetHeight - f.offsetHeight}px)`
+        run = s.animate(
+          [{ transform: 'none' }, { transform: 'none', offset: 0.15 }, { transform: down, offset: 0.6 }, { transform: down, offset: 0.75 }, { transform: 'none' }],
+          { duration: 16000, iterations: Infinity, easing: 'ease-in-out' },
+        )
+        if (!seenNow) run.pause()
+      })
+    const seen = new IntersectionObserver(([e]) => {
+      seenNow = e.isIntersecting
+      if (!seenNow) return run?.pause()
+      if (run) run.play()
+      else void start()
+    })
+    seen.observe(f)
+    return () => ((gone = true), seen.disconnect(), run?.cancel())
+  }, [])
+  return (
+    <div ref={frame} className={`relative aspect-[9/16] overflow-hidden ${className}`}>
+      <div ref={strip} className="absolute inset-x-0 top-0">
+        <img src={set.cover} width={500} height={1000} loading="lazy" alt={`${set.name} wedding website`} className="block w-full" />
+        {set.shots.map((n) => (
+          <img key={n} src={`/site-art/${set.site}/${n}.webp`} loading="lazy" alt="" className="block w-full" />
+        ))}
+      </div>
     </div>
   )
 }

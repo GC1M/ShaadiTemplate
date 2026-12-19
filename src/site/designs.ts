@@ -164,6 +164,20 @@ const SKETCH = {
   car: sketch('car', 'An ink sketch of a vintage wedding car with a flower garland on its bonnet', '35% 50%'),
 }
 
+// Peeli Gaadi's own paintings (public/site-art/peeli-gaadi/), the same miniature style as the Peeli Gaadi save the
+// date and wedding invitation of that name. Licensed art, so no credit line.
+const painted = (name: string, alt: string, pos = 'center'): Photo => ({ src: `/site-art/peeli-gaadi/${name}.webp`, small: `/site-art/peeli-gaadi/${name}-sm.webp`, alt, pos })
+const PEELI = {
+  couple: painted('hero', 'A painted miniature of a bride in a red lehenga and a groom in an ivory sherwani and pink turban holding hands beside a yellow painted taxi on a palm-lined road', '50% 62%'),
+  gate: painted('gate', 'A painted miniature of a carved sandstone haveli gateway with domes and marigold garlands at the end of a palm-lined road', '50% 18%'),
+  road: painted('road', 'A painted miniature of a cream sandstone road between palm trees, teal flower beds and carved borders', '50% 40%'),
+  haldi: painted('haldi', 'A painted miniature of a brass bowl of marigolds and turmeric for the haldi'),
+  mehendi: painted('mehendi', 'A painted miniature of a mehendi cone beside a hand with a henna pattern'),
+  dholak: painted('dholak', 'A painted miniature of a dholak drum and a pair of dandiya sticks'),
+  car: painted('car', 'A painted miniature of a yellow painted taxi with a marigold garland on its bonnet'),
+  sky: painted('gate', 'A painted miniature of palm trees and a haveli gateway seen from above', '50% 6%'),
+}
+
 export const LOOKS: Look[] = [
   {
     id: 'rajwada',
@@ -1122,6 +1136,43 @@ export const LOOKS: Look[] = [
     },
   },
   {
+    id: 'peeli-gaadi',
+    name: 'Peeli Gaadi',
+    blurb: 'A painted palm road, a yellow taxi and a haveli gate. Matches the Peeli Gaadi cards.',
+    tradition: 'Hindu wedding · Alibaug',
+    tour: 'Deep palm green with cream type and marigold gold, set in Gilda Display with an Allison hand, from the same painted miniature as the Peeli Gaadi save the date and wedding invitation. Every picture is a painting, not a photograph: the couple in a red lehenga and an ivory sherwani with a pink turban, beside the yellow painted taxi on a palm-lined road, open the page beside a paper panel with the names, a carved sandstone haveli gateway holds the venue, a quiet palm road sits behind the RSVP and the gateway seen from above behind the blessings. Each function has its own small painting: a brass bowl of marigolds for the haldi, a mehendi cone and hand, a dholak with dandiya sticks for the sangeet and a garlanded taxi for the wedding. Deep palm-green pages with marigold gold dates and cream type echo the road’s flower beds and garlands.',
+    layout: 'split',
+    doors: '/site-art/peeli-gaadi/doors.webp',
+    cover: '/site-art/peeli-gaadi/cover.webp',
+    theme: { bg: '#0c3631', raised: '#134842', accent: '#f0b13a', text: '#f7eedb', soft: '#f2a9a0', display: '"Gilda Display", Georgia, serif', script: '"Allison", cursive' },
+    demo: {
+      couple: ['Tanmay', 'Sejal'],
+      nativeNames: 'तन्मय संग सेजल',
+      families: ['Sejal’s family', 'Tanmay’s family'],
+      parents: ['Daughter of Smt. Hetal and Shri Dilip Shah', 'Son of Smt. Kinjal and Shri Nitin Mehta'],
+      notes: ['Alibaug is a short ferry from Mumbai. Boats leave the Gateway at 2 pm on both days.', 'February evenings by the sea turn cool. Bring a shawl for the pheras.', 'The sangeet is in the Palm Court. Dance shoes, not heels.'],
+      compliments: ['Shri Haresh Shah and family', 'Smt. Meena Mehta and family'],
+      city: 'Alibaug',
+      venue: 'Palm Grove Estate, Revdanda Road, Alibaug',
+      invite: 'Together with their families, Tanmay and Sejal invite you to their wedding.',
+      rsvpBy: '20 January',
+      music: song('lamhon-1'),
+      story: [
+        { year: '2018', title: 'One taxi, two umbrellas', body: 'A Mumbai monsoon, one yellow taxi, and two strangers who both said they had hailed it first.', photo: PEELI.car },
+        { year: '2022', title: 'Every road to Alibaug', body: 'Four years of Sunday drives down the coast, with the same playlist and the same stop for sugarcane juice.', photo: PEELI.road },
+        { year: '2026', title: 'The yellow taxi again', body: 'He booked the same taxi, with a garland on the bonnet, and asked her the question at the end of a palm road.', photo: PEELI.couple },
+      ],
+      mainEvent: 3,
+      events: [
+        { name: 'Haldi', date: '2027-02-20', time: '10:00', where: '10 am, at the family home', note: 'Turmeric, marigolds and every cousin in yellow.', photo: PEELI.haldi },
+        { name: 'Mehendi', date: '2027-02-20', time: '16:00', where: '4 pm, on the garden lawns', note: 'Henna, chai and old Hindi songs. Wear green or pink.', photo: PEELI.mehendi },
+        { name: 'Sangeet', date: '2027-02-20', time: '20:00', where: '8 pm, in the Palm Court', note: 'Both families have rehearsed. Nobody is ready.', photo: PEELI.dholak },
+        { name: 'Wedding', date: '2027-02-21', time: '19:00', where: '7 pm baraat, pheras at the auspicious hour', note: 'The baraat, the varmala and seven pheras under the palms.', photo: PEELI.car },
+      ],
+      photos: { hero: PEELI.couple, venue: PEELI.gate, rsvp: PEELI.road, bless: PEELI.sky, gallery: [PEELI.couple, PEELI.gate, PEELI.road, PEELI.car] },
+    },
+  },
+  {
     id: 'ink-linen',
     name: 'Ink and Linen',
     blurb: 'Black ink on white linen. Quiet, modern, and all about the photos.',
@@ -1644,7 +1695,7 @@ export const designKind = (d: { tradition: string }) => {
 export function designIntro(d: Pick<Design, 'id' | 'name' | 'tradition' | 'blurb' | 'couple' | 'city' | 'events'>) {
   const names = d.events.map((e) => e.name)
   return {
-    heading: PAID_SITES.includes(d.id) ? `${d.name}: a ${designKind(d)} website, ₹199 with Premium` : `${d.name}: a free ${designKind(d)} website`,
+    heading: PAID_SITES.includes(d.id) ? `${d.name}: a ${designKind(d)} website, ₹49` : `${d.name}: a free ${designKind(d)} website`,
     body: `${d.blurb} The live sample is ${d.couple[0]} and ${d.couple[1]}'s site: their story, ${and(names)} with times and add to calendar, the venue in ${d.city} on a map, RSVP and guest blessings. Make it yours with your own names, functions and photos, then send one link to every guest on WhatsApp, or a link per function for guests invited to only some. It is free, and stays online until 5 days after your last function, or longer if you keep it (90 days for ₹49, forever with Premium ₹149).`,
   }
 }
@@ -1666,8 +1717,8 @@ export function designTour(d: Design) {
   ].filter((x): x is string => !!x)
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
-// Website designs that cost ₹199 (THEME_PRICE in src/price.ts), Premium included; the Worker's PAID_SITES is the same list.
-export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
+// Website designs that cost ₹49 (DESIGN_PRICE in src/price.ts); the Worker's PAID_SITES is the same list.
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
 export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).

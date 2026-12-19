@@ -27,7 +27,7 @@ export const GALLERY_ABOUT: Sections = [
   ],
   [
     'What it costs, and how long it stays up',
-    'There is no login, and most designs cost nothing. Diya Aangan, Mahal at Dusk, Rajwada Rose and Shehar Sketch cost ₹199 one time with Premium included; guests can open them once paid. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
+    'There is no login, and most designs cost nothing. Diya Aangan, Mahal at Dusk, Rajwada Rose, Shehar Sketch and Peeli Gaadi cost ₹49 one time; guests can open them once paid. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
   ],
 ]
 
@@ -392,6 +392,24 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
     [
       'Who Shehar Sketch suits',
       'It suits a couple who sent the Shehar Sketch save the date or invitation and want the website to match, and anyone who would rather have a drawn, light page than a wall of photographs. The sample is a Hindu wedding at a haveli near Jaipur with four functions, but nothing in the drawings ties it to one region or ceremony, and the names can be written again in any script on the opening screen.',
+    ],
+  ],
+  'peeli-gaadi': [
+    [
+      'A painted road instead of photographs',
+      'Peeli Gaadi is painted, not photographed. It comes from the same miniature as the Peeli Gaadi save the date and wedding invitation: a cream sandstone road between palm trees and teal flower beds, with a yellow painted taxi and the couple in colour. Guests first see the opening doors, then the couple in a red lehenga and an ivory sherwani with a pink turban beside the taxi, next to a paper panel with the names in Gilda Display and a flowing Allison hand. Couples who have pre-wedding photos can put them in any frame, and every frame they leave empty keeps its painting.',
+    ],
+    [
+      'Every function with its own painting',
+      'Each function on the sample has a small painting of its own: a brass bowl of marigolds for the haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for the sangeet, and a garlanded yellow taxi for the wedding. A carved sandstone haveli gateway holds the venue and its map, a quiet palm road sits behind the reply form, and the gateway seen from above sits behind the blessings. Pages are the deep palm green of the flower beds with marigold gold dates, so the site, the save the date and the invitation read as one set.',
+    ],
+    [
+      'Music and replies',
+      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
+    ],
+    [
+      'Who Peeli Gaadi suits',
+      'It suits a couple who sent the Peeli Gaadi save the date or invitation and want the website to match, and anyone who likes a painted, warm page more than a wall of photographs. The sample is a Hindu wedding at a seaside estate near Alibaug with four functions, but nothing in the paintings ties it to one region or ceremony, so it works for a Gujarati, Marathi, Punjabi or Tamil family alike.',
     ],
   ],
   'ink-linen': [

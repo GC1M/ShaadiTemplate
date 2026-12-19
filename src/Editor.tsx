@@ -22,7 +22,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, THEME_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, fixSet, setOther, setWaits, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, DESIGN_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -562,6 +562,17 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
       else backToEditing()
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return setToast(`Type your own ${what} first: they are fixed on the card once you pay.`)
+    }
+    // A set card whose set holds other names: say whose, so paying again is a choice, not a surprise.
+    const other = need ? setOther(invite) : ''
+    if (other) setToast(`Your set is for ${other}. Use the same names to download this free.`)
+    // A set card's first download fixes the couple's names for the whole set (the card, the other card and the website).
+    if (!need && setWaits(invite)) {
+      fixSet(invite).then(
+        (ok) => (ok ? download(kind, skipNudge) : setToast('Your set already has other names fixed. Use the same names to download this free.')),
+        (e: Error) => setToast(e.message),
+      )
+      return
     }
     if (need) return (setPay({ need, kind }), track('pay_ask', { kind, template: invite.templateId, item_id: invite.templateId, value: cardValue(need), currency: CURRENCY }))
     fixNames(invite, true) // names typed after a payment to change them are fixed from this download on
@@ -1384,7 +1395,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     <a href={`/websites/${set.site}/edit/`} onClick={() => track('set_next', { from: invite.templateId, to: 'website' })} className="text-wine underline underline-offset-2">
                       Wedding website
                     </a>{' '}
-                    <span className="text-ink/60">{THEME_PRICE}, Premium included</span>
+                    <span className="text-ink/60">{DESIGN_PRICE}</span>
                   </li>
                 </ul>
               </div>

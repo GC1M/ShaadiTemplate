@@ -447,8 +447,14 @@ if (local) {
   // (rzp_test_, never live ones here) a Razorpay test payment link comes back. Nothing is paid either way.
   const pay = await call('POST', `/api/sites/${ps}/premium`, undefined, pk)
   assert.ok(pay.status === 503 || (pay.status === 200 && /^https:\/\//.test(pay.data.url)), JSON.stringify(pay))
-  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false, keepDays: 5 })
+  assert.deepEqual((await call('POST', `/api/sites/${ps}/premium/check`, undefined, pk)).data, { premium: false, keepDays: 5, design: false })
   assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
+  // The ₹49 design alone (plan "design") is only for a paid design: a free design's site is refused.
+  assert.equal((await call('POST', `/api/sites/${ps}/premium`, { plan: 'design' }, pk)).status, 400)
+  // A set link opens only a real set.
+  assert.equal((await call('POST', '/api/sets/open', { token: 'nope' })).status, 404)
+  // A matching set (kind "set") is only a known set.
+  assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'set' })).status, 400)
   // A paid card download (₹9 static, ₹19 video): a bad design or kind is refused, a link opens only with keys, and a
   // made-up payment id is never reported paid.
   assert.equal((await call('POST', '/api/cards/pay', { template: 'Bad Name', kind: 'static' })).status, 400)
@@ -699,10 +705,10 @@ if (local) {
     assert.equal((await linkOf(names.free3)).amount, 14900) // no plan in the request means Premium
     assert.equal((await linkOf(names.keep40, 'premium')).amount, 10000) // a Keep site pays the difference
     assert.equal((await linkOf(names.keep40, 'premium')).notes.up, '1')
-    assert.deepEqual((await call('POST', `/api/sites/${names.keep40}/premium`, { plan: 'keep' }, keys[names.keep40])).data, { premium: false, keepDays: 90 }) // already has Keep
+    assert.deepEqual((await call('POST', `/api/sites/${names.keep40}/premium`, { plan: 'keep' }, keys[names.keep40])).data, { premium: false, keepDays: 90, design: false }) // already has Keep
   } else console.log('no Razorpay test keys: payment amounts not checked against Razorpay')
   // Nothing paid, so the plan does not move.
-  assert.deepEqual((await call('POST', `/api/sites/${names.free3}/premium/check`, undefined, keys[names.free3])).data, { premium: false, keepDays: 5 })
+  assert.deepEqual((await call('POST', `/api/sites/${names.free3}/premium/check`, undefined, keys[names.free3])).data, { premium: false, keepDays: 5, design: false })
   for (const n of have) await call('DELETE', `/api/sites/${n}`, undefined, keys[n])
 }
 

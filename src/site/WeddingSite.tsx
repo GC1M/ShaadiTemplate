@@ -10,6 +10,9 @@ import { Backdrop, Blessings, Shagun, GuestPhotos, PageSwitch, PhotoCredits, Rsv
 import '@fontsource/mrs-saint-delafield/400.css'
 import './organza.css'
 import './site.css'
+// Peeli Gaadi's two hands (the card app loads them in App.tsx, which a couple's site never loads).
+import '@fontsource/allison/400.css'
+import '@fontsource/gilda-display/400.css'
 
 // One wedding website, drawn from a design in designs.ts: a demo (/websites/<id>), a couple's published site
 // (HostedSite.tsx, mode 'hosted') or the editor's live preview (mode 'preview'). Every design shares the same sections and
