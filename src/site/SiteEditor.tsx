@@ -20,6 +20,16 @@ import { shrinkPhoto } from '../photo'
 import { qrPath } from '../qr'
 import { zip } from './zip'
 
+// The Checkout orders this browser opened for a site, newest first. The Worker keeps only the latest, so a UPI payment
+// that finishes late on an older one (Pay tapped again, or the other plan picked) is still found when the editor checks.
+const siteOrders = (slug: string): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(`site-orders:${slug}`) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
 // The wedding website editor: /websites/<design>/edit starts a new site from a design, /w/<slug>/edit#<key>
 // edits a published one (the secret link from publishing; App.tsx keeps the key and takes it off the address). The form is on the left, and the live site on the
 // right in an iframe (/websites/preview, HostedSite.tsx), so its full-screen sections behave as on a phone.
@@ -1980,7 +1990,8 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const check = async (loud: boolean) => {
     if (loud) setState('checking')
     try {
-      const r = await api<{ premium: boolean; keepDays: number; design?: boolean; id?: string; plan?: 'premium' | 'keep' | 'design' }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      const r = await api<{ premium: boolean; keepDays: number; design?: boolean; id?: string; plan?: 'premium' | 'keep' | 'design' }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key, body: { orders: siteOrders(draft.slug) } })
+      if (r.premium) localStorage.removeItem(`site-orders:${draft.slug}`)
       // The design alone paid (no Premium): guests can open the site now, and Premium stays on offer below.
       if (r.design && !r.premium && draft.due) {
         setDraft((d) => ({ ...d, due: false }))
@@ -2049,6 +2060,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   // says paid, the Worker is asked (it checks the order with Razorpay itself) up to six times over about 20 seconds, and the
   // site goes live right here. Closed mid-UPI: the quiet check on the next visit finds the payment.
   const openCheckout = (order: string, key: string, prefill: Record<string, string>, plan: 'premium' | 'keep' | 'design') => {
+    localStorage.setItem(`site-orders:${draft.slug}`, JSON.stringify([order, ...siteOrders(draft.slug).filter((o) => o !== order)].slice(0, 5)))
     popup.current?.close() // the popup sits above everything, Checkout included
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
     const phone = ios || /Android/i.test(navigator.userAgent)
