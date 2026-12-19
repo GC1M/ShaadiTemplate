@@ -38,8 +38,8 @@ import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { cardPrice, keepFriendCode, PAID, RUPEES, SET_PRICE, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
-import { paySet, resumeSet } from './setPay'
+import { cardPrice, keepFriendCode, PAID, RUPEES, SET_PRICE, setLock, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { openSetLink, paySet, resumeSet } from './setPay'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -550,14 +550,25 @@ const withFreeEveryRow = (ts: Template[]) => {
 function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: string }) {
   // Which set is being paid for, which is bought in this browser, and why a payment did not finish.
   const [busy, setBusy] = useState('')
-  const [bought, setBought] = useState<string[]>([])
+  const [, setTick] = useState(0)
   const [error, setError] = useState('')
-  useEffect(() => void (RUPEES && resumeSet().then((ok) => ok && setBought(SETS.map((s) => s.id)))), [])
+  const [copied, setCopied] = useState('')
+  // A set bought here or opened from its link (?set=<token>, which then leaves the address) shows as owned.
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('set')
+    if (token) {
+      history.replaceState(null, '', location.pathname + location.hash)
+      openSetLink(token).then(
+        (id) => (setTick((n) => n + 1), requestAnimationFrame(() => document.getElementById(`set-${id}`)?.scrollIntoView({ block: 'center' }))),
+        (e: Error) => setError(e.message),
+      )
+    } else if (RUPEES) resumeSet().then((id) => id && setTick((n) => n + 1))
+  }, [])
   const buy = (id: string) => {
     setBusy(id)
     setError('')
     paySet(id)
-      .then(() => setBought((b) => [...b, id]))
+      .then(() => setTick((n) => n + 1))
       .catch((e: Error) => e.message && setError(e.message))
       .finally(() => setBusy(''))
   }
@@ -565,10 +576,11 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
     <div className="mt-10 grid gap-5 sm:grid-cols-2">
       {SETS.map((set) => {
         const cards = set.cards.map((id) => TEMPLATES.find((t) => t.id === id)).filter((t): t is Template => !!t)
+        const owned = setLock(set.id)
         const tile = 'group flex w-[30%] min-w-0 flex-col text-left sm:w-40'
         const img = 'aspect-[9/16] w-full rounded-sm object-cover shadow-md ring-1 ring-wine/15 transition-transform duration-300 group-hover:-translate-y-1'
         return (
-          <section key={set.id} aria-label={`${set.name} set`} className="min-w-0 rounded-sm border border-zari/40 bg-white/50 p-4 sm:p-6">
+          <section key={set.id} id={`set-${set.id}`} aria-label={`${set.name} set`} className="min-w-0 rounded-sm border border-zari/40 bg-white/50 p-4 sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-wine/70">Matching set</p>
             <h3 className="font-display text-2xl leading-snug">{set.name}</h3>
             <p className="mt-1 max-w-[46ch] text-sm text-ink/65">{RUPEES ? 'One look for the whole wedding. Buy the pieces you need, or all three together and save.' : 'One look for the whole wedding. Buy only the pieces you need, each at its own price.'}</p>
@@ -589,10 +601,32 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
                 <span className="text-xs text-ink/60">{THEME_PRICE} with Premium</span>
               </a>
             </div>
-            {RUPEES && (
+            {(RUPEES || owned) && (
               <div className="mt-4 rounded-sm bg-wine px-3.5 py-3 text-paper sm:px-4">
-                {bought.includes(set.id) ? (
-                  <p className="text-sm leading-relaxed">Your set is paid. Open each card above and it is unlocked. Your website code is waiting in the Premium box of the website editor.</p>
+                {owned ? (
+                  <div className="space-y-2.5 text-sm">
+                    <p className="leading-relaxed">
+                      Your set is paid.{' '}
+                      {owned.names ? `Names on all three: ${owned.names.split('|').map((n) => n.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())).join(' & ')}.` : 'The names you download first are fixed on all three.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {cards.map((t) => (
+                        <button key={t.id} type="button" onClick={() => onOpen(t)} className="zari-button min-h-11 rounded-sm px-3.5 font-medium text-wine-deep">
+                          {t.event === 'save-the-date' ? 'Make the save the date' : 'Make the invitation'}
+                        </button>
+                      ))}
+                      <a href={`websites/${set.site}/edit/`} className="zari-button inline-flex min-h-11 items-center rounded-sm px-3.5 font-medium text-wine-deep">
+                        Make the website
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(`${location.origin}/?set=${owned.token}`).then(() => setCopied(set.id))}
+                      className="min-h-11 text-left text-paper/80 underline underline-offset-2"
+                    >
+                      {copied === set.id ? 'Set link copied. Keep it private: it opens your set on any phone.' : 'Copy your set link (opens all three on any phone)'}
+                    </button>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
                     <div className="min-w-0">

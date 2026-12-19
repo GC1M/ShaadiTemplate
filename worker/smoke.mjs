@@ -451,6 +451,8 @@ if (local) {
   assert.equal((await call('POST', `/api/sites/${ps}/premium/check`)).status, 403)
   // The ₹49 design alone (plan "design") is only for a paid design: a free design's site is refused.
   assert.equal((await call('POST', `/api/sites/${ps}/premium`, { plan: 'design' }, pk)).status, 400)
+  // A set link opens only a real set.
+  assert.equal((await call('POST', '/api/sets/open', { token: 'nope' })).status, 404)
   // A matching set (kind "set") is only a known set.
   assert.equal((await call('POST', '/api/cards/pay', { template: 'van-utsav-kankotri', kind: 'set' })).status, 400)
   // A paid card download (₹9 static, ₹19 video): a bad design or kind is refused, a link opens only with keys, and a

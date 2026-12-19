@@ -1931,7 +1931,7 @@ function PremiumCode({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draf
   ) : (
     <form onSubmit={use} className="mt-3 space-y-2">
       <label className="block text-[14px] text-ink/75" htmlFor="premium-code">
-        Your Premium code (from your card payment)
+        Your Premium code (from your card or set payment)
       </label>
       <div className="flex gap-2">
         <input id="premium-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" className="min-w-0 flex-1 rounded-md px-3 py-2 uppercase ring-1 ring-wine/30" />
@@ -2191,7 +2191,8 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             </>
           )}
         </div>
-        {!theme && <PremiumCode draft={draft} setDraft={setDraft} />}
+        {/* A bundle code is for a free design only, a set's code also opens its paid design: the Worker decides. */}
+        <PremiumCode draft={draft} setDraft={setDraft} />
         <ReplySample events={draft.content.events} />
         {/* The Premium view's own controls, locked: a second way in, for couples who look for them while setting up. */}
         <div className="-mx-3 mt-4 divide-y divide-zari/25 border-y border-zari/25">
