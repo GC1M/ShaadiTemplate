@@ -365,7 +365,7 @@ def main():
     shots = website_images()
     # Paid website designs (PAID_SITES in designs.ts) say their price where they are listed.
     paid_sites = re.search(r"^export const PAID_SITES = \[([^\]]*)\]", designs.read_text(), re.M)[1]
-    paid = ' (₹199, Premium included)'
+    paid = ' (₹49)'
     changed = max(last_changed(designs), last_changed(ROOT / 'vite.config.ts'))  # vite.config.ts writes their text
     entries += [(f'{SITE}/websites/', changed, [shots['websites']])]
     entries += [(f'{SITE}/websites/{i}/', changed, [shots[f'websites-{i}']]) for i, _, _ in looks]

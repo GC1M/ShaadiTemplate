@@ -2,7 +2,7 @@ import { SiteHeader } from '../Hero'
 import { DESIGNS, WEBSITES_TITLE, designPath, lookById, type Design } from './designs'
 import { track } from '../analytics'
 import { API } from './api'
-import { PAID_SITES, THEME_PRICE } from '../price'
+import { DESIGN_PRICE, PAID_SITES } from '../price'
 import { useTitle } from './shared'
 import { useEffect, useRef, useState } from 'react'
 import { Gate, themeVars } from './WeddingSite'
@@ -111,7 +111,7 @@ export function Showcase() {
               </div>
               <h3 className="mt-5 text-center font-display text-[22px]">{d.name}</h3>
               <p className="mt-1 text-center text-sm text-rose/70">{d.tradition}</p>
-              {PAID_SITES.includes(d.id) && <p className="mt-1 text-center text-sm text-zari">{THEME_PRICE}, Premium included</p>}
+              {PAID_SITES.includes(d.id) && <p className="mt-1 text-center text-sm text-zari">{DESIGN_PRICE}, one time</p>}
             </a>
             {API && (
               <div className="mt-4 text-center">
@@ -222,7 +222,7 @@ export default function Websites() {
                 <h2 className="mt-6 font-display text-2xl">{d.name}</h2>
                 <p className="mt-1 text-sm uppercase tracking-[0.14em] text-zari">{d.tradition}</p>
                 <p className="mt-2 text-rose/75">{d.blurb}</p>
-                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{THEME_PRICE} one time, Premium included</p>}
+                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{DESIGN_PRICE} one time</p>}
               </a>
               <div className="mt-4 flex flex-wrap gap-3">
                 {API && (
@@ -249,7 +249,7 @@ export default function Websites() {
                 <h3 className="mt-6 font-display text-2xl">{d.name}</h3>
                 <p className="mt-1 text-sm uppercase tracking-[0.14em] text-zari">{d.tradition.split(' · ')[0].replace(/ wedding$/, '')}</p>
                 <p className="mt-2 text-rose/75">{d.blurb}</p>
-                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{THEME_PRICE} one time, Premium included</p>}
+                {PAID_SITES.includes(d.id) && <p className="mt-2 text-sm text-zari">{DESIGN_PRICE} one time</p>}
               </a>
               <div className="mt-4 flex flex-wrap gap-3">
                 {API && (

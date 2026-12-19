@@ -27,7 +27,7 @@ export const GALLERY_ABOUT: Sections = [
   ],
   [
     'What it costs, and how long it stays up',
-    'There is no login, and most designs cost nothing. Diya Aangan, Mahal at Dusk, Rajwada Rose and Shehar Sketch cost ₹199 one time with Premium included; guests can open them once paid. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
+    'There is no login, and most designs cost nothing. Diya Aangan, Mahal at Dusk, Rajwada Rose, Shehar Sketch and Peeli Gaadi cost ₹49 one time; guests can open them once paid. A finished site gets its own address to share, and it stays online until 5 days after the last function. Then it is deleted with its photos, replies and blessings, unless the couple keep it for 90 days (₹49) or forever with Premium (₹149). Couples who left an email get a reminder the day after the last function, so they can download their guest list or keep the site in time. Anyone with the link can open the site, but it is not listed by search engines.',
   ],
 ]
 

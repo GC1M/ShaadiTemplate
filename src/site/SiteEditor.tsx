@@ -15,7 +15,7 @@ import { RICH, boxAt, eventMaps, hasShagun, photoSlots, readSite, siteBoxes, sto
 import type { Lang } from '../types'
 import { IST, ZONES } from '../dates'
 import { tag } from '../utm'
-import { cardCover, checkoutJs, forgetPremiumCode, PAID_SITES, premiumCode, price, RUPEES, THEME_PRICE } from '../price'
+import { cardCover, checkoutJs, DESIGN_PRICE, forgetPremiumCode, PAID_SITES, premiumCode, price, RUPEES, THEME_PRICE } from '../price'
 import { shrinkPhoto } from '../photo'
 import { qrPath } from '../qr'
 import { zip } from './zip'
@@ -655,7 +655,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               <div role="alert" className="space-y-2 rounded-md bg-rose/40 p-4 ring-1 ring-maroon/25">
                 <p className="font-medium text-maroon">Guests can’t open your website yet</p>
                 <p className="text-[15px] text-ink/80">
-                  {lookById(draft.look)?.name} is a paid design: {THEME_PRICE} one time, with everything in Premium. Until it is paid, guests see a “being finished” page.{' '}
+                  {lookById(draft.look)?.name} is a paid design: {DESIGN_PRICE} one time. Until it is paid, guests see a “being finished” page.{' '}
                   <a href="#premium" className="text-wine underline underline-offset-2">
                     Pay and make it live
                   </a>
@@ -697,7 +697,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 <select value={draft.look} onChange={(e) => pickLook(e.target.value)} className={`${inputCls} select-chevron pr-10`}>
                   {LOOKS.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.name} ({l.tradition}){PAID_SITES.includes(l.id) ? `, ${THEME_PRICE}` : ''}
+                      {l.name} ({l.tradition}){PAID_SITES.includes(l.id) ? `, ${DESIGN_PRICE}` : ''}
                     </option>
                   ))}
                 </select>
@@ -1069,7 +1069,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {sending || (draft.key ? 'Save changes' : warned && checks.length ? 'Publish anyway' : themeSite(draft) ? 'Publish' : 'Publish free')}
               </button>
-              {!draft.key && themeSite(draft) && <p className="text-[14px] text-ink/70">Publishing is free. Guests can open it once you pay {THEME_PRICE}, one time, which also gives you all of Premium: your site kept forever, no ShaadiTemplate footer and a link for each guest.</p>}
+              {!draft.key && themeSite(draft) && <p className="text-[14px] text-ink/70">Publishing is free. Guests can open it once you pay {DESIGN_PRICE}, one time.</p>}
               {!draft.key && !themeSite(draft) && <p className="text-[14px] text-ink/70">Publishing is free. Once it is live you can add Premium for {PREMIUM_PRICE}, one time, to keep it forever, remove our footer and give each guest their own link. <a href={`${GUIDE}#premium`} target="_blank" rel="noreferrer" onClick={() => track('premium_guide_click', { from: 'publish' })} className="underline underline-offset-2">What Premium adds</a>.</p>}
               <p className="text-[13px] text-ink/60">
                 By publishing you agree to our{' '}
@@ -1908,12 +1908,12 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const theme = themeSite(draft) // a paid design: its price is Premium's, and guests wait for it
   const premiumCost = theme ? (kept ? THEME_UPGRADE_PRICE : THEME_PRICE) : kept ? UPGRADE_PRICE : BASE_PRICE
   const rupees = theme ? (kept ? 150 : 199) : kept ? 100 : 149
-  const whatsApp = (plan: 'premium' | 'keep') => askOnWhatsApp(plan === 'keep' ? `Hi! I'd like Keep (${KEEP_PRICE}) for our wedding website ${live}` : `Hi! I'd like Premium (${premiumCost}) for our wedding website ${live}`)
+  const whatsApp = (plan: 'premium' | 'keep' | 'design') => askOnWhatsApp(plan === 'keep' ? `Hi! I'd like Keep (${KEEP_PRICE}) for our wedding website ${live}` : plan === 'design' ? `Hi! I'd like to open our ${lookById(draft.look)?.name} wedding website for guests (${DESIGN_PRICE}) ${live}` : `Hi! I'd like Premium (${premiumCost}) for our wedding website ${live}`)
   // Premium confirmed by the Worker (it asked Razorpay): premium_on, and pay_done + purchase once per payment link. The
   // Worker sends a link id only when that call verified a payment, so sites switched on for free (early couples, by hand)
   // or already on log nothing.
-  const premiumPaid = (id?: string, plan: 'premium' | 'keep' = 'premium') => {
-    const value = plan === 'keep' ? 49 : rupees
+  const premiumPaid = (id?: string, plan: 'premium' | 'keep' | 'design' = 'premium') => {
+    const value = plan === 'keep' || plan === 'design' ? 49 : rupees
     if (id && gaPaid(id, plan, plan, value, 'INR', { design: draft.look })) track('premium_on', { design: draft.look, from: sessionStorage.getItem('premium_from') ?? 'unknown', item_id: plan, value, currency: 'INR' })
   }
   // Asks whether a payment went through, and switches Premium on here if it did. Quietly on every visit (a couple who
@@ -1921,7 +1921,15 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   const check = async (loud: boolean) => {
     if (loud) setState('checking')
     try {
-      const r = await api<{ premium: boolean; keepDays: number; id?: string; plan?: 'premium' | 'keep' }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      const r = await api<{ premium: boolean; keepDays: number; design?: boolean; id?: string; plan?: 'premium' | 'keep' | 'design' }>(`sites/${draft.slug}/premium/check`, { method: 'POST', key: draft.key })
+      // The design alone paid (no Premium): guests can open the site now, and Premium stays on offer below.
+      if (r.design && !r.premium && draft.due) {
+        setDraft((d) => ({ ...d, due: false }))
+        setState('idle')
+        setNote('Your website is open for your guests. Thank you!')
+        premiumPaid(r.id, 'design')
+        return true
+      }
       if (r.premium || r.keepDays > (draft.keepDays ?? 5)) {
         setDraft((d) => ({ ...d, premium: r.premium, keepDays: r.keepDays }))
         setState(r.premium ? 'on' : 'kept')
@@ -1947,8 +1955,8 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   // from: the lock, popup or card that was tapped. Kept for the day Razorpay sends them back, so premium_on says what sold it.
-  const pay = async (from: string, plan: 'premium' | 'keep' = 'premium') => {
-    const value = plan === 'keep' ? (RUPEES ? 49 : 4) : RUPEES ? rupees : theme ? (kept ? 8 : 12) : kept ? 5 : 9
+  const pay = async (from: string, plan: 'premium' | 'keep' | 'design' = 'premium') => {
+    const value = plan === 'keep' || plan === 'design' ? (RUPEES ? 49 : 4) : RUPEES ? rupees : theme ? (kept ? 8 : 12) : kept ? 5 : 9
     track('premium_click', { design: draft.look, rupees: RUPEES, from, item_id: plan, value, currency: RUPEES ? 'INR' : 'USD' })
     sessionStorage.setItem('premium_from', from)
     setNote('')
@@ -1957,11 +1965,12 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
     try {
       // Standard Checkout in the page (UPI apps open directly on phones); Razorpay's own page when it can't load.
       const checkout = await checkoutJs()
-      const r = await api<{ url?: string; order?: string; key?: string; prefill?: Record<string, string>; premium?: boolean; keepDays?: number; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key, body: { plan, ...(checkout && { flow: 'checkout' }) } })
+      const r = await api<{ url?: string; order?: string; key?: string; prefill?: Record<string, string>; premium?: boolean; keepDays?: number; design?: boolean; id?: string }>(`sites/${draft.slug}/premium`, { method: 'POST', key: draft.key, body: { plan, ...(checkout && { flow: 'checkout' }) } })
       if (r.order && window.Razorpay) return openCheckout(r.order, r.key!, r.prefill ?? {}, plan)
       // Already paid (an earlier link, another tab, or switched on by hand): the plan goes on here, no payment page.
       if (!r.url) {
         popup.current?.close()
+        if (plan === 'design') return void (setDraft((d) => ({ ...d, due: false })), setState('idle'), setNote('Your website is open for your guests. Thank you!'), premiumPaid(r.id, 'design'))
         setDraft((d) => ({ ...d, premium: !!r.premium, keepDays: r.keepDays ?? d.keepDays }))
         setState(r.premium ? 'on' : 'kept')
         return void premiumPaid(r.id, r.premium ? 'premium' : 'keep')
@@ -1980,7 +1989,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
   // Razorpay Checkout over the editor: UPI first (the app opens straight away on phones, QR on computers). Once Razorpay
   // says paid, the Worker is asked (it checks the order with Razorpay itself) up to three times, a moment apart, and the
   // site goes live right here. Closed mid-UPI: the quiet check on the next visit finds the payment.
-  const openCheckout = (order: string, key: string, prefill: Record<string, string>, plan: 'premium' | 'keep') => {
+  const openCheckout = (order: string, key: string, prefill: Record<string, string>, plan: 'premium' | 'keep' | 'design') => {
     popup.current?.close() // the popup sits above everything, Checkout included
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
     const phone = ios || /Android/i.test(navigator.userAgent)
@@ -1988,7 +1997,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
       key,
       order_id: order,
       name: 'ShaadiTemplate',
-      description: plan === 'keep' ? 'Keep your wedding website' : theme ? `${lookById(draft.look)?.name} wedding website` : 'Premium wedding website',
+      description: plan === 'keep' ? 'Keep your wedding website' : plan === 'design' ? `${lookById(draft.look)?.name} wedding website` : theme ? `${lookById(draft.look)?.name} wedding website` : 'Premium wedding website',
       prefill,
       theme: { color: '#5b1a2b' },
       config: { display: { blocks: { upi: { name: 'Pay by UPI', instruments: [{ method: 'upi', flows: ios ? ['intent', 'collect'] : phone ? ['intent'] : ['qr', 'collect'] }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
@@ -2047,7 +2056,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
               {theme ? 'Pay once and it opens for your guests.' : fns > 1 ? `You listed ${fns} functions. See who is coming to each.` : 'See who is coming before the day.'}
             </h2>
             <ul className="mt-3 space-y-2 text-[15px]">
-              {[...(theme ? [`${lookById(draft.look)?.name}, live for every guest`] : []), 'Headcount for each function: adults, children, food', 'A link for each guest, greeting them by name'].map((p) => (
+              {(theme ? [`${lookById(draft.look)?.name}, live for every guest`] : ['Headcount for each function: adults, children, food', 'A link for each guest, greeting them by name']).map((p) => (
                 <li key={p} className="flex gap-2.5">
                   <span className="text-gold" aria-hidden>
                     ✦
@@ -2059,9 +2068,9 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             <button type="button" onClick={() => (popup.current?.close(), document.getElementById('premium-sample')?.scrollIntoView({ block: 'center' }), track('premium_sample_click', { from: 'popup' }))} className="mt-2 text-[14px] text-wine underline underline-offset-2 pointer-coarse:min-h-11">
               See a sample first
             </button>
-            <button type="button" onClick={() => pay('popup')} disabled={busy} className={`${btn} zari-button mt-3 w-full py-3.5 text-[16px] text-wine-deep`}>
+            <button type="button" onClick={() => pay('popup', theme ? 'design' : 'premium')} disabled={busy} className={`${btn} zari-button mt-3 w-full py-3.5 text-[16px] text-wine-deep`}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {state === 'opening' ? 'Opening Razorpay…' : theme ? `Make it live for ${premiumCost}` : `Get Premium for ${premiumCost}`}
+              {state === 'opening' ? 'Opening Razorpay…' : theme ? `Make it live for ${DESIGN_PRICE}` : `Get Premium for ${premiumCost}`}
             </button>
             <p className="mt-2 text-center text-[13px] text-ink/60">{RUPEES ? 'Pay once by UPI, card or netbanking. No subscription.' : 'Pay once. We send a card or PayPal link on WhatsApp.'}</p>
             {note && (
@@ -2079,13 +2088,13 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
             {theme ? 'Make it live for your guests' : 'Make it fully yours'}
           </h2>
           <p className="shrink-0 font-display text-2xl text-wine">
-            {premiumCost}
+            {theme ? DESIGN_PRICE : premiumCost}
             <span className="ml-1.5 font-sans text-[13px] text-ink/60">one time</span>
           </p>
         </div>
         {/* Just published: the best moment, and a password or guest links are best set before the link goes out. */}
         <p className="mt-1.5 text-[15px] text-ink/75">
-          {theme ? `${lookById(draft.look)?.name} is a paid design, and its price includes Premium. ` : fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept forever.
+          {theme ? `${lookById(draft.look)?.name} is a paid design. Pay once and guests can open your site.` : `${fresh ? 'Best done before you send the link. ' : ''}No ShaadiTemplate footer, a link for each guest and each function, counts for the caterer, and your site kept forever.`}
         </p>
         <p className="mt-1 text-[13px] text-ink/60">
           {kept ? `Keep is paid, so this is ${premiumCost} more. ` : 'A free site is deleted 5 days after your last function. '}
@@ -2099,17 +2108,23 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                 <button type="button" onClick={() => (setNote(''), check(true))} className={`${btn} zari-button text-wine-deep`}>
                   Check again
                 </button>
-                <button type="button" onClick={() => pay('card')} className={small}>
-                  Pay {premiumCost}
+                <button type="button" onClick={() => pay('card', theme ? 'design' : 'premium')} className={small}>
+                  Pay {theme ? DESIGN_PRICE : premiumCost}
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <button type="button" onClick={() => pay('card')} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
+              <button type="button" onClick={() => pay('card', theme ? 'design' : 'premium')} disabled={busy} className={`${btn} zari-button w-full text-wine-deep sm:w-auto sm:px-8`}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `${theme ? 'Make it live' : kept ? 'Upgrade to Premium' : 'Get Premium'} for ${premiumCost}`}
+                {state === 'opening' ? 'Opening Razorpay…' : state === 'checking' ? 'Checking your payment…' : `${theme ? 'Make it live' : kept ? 'Upgrade to Premium' : 'Get Premium'} for ${theme ? DESIGN_PRICE : premiumCost}`}
               </button>
+              {/* A paid design can also be opened with Premium in one payment. */}
+              {theme && (
+                <button type="button" onClick={() => pay('card')} disabled={busy} className={`${small} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`}>
+                  Make it live with Premium for {premiumCost}
+                </button>
+              )}
               {/* The smaller option: only holds the site, nothing else from Premium. Gone once paid. */}
               {!kept && !theme && (
                 <button type="button" onClick={() => pay('card', 'keep')} disabled={busy} className={`${small} mt-2 w-full sm:ml-2 sm:mt-0 sm:w-auto`}>
@@ -2117,7 +2132,7 @@ function Premium({ draft, setDraft, fresh, onCredit, onUpdate }: { draft: Draft;
                 </button>
               )}
               <p className="mt-2 text-[13px] text-ink/60">
-                {RUPEES ? 'Pay by UPI, card or netbanking on Razorpay. Premium switches on as soon as you pay.' : 'We send you a card or PayPal link on WhatsApp, and switch Premium on as soon as you pay.'}
+                {RUPEES ? `Pay by UPI, card or netbanking on Razorpay. ${theme ? 'Your site opens' : 'Premium switches on'} as soon as you pay.` : 'We send you a card or PayPal link on WhatsApp, and switch Premium on as soon as you pay.'}
               </p>
               {note && (
                 <p role="alert" className="mt-2 text-[14px] text-wine">

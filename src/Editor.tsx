@@ -22,7 +22,7 @@ import { API, api, liveLink } from './site/api'
 import { tag } from './utm'
 import { SONGS, useClipPlayer, youTubeClip } from './site/music'
 import { CardPriceMark, OfferBanner } from './OfferBanner'
-import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, THEME_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
+import { BUNDLE_PRICE, cardCouple, cardCover, checkoutJs, CREDIT_OFF, CURRENCY, MARK_PRICE, markLocked, cardPrice, cardValue, setOf, DESIGN_PRICE, coupleNames, facesFixed as fixedFaces, fixedBoxes, fixNames, forgetFriendCode, friendCode, hasCredit, keepNames, keepPremiumCode, NAMES, owes, PAID, PENDING, premiumCode, price, recheck, RUPEES, setCredit, TZ, unlock, unlocked, WHATSAPP, WORDS, type PaidKind } from './price'
 
 // replaced: this browser's own card of the design, set aside when a draft link opened over it (App.tsx); offered
 // back until onReplaced closes the note.
@@ -1384,7 +1384,7 @@ export default function Editor({ invite, setInvite, onBack, replaced, onReplaced
                     <a href={`/websites/${set.site}/edit/`} onClick={() => track('set_next', { from: invite.templateId, to: 'website' })} className="text-wine underline underline-offset-2">
                       Wedding website
                     </a>{' '}
-                    <span className="text-ink/60">{THEME_PRICE}, Premium included</span>
+                    <span className="text-ink/60">{DESIGN_PRICE}</span>
                   </li>
                 </ul>
               </div>

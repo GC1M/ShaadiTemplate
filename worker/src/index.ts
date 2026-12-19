@@ -569,7 +569,7 @@ async function count(env: Env, sql: string, ...args: unknown[]) {
   return row?.n ?? 0
 }
 
-type Site = { data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
+type Site = { data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; design_paid: number; pass: string; guests: string; paylink: string; keep_days: number; guest_auto: number }
 const FINISHING = 'The couple are still finishing this wedding website. Please check back soon.'
 // Paid website designs (PAID_SITES in src/price.ts, keep both in step): publishing and editing are free, but guests see
 // FINISHING until the couple pays THEME_PAISE, which also switches Premium on (the theme's price includes it). A site
@@ -577,14 +577,15 @@ const FINISHING = 'The couple are still finishing this wedding website. Please c
 // ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
 // sites are all gone a few days after their weddings, so this closes itself.
 const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
-const THEME_PAISE = 19900
+const THEME_PAISE = 19900 // the design with Premium (a set, or paying for both at once)
+const DESIGN_PAISE = 4900 // the design alone: guests can open the site, no Premium (design_paid). Keep equal to DESIGN_PRICE in src/price.ts
 const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
 const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM
 // Whether this site's paid design still waits for payment (guests can't open it yet).
-const themeDue = (s: Site) => !s.premium && themed(JSON.parse(s.data).look, s.created)
+const themeDue = (s: Site) => !s.premium && !s.design_paid && themed(JSON.parse(s.data).look, s.created)
 // editing: the owner's routes, which a site being finished (hidden = 3) still answers.
 async function site(env: Env, slug: string, editing = false) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, design_paid, pass, guests, paylink, keep_days, guest_auto FROM sites WHERE slug = ?').bind(slug).first<Site>()
   if (!s) fail(404, 'There is no wedding website at this address.')
   if (s!.hidden === 3 ? !editing : s!.hidden) fail(s!.hidden === 3 ? 423 : 410, s!.hidden === 3 ? FINISHING : 'This wedding website has been taken down.')
   return s!
@@ -637,22 +638,23 @@ const rzp = (env: Env, path: string, init: RequestInit = {}) =>
     headers: { Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`, 'Content-Type': 'application/json' },
   })
 
-type Plan = 'keep' | 'premium'
+type Plan = 'keep' | 'premium' | 'design'
 type RzpLink = { status: string; amount_paid: number; currency: string; short_url?: string; notes?: { slug?: string; plan?: string; up?: string; theme?: string } }
 type RzpLinkNotes = NonNullable<RzpLink['notes']>
 // What a plan costs this site (paise): Premium (or a paid design's price, theme, which includes Premium) less what a Keep site already paid.
-const planDue = (plan: Plan, keepDays: number, theme = false) => (plan === 'keep' ? KEEP_PAISE : (theme ? THEME_PAISE : PREMIUM_PAISE) - (keepDays === KEEP_PAID_DAYS ? KEEP_PAISE : 0))
+const planDue = (plan: Plan, keepDays: number, theme = false) => (plan === 'design' ? DESIGN_PAISE : plan === 'keep' ? KEEP_PAISE : (theme ? THEME_PAISE : PREMIUM_PAISE) - (keepDays === KEEP_PAID_DAYS ? KEEP_PAISE : 0))
 // The plan a link was paid for, in full, in rupees, for this site; null if not. The link's notes are ours alone (set when it was made).
 const paidFor = (l: RzpLink, slug: string): Plan | null => {
   if (l.status !== 'paid' || l.currency !== 'INR' || l.notes?.slug !== slug) return null
   const plan = l.notes.plan
-  const due = plan === 'keep' ? KEEP_PAISE : plan === 'premium' ? planDue('premium', l.notes.up === '1' ? KEEP_PAID_DAYS : 0, l.notes.theme === '1') : OLD_PREMIUM_PAISE
-  return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : 'premium') : null
+  const due = plan === 'keep' ? KEEP_PAISE : plan === 'design' ? DESIGN_PAISE : plan === 'premium' ? planDue('premium', l.notes.up === '1' ? KEEP_PAID_DAYS : 0, l.notes.theme === '1') : OLD_PREMIUM_PAISE
+  return l.amount_paid >= due ? (plan === 'keep' ? 'keep' : plan === 'design' ? 'design' : 'premium') : null
 }
 // Switches a paid plan on. Keep holds the site 90 days from its last function and asks for the deletion reminder again
 // (remind() sends it before those 90 days end).
 async function setPlan(env: Env, slug: string, plan: Plan) {
   // A site being finished (hidden = 3) comes back once it is Premium or Keep, which the nightly check leaves alone.
+  if (plan === 'design') return void (await env.DB.prepare('UPDATE sites SET design_paid = 1, hidden = CASE WHEN hidden = 3 THEN 0 ELSE hidden END WHERE slug = ?').bind(slug).run())
   if (plan === 'premium') return void (await env.DB.prepare('UPDATE sites SET premium = 1, hidden = CASE WHEN hidden = 3 THEN 0 ELSE hidden END WHERE slug = ?').bind(slug).run())
   await env.DB.prepare('UPDATE sites SET hidden = 0 WHERE slug = ? AND hidden = 3').bind(slug).run()
   const r = await env.DB.prepare('UPDATE sites SET keep_days = ? WHERE slug = ? AND keep_days < ?').bind(KEEP_PAID_DAYS, slug, KEEP_PAID_DAYS).run()
@@ -660,16 +662,17 @@ async function setPlan(env: Env, slug: string, plan: Plan) {
 }
 const planState = async (env: Env, slug: string) => {
   const s = await site(env, slug)
-  return { premium: !!s.premium, keepDays: s.keep_days }
+  return { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
 }
 
 async function payPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   const b = await body(req).catch(() => null)
-  const plan: Plan = b?.plan === 'keep' ? 'keep' : 'premium'
+  const plan: Plan = b?.plan === 'keep' ? 'keep' : b?.plan === 'design' ? 'design' : 'premium'
   const checkout = b?.flow === 'checkout' // Standard Checkout in the editor's page; else a Payment Link (the fallback)
-  if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS)) return json(await planState(env, slug))
-  const theme = plan === 'premium' && themed(JSON.parse(s.data).look, s.created)
+  if (plan === 'design' && !themed(JSON.parse(s.data).look, s.created)) fail(400, 'This design is free.')
+  if (s.premium || (plan === 'keep' && s.keep_days >= KEEP_PAID_DAYS) || (plan === 'design' && s.design_paid)) return json(await planState(env, slug))
+  const theme = plan === 'premium' && !s.design_paid && themed(JSON.parse(s.data).look, s.created)
   const notes: RzpLinkNotes = { slug, plan, ...(plan === 'premium' && s.keep_days === KEEP_PAID_DAYS && { up: '1' }), ...(theme && { theme: '1' }) }
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   // A link made earlier (a payment started, then Pay pressed again, or a second tab): if it was paid, Premium goes on;
@@ -720,7 +723,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
       ...(Object.keys(customer).length && { customer, notify: { sms: false, email: false } }),
       amount: planDue(plan, s.keep_days, theme),
       currency: 'INR',
-      description: `${plan === 'keep' ? 'Keep' : 'Premium'} wedding website ${slug}`,
+      description: `${plan === 'keep' ? 'Keep' : plan === 'design' ? 'Design' : 'Premium'} wedding website ${slug}`,
       reference_id: `p${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`,
       notes,
       callback_url: `${back}/w/${slug}/edit`,
@@ -750,7 +753,7 @@ async function orderFor(env: Env, id: string, slug: string) {
   if (!ro?.ok || !rp?.ok) fail(502, 'Could not check the payment just now. Please try again in a minute.')
   const o = await ro!.json<{ amount: number; status: string; notes: RzpLinkNotes }>()
   if (o.notes?.slug !== slug) return null
-  const plan: Plan = o.notes.plan === 'keep' ? 'keep' : 'premium'
+  const plan: Plan = o.notes.plan === 'keep' ? 'keep' : o.notes.plan === 'design' ? 'design' : 'premium'
   const due = planDue(plan, o.notes.up === '1' ? KEEP_PAID_DAYS : 0, o.notes.theme === '1')
   for (let p of (await rp!.json<{ items?: { id: string; status: string; amount: number; currency: string }[] }>()).items ?? []) {
     if (p.status === 'authorized' && p.amount === o.amount && o.amount >= due) {
@@ -765,7 +768,7 @@ async function orderFor(env: Env, id: string, slug: string) {
 // Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches its plan on.
 async function checkPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
-  const now = { premium: !!s.premium, keepDays: s.keep_days }
+  const now = { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
   if (s.premium || !/^(plink|order)_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
   let paid: Plan | null
   if (s.paylink.startsWith('order_')) paid = (await orderFor(env, s.paylink, slug))?.paid ?? null
@@ -1143,7 +1146,7 @@ async function redeemPremium(req: Request, env: Env, slug: string) {
   const right = await guessGuard(req, env, 'code')
   // A set's website code (site = 1) also opens a paid design; a bundle code is for a free design only.
   const set = PCODE.test(code) ? await env.DB.prepare('SELECT site FROM premium_codes WHERE code = ?').bind(code).first<{ site: number }>() : null
-  if (themed(JSON.parse(s.data).look, s.created) && !set?.site) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
+  if (themed(JSON.parse(s.data).look, s.created) && !s.design_paid && !set?.site) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
   if (r?.meta.changes !== 1) {
     const c = PCODE.test(code) ? await env.DB.prepare('SELECT used FROM premium_codes WHERE code = ?').bind(code).first<{ used: number | null }>() : null
@@ -1583,10 +1586,10 @@ async function create(req: Request, env: Env, origin: string) {
 // The reply for a publish sent again: the stored site when this key made it (nothing is uploaded, stored or mailed a
 // second time), null when there is no site at the address yet, and 409 when it is someone else's.
 async function republished(env: Env, slug: string, key: string) {
-  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number }>()
+  const s = await env.DB.prepare('SELECT data, key_hash, hidden, created, updated, premium, design_paid FROM sites WHERE slug = ?').bind(slug).first<{ data: string; key_hash: string; hidden: number; created: number; updated: number; premium: number; design_paid: number }>()
   if (!s) return null
   if (s.hidden || (await sha256(key)) !== s.key_hash) fail(409, 'That address is taken. Try another.')
-  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false, due: !s.premium && themed(JSON.parse(s.data).look, s.created) })
+  return json({ slug, key, ...JSON.parse(s.data), updated: s.updated, sent: false, due: !s.premium && !s.design_paid && themed(JSON.parse(s.data).look, s.created) })
 }
 
 async function update(req: Request, env: Env, slug: string, origin: string) {
@@ -1617,7 +1620,7 @@ async function update(req: Request, env: Env, slug: string, origin: string) {
   // Delete photos the site no longer uses.
   const gone = [...have].filter((k) => !keep.has(k))
   if (gone.length) await env.PHOTOS.delete(gone)
-  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample, due: !s.premium && themed(b.look, s.created) })
+  return json({ look: b.look, content, updated, finishing: s.hidden === 3 && !!sample, due: !s.premium && !s.design_paid && themed(b.look, s.created) })
 }
 
 // One photo, sent ahead of the save that uses it. A photo no save uses is deleted by the next save (update) or with the
@@ -1977,8 +1980,8 @@ async function mailEditLink(env: Env, slug: string, email: string, key: string, 
   let sent = false
   if (tried) {
     const live = `${env.SITE_URL}/w/${slug}`
-    const st = await env.DB.prepare('SELECT data, created, premium FROM sites WHERE slug = ?').bind(slug).first<{ data: string; created: number; premium: number }>()
-    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country, !!st && !st.premium && themed(JSON.parse(st.data).look, st.created))
+    const st = await env.DB.prepare('SELECT data, created, premium, design_paid FROM sites WHERE slug = ?').bind(slug).first<{ data: string; created: number; premium: number; design_paid: number }>()
+    const m = siteMail(env.SITE_URL, live, `${live}/edit#${key}`, country, !!st && !st.premium && !st.design_paid && themed(JSON.parse(st.data).look, st.created))
     sent = await mail(env, email, subject, m.text, m.html)
     if (!sent) await env.DB.prepare('UPDATE contacts SET sent = sent - 1 WHERE slug = ?').bind(slug).run()
   }
@@ -2031,7 +2034,7 @@ function siteMail(site: string, live: string, link: string, country: string, due
     campaign: 'edit_link',
     title: due ? 'Your wedding website is saved' : 'Your wedding website is live',
     preheader: 'Your secret edit link: open it to change your site and see who has replied.',
-    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>.${due ? ` Your design is a paid one (${['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country) ? '₹199' : '$12'}, Premium included): guests can open the site once you pay in your edit link.` : ''} Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
+    intro: `Your website: <a href="${live}" style="color:#4a0e1c;">${live.replace(/^https?:\/\//, '')}</a>.${due ? ` Your design is a paid one (${['IN', 'PK', 'NP', 'BD', 'LK', 'BT', 'MV'].includes(country) ? '₹49' : '$4'}): guests can open the site once you pay in your edit link.` : ''} Open your secret edit link to change it and see who has replied. We will email you here once a day when guests reply, and once before your site is deleted.`,
     link,
     button: 'Edit my website',
     note: 'Keep this email private: anyone with the link can change your site.',
