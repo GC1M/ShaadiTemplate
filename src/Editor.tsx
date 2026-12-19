@@ -1910,9 +1910,9 @@ function PayAsk({ preview, need, name, template, couple, names, retry, onClose, 
           setBusy(true)
           setConfirming(true)
           try {
-            // Asked up to three times, a moment apart, before the family sees a problem.
+            // Asked up to six times over about 20 seconds (Razorpay can take a few to settle a UPI payment) before the family sees a problem.
             let v: { paid: boolean; credit?: boolean; bundle?: string } | undefined
-            for (let i = 0; i < 3 && !v?.paid; i++) {
+            for (let i = 0; i < 6 && !v?.paid; i++) {
               if (i) await new Promise((d) => setTimeout(d, 1500 * i))
               v = await api<{ paid: boolean; credit?: boolean; bundle?: string }>('cards/paid', { method: 'POST', body: { id: res.razorpay_payment_id, sig: res.razorpay_signature, template, kind: need } }).catch(() => undefined)
             }

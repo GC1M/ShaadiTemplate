@@ -661,6 +661,8 @@ async function setPlan(env: Env, slug: string, plan: Plan) {
   const r = await env.DB.prepare('UPDATE sites SET keep_days = ? WHERE slug = ? AND keep_days < ?').bind(KEEP_PAID_DAYS, slug, KEEP_PAID_DAYS).run()
   if (r.meta.changes) await env.DB.prepare('UPDATE contacts SET reminded = 0 WHERE slug = ?').bind(slug).run()
 }
+// Whether this plan is already switched on for the site (Premium covers every plan).
+const hasPlan = (s: Site, plan: Plan) => !!s.premium || (plan === 'keep' ? s.keep_days >= KEEP_PAID_DAYS : plan === 'design' && !!s.design_paid)
 const planState = async (env: Env, slug: string) => {
   const s = await site(env, slug)
   return { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
@@ -680,9 +682,11 @@ async function payPremium(req: Request, env: Env, slug: string) {
   // if it is still open, the couple gets it back, so a payment finishing on it is never lost to a newer link.
   // An order opened before (Checkout closed mid-UPI, or Pay tapped again): paid switches the plan on, still open for the
   // same plan and price is opened again.
+  // A paid one already switched on (Keep, or the design alone, then Premium tapped) is left behind, so the upgrade gets
+  // its own payment.
   if (/^order_[A-Za-z0-9]+$/.test(s.paylink)) {
     const o = await orderFor(env, s.paylink, slug)
-    if (o?.paid) {
+    if (o?.paid && !hasPlan(s, o.paid)) {
       await setPlan(env, slug, o.paid)
       return json({ ...(await planState(env, slug)), id: s.paylink })
     }
@@ -692,7 +696,7 @@ async function payPremium(req: Request, env: Env, slug: string) {
     const old = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
     const l = old?.ok ? await old.json<RzpLink>() : null
     const paid = l && paidFor(l, slug)
-    if (paid) {
+    if (paid && !hasPlan(s, paid)) {
       await setPlan(env, slug, paid)
       return json({ ...(await planState(env, slug)), id: s.paylink })
     }
@@ -746,6 +750,14 @@ async function sitePrefill(env: Env, slug: string) {
   const phone = c?.phone.replace(/[^\d+]/g, '') ?? ''
   return { ...(c?.email && { email: c.email }), ...(/^\+?\d{10,15}$/.test(phone) && { contact: phone }) }
 }
+// Captures an authorized payment and returns it as Razorpay now has it. Razorpay's own auto-capture often takes it a
+// moment before us, and then capture is refused: the payment is read again, so a captured payment never looks unpaid.
+async function capture<T extends { id: string; amount: number }>(env: Env, p: T): Promise<T> {
+  const c = await rzp(env, `payments/${p.id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
+  if (c?.ok) return c.json<T>()
+  const r = await rzp(env, `payments/${p.id}`).catch(() => null)
+  return r?.ok ? r.json<T>() : p
+}
 // A site's Checkout order, as Razorpay has it: paid (the plan its payment covers in full, in rupees, for this site) or
 // still open. An authorized payment for the whole order is captured here (the account's auto-capture may be off), as for
 // cards. Razorpay is the only source of truth, so the browser's signature is not needed. Null if Razorpay can't be reached.
@@ -756,31 +768,44 @@ async function orderFor(env: Env, id: string, slug: string) {
   if (o.notes?.slug !== slug) return null
   const plan: Plan = o.notes.plan === 'keep' ? 'keep' : o.notes.plan === 'design' ? 'design' : 'premium'
   const due = planDue(plan, o.notes.up === '1' ? KEEP_PAID_DAYS : 0, o.notes.theme === '1')
-  for (let p of (await rp!.json<{ items?: { id: string; status: string; amount: number; currency: string }[] }>()).items ?? []) {
-    if (p.status === 'authorized' && p.amount === o.amount && o.amount >= due) {
-      const c = await rzp(env, `payments/${p.id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
-      if (c?.ok) p = await c.json()
-    }
-    if (p.status === 'captured' && p.currency === 'INR' && p.amount >= due) return { paid: plan, open: false, notes: o.notes, amount: o.amount }
+  for (let p of (await rp!.json<{ items?: { id: string; status: string; amount: number; amount_refunded?: number; currency: string }[] }>()).items ?? []) {
+    if (p.status === 'authorized' && p.amount === o.amount && o.amount >= due) p = await capture(env, p)
+    // What is kept of it must still cover the price: a refund, even a part one, takes it back.
+    if (p.status === 'captured' && p.currency === 'INR' && p.amount - (p.amount_refunded ?? 0) >= due) return { paid: plan, open: false, notes: o.notes, amount: o.amount }
   }
   return { paid: null, open: o.status !== 'paid', notes: o.notes, amount: o.amount }
 }
 
 // Asks Razorpay whether this site's payment link was paid, in full and for this site, and if so switches its plan on.
+// orders: the Checkout orders this browser opened for the site. A newer order replaces sites.paylink (another plan, or
+// Pay again after the first closed), so a UPI payment that finishes late on an older one is still found here. orderFor
+// checks each is this site's own.
 async function checkPremium(req: Request, env: Env, slug: string) {
-  const s = await owner(req, env, slug)
+  let s = await owner(req, env, slug)
+  const b = await body(req).catch(() => null)
   const now = { premium: !!s.premium, keepDays: s.keep_days, design: !!s.design_paid }
-  if (s.premium || !/^(plink|order)_[A-Za-z0-9]+$/.test(s.paylink) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
-  let paid: Plan | null
-  if (s.paylink.startsWith('order_')) paid = (await orderFor(env, s.paylink, slug))?.paid ?? null
-  else {
-    const r = await rzp(env, `payment_links/${s.paylink}`).catch(() => null)
-    if (!r || !r.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
-    paid = paidFor(await r.json<RzpLink>(), slug)
+  if (s.premium || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json(now)
+  const ids = [s.paylink, ...(Array.isArray(b?.orders) ? b.orders.slice(0, 5) : [])].filter((x, i, a): x is string => typeof x === 'string' && /^(plink|order)_[A-Za-z0-9]+$/.test(x) && a.indexOf(x) === i)
+  // Every paid one is switched on (Keep paid, then Premium paid late, both go on). One Razorpay can't answer for is
+  // skipped, and the check fails only if the site's own link couldn't be read and nothing was found.
+  let found: { id: string; plan: Plan } | null = null
+  let down = false
+  for (const id of ids) {
+    let paid: Plan | null = null
+    if (id.startsWith('order_')) paid = (await orderFor(env, id, slug).catch(() => ((down ||= id === s.paylink), null)))?.paid ?? null
+    else {
+      const r = await rzp(env, `payment_links/${id}`).catch(() => null)
+      if (r?.ok) paid = paidFor(await r.json<RzpLink>(), slug)
+      else down ||= id === s.paylink
+    }
+    if (!paid || hasPlan(s, paid)) continue
+    await setPlan(env, slug, paid)
+    s = await site(env, slug, true)
+    if (!found || paid === 'premium') found = { id, plan: paid }
   }
-  if (!paid) return json(now)
-  await setPlan(env, slug, paid)
-  return json({ ...(await planState(env, slug)), id: s.paylink, plan: paid })
+  if (found) return json({ ...(await planState(env, slug)), id: found.id, plan: found.plan })
+  if (down) fail(502, 'Could not check the payment just now. Please try again in a minute.')
+  return json(now)
 }
 
 // A paid card download (src/price.ts PAID): INR follows OFFER_ENDS (same constant as src/price.ts) — ₹19 / ₹9 before the
@@ -1064,7 +1089,7 @@ async function checkCard(req: Request, env: Env) {
 // by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
 async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string; set?: { cards: { template: string; kind: string; code: string }[]; site: string } }> {
   type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string; bundle?: string }
-  type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string; email?: string }
+  type Pay = { id: string; status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string; email?: string }
   const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
   const bad = () => fail(502, 'Could not check the payment just now. Please try again in a minute.')
   // What is kept of a payment still has to cover the price: a refund takes it back.
@@ -1090,10 +1115,7 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     if (sig && !(await signed(env, `${p.order_id}|${id}`, sig))) return false
     // Not captured yet (the account's auto-capture is off): a payment for the full order is captured here, on the signed
     // check or a later recheck (the tab closed mid-UPI), or Razorpay refunds it after 5 days. The payer already authorized it.
-    if (p.status === 'authorized' && p.amount === o.amount && mine(notes)) {
-      const c = await rzp(env, `payments/${id}/capture`, { method: 'POST', body: JSON.stringify({ amount: p.amount, currency: 'INR' }) }).catch(() => null)
-      if (c?.ok) p = await c.json<Pay>()
-    }
+    if (p.status === 'authorized' && p.amount === o.amount && mine(notes)) p = await capture(env, p)
     const whole = mine(notes) && p.currency === 'INR' && p.amount === o.amount && o.amount >= price(notes, o.created_at)
     paid = whole && kept(p) >= price(notes, o.created_at)
     refunded = whole && (p.status === 'captured' || p.status === 'refunded') && !paid
