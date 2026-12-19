@@ -34,33 +34,33 @@ const content = {
   photos: { hero: { src: JPEG, alt: 'cover' }, gallery: [{ src: 'https://evil.example/x.jpg' }] },
 }
 
-assert.equal((await call('POST', '/api/sites', { slug: 'f-u-c-k', look: 'rajwada', content })).status, 400) // hyphens don't hide it
-assert.equal((await call('POST', '/api/sites', { slug: 'fuckyou-1', look: 'rajwada', content })).status, 400)
-assert.equal((await call('POST', '/api/sites', { slug: 'Bad Slug', look: 'rajwada', content })).status, 400)
-assert.equal((await call('POST', '/api/sites', { slug: 'admin', look: 'rajwada', content })).status, 400)
-assert.equal((await call('POST', '/api/sites', { slug, look: 'rajwada', content: { ...content, events: [{ ...content.events[0], date: '2020-05-01' }] } })).status, 400) // long past: it would be deleted tonight
-const withEvents = (...events) => call('POST', '/api/sites', { slug, look: 'rajwada', content: { ...content, events: events.map((e) => ({ ...content.events[0], ...e })) } })
+assert.equal((await call('POST', '/api/sites', { slug: 'f-u-c-k', look: 'mandir', content })).status, 400) // hyphens don't hide it
+assert.equal((await call('POST', '/api/sites', { slug: 'fuckyou-1', look: 'mandir', content })).status, 400)
+assert.equal((await call('POST', '/api/sites', { slug: 'Bad Slug', look: 'mandir', content })).status, 400)
+assert.equal((await call('POST', '/api/sites', { slug: 'admin', look: 'mandir', content })).status, 400)
+assert.equal((await call('POST', '/api/sites', { slug, look: 'mandir', content: { ...content, events: [{ ...content.events[0], date: '2020-05-01' }] } })).status, 400) // long past: it would be deleted tonight
+const withEvents = (...events) => call('POST', '/api/sites', { slug, look: 'mandir', content: { ...content, events: events.map((e) => ({ ...content.events[0], ...e })) } })
 assert.equal((await withEvents({ date: '2028-02-31' })).status, 400) // not a real day: it would break the site in Safari
 assert.equal((await withEvents({ date: '2028-13-01' })).status, 400)
 assert.equal((await withEvents({ date: '2099-05-01' })).status, 400) // years away: the site would never expire
 assert.equal((await withEvents({ name: 'Wedding', date: new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10) })).data.error, 'Wedding is more than a year away. Check the year, or add it closer to the day.')
 assert.equal((await withEvents({}, { name: 'Sangeet', date: '' })).data.error, 'Add a date for Sangeet.') // guests would see a made-up date
 // A bad time is dropped, not fatal; 'porn' inside a word no longer blocks the name Pornima.
-const pornima = await call('POST', '/api/sites', { slug: `pornima-rahul-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], time: '25:61', photo: undefined }] } })
+const pornima = await call('POST', '/api/sites', { slug: `pornima-rahul-${slug.slice(-6)}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], time: '25:61', photo: undefined }] } })
 assert.equal(pornima.status, 201, JSON.stringify(pornima.data))
 assert.equal(pornima.data.content.events[0].time, '')
 // A livestream link is kept only as https.
-const streams = await call('POST', '/api/sites', { slug: `stream-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], live: 'https://youtube.com/live/abc', photo: undefined }, { ...content.events[0], name: 'Haldi', live: 'javascript:alert(1)', photo: undefined }] } })
+const streams = await call('POST', '/api/sites', { slug: `stream-${slug.slice(-6)}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], live: 'https://youtube.com/live/abc', photo: undefined }, { ...content.events[0], name: 'Haldi', live: 'javascript:alert(1)', photo: undefined }] } })
 assert.equal(streams.status, 201, JSON.stringify(streams.data))
 assert.deepEqual(streams.data.content.events.map((e) => e.live), ['https://youtube.com/live/abc', undefined])
 // The wedding's time zone is kept when it is a real zone, and dropped (India time) when not.
 assert.equal(streams.data.content.zone, undefined)
-const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'America/Chicago' }, updated: streams.data.updated }, streams.data.key)
+const zoned = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'mandir', content: { ...streams.data.content, zone: 'America/Chicago' }, updated: streams.data.updated }, streams.data.key)
 assert.equal(zoned.data.content.zone, 'America/Chicago', JSON.stringify(zoned.data))
-const mars = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)
+const mars = await call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'mandir', content: { ...streams.data.content, zone: 'Mars/Olympus' }, updated: zoned.data.updated }, streams.data.key)
 assert.equal(mars.data.content.zone, undefined)
 // Shagun by UPI: a good UPI ID is kept, a bad one is refused (400), and no shagun at all is none.
-const withShagun = (shagun) => call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'rajwada', content: { ...streams.data.content, shagun }, updated: mars.data.updated }, streams.data.key)
+const withShagun = (shagun) => call('PUT', `/api/sites/stream-${slug.slice(-6)}`, { look: 'mandir', content: { ...streams.data.content, shagun }, updated: mars.data.updated }, streams.data.key)
 for (const upi of ['', 'nobank', 'a@b', 'a b@okhdfc', 'priya@okhdfc1', 'priya@ok-hdfc', '<script>@okhdfc', 'priya@okhdfc?am=1']) { const r = await withShagun({ upi, name: 'Priya' }); assert.equal(r.status, 400, JSON.stringify([upi, r.data])) }
 const shagun = await withShagun({ upi: 'priya.k-1_2@okhdfcbank', name: 'Priya & Dev', note: 'Blessings first' })
 assert.equal(shagun.status, 200, JSON.stringify(shagun.data))
@@ -70,27 +70,27 @@ assert.equal((await call('DELETE', `/api/sites/stream-${slug.slice(-6)}`, undefi
 assert.equal((await call('POST', '/api/sites', { slug: `look-${slug.slice(-6)}`, look: ['organza'], content })).status, 400)
 // Directions keep an http(s) link or plain address text; any other scheme is dropped, however it is hidden.
 const maps = ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', 'javascript:alert(1)', ' java\tscript:alert(1)', '\u0001JavaScript:alert(1)', 'data:text/html,hi', '\u00a0javascript:alert(1)', '\ufeffjavascript:alert(1)']
-const mapped = await call('POST', '/api/sites', { slug: `maps-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: maps.map((map) => ({ ...content.events[0], map, id: ['x'], time: ['18:00'], photo: { src: JPEG, pos: ['30% 70%'] } })) } })
+const mapped = await call('POST', '/api/sites', { slug: `maps-${slug.slice(-6)}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: maps.map((map) => ({ ...content.events[0], map, id: ['x'], time: ['18:00'], photo: { src: JPEG, pos: ['30% 70%'] } })) } })
 assert.equal(mapped.status, 201, JSON.stringify(mapped.data))
 assert.deepEqual(mapped.data.content.events.map((e) => e.map), ['https://maps.app.goo.gl/abc', 'Taj Lands End, Bandra, Mumbai', undefined, undefined, undefined, undefined, undefined, undefined])
 assert.deepEqual(mapped.data.content.events.map((e) => [e.id, e.time, e.photo.pos])[0], [undefined, '', 'center'])
 assert.equal((await call('DELETE', `/api/sites/maps-${slug.slice(-6)}`, undefined, mapped.data.key)).status, 200)
 
-const made = await call('POST', '/api/sites', { slug, look: 'rajwada', content })
+const made = await call('POST', '/api/sites', { slug, look: 'mandir', content })
 assert.equal(made.status, 201, JSON.stringify(made.data))
 const { key } = made.data
 assert.match(made.data.content.photos.hero.src, /\/api\/photo\//) // the stored content comes back with the key
 // A bad word is only matched inside one word: Durga and Andrew may marry (durGA-ANDrew).
 const durgaContent = { ...content, story: [], photos: { gallery: [] } }
-const durga = await call('POST', '/api/sites', { slug: `durga-andrew-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent })
+const durga = await call('POST', '/api/sites', { slug: `durga-andrew-${slug.slice(-6)}`, look: 'mandir', content: durgaContent })
 assert.equal(durga.status, 201, JSON.stringify(durga.data))
 assert.equal((await call('DELETE', `/api/sites/durga-andrew-${slug.slice(-6)}`, undefined, durga.data.key)).status, 200)
 // Hidden sections: only the known ones, once each.
-const hidden = await call('POST', '/api/sites', { slug: `hide-${slug.slice(-6)}`, look: 'rajwada', content: { ...durgaContent, hide: ['rsvp', 'story', 'rsvp', 'gallery'] } })
+const hidden = await call('POST', '/api/sites', { slug: `hide-${slug.slice(-6)}`, look: 'mandir', content: { ...durgaContent, hide: ['rsvp', 'story', 'rsvp', 'gallery'] } })
 assert.deepEqual(hidden.data.content.hide, ['rsvp', 'gallery'])
 assert.equal((await call('DELETE', `/api/sites/hide-${slug.slice(-6)}`, undefined, hidden.data.key)).status, 200)
 // Contact given with the publish: a bad one stops it before anything is stored, a good one is saved with the site.
-const withContact = { slug: `meera-raj-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, source: 'instagram.com', heard: 'instagram' }
+const withContact = { slug: `meera-raj-${slug.slice(-6)}`, look: 'mandir', content: durgaContent, source: 'instagram.com', heard: 'instagram' }
 assert.equal((await call('POST', '/api/sites', { ...withContact, contact: { email: 'nope' } })).status, 400)
 assert.equal((await call('GET', `/api/sites/${withContact.slug}`)).status, 404)
 assert.equal((await call('POST', '/api/sites', { ...withContact, contact: {} })).status, 400) // no email, no site
@@ -107,7 +107,7 @@ assert.equal(again.status, 201, JSON.stringify(again.data))
 assert.deepEqual((await call('GET', `/api/sites/${withContact.slug}/contact`, undefined, again.data.key)).data, { email: 'smoke@example.com', phone: '', marketing: false })
 assert.equal((await call('DELETE', `/api/sites/${withContact.slug}`, undefined, again.data.key)).status, 200)
 assert.equal((await call('DELETE', `/api/sites/pornima-rahul-${slug.slice(-6)}`, undefined, pornima.data.key)).status, 200)
-assert.equal((await call('POST', '/api/sites', { slug, look: 'rajwada', content })).status, 409)
+assert.equal((await call('POST', '/api/sites', { slug, look: 'mandir', content })).status, 409)
 
 // Photos stored for a site, counted in wrangler dev's local R2 (miniflare keeps the object list in SQLite); null
 // against a live API.
@@ -145,7 +145,7 @@ const d1 = (q) => {
 // is someone else and gets 409.
 const twiceSlug = `twice-${slug.slice(-6)}`
 const myKey = randomBytes(24).toString('hex')
-const twiceBody = { slug: twiceSlug, look: 'rajwada', content, key: myKey, contact: { email: `twice-${slug}@example.com` } }
+const twiceBody = { slug: twiceSlug, look: 'mandir', content, key: myKey, contact: { email: `twice-${slug}@example.com` } }
 const first = await call('POST', '/api/sites', twiceBody)
 assert.equal(first.status, 201, JSON.stringify(first.data))
 assert.equal(first.data.key, myKey)
@@ -161,14 +161,14 @@ assert.equal((await call('POST', '/api/sites', { ...twiceBody, key: 'not-a-key' 
 // stores nothing, and the photo the first one added stays.
 const base = await call('GET', `/api/sites/${twiceSlug}`)
 assert.equal(base.data.updated, first.data.updated)
-const fromDevice = (city, updated) => call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: { ...base.data.content, city, photos: { ...base.data.content.photos, gallery: [{ src: JPEG, alt: city }] } }, updated }, myKey)
+const fromDevice = (city, updated) => call('PUT', `/api/sites/${twiceSlug}`, { look: 'mandir', content: { ...base.data.content, city, photos: { ...base.data.content.photos, gallery: [{ src: JPEG, alt: city }] } }, updated }, myKey)
 const deviceA = await fromDevice('Device A', base.data.updated)
 assert.equal(deviceA.status, 200, JSON.stringify(deviceA.data))
 assert.ok(deviceA.data.updated > base.data.updated)
 const deviceB = await fromDevice('Device B', base.data.updated)
 assert.equal(deviceB.status, 409)
 assert.equal(deviceB.data.error, 'This site was changed on another device. Reload to see the latest version.')
-assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: base.data.content }, myKey)).status, 409) // a tab from before this check
+assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'mandir', content: base.data.content }, myKey)).status, 409) // a tab from before this check
 const now = await call('GET', `/api/sites/${twiceSlug}`)
 assert.equal(now.data.content.city, 'Device A')
 for (const p of [now.data.content.photos.hero, ...now.data.content.photos.gallery]) assert.equal((await fetch(p.src)).status, 200)
@@ -190,7 +190,7 @@ assert.match(rekeyed.data.key, /^[a-f0-9]{48}$/)
 assert.notEqual(rekeyed.data.key, myKey)
 assert.deepEqual([rekeyed.data.tried, rekeyed.data.sent], [true, false]) // mailed to the couple's email (not sent locally)
 assert.equal((await call('GET', `/api/sites/${twiceSlug}/rsvps`, undefined, myKey)).status, 403)
-assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'rajwada', content: raced.data.content, updated: raced.data.updated }, myKey)).status, 403)
+assert.equal((await call('PUT', `/api/sites/${twiceSlug}`, { look: 'mandir', content: raced.data.content, updated: raced.data.updated }, myKey)).status, 403)
 assert.equal((await call('POST', `/api/sites/${twiceSlug}/key`, undefined, myKey)).status, 403)
 assert.equal((await call('GET', `/api/sites/${twiceSlug}/rsvps`, undefined, rekeyed.data.key)).status, 200)
 assert.equal((await call('DELETE', `/api/sites/${twiceSlug}`, undefined, rekeyed.data.key)).status, 200)
@@ -343,7 +343,7 @@ assert.equal((await call('PUT', `/api/sites/${slug}/contact`, { email: 'asha@exa
 assert.equal((await call('GET', '/api/sites/no-such-site')).status, 404)
 // 10 sites at once from one network make 5 (5 a day per network).
 const siteIp = anIp()
-const many = await Promise.all(Array.from({ length: 10 }, (_, i) => call('POST', '/api/sites', { slug: `many-${i}-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent }, undefined, siteIp)))
+const many = await Promise.all(Array.from({ length: 10 }, (_, i) => call('POST', '/api/sites', { slug: `many-${i}-${slug.slice(-6)}`, look: 'mandir', content: durgaContent }, undefined, siteIp)))
 assert.equal(many.filter((r) => r.status === 201).length, 5, JSON.stringify(many.map((r) => r.status)))
 assert.ok(many.every((r) => r.status === 201 || r.status === 429))
 for (const r of many) if (r.status === 201) assert.equal((await call('DELETE', `/api/sites/${r.data.slug}`, undefined, r.data.key)).status, 200)
@@ -390,7 +390,7 @@ const token = async (email) => {
   return Buffer.from([...iv, ...sealed]).toString('base64url')
 }
 const news = `news-${slug}@example.com`
-const kept = await call('POST', '/api/sites', { slug: `news-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] } }, contact: { email: news, marketing: true } })
+const kept = await call('POST', '/api/sites', { slug: `news-${slug.slice(-6)}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] } }, contact: { email: news, marketing: true } })
 assert.equal(kept.status, 201, JSON.stringify(kept.data))
 const newsOn = () => call('GET', `/api/sites/news-${slug.slice(-6)}/contact`, undefined, kept.data.key).then((r) => r.data.marketing)
 const real = await token(news)
@@ -410,7 +410,7 @@ if (local) {
   assert.deepEqual(rows, [{ marketing: 0 }])
   // A nightly email that keeps failing (here every one: no mail key) is counted, and after 3 nights that
   // contact is skipped, so it stops taking a place and the day's quota from other couples.
-  const fails = await call('POST', '/api/sites', { slug: `fails-${slug.slice(-6)}`, look: 'rajwada', content: durgaContent, contact: { email: `fails-${slug}@example.com` } })
+  const fails = await call('POST', '/api/sites', { slug: `fails-${slug.slice(-6)}`, look: 'mandir', content: durgaContent, contact: { email: `fails-${slug}@example.com` } })
   assert.equal(fails.status, 201, JSON.stringify(fails.data))
   assert.equal((await call('POST', `/api/sites/fails-${slug.slice(-6)}/blessings`, { name: 'Meera', text: 'Much love!' }, undefined, anIp())).status, 201)
   const failCount = () => d1(`SELECT mail_fails FROM contacts WHERE slug = 'fails-${slug.slice(-6)}'`)[0].mail_fails
@@ -432,7 +432,7 @@ assert.equal((await call('DELETE', `/api/sites/news-${slug.slice(-6)}`, undefine
 if (local) {
   const ps = `prem-${slug.slice(-6)}`
   const sql = d1
-  const made = await call('POST', '/api/sites', { slug: ps, look: 'rajwada', content }, undefined, anIp())
+  const made = await call('POST', '/api/sites', { slug: ps, look: 'mandir', content }, undefined, anIp())
   assert.equal(made.status, 201, JSON.stringify(made.data))
   const pk = made.data.key
   assert.equal((await call('GET', `/api/sites/${ps}`)).data.premium, false)
@@ -481,7 +481,7 @@ if (local) {
   const code = `PR-${four()}-${four()}`
   sql(`INSERT INTO premium_codes (code, pay, made) VALUES ('${code}', 'pay_smoke${slug}', 0)`)
   const other = `prem2-${slug.slice(-6)}`
-  const otherMade = await call('POST', '/api/sites', { slug: other, look: 'rajwada', content }, undefined, anIp())
+  const otherMade = await call('POST', '/api/sites', { slug: other, look: 'mandir', content }, undefined, anIp())
   assert.equal(otherMade.status, 201, JSON.stringify(otherMade.data))
   assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code }, undefined, anIp())).status, 403) // needs the edit key
   assert.equal((await call('POST', `/api/sites/${ps}/premium/redeem`, { code: 'PR-ZZZZ-ZZZZ' }, pk, anIp())).status, 400)
@@ -506,7 +506,7 @@ if (local) {
   assert.match(held[0].src, /\/api\/photo\/prem-[a-z0-9]+\/g-[a-f0-9]{16}\.jpg$/)
   assert.equal((await fetch(held[0].src)).status, 200)
   // Approving, hiding and deleting need the edit key (a guest, or another site's key, is refused).
-  const gpOther = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+  const gpOther = await call('POST', '/api/sites', { slug: `gp-other-${slug.slice(-6)}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
   for (const k of [undefined, gpOther.data.key]) {
     assert.equal((await call('PUT', `${gp}/${held[0].id}`, { approved: true }, k)).status, 403)
     assert.equal((await call('DELETE', `${gp}/${held[0].id}`, undefined, k)).status, 403)
@@ -573,7 +573,7 @@ if (local) {
   assert.equal(await part.text(), 'ID3')
   // A save with the song, a video, more than 8 gallery photos and a wedding long past (kept: Premium stays up).
   const gallery = Array.from({ length: 10 }, (_, i) => ({ src: JPEG, alt: `g${i}` }))
-  const put = await call('PUT', `/api/sites/${ps}`, { look: 'rajwada', updated: mine.data.updated, content: { ...mine.data.content, music: song.data.src, video: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', events: [{ ...content.events[0], date: '2020-05-01' }], photos: { ...mine.data.content.photos, gallery } } }, pk)
+  const put = await call('PUT', `/api/sites/${ps}`, { look: 'mandir', updated: mine.data.updated, content: { ...mine.data.content, music: song.data.src, video: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', events: [{ ...content.events[0], date: '2020-05-01' }], photos: { ...mine.data.content.photos, gallery } } }, pk)
   assert.equal(put.status, 200, JSON.stringify(put.data))
   assert.equal(put.data.content.photos.gallery.length, 10)
   assert.equal(put.data.content.music, song.data.src)
@@ -620,7 +620,7 @@ if (local) {
   const made = {}
   for (const [name, [c, age, site, contact]] of Object.entries(cases)) {
     const s = `${name}-${tag}`
-    const r = await call('POST', '/api/sites', { slug: s, look: 'rajwada', content: c, contact: { email: `${s}@example.com` } }, undefined, anIp())
+    const r = await call('POST', '/api/sites', { slug: s, look: 'mandir', content: c, contact: { email: `${s}@example.com` } }, undefined, anIp())
     assert.equal(r.status, 201, `${name}: ${JSON.stringify(r.data)}`)
     made[name] = { slug: s, key: r.data.key }
     sql(`UPDATE sites SET created = ${Date.now() - age * 864e5 - 36e5}${site ? `, ${site}` : ''} WHERE slug = '${s}'`)
@@ -645,7 +645,7 @@ if (local) {
   const names = { free6: `kd-f6-${tag}`, free3: `kd-f3-${tag}`, keep40: `kd-k40-${tag}`, keep100: `kd-k100-${tag}`, prem: `kd-p-${tag}`, upg: `kd-u-${tag}` }
   const keys = {}
   for (const n of Object.values(names)) {
-    const r = await call('POST', '/api/sites', { slug: n, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
+    const r = await call('POST', '/api/sites', { slug: n, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] } }, undefined, anIp())
     assert.equal(r.status, 201, JSON.stringify(r.data))
     keys[n] = r.data.key
     assert.equal(sql(`SELECT keep_days FROM sites WHERE slug = '${n}'`)[0].keep_days, 5) // a new site keeps 5 days
@@ -674,7 +674,7 @@ if (local) {
   assert.ok(have.includes(names.prem), 'a Premium site is never deleted')
   // Reminders: a free site is due one the day after its last function, a Keep site at 83 days (the SQL is the Worker's).
   // The publish check uses the site's own days: a 6-day-old last function is refused on a new site.
-  assert.equal((await call('POST', '/api/sites', { slug: `kd-late-${tag}`, look: 'rajwada', content: { ...content, events: [{ ...content.events[0], date: ago(6) }] } })).data.error, 'Your last event was more than 5 days ago, so the site would be deleted tonight. Check the dates and the year.')
+  assert.equal((await call('POST', '/api/sites', { slug: `kd-late-${tag}`, look: 'mandir', content: { ...content, events: [{ ...content.events[0], date: ago(6) }] } })).data.error, 'Your last event was more than 5 days ago, so the site would be deleted tonight. Check the dates and the year.')
   // The Premium nudge steps (contacts.nudged) start at 0.
   assert.equal(sql(`SELECT nudged FROM contacts WHERE slug = '${names.free3}'`)[0].nudged, 0)
 
@@ -714,7 +714,7 @@ if (local) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const tag = slug.slice(-6)
   const mk = async (n, sample) => {
-    const r = await call('POST', '/api/sites', { slug: `sm-${n}-${tag}`, look: 'rajwada', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] }, ...(sample && { sample }) }, undefined, anIp())
+    const r = await call('POST', '/api/sites', { slug: `sm-${n}-${tag}`, look: 'mandir', content: { ...content, story: [], photos: { gallery: [] }, events: [{ ...content.events[0], photo: undefined }] }, ...(sample && { sample }) }, undefined, anIp())
     assert.equal(r.status, 201, JSON.stringify(r.data))
     return { slug: `sm-${n}-${tag}`, key: r.data.key }
   }
@@ -770,7 +770,7 @@ if (local) {
   for (const n of ['prem', 'keep', 'clean', 'young', 'generic', 'near']) assert.equal(row(n).hidden, 0, `${n} stays up`)
   for (const n of ['prem', 'keep', 'clean']) assert.equal(row(n).fails, 0, `${n} is not warned`)
   // A save still on sample words keeps it hidden; a save with none left brings it back at once.
-  const save = (n, sample, updated) => call('PUT', `/api/sites/${sites[n].slug}`, { look: 'rajwada', content: mine.data.content, updated, sample }, sites[n].key)
+  const save = (n, sample, updated) => call('PUT', `/api/sites/${sites[n].slug}`, { look: 'mandir', content: mine.data.content, updated, sample }, sites[n].key)
   const still = await save('hide', ['your story'], mine.data.updated)
   assert.equal(still.status, 200, JSON.stringify(still.data))
   assert.equal(still.data.finishing, true)

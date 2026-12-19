@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it free at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<script src="/microsites/fill.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ritika &amp; Anirban · Shubho Biye · 22 January 2027</title>
+<meta name="description" content="With the blessings of our elders, Ritika Banerjee and Anirban Sen invite you to their Shubho Biye in Kolkata.">
+<meta name="theme-color" content="#240908">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@400;500&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>
+:root{
+  --oxide:#2a0b09; --oxide2:#3b120e; --deep:#14040a; --ivory:#f7f0e1; --paper:#f1e7d1; --lal:#8f1717; --sindoor:#d6281c; --gold:#c9993f; --gold2:#ecd08e; --tub:#fff7e6;
+  --serif:'Cormorant Garamond',Georgia,serif; --sans:'Jost',system-ui,sans-serif; --bn:'Tiro Bangla','Noto Serif Bengali',serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip;background:var(--deep);color:var(--ivory);font:400 18px/1.65 var(--serif);-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+img,svg,canvas{display:block}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
+.eyebrow{font:500 .72rem/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--gold2)}
+.bn{font-family:var(--bn)}
+.btn{display:inline-flex;align-items:center;gap:.5em;padding:.85em 1.5em;border:1px solid color-mix(in srgb,var(--gold) 75%,transparent);border-radius:999px;font:500 .76rem/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;text-decoration:none;transition:background .3s,color .3s;pointer-events:auto}
+.btn:hover{background:var(--gold);color:var(--deep)}
+.btn.solid{background:var(--gold);color:var(--deep)}
+.btn.solid:hover{background:var(--gold2)}
+
+[data-reveal]{transition:opacity 1.1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1)}
+[data-reveal].pre{opacity:0;transform:translateY(28px)}
+
+/* -------- gate -------- */
+#gate{position:fixed;inset:0;z-index:50;background:#0a0405;transition:opacity 1.2s ease}
+#gate.gone{opacity:0;pointer-events:none}
+#gate canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+.gate-ui{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:.9rem;padding:2rem 1.5rem calc(2.2rem + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,rgba(10,4,5,.72) 60%);pointer-events:none}
+.gate-ui .hold,.gate-ui button{pointer-events:auto}
+.gate-ui h1{font:italic 400 clamp(1.5rem,4vw,2.2rem)/1.2 var(--serif)}
+.gate-ui .bn{font-size:1.4rem;color:var(--gold2)}
+.hold{position:relative;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.hold .track{stroke:rgba(236,208,142,.25)} .hold .bar{stroke:var(--gold2);stroke-dasharray:251.3;stroke-dashoffset:251.3}
+.hold .leafs{width:34px;height:34px;transition:transform .3s}
+.hold.on .leafs{transform:scale(.88)}
+.hold-label{font:500 .7rem/1.5 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.85;max-width:28ch}
+.gate-tools{position:absolute;top:calc(1rem + env(safe-area-inset-top));right:1rem;display:flex;gap:.5rem}
+.chip{padding:.5em 1em;border:1px solid rgba(236,208,142,.35);border-radius:999px;font:500 .68rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;background:rgba(10,4,5,.5);backdrop-filter:blur(6px)}
+
+/* -------- world: one sticky canvas, four stations -------- */
+.world{position:relative;height:900svh;background:var(--deep)}
+.stick{position:sticky;top:0;height:100svh;overflow:hidden}
+.stick canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.ov{position:absolute;inset:0;display:grid;align-content:end;justify-items:center;text-align:center;gap:.9rem;padding:0 1.4rem calc(4.5rem + env(safe-area-inset-bottom));pointer-events:none;opacity:0;text-shadow:0 2px 24px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+.ov::before{content:"";position:absolute;inset:auto 0 0;height:62%;background:linear-gradient(transparent,rgba(12,3,4,.62) 70%);z-index:-1}
+.ov h2{font:400 clamp(2.1rem,5.6vw,3.9rem)/1.05 var(--serif)}
+.ov h2 em{color:var(--gold2)}
+.ov p.lead{max-width:44ch;opacity:.92;font-size:1.12rem}
+.o-hero{align-content:center;padding-bottom:6rem}
+.o-hero::before{inset:0;height:auto;background:radial-gradient(60% 50% at 50% 50%,rgba(10,3,4,.5),transparent 75%)}
+.names{font:italic 400 clamp(3.1rem,10.5vw,8rem)/.95 var(--serif);letter-spacing:-.01em}
+.names i{display:block;font-size:.4em;color:var(--gold2);margin:.15em 0}
+.o-hero .bn{font-size:clamp(1.5rem,4vw,2.2rem);color:var(--gold2)}
+.o-hero .when{font:500 .78rem/1.6 var(--sans);letter-spacing:.3em;text-transform:uppercase}
+.guest-line{font:italic 400 1.15rem/1.4 var(--serif);color:var(--paper)}
+.hint{position:absolute;bottom:calc(1.2rem + env(safe-area-inset-bottom));left:0;right:0;display:grid;gap:.6rem;justify-items:center;font:500 .66rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;opacity:.75;pointer-events:none;text-shadow:0 1px 10px #000}
+.hint .line{width:1px;height:34px;background:linear-gradient(var(--gold2),transparent);animation:drip 2.4s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.rites{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;justify-content:center;list-style:none;padding:0;font:500 .68rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase}
+.rites li{opacity:.4;transition:opacity .5s,color .5s}
+.rites li.on{opacity:1;color:var(--gold2)}
+.o-lagna{align-content:space-between;padding-top:calc(4.5rem + env(safe-area-inset-top))}
+.o-lagna::before{inset:0;height:auto;background:linear-gradient(rgba(12,3,4,.6),transparent 30%,transparent 48%,rgba(12,3,4,.82))}
+.lg-top,.lg-bot{display:grid;justify-items:center;gap:.6rem}
+.lagna-date{display:grid;gap:.3rem;justify-items:center;transition:opacity 1.4s,filter 1.4s,transform 1.4s;filter:blur(14px);opacity:.15;transform:scale(.97)}
+.o-lagna.blown .lagna-date{filter:none;opacity:1;transform:none}
+.lagna-date .big{font:italic 400 clamp(2.6rem,8vw,5rem)/1 var(--serif)}
+.lagna-date .tm{font:500 .78rem/1.5 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--gold2)}
+.count{display:flex;gap:clamp(.8rem,3vw,1.8rem);justify-content:center;opacity:0;transition:opacity 1.2s .6s;height:0;overflow:hidden}
+.o-lagna.blown .count{opacity:1;height:auto;overflow:visible}
+.count div{display:grid;justify-items:center;min-width:3.4ch}
+.count b{font:400 clamp(1.9rem,5vw,2.9rem)/1 var(--serif);font-variant-numeric:tabular-nums}
+.count span{font:500 .6rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:var(--gold2);margin-top:.4rem}
+.o-lagna .acts{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+.shank{padding:.95em 1.7em}
+
+/* -------- shared section frame -------- */
+section{position:relative}
+.wrap{width:min(1080px,100% - 2.5rem);margin-inline:auto}
+.pad{padding:clamp(5rem,12vw,9rem) 0}
+.paper{background:var(--ivory);color:#3a1210}
+.paper .eyebrow{color:#9a6a1a}
+h2{font:400 clamp(2.2rem,6vw,4rem)/1.05 var(--serif)}
+h2 em{color:var(--gold2)}
+.paper h2 em{color:var(--lal)}
+.center{text-align:center;display:grid;justify-items:center;gap:1.2rem}
+.alpona-rule{width:min(360px,76%);height:26px;color:#b8872d}
+
+/* -------- couple -------- */
+.blessing{font:400 clamp(1.6rem,4vw,2.4rem)/1.5 var(--bn);color:var(--lal);max-width:24ch}
+.blessing-tr{font:italic 400 1.2rem/1.6 var(--serif);max-width:40ch;color:#5a2a22}
+.couple{display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(1rem,4vw,3rem);align-items:center;text-align:center}
+.person h3{font:italic 400 clamp(2.6rem,6.4vw,4.6rem)/1 var(--serif);color:var(--lal)}
+.person .full{font:500 .76rem/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:#9a6a1a;margin:.9rem 0 1.1rem}
+.person p{font:400 1.1rem/1.6 var(--serif);color:#4a2a24}
+.weds{font:italic 400 1.4rem/1 var(--serif);color:#9a6a1a;writing-mode:vertical-rl;padding:1rem 0;display:flex;align-items:center;gap:1rem}
+.weds::before,.weds::after{content:"";width:1px;height:70px;background:linear-gradient(transparent,#b8872d,transparent)}
+@media (max-width:700px){.couple{grid-template-columns:1fr}.weds{writing-mode:horizontal-tb;justify-content:center}.weds::before,.weds::after{width:70px;height:1px;background:linear-gradient(90deg,transparent,#b8872d,transparent)}}
+
+/* -------- events -------- */
+.events{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:1.2rem;margin-top:3rem;perspective:1400px}
+.card{position:relative;height:470px;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.8,.2,1);cursor:pointer}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;padding:1.9rem 1.4rem;display:grid;align-content:space-between;justify-items:center;text-align:center;overflow:hidden}
+.front{background:radial-gradient(120% 70% at 50% 0%,#5a1812,var(--oxide2) 55%,var(--oxide));box-shadow:inset 0 0 0 1px rgba(236,208,142,.4)}
+.front::before{content:"";position:absolute;inset:9px;border:1px solid rgba(236,208,142,.26);border-radius:8px;pointer-events:none}
+.front::after{content:"";position:absolute;left:12%;right:12%;bottom:-38%;height:70%;border-radius:50%;background:repeating-radial-gradient(circle,rgba(247,240,225,.14) 0 1px,transparent 1px 9px);mask:linear-gradient(#000,transparent);pointer-events:none}
+.back{background:var(--ivory);color:#3a1210;transform:rotateY(180deg);box-shadow:inset 0 0 0 1px #dccaa3}
+.face h3{font:italic 400 2.3rem/1 var(--serif)}
+.face .bn-t{font:400 1.7rem/1.2 var(--bn);color:var(--gold2)}
+.face .meta{display:grid;gap:.25rem;font:400 1.05rem/1.5 var(--serif)}
+.face .meta b{font:500 .72rem/1.4 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold2)}
+.back .meta b{color:#9a6a1a}
+.face .turn{font:500 .64rem/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.6}
+.swatch{display:flex;gap:.45rem;justify-content:center}
+.swatch i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.meta[hidden]{display:none}.card .rites-line{display:none}.card[data-main] .rites-line{display:grid}
+.back ol{list-style:none;padding:0;display:grid;gap:.15rem;font:italic 400 1.02rem/1.4 var(--serif)}
+.back .btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.back .btn{border-color:#b8872d;color:#3a1210;padding:.7em 1.1em}
+.back .btn:hover{background:var(--lal);color:var(--ivory);border-color:var(--lal)}
+
+/* -------- rsvp -------- */
+.rsvp{background:radial-gradient(90% 60% at 50% 0%,#4a1610,var(--oxide) 70%)}
+form{display:grid;gap:1.3rem;width:min(560px,100%);margin:2.5rem auto 0;text-align:left}
+label.f{display:grid;gap:.45rem;font:500 .72rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold2)}
+input[type=text],input[type=number],textarea{width:100%;padding:.85rem 1rem;border-radius:10px;border:1px solid rgba(236,208,142,.3);background:rgba(255,255,255,.04);color:var(--ivory);font:400 1.1rem/1.4 var(--serif);text-transform:none;letter-spacing:0}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--gold2);background:rgba(255,255,255,.07)}
+fieldset{border:0;padding:0;display:grid;gap:.6rem}
+legend{font:500 .72rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold2);margin-bottom:.6rem}
+.pills{display:flex;flex-wrap:wrap;gap:.5rem}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;inset:0}
+.pills span{display:block;padding:.7em 1.15em;border-radius:999px;border:1px solid rgba(236,208,142,.3);font:400 1.05rem/1 var(--serif);transition:.25s}
+.pills input:checked+span{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.pills input:focus-visible+span{outline:2px solid var(--gold2);outline-offset:2px}
+.thanks{display:none;text-align:center;font:italic 400 1.3rem/1.6 var(--serif);color:var(--gold2)}
+.thanks.on{display:block}
+.note{font-size:.9rem;opacity:.6;text-align:center}
+
+/* -------- closing -------- */
+.closing .bn{font:400 clamp(1.5rem,4vw,2.2rem)/1.7 var(--bn);color:var(--lal)}
+.closing .tl{font:italic 400 1.15rem/1.6 var(--serif);max-width:44ch;color:#5a2a22}
+.venue{background:var(--deep)}
+.venue address{font-style:normal;font-size:1.2rem}.venue .s{max-width:52ch;opacity:.8}
+footer a{opacity:.8}
+footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center;font-size:.9rem;opacity:.65}
+
+/* -------- dock -------- */
+.dock{position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:calc(1rem + env(safe-area-inset-bottom));z-index:40;display:flex;gap:.5rem}
+.dock button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(20,4,10,.72);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(236,208,142,.4)}
+.dock .eq{display:flex;gap:2px;align-items:flex-end;height:16px}
+.dock .eq i{width:3px;background:var(--gold2);height:30%;border-radius:1px}
+.dock .on .eq i{animation:eq 1s ease-in-out infinite}
+.dock .on .eq i:nth-child(2){animation-delay:-.3s}.dock .on .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:100%}}
+@media (min-width:900px) and (min-aspect-ratio:4/3){#oAlpona{align-content:center;justify-items:start;text-align:left;padding-left:6vw;padding-right:60vw;padding-bottom:0}#oAlpona::before{inset:0;height:auto;background:linear-gradient(90deg,rgba(12,3,4,.72),transparent 70%)}#oAlpona .rites{justify-content:flex-start}}
+@media (max-width:700px){.ov{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom))}.o-hero{padding-bottom:7rem}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body class="locked">
+
+<!-- ============ gate: Shubho Drishti ============ -->
+<div id="gate" role="dialog" aria-label="Invitation cover">
+  <canvas id="gateCanvas" aria-label="Two betel leaves. Drag them apart to reveal the names."></canvas>
+  <div class="gate-tools"><button class="chip" id="skip">Skip</button></div>
+  <div class="gate-ui">
+    <p class="bn" lang="bn">শুভ দৃষ্টি</p>
+    <h1 id="gateTitle">You are invited to a Bengali wedding</h1>
+    <button class="hold" id="hold" aria-describedby="holdLabel" aria-label="Tap to part the leaves">
+      <svg viewBox="0 0 84 84" aria-hidden="true"><circle class="track" cx="42" cy="42" r="40" fill="none" stroke-width="2"/><circle class="bar" cx="42" cy="42" r="40" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <svg class="leafs" viewBox="-20 -20 40 40" style="position:static;transform:none" aria-hidden="true"><g fill="none" stroke="#ecd08e" stroke-width="1.6" stroke-linecap="round"><path d="M-1 14 C-16 10 -17 -8 -4 -16 C-2 -10 0 -2 -1 14Z"/><path d="M1 14 C16 10 17 -8 4 -16 C2 -10 0 -2 1 14Z"/><path d="M-3 8 L-2 -8 M3 8 L2 -8" stroke-width="1"/></g></svg>
+    </button>
+    <p class="hold-label" id="holdLabel">Tap to part the leaves</p>
+  </div>
+</div>
+
+<main>
+<!-- ============ the world: hero, alpona, mala badal, shankha ============ -->
+<section class="world" id="world" aria-label="A rajbari courtyard at night">
+  <div class="stick">
+    <canvas id="worldCanvas" aria-label="A rajbari courtyard lit by brass lamps. Tap a lantern, or tap anywhere to shower tuberose petals."></canvas>
+
+    <div class="ov o-hero" id="oHero">
+      <p class="bn" lang="bn">শুভ বিবাহ</p>
+      <p class="eyebrow">With the blessings of our elders</p>
+      <h1 class="names"><span data-f="couple.0">Ritika</span><i>&amp;</i><span data-f="couple.1">Anirban</span></h1>
+      <p class="bn" lang="bn" data-f="nativeNames" data-f-opt>ঋতিকা · অনির্বাণ</p>
+      <p class="when"><span data-f="main.weekday">Friday</span> · <span data-f="main.day">22</span> <span data-f="main.month">January</span> <span data-f="main.year">2027</span> · <span data-f="city">Kolkata</span></p>
+      <p class="guest-line" id="guestLine" hidden></p>
+    </div>
+    <div class="hint" id="hint"><span>Tap a lantern · scroll</span><span class="line"></span></div>
+
+    <div class="ov" id="oAlpona">
+      <p class="eyebrow">Alpona</p>
+      <h2>Drawn in rice paste, <em>before the lagna</em></h2>
+      <p class="lead">On the red-oxide floor of the thakur-dalan, the women of the house trace it by hand, lotus first, then outward. Keep scrolling and it draws itself.</p>
+      <ol class="rites" id="rites"><li>Shubho Drishti</li><li>Mala Badal</li><li>Saat Paak</li><li>Sindoor Daan</li></ol>
+    </div>
+
+    <div class="ov" id="oMala">
+      <p class="eyebrow">Mala Badal</p>
+      <h2>The garlands <em>change hands</em></h2>
+      <p class="lead">Rajanigandha, strung that morning. Tap or drag anywhere to shower tuberose petals.</p>
+    </div>
+
+    <div class="ov o-lagna" id="oLagna">
+      <div class="lg-top">
+        <p class="bn" lang="bn" style="font-size:1.6rem;color:var(--gold2)">শুভ লগ্ন</p>
+        <div class="lagna-date" id="lagnaDate">
+          <p class="big" id="bigDate">22 · 01 · 2027</p>
+          <p class="tm"><span data-f="main.weekday">Friday</span> · lagna at <span data-f="main.clock">9:05 PM</span></p>
+        </div>
+      </div>
+      <div class="lg-bot">
+        <div class="count" id="count" aria-label="Time until the lagna">
+          <div><b id="cd">0</b><span>days</span></div><div><b id="ch">00</b><span>hours</span></div><div><b id="cm">00</b><span>minutes</span></div><div><b id="cs">00</b><span>seconds</span></div>
+        </div>
+        <p class="lead" id="blowHint">Blow the shankha to sound the lagna. Tap the conch, or the button.</p>
+        <div class="acts"><button class="btn solid shank" id="blowBtn">Blow the shankha</button><button class="btn" id="icsBtn" hidden>Add to calendar</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ couple ============ -->
+<section class="paper pad" id="couple">
+  <div class="wrap center" style="gap:3rem">
+    <svg class="alpona-rule" viewBox="0 0 360 26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M0 13h140M220 13h140"/><path d="M180 2 C190 8 192 18 180 24 C168 18 170 8 180 2Z"/><path d="M180 2 C198 6 206 16 180 24 M180 2 C162 6 154 16 180 24" opacity=".5"/><circle cx="148" cy="13" r="2.2" fill="currentColor"/><circle cx="212" cy="13" r="2.2" fill="currentColor"/></g></svg>
+    <p class="blessing" lang="bn" data-reveal>দুই পরিবারের আশীর্বাদে, আমাদের শুভ বিবাহে আপনার উপস্থিতি কামনা করি।</p>
+    <p class="blessing-tr" data-reveal data-f="invite" data-f-opt>With the blessings of both our families, we ask for your presence and your blessings at our wedding.</p>
+    <div class="couple">
+      <div class="person" data-reveal>
+        <h3 data-f="couple.0">Ritika</h3>
+        <p data-f="parents.0" data-f-opt>Daughter of Mr. Subir Banerjee &amp; Mrs. Mahua Banerjee, Shyambazar, North Kolkata</p>
+      </div>
+      <p class="weds" aria-hidden="true">weds</p>
+      <div class="person" data-reveal>
+        <h3 data-f="couple.1">Anirban</h3>
+        <p data-f="parents.1" data-f-opt>Son of Dr. Partha Sen &amp; Mrs. Sumita Sen, Bagbazar, North Kolkata</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ events ============ -->
+<section class="pad" id="events" style="background:var(--deep)">
+  <div class="wrap center">
+    <p class="eyebrow" data-f="evKick">Four days of celebration</p>
+    <h2>Join us <em>for each</em></h2>
+    <p style="opacity:.75">Tap a card to turn it over for the rites, what to wear, directions and your calendar.</p>
+  </div>
+  <div class="wrap events" id="eventCards" data-f-each="events">
+    <article class="card" data-f-item data-reveal tabindex="0">
+      <div class="face front">
+        <p class="bn-t" lang="bn" data-f=".script" data-f-opt>আইবুড়ো ভাত</p>
+        <div style="display:grid;gap:1rem;justify-items:center"><h3 data-f=".name">Aiburobhat</h3>
+          <div class="meta"><b><span data-f=".weekday">Wednesday</span> <span data-f=".day">20</span> <span data-f=".month">January</span></b><span data-f=".clock">1 PM</span></div>
+          <div class="meta"><span data-f=".where" data-f-opt>Banerjee residence, Shyambazar, North Kolkata</span></div></div>
+        <p class="turn">Turn over ↻</p>
+      </div>
+      <div class="face back">
+        <div class="meta rites-line"><b>The rites</b><span>Shubho Drishti · Mala Badal · Saat Paak · Sindoor Daan</span></div>
+        <div class="meta" data-f-if=".note"><b>The day</b><span data-f=".note">The bride’s last meal as a daughter of the house: shukto, fish, payesh.</span></div>
+        <div class="meta" data-f-if=".look"><b>Dress</b><span style="font-size:.98rem" data-f=".look">Soft cotton. Red-bordered white, or anything that smells of home.</span></div>
+        <div class="swatch"><i style="background:#f7f0e1"></i><i style="background:#c8281e"></i><i style="background:#e8c15a"></i></div>
+        <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Banerjee%20residence%2C%20Shyambazar%2C%20North%20Kolkata" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+        <p class="turn">Turn back ↺</p>
+      </div>
+    </article>
+    <article class="card" data-f-item data-reveal tabindex="0">
+      <div class="face front">
+        <p class="bn-t" lang="bn" data-f=".script" data-f-opt>গায়ে হলুদ</p>
+        <div style="display:grid;gap:1rem;justify-items:center"><h3 data-f=".name">Gaye Holud</h3>
+          <div class="meta"><b><span data-f=".weekday">Thursday</span> <span data-f=".day">21</span> <span data-f=".month">January</span></b><span data-f=".clock">11 AM</span></div>
+          <div class="meta"><span data-f=".where" data-f-opt>Banerjee residence terrace, Shyambazar, North Kolkata</span></div></div>
+        <p class="turn">Turn over ↻</p>
+      </div>
+      <div class="face back">
+        <div class="meta rites-line"><b>The rites</b><span>Shubho Drishti · Mala Badal · Saat Paak · Sindoor Daan</span></div>
+        <div class="meta" data-f-if=".note"><b>The day</b><span data-f=".note">Turmeric from the groom’s side, tattwa of a great whole fish, and a great deal of laughter.</span></div>
+        <div class="meta" data-f-if=".look"><b>Dress</b><span style="font-size:.98rem" data-f=".look">Yellows and marigold. Something you do not mind turmeric on.</span></div>
+        <div class="swatch"><i style="background:#f2c21a"></i><i style="background:#f08a1c"></i><i style="background:#fff2c4"></i></div>
+        <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Banerjee%20residence%20terrace%2C%20Shyambazar%2C%20North%20Kolkata" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+        <p class="turn">Turn back ↺</p>
+      </div>
+    </article>
+    <article class="card" data-f-item data-main="true" data-reveal tabindex="0">
+      <div class="face front">
+        <p class="bn-t" lang="bn" data-f=".script" data-f-opt>শুভ বিবাহ</p>
+        <div style="display:grid;gap:1rem;justify-items:center"><h3 data-f=".name">Shubho Biye</h3>
+          <div class="meta"><b><span data-f=".weekday">Friday</span> <span data-f=".day">22</span> <span data-f=".month">January</span></b><span data-f=".clock">9:05 PM</span></div>
+          <div class="meta"><span data-f=".where" data-f-opt>Sen Rajbari, Thakur Dalan, Bagbazar, North Kolkata</span></div></div>
+        <p class="turn">Turn over ↻</p>
+      </div>
+      <div class="face back">
+        <div class="meta rites-line"><b>The rites</b><span>Shubho Drishti · Mala Badal · Saat Paak · Sindoor Daan</span></div>
+        <div class="meta" hidden data-f-if=".note"><b>The day</b><span data-f=".note"></span></div>
+        <div class="meta" data-f-if=".look"><b>Dress</b><span style="font-size:.98rem" data-f=".look">Silk or tussar. Red, maroon and gold for ladies, dhoti-panjabi for gentlemen.</span></div>
+        <div class="swatch"><i style="background:#9a1620"></i><i style="background:#d9a441"></i><i style="background:#f7f0e1"></i></div>
+        <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Sen%20Rajbari%2C%20Thakur%20Dalan%2C%20Bagbazar%2C%20North%20Kolkata" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+        <p class="turn">Turn back ↺</p>
+      </div>
+    </article>
+    <article class="card" data-f-item data-reveal tabindex="0">
+      <div class="face front">
+        <p class="bn-t" lang="bn" data-f=".script" data-f-opt>বউ ভাত</p>
+        <div style="display:grid;gap:1rem;justify-items:center"><h3 data-f=".name">Bou Bhaat</h3>
+          <div class="meta"><b><span data-f=".weekday">Saturday</span> <span data-f=".day">23</span> <span data-f=".month">January</span></b><span data-f=".clock">8 PM</span></div>
+          <div class="meta"><span data-f=".where" data-f-opt>Sen Rajbari courtyard, Bagbazar, North Kolkata</span></div></div>
+        <p class="turn">Turn over ↻</p>
+      </div>
+      <div class="face back">
+        <div class="meta rites-line"><b>The rites</b><span>Shubho Drishti · Mala Badal · Saat Paak · Sindoor Daan</span></div>
+        <div class="meta" data-f-if=".note"><b>The day</b><span data-f=".note">The groom’s family welcomes the new bride to the table with dinner for all.</span></div>
+        <div class="meta" data-f-if=".look"><b>Dress</b><span style="font-size:.98rem" data-f=".look">Festive and formal. Jewel tones, zari, and a little sparkle.</span></div>
+        <div class="swatch"><i style="background:#0f5c52"></i><i style="background:#6a1b5a"></i><i style="background:#d9a441"></i></div>
+        <div class="btns"><a class="btn" data-f-href=".map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Sen%20Rajbari%20courtyard%2C%20Bagbazar%2C%20North%20Kolkata" target="_blank" rel="noopener">Directions</a><button class="btn" data-ics>Add to calendar</button></div>
+        <p class="turn">Turn back ↺</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ venue ============ -->
+<section class="venue pad">
+  <div class="wrap center">
+    <p class="eyebrow">The venue</p>
+    <h2 data-f="venueName">Sen Rajbari, Thakur Dalan</h2>
+    <address data-reveal data-f="venueRest">Bagbazar, North Kolkata</address>
+    <p class="s" data-reveal data-f="stay" data-f-opt>A nineteenth-century rajbari with a pillared thakur-dalan and a red-oxide courtyard. Parking is on Bagbazar Street, and a car runs from the Shyambazar five-point crossing.</p>
+    <ul class="s" data-f-each="notes" data-reveal style="list-style:none;padding:0"><li data-f-item data-f="."></li></ul>
+    <a class="btn" data-reveal data-f-href="map" data-f-opt target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Sen%20Rajbari%2C%20Thakur%20Dalan%2C%20Bagbazar%2C%20North%20Kolkata">Open in Maps</a>
+  </div>
+</section>
+
+<!-- ============ rsvp ============ -->
+<section class="rsvp pad" id="rsvp" data-f-hide="rsvp">
+  <div class="wrap center">
+    <p class="eyebrow">Kindly reply by <span data-f="rsvpBy">5 January 2027</span></p>
+    <h2>Will you <em>join us?</em></h2>
+    <p style="display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center"><button class="btn solid" data-act="rsvp">Reply to the invitation</button><button class="btn" data-act="bless">Send a blessing</button></p>
+  </div>
+</section>
+
+<!-- ============ closing ============ -->
+<section class="closing paper pad">
+  <div class="wrap center">
+    <p class="bn" lang="bn" data-f="invocation" data-f-opt>শুভ হোক এই যাত্রা</p>
+    <p class="tl" data-f="note" data-f-opt>May the road they walk together be gentle, and may your blessings light it.</p>
+    <p class="eyebrow" style="margin-top:1rem">With love, <span data-f="families.0">the Banerjee family</span> &amp; <span data-f="families.1">the Sen family</span></p>
+    <button class="btn" id="shareBtn" style="margin-top:1rem;color:#3a1210;border-color:#b8872d">Share this invitation</button>
+  </div>
+</section>
+<footer><span data-f="couple.0">Ritika</span> &amp; <span data-f="couple.1">Anirban</span> · <span data-f="city">Kolkata</span> · <span data-f="main.year">2027</span> · <a href="CREDITS.md">Credits</a></footer>
+</main>
+
+<div class="dock">
+  <button id="musicBtn" aria-label="Play music" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span></button>
+</div>
+
+<script type="module">
+import { drive, reveals, guest, onGuest, live, isoOf, countdown, ics, mapUrl, share, music, buzz, clamp, range, ease, reduced } from '../_shared/invite.js';
+
+/* ---------------- content: the sample couple; live() swaps in a couple's words ---------------- */
+const C = {
+  couple: 'Ritika & Anirban',
+  lagna: '2027-01-22T21:05:00+05:30',
+  events: [
+    { name: 'Aiburobhat', place: 'Banerjee residence, Shyambazar, North Kolkata', dress: 'Soft cotton. Red-bordered white, or anything that smells of home.',
+      startIso: '2027-01-20T13:00:00+05:30', endIso: '2027-01-20T16:00:00+05:30' },
+    { name: 'Gaye Holud', place: 'Banerjee residence terrace, Shyambazar, North Kolkata', dress: 'Yellows and marigold. Something you do not mind turmeric on.',
+      startIso: '2027-01-21T11:00:00+05:30', endIso: '2027-01-21T15:00:00+05:30' },
+    { name: 'Shubho Biye', main: true, place: 'Sen Rajbari, Thakur Dalan, Bagbazar, North Kolkata', dress: 'Silk or tussar. Red, maroon and gold for ladies, dhoti-panjabi for gentlemen.',
+      startIso: '2027-01-22T21:05:00+05:30', endIso: '2027-01-23T00:30:00+05:30' },
+    { name: 'Bou Bhaat', place: 'Sen Rajbari courtyard, Bagbazar, North Kolkata', dress: 'Festive and formal. Jewel tones, zari, and a little sparkle.',
+      startIso: '2027-01-23T20:00:00+05:30', endIso: '2027-01-23T23:30:00+05:30' },
+  ],
+};
+
+/* ---------------- guest name ---------------- */
+let g = guest();
+function greet(name) {
+  g = name;
+  document.getElementById('gateTitle').textContent = `${g}, you are invited to a Bengali wedding`;
+  const gl = document.getElementById('guestLine'); gl.hidden = false; gl.textContent = `Dear ${g}, your presence is our blessing.`;
+}
+onGuest(greet);
+if (g) greet(g);
+
+/* ---------------- audio ---------------- */
+// Bhairav-flavoured scale on D: 0 1 4 5 7 8 11 12
+const tune = music({ root: 146.83, scale: [0, 1, 4, 5, 7, 8, 11, 12], tempo: 0.72 });
+const musicBtn = document.getElementById('musicBtn');
+let ownMusic = !/[?&]quiet\b/.test(location.search); musicBtn.hidden = !ownMusic; // the couple may pick a song or theme instead; the host site plays it, so this page stays quiet
+const setMusic = (on) => { on = on && ownMusic; tune.toggle(on); musicBtn.classList.toggle('on', on); musicBtn.setAttribute('aria-pressed', on); musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music'); };
+musicBtn.addEventListener('click', () => setMusic(!tune.playing));
+
+let ac, verb;
+function ctx() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    verb = ac.createConvolver(); const len = ac.sampleRate * 2.6, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+    verb.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.45; verb.connect(wet).connect(ac.destination);
+  }
+  ac.resume(); return ac;
+}
+function chime(i) {
+  if (i < 0) { buzz(6); return; } // petal tap: no sound
+  const a = ctx(), t = a.currentTime, f = 587.33 * 2 ** ([0, 1, 4, 5, 7, 8, 11, 12][i % 8] / 12);
+  [1, 2.76, 5.4].forEach((m, k) => {
+    const o = a.createOscillator(), v = a.createGain();
+    o.frequency.value = f * m; v.gain.setValueAtTime(0.12 / (k + 1), t); v.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / (k + 1));
+    o.connect(v); v.connect(a.destination); v.connect(verb); o.start(t); o.stop(t + 2.4);
+  });
+  buzz(10);
+}
+/** A shankha: reedy swell, breath, slow vibrato, then the ululation (uludhwani) rising over its tail. */
+function blowShankha() {
+  const a = ctx(), t = a.currentTime, f = 330;
+  const out = a.createGain(); out.gain.value = 0.9; out.connect(a.destination); out.connect(verb);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2100, t + 1.2); lp.Q.value = 3.5; lp.connect(out);
+  const pk = a.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1100; pk.gain.value = 8; pk.Q.value = 1.2; pk.connect(lp);
+  const env = a.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.5, t + 0.55); env.gain.setValueAtTime(0.5, t + 3.1); env.gain.exponentialRampToValueAtTime(0.0001, t + 4.4); env.connect(pk);
+  const vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(4.5, t + 1.6); vib.connect(vg);
+  [[f, 'sawtooth', 0.5, 0], [f * 1.003, 'sawtooth', 0.35, 7], [f / 2, 'square', 0.22, 0]].forEach(([fr, type, gv, det]) => {
+    const o = a.createOscillator(), g2 = a.createGain(); o.type = type; o.detune.value = det;
+    o.frequency.setValueAtTime(fr * 0.93, t); o.frequency.exponentialRampToValueAtTime(fr, t + 0.4); vg.connect(o.frequency);
+    g2.gain.value = gv; o.connect(g2); g2.connect(env); o.start(t); o.stop(t + 4.6);
+  });
+  vib.start(t); vib.stop(t + 4.6);
+  // breath
+  const nb = a.createBuffer(1, a.sampleRate * 4.6, a.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = a.createBufferSource(); ns.buffer = nb; const nf = a.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2600; nf.Q.value = 0.8; const ng = a.createGain(); ng.gain.value = 0.06; ns.connect(nf); nf.connect(ng); ng.connect(env); ns.start(t);
+  // ululation
+  const u0 = t + 2.1, car = a.createOscillator(), lfo = a.createOscillator(), lg = a.createGain(), am = a.createGain(), amL = a.createOscillator(), amG = a.createGain(), fm = a.createBiquadFilter(), ug = a.createGain();
+  car.type = 'triangle'; car.frequency.setValueAtTime(760, u0); car.frequency.linearRampToValueAtTime(900, u0 + 1.2);
+  lfo.frequency.value = 8.6; lg.gain.value = 140; lfo.connect(lg); lg.connect(car.frequency);
+  amL.frequency.value = 8.6; amG.gain.value = 0.5; am.gain.value = 0.5; amL.connect(amG); amG.connect(am.gain);
+  fm.type = 'bandpass'; fm.frequency.value = 1250; fm.Q.value = 2.2;
+  ug.gain.setValueAtTime(0.0001, u0); ug.gain.exponentialRampToValueAtTime(0.32, u0 + 0.35); ug.gain.setValueAtTime(0.32, u0 + 1.8); ug.gain.exponentialRampToValueAtTime(0.0001, u0 + 2.6);
+  car.connect(am); am.connect(fm); fm.connect(ug); ug.connect(out); ug.connect(verb);
+  [car, lfo, amL].forEach((o) => { o.start(u0); o.stop(u0 + 2.7); });
+  buzz([30, 40, 60, 40, 90]);
+  return 5;
+}
+
+/* ---------------- tilt for phones ---------------- */
+let tilt = null;
+async function askTilt() {
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function' && (await DeviceOrientationEvent.requestPermission()) !== 'granted') return; } catch { return; }
+  addEventListener('deviceorientation', (e) => { if (e.gamma == null) return; tilt = { x: clamp(e.gamma / 60, -0.5, 0.5), y: clamp((e.beta - 45) / 80, -0.5, 0.5) }; worldApi?.setTilt(tilt); });
+}
+
+/* ---------------- scenes ---------------- */
+let gl = null, gateApi = null, worldApi = null, worldReady = null;
+const gateEl = document.getElementById('gate'), holdLabel = document.getElementById('holdLabel');
+const holdText = holdLabel.textContent;
+holdLabel.textContent = 'Preparing your invitation…';
+try { gl = await import('./gl.js'); } catch (e) { console.warn('3D unavailable', e); }
+if (gl) {
+  try {
+    gateApi = await gl.gate(document.getElementById('gateCanvas'), { onProgress: (f) => (holdLabel.textContent = `Preparing your invitation… ${Math.round(f * 100)}%`) });
+  } catch (e) { console.warn(e); }
+  // load the courtyard behind the leaves, paused until it is on screen
+  worldReady = gl.world(document.getElementById('worldCanvas'), { onChime: chime, onBlow: () => blow() }).then((api) => { api.setActive(false); return api; }).catch((e) => (console.warn(e), null));
+}
+holdLabel.textContent = holdText;
+
+const $ = (id) => document.getElementById(id);
+const oHero = $('oHero'), oAlpona = $('oAlpona'), oMala = $('oMala'), oLagna = $('oLagna'), hint = $('hint'), rites = [...$('rites').children];
+const win = (p, a, b, c, d) => clamp(range(p, a, b) * (1 - range(p, c, d)) * 1.0);
+const world = $('world');
+let lastP = 0;
+function overlays(p) {
+  oHero.style.opacity = 1 - range(p, 0.06, 0.14); hint.style.opacity = 0.75 * (1 - range(p, 0.02, 0.1));
+  oAlpona.style.opacity = win(p, 0.2, 0.27, 0.56, 0.61);
+  oMala.style.opacity = win(p, 0.67, 0.72, 0.8, 0.86);
+  oLagna.style.opacity = range(p, 0.9, 0.95);
+  const k = range(p, 0.26, 0.58) * 4;
+  rites.forEach((li, i) => li.classList.toggle('on', k > i + 0.3));
+}
+overlays(0);
+
+async function startWorld() {
+  worldApi = await worldReady;
+  if (!worldApi) { document.querySelector('.stick').style.background = 'radial-gradient(100% 70% at 50% 100%,#4a1610,#14040a 70%)'; return; }
+  if (tilt) worldApi.setTilt(tilt);
+  new IntersectionObserver(([e]) => worldApi.setActive(e.isIntersecting)).observe(world);
+  drive(world, (p) => { lastP = p; worldApi.setProgress(p); overlays(p); });
+}
+
+/* ---------------- gate: drag or hold to part the leaves ---------------- */
+const hold = $('hold'), bar = hold.querySelector('.bar'), gc = $('gateCanvas');
+let holding = false, p = 0, drag = 0, dragging = false, dx0 = 0, done = false, last = performance.now(), firstTouch = true;
+function begin(e) {
+  if (done) return; e?.preventDefault?.(); holding = true; hold.classList.add('on');
+  if (firstTouch) { firstTouch = false; setMusic(true); askTilt(); }
+}
+// one tap is enough: once started, the opening runs to the end on its own
+function end() {}
+hold.addEventListener('pointerdown', (e) => { hold.setPointerCapture(e.pointerId); begin(e); });
+hold.addEventListener('pointerup', end); hold.addEventListener('pointercancel', end);
+hold.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) begin(e); });
+hold.addEventListener('keyup', end);
+hold.addEventListener('contextmenu', (e) => e.preventDefault());
+// a plain tap on the leaves parts them too
+gc.addEventListener('click', (e) => begin(e));
+gc.addEventListener('pointerdown', (e) => { if (done) return; gc.setPointerCapture(e.pointerId); dragging = true; dx0 = e.clientX; if (firstTouch) { firstTouch = false; setMusic(true); askTilt(); } });
+gc.addEventListener('pointermove', (e) => { if (dragging) drag = Math.max(drag, clamp(Math.abs(e.clientX - dx0) / (innerWidth * 0.28))); });
+gc.addEventListener('pointerup', () => (dragging = false)); gc.addEventListener('pointercancel', () => (dragging = false));
+$('skip').addEventListener('click', () => { if (firstTouch) { firstTouch = false; askTilt(); } openGate(true); });
+
+(function tick(now) {
+  if (done) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  p = clamp(p + (holding ? dt / 1.6 : -dt * 1.0));
+  if (!dragging) drag = Math.max(0, drag - dt * 0.35);
+  const v = Math.max(p, drag);
+  bar.style.strokeDashoffset = 251.3 * (1 - v);
+  gateApi?.setHold(ease(v));
+  if ((holding || dragging) && Math.random() < v * 0.2) buzz(5);
+  if (v >= 0.995) openGate(); else requestAnimationFrame(tick);
+})(last);
+
+async function openGate(fast) {
+  if (done) return; done = true; holding = false; dragging = false; buzz([20, 60, 30]);
+  document.querySelector('.gate-ui').style.opacity = 0;
+  if (gateApi && !fast && !reduced) await gateApi.open();
+  startWorld();
+  document.body.classList.remove('locked');
+  gateEl.classList.add('gone');
+  setTimeout(() => { gateApi?.dispose(); gateEl.remove(); }, 1300);
+}
+
+/* ---------------- lagna: the shankha reveals the date ---------------- */
+let blown = false;
+function blow() {
+  if (!worldApi) return;
+  worldApi.blow(); blowShankha();
+  if (!blown) {
+    blown = true; oLagna.classList.add('blown'); $('blowHint').textContent = 'Shubho lagna. We will see you there.'; $('icsBtn').hidden = false; $('blowBtn').textContent = 'Blow again';
+  }
+}
+$('blowBtn').addEventListener('click', blow);
+const mainEv = () => C.events.find((e) => e.main) || C.events[0];
+$('icsBtn').addEventListener('click', () => { const b = mainEv(); if (b?.startIso) ics({ title: `${b.name} · ${C.couple}`, start: b.startIso, end: b.endIso, place: b.place, details: b.dress || '' }); });
+const cd = countdown(C.lagna, { d: $('cd'), h: $('ch'), m: $('cm'), s: $('cs') });
+
+/* ---------------- events: flip cards with tilt (fill.js builds the cards; these handlers sit on the list, so a refill keeps them) ---------------- */
+const wrap = $('eventCards');
+const hexOk = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#d9a441');
+wrap.addEventListener('click', (ev) => {
+  const card = ev.target.closest('.card'); if (!card || ev.target.closest('a')) return;
+  const e = C.events[[...wrap.children].filter((x) => x.matches('.card')).indexOf(card)];
+  if (ev.target.closest('[data-ics]')) { if (e?.startIso) ics({ title: `${e.name} · ${C.couple}`, start: e.startIso, end: e.endIso, place: e.place, details: e.dress || '' }); return; }
+  card.classList.toggle('flip'); card.style.transform = ''; buzz(8);
+});
+wrap.addEventListener('keydown', (ev) => { const card = ev.target.closest('.card'); if (card && ev.target === card && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); card.click(); } });
+if (!reduced && matchMedia('(hover:hover)').matches) {
+  wrap.addEventListener('pointermove', (ev) => {
+    const card = ev.target.closest('.card'); if (!card) return;
+    const r = card.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5, f = card.classList.contains('flip');
+    card.style.transform = `${f ? 'rotateY(180deg) ' : ''}rotateX(${-y * 8}deg) rotateY(${x * (f ? -8 : 8)}deg)`; card.style.transition = 'transform .15s';
+  });
+  wrap.addEventListener('pointerout', (ev) => { const card = ev.target.closest('.card'); if (card && !card.contains(ev.relatedTarget)) { card.style.transform = ''; card.style.transition = ''; } });
+}
+
+/* ---------------- the couple's words (fill.js fills the data-f text; this takes what the cards, countdown and calendar need) ---------------- */
+let shareText = '';
+live((d) => {
+  C.couple = d.couple.join(' & ');
+  const main = d.main?.start ? isoOf(d.main.start) : '';
+  if (main) { C.lagna = main; cd.set(main); }
+  const dt = window.msDate?.(d.main?.start), p2 = (n) => String(n).padStart(2, '0');
+  if (dt) $('bigDate').textContent = `${p2(dt.getDate())} · ${p2(dt.getMonth() + 1)} · ${dt.getFullYear()}`;
+  C.events = (d.events ?? []).map((e) => ({
+    name: e.name, main: !!e.main, place: e.where || d.venue, dress: e.look, sw: e.colors?.length ? e.colors : [],
+    startIso: isoOf(e.start), endIso: isoOf(e.start) && new Date(new Date(isoOf(e.start)).getTime() + 3 * 3600e3).toISOString(),
+  }));
+  ownMusic = d.ownMusic !== false;
+  musicBtn.hidden = !ownMusic;
+  if (!ownMusic && tune.playing) setMusic(false);
+  [...wrap.querySelectorAll('.card')].forEach((card, i) => { card.querySelector('.swatch').replaceChildren(...(C.events[i]?.sw ?? []).map((c) => Object.assign(document.createElement('i'), { style: `background:${hexOk(c)}` }))); });
+  shareText = `You are invited to the wedding of ${C.couple}, ${[d.main?.day, d.main?.month, d.main?.year].filter(Boolean).join(' ')}, ${d.city}.`;
+});
+
+/* ---------------- share ---------------- */
+$('shareBtn').addEventListener('click', () => share(`${C.couple} · Shubho Biye`, shareText || `You are invited to the wedding of ${C.couple}, 22 January 2027, Kolkata.`));
+reveals();
+</script>
+<script>
+/* a long name (up to 40 letters) shrinks until its longest word fits the screen, so it is never cut off */
+(function () {
+  const ctx = document.createElement('canvas').getContext('2d');
+  function fit() {
+    document.querySelectorAll('.names span,.person h3').forEach((e) => {
+      e.style.fontSize = '';
+      const cs = getComputedStyle(e); if (cs.display === 'none') return;
+      const room = e.matches('.names span') ? innerWidth - 48 : Math.min(e.parentElement.clientWidth, innerWidth - 48);
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      const widest = Math.max(...e.textContent.split(/\s+/).map((w) => ctx.measureText(w).width));
+      if (room > 0 && widest > room) e.style.fontSize = (parseFloat(cs.fontSize) * room / widest * 0.96) + 'px';
+    });
+  }
+  document.addEventListener('microsite:content', () => setTimeout(fit, 60));
+  addEventListener('resize', fit); document.fonts && document.fonts.ready.then(fit); fit();
+})();
+</script>
+</body>
+</html>

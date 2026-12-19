@@ -576,7 +576,7 @@ const FINISHING = 'The couple are still finishing this wedding website. Please c
 // made before PAID_SITES_FROM keeps its design free.
 // ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
 // sites are all gone a few days after their weddings, so this closes itself.
-const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
 const THEME_PAISE = 19900
 const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
 const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM
@@ -1425,6 +1425,8 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
     events: arr(c.events, 8, (e) => ({
       id: typeof e?.id === 'string' && /^[a-z0-9]{1,8}$/.test(e.id) ? e.id : undefined,
       name: str(e?.name, 60),
+      // The function's name in the family's own script (Telugu, Bengali, Arabic...), for the themed designs that show it.
+      script: str(e?.script, 60) || undefined,
       date: realDate(e?.date) ? e.date : '',
       time: typeof e?.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : '',
       where: str(e?.where, 120),

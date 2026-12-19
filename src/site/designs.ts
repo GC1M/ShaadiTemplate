@@ -40,7 +40,7 @@ export type Look = {
   // A design with its own painted scenes, drawn by its own component in site/bespoke/ instead of the shared
   // sections; cover is its opening screen for the designs page (public/site-art/<id>/cover.webp). The themed
   // websites are their own pages in public/microsites/<id>/ (site/bespoke/Themed.tsx), shown apart on the designs page.
-  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah'
+  bespoke?: 'mahal' | 'aangan' | 'nightcall' | 'webline' | 'forgeheart' | 'vicenights' | 'engagement' | 'seal' | 'kailash-vivah' | 'nikah-noor' | 'mandap-vivah' | 'telugu-muhurtham' | 'goan-chapel' | 'anand-karaj' | 'shubho-biye'
   cover?: string
   // The design's look in words, for search engines (designTour): a bespoke design's whole walk-through; a shared
   // design's colours, type and photos, put before the sections its settings describe.
@@ -53,7 +53,7 @@ export type Look = {
 // map: optional directions for this event, a maps link or an address; blank shows none. Events saved before the
 // field existed (no map at all) keep pointing at the main venue.
 // live: a link where guests who can't come watch the function as it happens (YouTube, Zoom...).
-export type SiteEvent = { id?: string; name: string; date: string; time: string; where: string; note: string; map?: string; live?: string; photo?: Photo }
+export type SiteEvent = { id?: string; script?: string; name: string; date: string; time: string; where: string; note: string; map?: string; live?: string; photo?: Photo }
 // Any photo left out falls back to the look's demo photo in the same place.
 export type Content = {
   couple: [string, string]
@@ -113,7 +113,7 @@ export type Content = {
 }
 
 // place: the event's own address, for its calendar entry (blank: the main venue).
-export type WeddingEvent = { id: string; name: string; date: string; start: string; end: string; time: string; note: string; map?: string; place?: string; live?: string; photo: Photo }
+export type WeddingEvent = { id: string; script?: string; where?: string; name: string; date: string; start: string; end: string; time: string; note: string; map?: string; place?: string; live?: string; photo: Photo }
 export type Design = Omit<Look, 'demo'> &
   Omit<Content, 'events' | 'meet' | 'story' | 'photos' | 'mainEvent'> & {
     mainEvent?: string
@@ -367,6 +367,258 @@ export const LOOKS: Look[] = [
         { name: 'Reception', date: '2027-01-31', time: '20:00', where: '8 pm, the banquet hall', note: 'Dinner and dancing.', photo: SHOTS.rangoli },
       ],
       photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [SHOTS.marigold, SHOTS.rangoli] },
+    },
+  },
+  {
+    id: 'telugu-muhurtham',
+    name: 'Muhurtham by the Sea',
+    blurb: 'A beach mandapam at dusk: part the jasmine curtain, rub away the turmeric.',
+    tradition: 'Telugu wedding · Srirastu Subhamastu',
+    tour: 'It opens on a gate of banana stems and mango leaves hung with a curtain of jasmine; a tap parts it onto a beachside pavilion at sunset with brass lamps you can tap to flare. Scrolling walks into the hall. A gold thread then draws itself through four moments of the couple’s story, a bead lighting at each. The save-the-date sits under turmeric powder that a guest rubs away to reveal the muhurtham and a countdown. A 3D dais follows, where a silk cloth is lowered, turmeric rice is showered and the mangalsutra is tied, then the functions as flip cards with dress, swatches, directions and a calendar entry, the venue and a reply form. The sample is a four-day Visakhapatnam wedding.',
+    bespoke: 'telugu-muhurtham',
+    cover: '/microsites/telugu-muhurtham/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#2a0a12', raised: '#3d0f1b', accent: '#d9a441', text: '#f8eedb', soft: '#f0cd80', display: '"Cormorant Garamond", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Sravani', 'Karthik'],
+      nativeNames: 'శ్రావణి · కార్తీక్',
+      invocation: 'మాంగల్యం తంతునానేన మమ జీవన హేతునా కంఠే బధ్నామి సుభగే త్వం జీవ శరదాం శతమ్',
+      families: ['The Reddy family', 'The Varma family'],
+      parents: ['Daughter of Sri Venkata Ramana Reddy & Smt. Padmavathi Reddy, Seethammadhara, Visakhapatnam', 'Son of Sri Surya Narayana Varma & Smt. Annapurna Varma, Kakinada, Andhra Pradesh'],
+      note: 'By this sacred thread, on which my life depends, I tie you to me. May you live a hundred autumns, and may we see them all together.',
+      notes: [],
+      music: song('lamhon-2'),
+      city: 'Visakhapatnam',
+      venue: 'Samudra Mahal Heritage Gardens, Beach Road, Visakhapatnam',
+      stay: 'A garden of old banyans and coconut palms on the shore. The mandapam faces the sea, so the muhurtham is held to the sound of the waves. Parking is at the north gate, and a shuttle runs from the hotels on Beach Road.',
+      invite: 'Sravani and Karthik, with the blessings of their families, invite you to witness their muhurtham by the sea.',
+      rsvpBy: '25 January 2027',
+      story: [
+        { year: '2018', title: 'The same tuition class', body: 'One borrowed set of chemistry notes, returned a week late with a note in the margin.' },
+        { year: '2022', title: 'Sunrise at RK Beach', body: 'A walk that was meant to be twenty minutes. They watched the sun come all the way up.' },
+        { year: '2025', title: 'Two families, one table', body: 'Pesarattu, upma and long talks in Seethammadhara. By the second filter coffee, it was settled.' },
+        { year: '2027', title: 'The Muhurtham', body: 'Now the thread is ready for its three knots, and we would love you to be there.' },
+      ],
+      mainEvent: 2,
+      events: [
+        { name: 'Pellikuthuru & Pellikoduku', script: 'పెళ్ళికూతురు · పెళ్ళికొడుకు', date: '2027-02-10', time: '10:00', where: 'Samudra Mahal Heritage Gardens, Beach Road, Visakhapatnam', note: '', photo: SHOTS.marigold },
+        { name: 'Sangeet', script: 'సంగీత్', date: '2027-02-11', time: '19:00', where: 'Samudra Mahal Heritage Gardens, Beach Road, Visakhapatnam', note: '', photo: SHOTS.diyaLedge },
+        { name: 'Muhurtham', script: 'ముహూర్తం', date: '2027-02-12', time: '22:14', where: 'Samudra Mahal Heritage Gardens, Beach Road, Visakhapatnam', note: '', photo: SHOTS.diyas },
+        { name: 'Reception', script: 'రిసెప్షన్', date: '2027-02-13', time: '19:30', where: 'Samudra Mahal Heritage Gardens, Beach Road, Visakhapatnam', note: '', photo: SHOTS.rangoli },
+      ],
+      dress: [
+        { event: 'Pellikuthuru & Pellikoduku', look: 'Soft yellows and greens. The turmeric will find you anyway.', colors: ['#f2c94c', '#7aa04a', '#f6e8b0'] },
+        { event: 'Sangeet', look: 'Festive. Silk, sequins and shoes you can dance in.', colors: ['#c8281e', '#e0a030', '#1f6a6a'] },
+        { event: 'Muhurtham', look: 'Traditional. Pattu sarees, and panche with an angavastram or a silk kurta.', colors: ['#7a1630', '#d9a441', '#f4ead2'] },
+        { event: 'Reception', look: 'Formal evening. Jewel tones: emerald, sapphire, ruby.', colors: ['#0f5c45', '#1f3f8a', '#8c1f33'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'nikah-noor',
+    name: 'Noor Nikah',
+    blurb: 'A night of brass lanterns: open the doors, light one, scratch the date.',
+    tradition: 'Muslim wedding · Nikah',
+    tour: 'It opens on a pair of carved doors; one tap swings them open onto a night sky of brass lanterns, each of which chimes and glows when tapped. Below sit an ayah from Surah ar-Rum and the two families. A gold thread then draws itself through four knots of the couple’s story as you scroll. The save-the-date sits under gold foil that a guest scratches away to reveal the date, its Hijri equivalent and a countdown. The gatherings follow as flip cards with dress, swatches, directions and a calendar entry, then the venue and a reply form, and a closing dua. The sample is a three-day Hyderabad wedding: Mehndi, Nikah and Walima.',
+    bespoke: 'nikah-noor',
+    cover: '/microsites/nikah-noor/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#0b2a20', raised: '#123a2c', accent: '#c8a25a', text: '#f4ecdc', soft: '#e8cf91', display: '"Bodoni Moda", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Inaya', 'Rayan'],
+      nativeNames: 'عنایہ · ریان',
+      invocation: 'بَارَكَ ٱللَّٰهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ',
+      families: ['The Siddiqui family', 'The Qureshi family'],
+      parents: ['Daughter of Mr. Tariq Siddiqui & Mrs. Rubina Siddiqui, Banjara Hills, Hyderabad', 'Son of Mr. Imran Qureshi & Mrs. Saba Qureshi, Tolichowki, Hyderabad'],
+      note: 'May Allah bless you both, shower His blessings upon you, and join you together in goodness.',
+      notes: [],
+      music: song('lamhon-1'),
+      city: 'Hyderabad',
+      venue: 'Masjid-e-Noor, Tolichowki, Hyderabad',
+      stay: 'The Nikah is held in the masjid after Asr. Parking is on the lane behind the masjid, and ladies have their own entrance and seating.',
+      invite: 'Inaya and Rayan, with the blessings of their families, invite you to witness their Nikah.',
+      rsvpBy: '1 April 2027',
+      story: [
+        { year: '2019', title: 'The same book', body: 'Two requests for one library copy at Osmania University. They agreed to share it, one chapter each.' },
+        { year: '2022', title: 'Chai at the Qureshis', body: 'The families met over Irani chai and found they had been neighbours in Tolichowki twenty years before.' },
+        { year: '2025', title: 'Istikhara', body: 'Both families prayed on it, and both woke to the same calm. The answer was yes.' },
+        { year: '2027', title: 'The Nikah', body: 'Now the thread is tied, and we would love you to witness it.' },
+      ],
+      mainEvent: 1,
+      events: [
+        { name: 'Mehndi', script: 'مہندی', date: '2027-04-15', time: '19:00', where: 'Siddiqui residence lawn, Road No. 12, Banjara Hills, Hyderabad', note: '', photo: SHOTS.marigold },
+        { name: 'Nikah', script: 'نکاح', date: '2027-04-16', time: '17:00', where: 'Masjid-e-Noor, Tolichowki, Hyderabad', note: '', photo: SHOTS.diyas },
+        { name: 'Walima', script: 'ولیمہ', date: '2027-04-18', time: '20:00', where: 'The Pearl Pavilion, Jubilee Hills, Hyderabad', note: '', photo: SHOTS.rangoli },
+      ],
+      dress: [
+        { event: 'Mehndi', look: 'Greens and marigold. Flowers in the hair are welcome.', colors: ['#2f6b3f', '#e0a030', '#f2d27a'] },
+        { event: 'Nikah', look: 'White, ivory or pastel. Ladies, please bring a dupatta or scarf.', colors: ['#f6f1e6', '#e9dcc4', '#cfd9cf'] },
+        { event: 'Walima', look: 'Formal. Jewel tones: emerald, sapphire, ruby.', colors: ['#0f5c45', '#1f3f8a', '#8c1f33'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'mandap-vivah',
+    name: 'Ghat Mandap',
+    blurb: 'A marigold mandap by the Ganga: light the diya and walk the seven steps.',
+    tradition: 'Hindu wedding · Saptapadi',
+    tour: 'It opens on a dark ghat where a guest lights a diya with a tap, and the flame carries them into a 3D marigold mandap around the sacred fire; tapping showers petals. Scrolling walks the seven steps of the saptapadi, each with its Sanskrit vow and meaning. A Ganesha shloka and the two families follow, then a mehndi puzzle where the groom’s name is hidden in a henna design (with a clue and a Show me button), and a card of haldi to rub away to reveal the date, the shubh muhurat and a countdown. The ceremonies sit under tabs that recolour the whole page, each with dress, swatches, directions and a calendar entry, then the venue and a reply form. The sample is a four-day Rishikesh wedding: Haldi, Mehndi & Sangeet, Baraat & Pheras and Reception.',
+    bespoke: 'mandap-vivah',
+    cover: '/microsites/mandap-vivah/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#12071f', raised: '#3a1030', accent: '#f2a23a', text: '#fbf3e4', soft: '#f5c518', display: '"DM Serif Display", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Ananya', 'Arjun'],
+      nativeNames: 'अनन्या · अर्जुन',
+      invocation: 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ । निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा ॥',
+      families: ['The Sharma family', 'The Mehta family'],
+      parents: ['Daughter of Shri Rajesh Sharma & Smt. Meera Sharma, Dehradun', 'Son of Shri Vikram Mehta & Smt. Sunita Mehta, New Delhi'],
+      note: 'O Ganesha of the curved trunk and mighty form, bright as a thousand suns: clear every obstacle from our path, in all we begin, always.',
+      notes: [],
+      music: song('kalank'),
+      city: 'Rishikesh',
+      venue: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand',
+      stay: 'A riverside retreat above the Ganga. The ghat mandap faces the water, so the pheras are held to the sound of the current. Parking is at the main gate, and a shuttle runs from Laxman Jhula.',
+      invite: 'Ananya and Arjun, with the blessings of their families, invite you to celebrate their wedding by the Ganga in Rishikesh.',
+      rsvpBy: '31 October 2027',
+      story: [],
+      mainEvent: 2,
+      events: [
+        { name: 'Haldi', script: 'हल्दी', date: '2027-11-24', time: '10:00', where: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', note: 'Turmeric, marigold and a lot of laughter. Expect to get yellow.', photo: SHOTS.marigold },
+        { name: 'Mehndi & Sangeet', script: 'मेहंदी · संगीत', date: '2027-11-25', time: '16:00', where: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', note: 'Henna in the afternoon, then the families face off on the dance floor.', photo: SHOTS.rangoli },
+        { name: 'Baraat & Pheras', script: 'बारात · फेरे', date: '2027-11-26', time: '20:41', where: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', note: 'The baraat arrives with the dhol; the pheras begin at the muhurat, beside the river.', photo: SHOTS.diyas },
+        { name: 'Reception', script: 'रिसेप्शन', date: '2027-11-27', time: '19:30', where: 'Saffron Ghat Retreat, Tapovan, Rishikesh, Uttarakhand', note: 'An evening to meet the newlyweds, and to eat very well.', photo: SHOTS.diyaLedge },
+      ],
+      dress: [
+        { event: 'Haldi', look: 'Yellow and white, clothes you don’t mind staining.', colors: ['#f5c518', '#fff3c4', '#ffffff'] },
+        { event: 'Mehndi & Sangeet', look: 'Greens and pinks. Lehenga, sharara, kurta: whatever you can dance in.', colors: ['#1f7a5a', '#e2407a', '#ffb3c8'] },
+        { event: 'Baraat & Pheras', look: 'Traditional. Reds, golds and every shade of festive.', colors: ['#c0262d', '#d9a441', '#8e1b1b'] },
+        { event: 'Reception', look: 'Evening formal. Jewel tones or classic black.', colors: ['#1d2a6b', '#5b1640', '#111111'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'goan-chapel',
+    name: 'Chapel by the Sea',
+    blurb: 'A hillside chapel in Goa: ring the bell, then dance by the sea.',
+    tradition: 'Goan Catholic wedding · Nuptial Mass',
+    tour: 'It opens on the chapel doors and a bell in the tower; one tap opens them. Scrolling walks down the nave under a rose window to the altar, where the family names and a verse appear, and the guest can tap three candles to light the unity candle. A verse on love and the couple\'s two families follow. The date sits under a wooden beam with a bell rope: a tap or a pull rings the bell and reveals the date and a countdown. The ceremonies (Roce, Nuptial Mass, Reception) are flip cards with dress, swatches, directions and a calendar entry. A pinned seaside garden at sunset follows, where a tap throws rose petals, then the venue and a reply form. The sample is a Saligao and Candolim wedding in Goa.',
+    bespoke: 'goan-chapel',
+    cover: '/microsites/goan-chapel/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#070b1b', raised: '#16224a', accent: '#c5a45e', text: '#f7f1e5', soft: '#ead59b', display: '"Cormorant Garamond", Georgia, serif', script: '"Pinyon Script", cursive' },
+    demo: {
+      couple: ['Alisha', 'Nikhil'],
+      nativeNames: '',
+      invocation: 'The Lord bless you and keep you. The Lord make his face to shine upon you.',
+      families: ['The D\'Souza family', 'The Fernandes family'],
+      parents: ['Daughter of Mr. Lawrence D\'Souza & Mrs. Maria D\'Souza, Saligao, Goa', 'Son of Mr. Anthony Fernandes & Mrs. Rosario Fernandes, Margao, Goa'],
+      note: 'We are grateful for your prayers, and for every one of you who will share this day with us.',
+      notes: [],
+      music: song('kalank'),
+      city: 'Goa',
+      venue: 'Chapel of Our Lady of the Hill, Saligao hillside, Goa',
+      stay: 'The chapel stands on the hillside above Saligao village. Parking is at the foot of the hill, and the walk up is a gentle one. After the Mass, a shuttle runs to the reception at Palmeira Sea Garden.',
+      invite: 'Alisha and Nikhil, with the blessings of God and their families, invite you to their Nuptial Mass.',
+      rsvpBy: '10 December 2026',
+      story: [],
+      mainEvent: 1,
+      events: [
+        { name: 'Roce', script: '', date: '2027-01-08', time: '16:00', where: 'D\'Souza family home, Saligao, Goa', note: 'The coconut-milk blessing', photo: SHOTS.marigold },
+        { name: 'Nuptial Mass', script: '', date: '2027-01-09', time: '16:00', where: 'Chapel of Our Lady of the Hill, Saligao hillside, Goa', note: 'Chapel of Our Lady of the Hill', photo: SHOTS.diyas },
+        { name: 'Reception', script: '', date: '2027-01-09', time: '19:00', where: 'Palmeira Sea Garden, Candolim, Goa', note: 'Dinner, music and the first dance', photo: SHOTS.diyaLedge },
+      ],
+      dress: [
+        { event: 'Roce', look: 'Bright and comfortable. Wear something you do not mind getting wet.', colors: ['#f2d27a', '#e07a5f', '#8fb996'] },
+        { event: 'Nuptial Mass', look: 'Formal, in soft pastels. Please leave white for the bride, and cover shoulders inside the chapel.', colors: ['#c9d6e8', '#e8c9c9', '#c9dccb'] },
+        { event: 'Reception', look: 'Festive formal. The dance floor is timber and sand, so choose your shoes kindly.', colors: ['#1f3a5f', '#b5545f', '#e2b660'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'anand-karaj',
+    name: 'Anand Karaj',
+    blurb: 'A morning courtyard in Amritsar: join the rings and read the four Laavan.',
+    tradition: 'Sikh wedding · Anand Karaj',
+    tour: 'It opens on a white marble courtyard at dawn with a reflecting pool; one tap brings up the morning and the water ripples when touched. A phulkari scarf follows, held between two brass rings that a tap glides together. Scrolling walks round a canopy through the four Laavan, each with a short plain-language line. The save-the-date sits under embroidered foil that a guest taps or scratches away to reveal the date and a countdown. A pot of lamps for the Jaggo can be carried and made to flare, then the functions are flip cards with dress, swatches, directions and a calendar entry, the venue and a reply form. The sample is a four-day Amritsar wedding.',
+    bespoke: 'anand-karaj',
+    cover: '/microsites/anand-karaj/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#070c1d', raised: '#15224a', accent: '#d9a64c', text: '#f8f1e4', soft: '#f1cf8a', display: '"Cormorant Garamond", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Simran', 'Jasraj'],
+      nativeNames: 'Simran Kaur Gill · Jasraj Singh Sandhu',
+      invocation: 'With the blessings of Waheguru',
+      families: ['The Gill family', 'The Sandhu family'],
+      parents: ['Daughter of S. Harpreet Singh Gill & Sardarni Manpreet Kaur Gill, Lawrence Road, Amritsar', 'Son of S. Gurmeet Singh Sandhu & Sardarni Rupinder Kaur Sandhu, Model Town, Amritsar'],
+      note: 'May your days together be filled with warmth, laughter and the company of those who love you.',
+      notes: ['Parking is available beside the gurdwara.'],
+      music: song('uchiyaan'),
+      city: 'Amritsar',
+      venue: 'Gurdwara Nanak Niwas Sahib, Majitha Road, Amritsar',
+      stay: 'Please cover your head and leave shoes at the entrance. Langar follows the Anand Karaj.',
+      invite: 'Simran and Jasraj request the honour of your presence as they begin their life together, with the Anand Karaj at the gurdwara, and with song, colour and langar around it.',
+      rsvpBy: '15 February 2027',
+      story: [],
+      mainEvent: 2,
+      events: [
+        { name: 'Chunni Ceremony', script: '', date: '2027-03-04', time: '11:00', where: 'Gill Residence, Lawrence Road, Amritsar', note: '', photo: SHOTS.marigold },
+        { name: 'Maiyan & Jaggo', script: '', date: '2027-03-05', time: '19:30', where: 'Sandhu Residence, Model Town, Amritsar', note: '', photo: SHOTS.diyaLedge },
+        { name: 'Anand Karaj', script: '', date: '2027-03-06', time: '10:30', where: 'Gurdwara Nanak Niwas Sahib, Majitha Road, Amritsar', note: '', photo: SHOTS.diyas },
+        { name: 'Reception', script: '', date: '2027-03-06', time: '19:30', where: 'Haveli Rang Mahal, Ranjit Avenue, Amritsar', note: '', photo: SHOTS.rangoli },
+      ],
+      dress: [
+        { event: 'Chunni Ceremony', look: 'Soft pastels and bright dupattas. Come hungry, there is a long lunch.', colors: ['#f2c9d3', '#f6e3a8', '#cfe3d4'] },
+        { event: 'Maiyan & Jaggo', look: 'Yellow and marigold. Comfortable shoes, there will be dancing in the lane.', colors: ['#f2b705', '#e8871e', '#f8e08a'] },
+        { event: 'Anand Karaj', look: 'Modest, soft colours. Please cover your head and leave shoes at the entrance. Langar follows.', colors: ['#f6f1e6', '#c9d8f0', '#e9b97a'] },
+        { event: 'Reception', look: 'Formal. Jewel tones and gold.', colors: ['#0f3d8a', '#8c1f33', '#d9a64c'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
+    },
+  },
+  {
+    id: 'shubho-biye',
+    name: 'Rajbari Biye',
+    blurb: 'A Kolkata rajbari courtyard: step in, scratch the date, follow the rites.',
+    tradition: 'Bengali wedding · Shubho Biye',
+    tour: 'It opens on two betel leaves (Shubho Drishti) that a tap parts onto a rajbari courtyard lit by brass lamps, where tapping a lantern chimes and tapping anywhere showers tuberose petals. Scrolling draws an alpona in rice paste on the red-oxide floor while the four rites (Shubho Drishti, Mala Badal, Saat Paak, Sindoor Daan) light up in turn, then the garlands change hands. At the end a conch sits ready: blowing the shankha sounds the lagna, reveals the date and starts a countdown. The couple and their parents follow, then the functions as flip cards with the rites, dress, swatches, directions and a calendar entry, the venue and a reply form. The sample is a four-day North Kolkata wedding (Aiburobhat, Gaye Holud, Shubho Biye, Bou Bhaat).',
+    bespoke: 'shubho-biye',
+    cover: '/microsites/shubho-biye/cover.webp',
+    layout: 'veil',
+    theme: { bg: '#14040a', raised: '#3b120e', accent: '#c9993f', text: '#f7f0e1', soft: '#ecd08e', display: '"Cormorant Garamond", Georgia, serif', script: GREAT_VIBES },
+    demo: {
+      couple: ['Ritika', 'Anirban'],
+      nativeNames: 'ঋতিকা · অনির্বাণ',
+      invocation: 'শুভ হোক এই যাত্রা',
+      families: ['the Banerjee family', 'the Sen family'],
+      parents: ['Daughter of Mr. Subir Banerjee & Mrs. Mahua Banerjee, Shyambazar, North Kolkata', 'Son of Dr. Partha Sen & Mrs. Sumita Sen, Bagbazar, North Kolkata'],
+      note: 'May the road they walk together be gentle, and may your blessings light it.',
+      notes: [],
+      music: song('lamhon-2'),
+      city: 'Kolkata',
+      venue: 'Sen Rajbari, Thakur Dalan, Bagbazar, North Kolkata',
+      stay: 'A nineteenth-century rajbari with a pillared thakur-dalan and a red-oxide courtyard. Parking is on Bagbazar Street, and a car runs from the Shyambazar five-point crossing.',
+      invite: 'With the blessings of both our families, we ask for your presence and your blessings at our wedding.',
+      rsvpBy: '5 January 2027',
+      story: [],
+      mainEvent: 2,
+      events: [
+        { name: 'Aiburobhat', script: 'আইবুড়ো ভাত', date: '2027-01-20', time: '13:00', where: 'Banerjee residence, Shyambazar, North Kolkata', note: 'The bride’s last meal as a daughter of the house: shukto, fish, payesh.', photo: SHOTS.marigold },
+        { name: 'Gaye Holud', script: 'গায়ে হলুদ', date: '2027-01-21', time: '11:00', where: 'Banerjee residence terrace, Shyambazar, North Kolkata', note: 'Turmeric from the groom’s side, tattwa of a great whole fish, and a great deal of laughter.', photo: SHOTS.diyaLedge },
+        { name: 'Shubho Biye', script: 'শুভ বিবাহ', date: '2027-01-22', time: '21:05', where: 'Sen Rajbari, Thakur Dalan, Bagbazar, North Kolkata', note: '', photo: SHOTS.diyas },
+        { name: 'Bou Bhaat', script: 'বউ ভাত', date: '2027-01-23', time: '20:00', where: 'Sen Rajbari courtyard, Bagbazar, North Kolkata', note: 'The groom’s family welcomes the new bride to the table with dinner for all.', photo: SHOTS.rangoli },
+      ],
+      dress: [
+        { event: 'Aiburobhat', look: 'Soft cotton. Red-bordered white, or anything that smells of home.', colors: ['#f7f0e1', '#c8281e', '#e8c15a'] },
+        { event: 'Gaye Holud', look: 'Yellows and marigold. Something you do not mind turmeric on.', colors: ['#f2c21a', '#f08a1c', '#fff2c4'] },
+        { event: 'Shubho Biye', look: 'Silk or tussar. Red, maroon and gold for ladies, dhoti-panjabi for gentlemen.', colors: ['#9a1620', '#d9a441', '#f7f0e1'] },
+        { event: 'Bou Bhaat', look: 'Festive and formal. Jewel tones, zari, and a little sparkle.', colors: ['#0f5c52', '#6a1b5a', '#d9a441'] },
+      ],
+      photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
     },
   },
   {
@@ -993,7 +1245,7 @@ export function toDesign(look: Look, c: Content = look.demo): Design {
       // A guest in another time zone also sees the time on their own clock, in every design, as every design shows `time`.
       const theirs = typeof window === 'object' ? guestTime(ist(date, time), c.zone) : ''
       const live = /^https:\/\/\S+$/i.test(e.live?.trim() ?? '') ? e.live!.trim() : undefined
-      return { id: e.id ?? `e${i}`, name: e.name, date: longDate(date), start: ist(date, time), end: plus3h(date, time), time: theirs ? `${when} (${theirs} your time)` : when, note: e.note, map, place: link ? undefined : given || undefined, live, photo: e.photo ?? fill(at(demo.events, i).photo!, i) }
+      return { id: e.id ?? `e${i}`, script: e.script?.trim() || undefined, where: e.where?.trim() || undefined, name: e.name, date: longDate(date), start: ist(date, time), end: plus3h(date, time), time: theirs ? `${when} (${theirs} your time)` : when, note: e.note, map, place: link ? undefined : given || undefined, live, photo: e.photo ?? fill(at(demo.events, i).photo!, i) }
     }),
     mainEvent: c.mainEvent === undefined ? undefined : (c.events[c.mainEvent]?.id ?? `e${c.mainEvent}`),
     hero: c.photos.hero ?? fill(demo.photos.hero!),
@@ -1072,7 +1324,7 @@ export function designTour(d: Design) {
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 // Website designs that cost ₹199 (THEME_PRICE in src/price.ts), Premium included; the Worker's PAID_SITES is the same list.
-export const PAID_SITES = ['aangan', 'mahal', 'rajwada']
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
 export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).
