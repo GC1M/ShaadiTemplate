@@ -118,7 +118,13 @@ def website_images():
             share_image(PUBLIC / 'og' / f'websites-{look}.jpg', name, [PUBLIC / themed.group(1)])
             themed_looks[f'websites-{look}'] = f'{SITE}/og/websites-{look}.jpg'
             continue
-        hero = re.search(r"photos: \{ hero: SHOTS\.(\w+)", block).group(1)
+        hero = re.search(r"photos: \{ hero: SHOTS\.(\w+)", block)
+        if not hero:  # drawn art instead of a Commons photo (Shehar Sketch): its opening screen beside the name
+            cover = re.search(r"^    cover: '/(site-art/[\w-]+/cover\.webp)'", block, re.M).group(1)
+            share_image(PUBLIC / 'og' / f'websites-{look}.jpg', name, [PUBLIC / cover])
+            themed_looks[f'websites-{look}'] = f'{SITE}/og/websites-{look}.jpg'
+            continue
+        hero = hero.group(1)
         path, width, _alt, by, licence, *pos = [a.strip().strip("'") for a in re.findall(r"\s*('[^']*'|[^,]+)", shots[hero])]
         looks.append((look, name, kind, path, int(width), by, licence, (pos or ['center'])[0]))
     out = dict(themed_looks)

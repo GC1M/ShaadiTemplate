@@ -208,6 +208,24 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'Noor Mahal is meant for Muslim families planning a nikah and walima, especially in Lucknow and Awadh, Hyderabad or Bhopal, where the arches and emerald feel at home. Amiri was drawn for Arabic and Urdu, so Urdu names sit properly beside the English ones. The dark page suits an evening walima in a hotel ballroom, and the sample’s notes show how to mention separate seating and the hour dinner is served. Noor Mahal is free, and the site stays up until 5 days after the walima or whichever function comes last.',
     ],
   ],
+  'shehar-sketch': [
+    [
+      'A sketchbook instead of photographs',
+      'Shehar Sketch is drawn, not photographed. It comes from the same sketchbook as the Shehar Sketch save the date and wedding invitation: black ink on cream paper, with only the couple, the marigolds and the flowers in colour. Guests first see a pair of tall wooden doors on a quiet street, drawn in ink, with a deep blue seal and the couple’s initials between them. A tap opens the doors onto the couple in a red lehenga and an ivory sherwani at a marigold mandap, beside a paper panel with the names in Marcellus and a flowing hand. Couples who have pre-wedding photos can put them in any frame, and every frame they leave empty keeps its drawing.',
+    ],
+    [
+      'Every function with its own drawing',
+      'Each function on the sample has a small sketch of its own: a brass bowl of marigolds for the haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for the sangeet, and a garlanded vintage car for the wedding. An old haveli gate under an arch of flowers holds the venue and its map, a city street with lanterns sits behind the reply form, and birds cross an open sky behind the blessings. Dates are set in the ink blue of the cards, so the site, the save the date and the invitation read as one set.',
+    ],
+    [
+      'Music and replies',
+      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
+    ],
+    [
+      'Who Shehar Sketch suits',
+      'It suits a couple who sent the Shehar Sketch save the date or invitation and want the website to match, and anyone who would rather have a drawn, light page than a wall of photographs. The sample is a Hindu wedding at a haveli near Jaipur with four functions, but nothing in the drawings ties it to one region or ceremony, and the names can be written again in any script on the opening screen.',
+    ],
+  ],
   'ink-linen': [
     [
       'Nothing between guests and the photos',
