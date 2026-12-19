@@ -272,7 +272,7 @@ export default function SiteEditor() {
     api<SiteData>(`sites/${slug}`, { key: key || local!.key }).then(
       (s) => {
         if (!linked) history.replaceState(null, '', `/websites/${s.look}/edit/`)
-        setDraft({ ...s, slug, key: key || local!.key })
+        setDraft({ ...s, look: lookById(s.look) ? s.look : LOOKS[0].id, slug, key: key || local!.key }) // a removed design opens as the first one
       },
       (e: Error & { status?: number }) => {
         if (linked) return setError(e.message)
