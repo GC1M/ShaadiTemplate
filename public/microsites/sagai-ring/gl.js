@@ -263,7 +263,7 @@ export async function hero(canvas, { onProgress, onSpin } = {}) {
   }
   raf = requestAnimationFrame(frame);
   return {
-    open() { return new Promise((res) => { opening = true; onDone = res; setTimeout(() => { for (let i = 0; i < 8; i++) spark(true); }, 1500); }); },
+    open(now) { if (now) open = 1; return new Promise((res) => { opening = true; onDone = res; setTimeout(() => { for (let i = 0; i < 8; i++) spark(true); }, 1500); }); },
     spin: doSpin,
     setActive(v) { active = v; },
     dispose() { cancelAnimationFrame(raf); canvas.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); disposeAll(scene, r, post); },

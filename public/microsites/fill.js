@@ -136,6 +136,7 @@
     apply(document.body, data)
     if (data.couple) document.title = data.couple.join(' & ')
     restyle(data.style || {})
+    fitAll()
     window.msContent = data // for a page script that starts after this first fill
     document.dispatchEvent(new CustomEvent('microsite:content', { detail: data }))
   }
@@ -161,13 +162,38 @@
     if (k === 1) return
     // Not words the page sizes itself (Forge Heart shrinks long names to fit their line, .fit).
     var els = [].filter.call(document.body.querySelectorAll('*'), function (el) {
-      return !el.style.fontSize && !el.closest('.fit') && [].some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim() })
+      return !el.style.fontSize && !el.closest('.fit,[data-fit]') && [].some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim() })
     })
     var sizes = els.map(function (el) { return parseFloat(getComputedStyle(el).fontSize) })
     els.forEach(function (el, i) { el.style.fontSize = sizes[i] * k + 'px' })
     scaled = els
   }
-  addEventListener('resize', function () { clearTimeout(again); again = setTimeout(function () { if (style.size) restyle(style) }, 200) })
+  addEventListener('resize', function () { clearTimeout(again); again = setTimeout(function () { if (style.size) restyle(style); fitAll() }, 200) })
+  // Long names: shrink a [data-fit] heading until its widest word fits its width, so nothing is cut off on a phone.
+  // No transitions on a fitted heading: its size is read and set straight away, never halfway between two.
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '[data-fit],[data-fit] *{transition:none!important}' }))
+  var seen = window.ResizeObserver && new ResizeObserver(function () { requestAnimationFrame(fitAll) })
+  function fitAll() {
+    document.querySelectorAll('[data-fit]').forEach(function (el) {
+      if (seen && !el.fitSeen) {
+        el.fitSeen = 1; seen.observe(el.parentElement)
+        new MutationObserver(function () { requestAnimationFrame(fitAll) }).observe(el, { childList: true, characterData: true, subtree: true })
+      }
+      var pa = el.parentElement, ps = getComputedStyle(pa)
+      var avail = pa.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight)
+      if (avail <= 0) return // hidden for now: keep its size until it can be measured
+      el.style.removeProperty('font-size')
+      var k = (style.size || 100) / 100
+      if (k !== 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * k + 'px'
+      // no wrapping while measuring, so the widest line is seen (centred text spills both ways)
+      var pw = el.style.whiteSpace; el.style.whiteSpace = 'nowrap'
+      var rg = document.createRange(); rg.selectNodeContents(el)
+      var w = rg.getBoundingClientRect().width
+      el.style.whiteSpace = pw
+      if (w > avail) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / w * 0.97).toFixed(1) + 'px'
+    })
+  }
+  if (document.fonts) { document.fonts.ready.then(fitAll); document.fonts.addEventListener('loadingdone', fitAll) }
   // In the editor's preview, a click on the page's words goes up to the editor, which puts the cursor in the box they
   // come from (src/site/boxes.ts boxAt).
   document.addEventListener('click', function (e) {

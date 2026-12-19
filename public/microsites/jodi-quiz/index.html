@@ -216,6 +216,7 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
 .dock .on .eq i:nth-child(2){animation-delay:-.3s}.dock .on .eq i:nth-child(3){animation-delay:-.6s}
 @keyframes eq{50%{height:100%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+@media (pointer:coarse){.btn,button.chip,.linkbtn{min-height:44px}button.chip,.linkbtn{display:inline-flex;align-items:center;justify-content:center}}
 </style>
 <!-- seo -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -246,12 +247,12 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
   </div>
 </div>
 
-<main>
+<main inert>
 <header class="hero" id="hero">
   <canvas id="heroCanvas" aria-label="A cafe table at golden hour with two steaming coffees, a vintage camera and scattered polaroids. Tap the camera to take another photo."></canvas>
   <div class="hero-copy" id="heroCopy">
     <p class="eyebrow">Where it all began</p>
-    <h2 class="names"><span data-f="couple.0">Meera</span><i>&amp;</i><span data-f="couple.1">Dev</span></h2>
+    <h2 class="names" data-fit><span data-f="couple.0">Meera</span><i>&amp;</i><span data-f="couple.1">Dev</span></h2>
     <p class="nativenames" data-f="nativeNames" data-f-opt hidden style="font:400 1.5rem/1.4 var(--serif);color:var(--mari2)"></p>
     <p class="when"><span data-f="main.weekday">Saturday</span> · <span data-f="main.day">6</span> <span data-f="main.month">March</span> <span data-f="main.year">2027</span> · <span data-f="city">Bengaluru</span></p>
     <p class="guest-line" id="guestLine" hidden></p>
@@ -463,7 +464,7 @@ function quizFrom(L) {
   return SAMPLE_Q.map((s, n) => {
     const k = 'q' + (n + 1);
     return { cap: pick(L, k + 'Caption', s.cap), q: pick(L, k + 'Question', s.q), right: pick(L, k + 'Right', s.right), wrong: pick(L, k + 'Wrong', s.wrong, true).slice(0, 3), story: pick(L, k + 'Story', s.story) };
-  }).map((q, n) => ({ ...q, n })).filter((q) => q.q && q.right); // a question without its words (or its answer) is skipped
+  }).map((q, n) => ({ ...q, n })).filter((q) => q.q && q.right && q.wrong.length); // a question without its words, its answer or a wrong answer is skipped
 }
 let Q = quizFrom({}), GR = SAMPLE_GRADES, FAM = SAMPLE_FAMILY;
 
@@ -523,7 +524,7 @@ function openGate(fast) {
   $('gateTop').style.opacity = 0; $('gateUi').style.opacity = 0;
   if (heroApi && !fast && !reduced) heroApi.open(); else { flashEl.classList.add('go'); }
   setTimeout(() => { $('heroCopy').classList.add('in'); $('heroHint').classList.add('in'); }, fast ? 100 : 1900);
-  setTimeout(() => document.body.classList.remove('locked'), fast ? 200 : 1300);
+  setTimeout(() => { document.body.classList.remove('locked'); document.querySelector('main').inert = false; }, fast ? 200 : 1300);
   setTimeout(() => gateEl.classList.add('gone'), 700);
   setTimeout(() => gateEl.remove(), 2000);
   if (heroApi) new IntersectionObserver(([e]) => heroApi.setActive(e.isIntersecting)).observe($('hero'));

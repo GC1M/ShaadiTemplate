@@ -245,6 +245,7 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
 @keyframes eq{50%{height:100%}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+@media (pointer:coarse){.btn,button.chip,.linkbtn{min-height:44px}button.chip,.linkbtn{display:inline-flex;align-items:center;justify-content:center}}
 </style>
 <!-- seo -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -275,13 +276,13 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
   </div>
 </div>
 
-<main>
+<main inert>
 <header class="hero" id="hero">
   <button class="chip honest" id="honest" aria-pressed="false">Honest version</button>
   <canvas id="heroCanvas" aria-label="A crimson velvet ring box on a rosewood table at night. Tap the ring to spin it and make it sparkle."></canvas>
   <div class="hero-copy" id="heroCopy">
     <p class="eyebrow" data-copy="hero">An evening to celebrate</p>
-    <h2 class="names"><span data-f="couple.0">Ananya</span><i>&amp;</i><span data-f="couple.1">Kabir</span></h2>
+    <h2 class="names" data-fit><span data-f="couple.0">Ananya</span><i>&amp;</i><span data-f="couple.1">Kabir</span></h2>
     <p class="when"><span data-f="main.weekday">Saturday</span> · <span data-f="main.day">20</span> <span data-f="main.month">February</span> <span data-f="main.year">2027</span> · <span data-f="city">Mumbai</span></p>
     <p class="guest-line" id="guestLine" hidden></p>
   </div>
@@ -468,7 +469,7 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
 import { drive, reveals, guest, onGuest, live, isoOf, countdown, scratch, ics, mapUrl, share, music, buzz, clamp, reduced } from '../_shared/invite.js';
 
 const $ = (id) => document.getElementById(id);
-const rows = (s) => String(s ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+const slots = (s) => String(s ?? '').split('\n').map((x) => x.trim()); // line N stays line N, so a blank line keeps the polite words there
 
 /* ---------------- the sample couple (a couple's content replaces all of it in live() below) ---------------- */
 const C = {
@@ -512,12 +513,12 @@ const S = {
 let W;
 function words(lines) {
   const get = (k) => (lines?.[k] === undefined ? S[k] : String(lines[k] ?? '').trim()); // an empty line was cleared by the couple
-  const h = rows(get('honest'));
+  const h = slots(get('honest'));
   return {
     p: { hero: get('tagline'), wh: get('welcomeTitle'), wl: C.invite, notif: get('notice'), sub: get('dateLine'), dl: get('dressNote') },
     h: Object.fromEntries(['hero', 'wh', 'wl', 'notif', 'sub', 'dl'].map((k, i) => [k, h[i] || ''])),
-    hasHonest: h.length > 0, dressTitle: get('dressTitle'),
-    chat: rows(get('chat')), chatH: rows(get('chatHonest')), storyH: rows(get('storyHonest')), eventH: rows(get('eventHonest')),
+    hasHonest: h.some(Boolean), dressTitle: get('dressTitle'),
+    chat: slots(get('chat')), chatH: slots(get('chatHonest')), storyH: slots(get('storyHonest')), eventH: slots(get('eventHonest')),
   };
 }
 W = words(null);
@@ -571,9 +572,9 @@ holdLabel.textContent = 'Preparing your invitation…';
 function openGate(fast) {
   if (done) return; done = true; buzz([20, 60, 30]);
   $('gateTop').style.opacity = 0; $('gateUi').style.opacity = 0;
-  if (heroApi && !fast && !reduced) heroApi.open();
+  if (heroApi) heroApi.open(fast || reduced);
   setTimeout(() => { $('heroCopy').classList.add('in'); $('heroHint').classList.add('in'); }, fast ? 100 : 1500);
-  setTimeout(() => document.body.classList.remove('locked'), fast ? 200 : 1300);
+  setTimeout(() => { document.body.classList.remove('locked'); document.querySelector('main').inert = false; }, fast ? 200 : 1300);
   setTimeout(() => gateEl.classList.add('gone'), 600);
   setTimeout(() => gateEl.remove(), 1900);
   if (heroApi) new IntersectionObserver(([e]) => heroApi.setActive(e.isIntersecting)).observe($('hero'));
@@ -675,7 +676,7 @@ let redrawChat = () => {};
   const KIND = ['text', 'text', 'voice', 'photo', 'sticker'];
   const seq = () => {
     const honest = isHonest(), out = [], facts = [{ k: 'date' }, { k: 'venue' }];
-    W.chat.forEach((t, i) => { if (i === 2) out.push(...facts); out.push({ k: KIND[i] || 'text', t: (honest && W.chatH[i]) || t }); });
+    W.chat.forEach((t, i) => { if (i === 2) out.push(...facts); const x = (honest && W.chatH[i]) || t; if (x) out.push({ k: KIND[i] || 'text', t: x }); });
     if (W.chat.length < 3) out.push(...facts);
     const first = out.find((b) => b.k === 'text'); if (first && G) first.t = `Hi ${G}! ${first.t}`;
     return out;
@@ -763,10 +764,13 @@ live((d) => {
   C.venueName = d.venueName || ''; C.venueRest = d.venueRest || '';
   C.invite = d.invite || '';
   C.story = (d.story ?? []).map((x) => ({ yr: x.year, t: x.title, b: x.body }));
-  C.events = (d.events ?? []).map((e) => {
-    const s = isoOf(e.start);
+  const starts = (d.events ?? []).map((e) => isoOf(e.start));
+  C.events = (d.events ?? []).map((e, i) => {
+    const s = starts[i], t = s && new Date(s).getTime(), next = starts[i + 1] && new Date(starts[i + 1]).getTime();
+    // three hours, or up to the next event if it starts sooner, so calendar entries never overlap
+    const end = t && (next > t ? Math.min(t + 3 * 3600e3, next) : t + 3 * 3600e3);
     return { name: e.name, note: e.note || '', place: e.where || d.venue, map: e.map || '', dress: e.look || '', sw: e.colors?.length ? e.colors : [],
-      startIso: s, endIso: s && new Date(new Date(s).getTime() + 3 * 3600e3).toISOString() };
+      startIso: s, endIso: end && new Date(end).toISOString() };
   });
   W = words(d.lines);
   if (!W.hasHonest) honestOn = false;

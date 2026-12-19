@@ -261,7 +261,7 @@ export async function hero(canvas, { onProgress, onTap, onLamp, words = [] } = {
   raf = requestAnimationFrame(frame);
 
   return {
-    open() { return new Promise((res) => { opening = true; onDone = res; }); },
+    open(now) { if (now) openT = 3.4; return new Promise((res) => { opening = true; onDone = res; }); },
     setScroll(v) { scroll = v; },
     setActive(v) { active = v; },
     get cloth() { return cloth.obj; },

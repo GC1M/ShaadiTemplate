@@ -217,6 +217,8 @@ footer{padding:2rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
 .on .eq i{animation:eq 1s ease-in-out infinite}.on .eq i:nth-child(2){animation-delay:-.3s}.on .eq i:nth-child(3){animation-delay:-.6s}
 @keyframes eq{50%{height:100%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+@media (pointer:coarse){.btn,button.chip,.linkbtn{min-height:44px}button.chip,.linkbtn{display:inline-flex;align-items:center;justify-content:center}}
+.hero-copy{isolation:isolate}.hero-copy::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 42% at 50% 40%,rgba(27,10,16,.6),rgba(27,10,16,.25) 60%,transparent 85%)}@media (max-width:700px){.hero-copy::before{background:radial-gradient(ellipse 95% 40% at 50% 30%,rgba(27,10,16,.62),rgba(27,10,16,.25) 65%,transparent 90%)}}.gate-top h1{text-shadow:0 1px 3px rgba(27,10,16,.95),0 2px 24px rgba(27,10,16,.9)}
 </style>
 <!-- seo -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -247,7 +249,7 @@ footer{padding:2rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
   </div>
 </div>
 
-<main>
+<main inert>
 <!-- ============ lake palace + diyas ============ -->
 <section class="stage" id="stage" aria-label="A lake palace at dusk">
   <div class="pin">
@@ -255,7 +257,7 @@ footer{padding:2rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
     <div class="hero-copy" id="heroCopy">
       <p class="deva" lang="hi" data-f="invocation" data-f-opt>॥ श्री गणेशाय नमः ॥</p>
       <p class="eyebrow">Together with their families</p>
-      <h2 class="names"><span data-f="couple.0">Meera</span><i>weds</i><span data-f="couple.1">Vikram</span></h2>
+      <h2 class="names" data-fit><span data-f="couple.0">Meera</span><i>weds</i><span data-f="couple.1">Vikram</span></h2>
       <p class="deva" lang="hi" data-f="nativeNames" data-f-opt>मीरा · विक्रम</p>
       <p class="when"><span id="whenDates">10 to 12 February 2027</span> · <span data-f="city">Udaipur</span></p>
       <p class="guest-line" id="guestLine" hidden></p>
@@ -697,7 +699,7 @@ function unlock() { if (unlocked) return; unlocked = true; audio().resume(); set
 function openSite() {
   if (opened) return; opened = true;
   startStage();
-  document.body.classList.remove('locked');
+  document.body.classList.remove('locked'); document.querySelector('main').inert = false;
   $('gate').classList.add('gone');
   setTimeout(() => { gate?.dispose(); $('gate').remove(); }, 1400);
 }

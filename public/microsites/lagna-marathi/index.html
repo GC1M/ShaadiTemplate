@@ -184,6 +184,7 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
 
 @media (max-width:520px){.reveal-card .day{letter-spacing:.16em;font-size:.62rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+@media (pointer:coarse){.btn,button.chip,.linkbtn{min-height:44px}button.chip,.linkbtn{display:inline-flex;align-items:center;justify-content:center}}
 </style>
 <!-- seo -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -213,12 +214,12 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
   </div>
 </div>
 
-<main>
+<main inert>
 <header class="hero" id="hero">
   <canvas id="heroCanvas" aria-label="The courtyard of a Pune wada behind a turmeric-yellow antarpat cloth. Tap to lower the cloth, then tap to light the brass lamps."></canvas>
   <div class="hero-copy" id="heroCopy">
     <p class="mr" data-f="invocation" data-f-opt>॥ श्री गणेशाय नमः ॥</p>
-    <h2 class="names"><span data-f="couple.0">Mrunmayee</span><i>weds</i><span data-f="couple.1">Omkar</span></h2>
+    <h2 class="names" data-fit><span data-f="couple.0">Mrunmayee</span><i>weds</i><span data-f="couple.1">Omkar</span></h2>
     <p class="when"><span data-f="main.weekday">Sunday</span> · <span data-f="main.day">25</span> <span data-f="main.month">April</span> <span data-f="main.year">2027</span> · <span data-f="city">Pune</span></p>
     <p class="guest-line" id="guestLine" hidden></p>
   </div>
@@ -489,10 +490,10 @@ function openGate() {
   if (!ready) { pendingOpen = true; openLabel.textContent = 'Opening...'; return; }
   done = true; buzz([20, 60, 30]); setMusic(true); bell(0);
   $('gateTop').style.opacity = 0; $('gateUi').style.opacity = 0;
-  if (heroApi && !reduced) heroApi.open();
+  if (heroApi) heroApi.open(reduced);
   const quick = !heroApi || reduced;
   setTimeout(() => $('heroCopy').classList.add('in'), quick ? 100 : 2300);
-  document.body.classList.remove('locked');
+  document.body.classList.remove('locked'); document.querySelector('main').inert = false;
   setTimeout(() => gateEl.classList.add('gone'), 700);
   setTimeout(() => gateEl.remove(), 2000);
   if (heroApi) {
