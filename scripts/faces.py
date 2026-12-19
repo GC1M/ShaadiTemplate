@@ -9,6 +9,8 @@ Every frame of 1.mp4 is measured with the same face landmarker the family's phot
 public/templates/<folder>/face-<n>.jpg (each person's face in a row of FACE boxes: the still, the print art, then
 smiling, winking and open-mouthed from the video, with where a family's face may go under each), faces.json (every
 box's points) and src/card/faces/<folder>.ts (where the faces sit on the still, the print art and through the video).
+A folder with a slash (site-art/shehar-sketch) is under public/ itself, a website's art; FACES_STILL and FACES_PRINT
+name the two pictures (default 1.jpg and 1-print.jpg) and FACES_TS the src/card/faces file. A page with no 1.mp4 is a still.
 Needs Playwright for Python and Google Chrome.
 """
 
@@ -22,12 +24,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-MEASURE = """async ({ folder, near }) => {
+MEASURE = """async ({ folder, near, files }) => {
   const F = await import('/src/card/faces.ts')
   const { FACE } = await import('/src/card/designs.tsx')
   const [W, H] = [FACE.w, FACE.h]
   const cv = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
-  const base = `/templates/${folder}/`
+  const base = folder.includes('/') ? `/${folder}/` : `/templates/${folder}/`
   const mark = (m, id) => [m[F.MARKS.indexOf(id) * 2], m[F.MARKS.indexOf(id) * 2 + 1]]
   // The face near [x, y, w] (px of `src`): where it is, its points in a FACE box, and which expression it wears
   // (2 smiling, 3 one eye shut, 4 mouth open).
@@ -88,7 +90,7 @@ MEASURE = """async ({ folder, near }) => {
   const round = (a) => a.map((n) => Math.round(n * 10) / 10)
   const boxes = [[], []] // per person: the measured face in each box
   const out = { still: [], print: [], track: [], looks: '' }
-  for (const [name, file, from] of [['still', '1.jpg', 0], ['print', '1-print.jpg', 2]]) {
+  for (const [name, file, from] of [['still', files[0], 0], ['print', files[1], 2]]) {
     const src = await image(file)
     const k = src.width / 540
     for (const i of [0, 1]) {
@@ -150,15 +152,15 @@ def main(folder, *near):
         browser = p.chromium.launch(channel='chrome')  # the installed Google Chrome
         page = browser.new_page()
         page.goto(os.environ.get('FACES_URL', 'http://localhost:5173/'))
-        got = page.evaluate(MEASURE, {'folder': folder, 'near': [[float(n) for n in a.split(',')] for a in near]})
+        got = page.evaluate(MEASURE, {'folder': folder, 'near': [[float(n) for n in a.split(',')] for a in near], 'files': [os.environ.get('FACES_STILL', '1.jpg'), os.environ.get('FACES_PRINT', '1-print.jpg')]})
         browser.close()
     print('expressions by frame (bride, groom):', got['looks'])
     only = got['still_only']
-    art = ROOT / 'public/templates' / folder
+    art = ROOT / 'public' / folder if '/' in folder else ROOT / 'public/templates' / folder
     for i, jpg in enumerate(got['sample']):
         (art / f'face-{i}.jpg').write_bytes(base64.b64decode(jpg))
     (art / 'faces.json').write_text(json.dumps(got['marks'], separators=(',', ':')))
-    ts = ROOT / 'src/card/faces' / f'{folder}.ts'
+    ts = ROOT / 'src/card/faces' / f"{os.environ.get('FACES_TS') or folder}.ts"
     fade = re.search(r'fade: (\[[^\]]*\])', ts.read_text()).group(1) if ts.exists() else '[150, 520]'
     row = lambda r: json.dumps(r, separators=(',', ':'))
     track = '\n'.join(f'  {row(t)},' for t in got['track'])
@@ -171,7 +173,7 @@ def main(folder, *near):
 // degrees, and which box of face-<n>.jpg it wears (0 the still, 1 the print art, 2 smiling, 3 winking, 4 mouth open).
 // The video's track is [frame, bride, groom] at every frame (30 a second) either of them moves or changes expression;
 // fade: the couple fades in over the video's first two thirds of a second.
-const at = (file: string) => `${{import.meta.env.BASE_URL}}templates/{folder}/${{file}}`
+const at = (file: string) => `${{import.meta.env.BASE_URL}}{'' if '/' in folder else 'templates/'}{folder}/${{file}}`
 export const faces: Faces = {{
   sample: [at('face-0.jpg'), at('face-1.jpg')],
   marks: at('faces.json'),

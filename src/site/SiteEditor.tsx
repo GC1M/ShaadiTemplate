@@ -929,6 +929,7 @@ function Workbench({ draft, setDraft }: { draft: Draft; setDraft: (f: (d: Draft)
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {slots.hero && photoField('Cover photo', c.photos.hero, photo('hero'), names)}
+                {slots.hero && draft.look === 'shehar-sketch' && <SketchFaces onChange={photo('hero')} alt={names} onError={setError} set={!!c.photos.hero} />}
                 {slots.venue && photoField('Venue photo', c.photos.venue, photo('venue'), c.venue)}
                 {slots.extras && photoField('Photo behind the reply form (optional)', c.photos.rsvp, photo('rsvp'), names)}
                 {slots.extras && photoField('Photo behind the blessings (optional)', c.photos.bless, photo('bless'), names)}
@@ -1608,6 +1609,54 @@ function PhotoPick({ label, photo, onChange, alt, full, onError }: { label: stri
         )}
       </div>
       {photo && <p className="mt-1.5 text-[13px] text-ink/55">Tap the part of the photo that should stay in view.</p>}
+    </div>
+  )
+}
+
+// Shehar Sketch: the family's faces drawn onto the cover drawing's couple (sketchFaces.ts, the same face fitting as the
+// Shehar Sketch cards). The finished drawing is saved as the cover photo, so it is stored and shown like any photo of
+// theirs. The faces added this visit are kept here, so changing one keeps the other; after a reload, add both again.
+function SketchFaces({ onChange, alt, onError, set }: { onChange: (p: Photo | undefined) => void; alt: string; onError: (e: string) => void; set: boolean }) {
+  const rows = useRef<(string | undefined)[]>([])
+  const [busy, setBusy] = useState(-1)
+  const [added, setAdded] = useState<boolean[]>([])
+  const pick = async (who: 0 | 1, f?: File) => {
+    if (!f) return
+    setBusy(who)
+    try {
+      const m = await import('./sketchFaces')
+      rows.current[who] = await m.faceRow(f, who)
+      onChange(await shrink(await m.sketchCover(rows.current), alt))
+      setAdded((a) => Object.assign([...a], { [who]: true }))
+    } catch (e) {
+      const why = String(e)
+      onError(
+        why.includes('no-face')
+          ? 'No face was found in that photo. Use a clear photo of one person looking at the camera.'
+          : why.includes('many-faces')
+            ? 'There is more than one face in that photo. Use a photo of just one of you.'
+            : 'That photo could not be used. Try another, or a screenshot of it.',
+      )
+    }
+    setBusy(-1)
+  }
+  return (
+    <div className="space-y-2 rounded-md bg-wine/[0.04] p-4 ring-1 ring-wine/10 sm:col-span-2">
+      <p className="text-[15px] text-ink/85">Put your own faces on the couple in the cover drawing. Use a clear, well lit photo of each of you looking at the camera. Your face is drawn into the sketch; the veil and turban stay as drawn. It becomes your cover photo.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {(['Bride', 'Groom'] as const).map((who, i) => (
+          <label key={who} className={`${small} ${busy >= 0 ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}>
+            {busy === i && <Loader2 className="size-4 animate-spin" aria-hidden />} {busy === i ? 'Finding the face…' : added[i] ? `Change ${who.toLowerCase()}'s photo` : `${who}'s photo`}
+            <input type="file" accept="image/*" className="sr-only" disabled={busy >= 0} onChange={(e) => (pick(i as 0 | 1, e.target.files?.[0]), (e.target.value = ''))} />
+          </label>
+        ))}
+        {set && (
+          <button type="button" disabled={busy >= 0} onClick={() => ((rows.current = []), setAdded([]), onChange(undefined))} className={small}>
+            Use the sample drawing
+          </button>
+        )}
+      </div>
+      <p className="text-[13px] text-ink/55">The face is found and fitted on this device. Your photos are not uploaded anywhere. The first photo takes a few seconds while the face tools load.</p>
     </div>
   )
 }
