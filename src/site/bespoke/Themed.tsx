@@ -47,9 +47,10 @@ function content(d: Design, preview: boolean, slug?: string) {
     stay: d.stay ?? '',
     rsvpBy: d.rsvpBy,
     // Only the couple's own photo: never the sample couple, nor the place photo standing in for theirs.
-    photo: d.hero === COUPLE || Object.values(SHOTS).includes(d.hero) ? '' : d.hero.small,
+    // Nor a design's own painting (public/site-art/).
+    photo: d.hero === COUPLE || Object.values(SHOTS).includes(d.hero) || d.hero.src.startsWith('/site-art/') ? '' : d.hero.small,
     // Up to two more of the couple's own photos (never the samples), for a photo strip.
-    gallery: d.gallery.filter((g) => g !== COUPLE && !Object.values(SHOTS).includes(g)).slice(0, 2).map((g) => g.small),
+    gallery: d.gallery.filter((g) => g !== COUPLE && !Object.values(SHOTS).includes(g) && !g.src.startsWith('/site-art/')).slice(0, 2).map((g) => g.small),
     hide: d.hide ?? [],
     style: d.style ?? {},
     // The editor's preview never starts music on its own.

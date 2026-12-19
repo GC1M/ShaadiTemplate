@@ -30,7 +30,7 @@ const THEMED_NONE: Record<string, RegExp> = {
 }
 export const eventMaps = (look?: Look) => look?.bespoke !== 'vicenights'
 // How many story chapters a design shows: most have none of the themed websites, Comic Line two.
-const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0 }
+const STORY: Record<string, number> = { webline: 2, nightcall: 0, forgeheart: 0, vicenights: 0, engagement: 0, 'kailash-vivah': 0, 'nikah-noor': 4, 'mandap-vivah': 0, 'telugu-muhurtham': 4, 'goan-chapel': 0, 'anand-karaj': 0, 'shubho-biye': 0, 'peeli-gaadi': 3, 'shehar-sketch': 3 }
 // The themed websites (public/microsites/) have no Shagun section; every React design does.
 export const hasShagun = (look?: Look) => !(look?.bespoke && look.bespoke in STORY)
 // Maroon Seal shows each story chapter as a polaroid with its title as the caption, and no other-script names.

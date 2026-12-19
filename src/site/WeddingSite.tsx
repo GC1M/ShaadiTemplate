@@ -6,13 +6,8 @@ import { track } from '../analytics'
 import { api, API } from './api'
 import { Music, youTubeId } from './music'
 import { Backdrop, Blessings, Shagun, GuestPhotos, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
-// Shehar Sketch's names hand (the card app loads it in App.tsx, which a couple's site never loads).
-import '@fontsource/mrs-saint-delafield/400.css'
 import './organza.css'
 import './site.css'
-// Peeli Gaadi's two hands (the card app loads them in App.tsx, which a couple's site never loads).
-import '@fontsource/allison/400.css'
-import '@fontsource/gilda-display/400.css'
 
 // One wedding website, drawn from a design in designs.ts: a demo (/websites/<id>), a couple's published site
 // (HostedSite.tsx, mode 'hosted') or the editor's live preview (mode 'preview'). Every design shares the same sections and
@@ -62,12 +57,12 @@ export function Gate({ d, open, onOpen }: { d: Design; open: boolean; onOpen: ()
   if (gone) return null
   if (d.gate === 'trifold') return <Trifold d={d} open={open} onOpen={onOpen} />
   return (
-    <div className="st-gate" data-open={open || undefined} data-art={d.doors ? '' : undefined}>
+    <div className="st-gate" data-open={open || undefined}>
       <div className="st-door st-door-l" aria-hidden>
-        {d.doors ? <img src={d.doors} alt="" className="st-door-art" /> : <span className="st-door-panel" />}
+        <span className="st-door-panel" />
       </div>
       <div className="st-door st-door-r" aria-hidden>
-        {d.doors ? <img src={d.doors} alt="" className="st-door-art" /> : <span className="st-door-panel" />}
+        <span className="st-door-panel" />
       </div>
       <div className="st-gate-center">
         {d.invocation && <p className="st-script text-lg text-(--ov-zari)">{d.invocation}</p>}
@@ -199,15 +194,14 @@ function Names({ d, open }: { d: Design; open: boolean }) {
       <p className="ov-meta st-fade uppercase text-(--ov-gulab)" style={{ animationDelay: '500ms' }}>
         Together with their families
       </p>
-      {/* Shehar Sketch (painted doors) beside its drawing: names sized to half the screen, each kept whole. Other designs keep their own sizing and wrapping. */}
-      <h1 className={`ov-display st-glow mt-6 ${d.doors ? 'text-[clamp(3.2rem,5.6vw,6rem)]' : 'text-[clamp(3.2rem,10vw,8rem)]'} leading-[0.95] [overflow-wrap:anywhere]`}>
-        <span className={`block sm:inline ${d.doors ? 'sm:whitespace-nowrap' : ''}`}>
+      <h1 className="ov-display st-glow mt-6 text-[clamp(3.2rem,10vw,8rem)] leading-[0.95] [overflow-wrap:anywhere]">
+        <span className="block sm:inline">
           <Letters text={d.couple[0]} start={700} />
         </span>
         <span className="st-amp st-fade block sm:inline" style={{ animationDelay: `${900 + d.couple[0].length * 70}ms` }}>
           &amp;
         </span>
-        <span className={`block sm:inline ${d.doors ? 'sm:whitespace-nowrap' : ''}`}>
+        <span className="block sm:inline">
           <Letters text={d.couple[1]} start={1100 + d.couple[0].length * 70} />
         </span>
       </h1>
@@ -925,7 +919,7 @@ function DesignAbout({ d }: { d: Design }) {
 // opened: past the opening screen from the start (scripts/site-boxes-check.mjs reads what the guest sees after it).
 export type SiteProps = { d: Design; mode: 'demo' | 'hosted' | 'preview'; slug?: string; opened?: boolean }
 const Themed = lazy(() => import('./bespoke/Themed'))
-const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed, 'kailash-vivah': Themed, 'nikah-noor': Themed, 'mandap-vivah': Themed, 'telugu-muhurtham': Themed, 'goan-chapel': Themed, 'anand-karaj': Themed, 'shubho-biye': Themed, seal: lazy(() => import('./bespoke/Seal')) }
+const BESPOKE = { mahal: lazy(() => import('./bespoke/Mahal')), aangan: lazy(() => import('./bespoke/Aangan')), nightcall: Themed, webline: Themed, forgeheart: Themed, vicenights: Themed, engagement: Themed, 'kailash-vivah': Themed, 'nikah-noor': Themed, 'mandap-vivah': Themed, 'telugu-muhurtham': Themed, 'goan-chapel': Themed, 'anand-karaj': Themed, 'shubho-biye': Themed, 'peeli-gaadi': Themed, 'shehar-sketch': Themed, seal: lazy(() => import('./bespoke/Seal')) }
 
 // The couple's text size scales every rem on the page (most of the site's type; sizes tied to the screen width move
 // less). The themed websites scale their own text (public/microsites/fill.js).
@@ -1001,7 +995,7 @@ export function Shared({ d, mode, slug, opened = false }: SiteProps) {
   const stay = d.stay ?? (mode === 'demo' ? 'Rooms are held for guests until a month before. Mention our names when you book, and tell us your arrival time in the RSVP.' : '')
 
   return (
-    <div className="ov st" data-look={d.id} style={themeVars(d)}>
+    <div className="ov st" style={themeVars(d)}>
       <Gate d={d} open={open} onOpen={() => setOpen(true)} />
       <Music music={d.music} />
 

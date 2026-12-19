@@ -308,6 +308,33 @@
         ],
         "createdAt": "2026-12-16T16:02:47.611Z",
         "reason": "assistant: text is laid over framed artwork at fixed percentages and sized in container units, tracking and kickers are the design's own"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "public/microsites/peeli-gaadi/index.html"
+        ],
+        "createdAt": "2026-12-19T02:03:48.987Z",
+        "reason": "agent decision: themed microsite with its own type (Gilda Display and Allison are Peeli Gaadi's theme fonts in designs.ts; Oswald is the stretched road-paint lettering), like every other public/microsites page"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "public/microsites/peeli-gaadi/index.html"
+        ],
+        "createdAt": "2026-12-19T02:03:49.020Z",
+        "reason": "agent decision: the only glows are the red LED digits and HIRED light of the taxi meter countdown, a literal lit display"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "public/microsites/shehar-sketch/index.html"
+        ],
+        "createdAt": "2026-12-19T02:12:04.756Z",
+        "reason": "agent decision: themed microsite with its own type (Marcellus and Mrs Saint Delafield are Shehar Sketch's theme fonts in designs.ts and its cards; Caveat is the pencil margin hand), like every other public/microsites page"
       }
     ]
   }

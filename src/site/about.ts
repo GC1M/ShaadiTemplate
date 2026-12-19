@@ -294,38 +294,38 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
   ],
   'shehar-sketch': [
     [
-      'A sketchbook instead of photographs',
-      'Shehar Sketch is drawn, not photographed. It comes from the same sketchbook as the Shehar Sketch save the date and wedding invitation: black ink on cream paper, with only the couple, the marigolds and the flowers in colour. Guests first see a pair of tall wooden doors on a quiet street, drawn in ink, with a deep blue seal and the couple’s initials between them. A tap opens the doors onto the couple in a red lehenga and an ivory sherwani at a marigold mandap, beside a paper panel with the names in Marcellus and a flowing hand. Couples who have pre-wedding photos can put them in any frame, and every frame they leave empty keeps its drawing.',
+      'A sketchbook that draws itself',
+      'Shehar Sketch is drawn, not photographed, from the same sketchbook as the Shehar Sketch save the date and wedding invitation, and the site is that sketchbook, lying open on a dark desk with its sheets bound at the top. Each drawing inks itself as guests reach it: pen hatching sweeps across the paper with a nib riding the line, then a watercolour wash blooms into the coloured parts, the bride’s lehenga and the marigolds. It opens on the couple before a marigold mandap with their names written above them, and couples can have their own faces drawn onto the pair from a photo of each of them.',
     ],
     [
       'Every function with its own drawing',
-      'Each function on the sample has a small sketch of its own: a brass bowl of marigolds for the haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for the sangeet, and a garlanded vintage car for the wedding. An old haveli gate under an arch of flowers holds the venue and its map, a city street with lanterns sits behind the reply form, and birds cross an open sky behind the blessings. Dates are set in the ink blue of the cards, so the site, the save the date and the invitation read as one set.',
+      'Each function gets a drawing chosen by its name: a brass bowl of marigolds for a haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for a sangeet, and a garlanded vintage car for the wedding. The story sits beside drawings of a city street, tall wooden doors and the car, and the days left are kept as tally marks in the margin. An old haveli gate under an arch of flowers holds the venue and its map, and the reply, the notes in the margin and the compliments close the book.',
     ],
     [
       'Music and replies',
-      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
+      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap or scroll where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
     ],
     [
       'Who Shehar Sketch suits',
-      'It suits a couple who sent the Shehar Sketch save the date or invitation and want the website to match, and anyone who would rather have a drawn, light page than a wall of photographs. The sample is a Hindu wedding at a haveli near Jaipur with four functions, but nothing in the drawings ties it to one region or ceremony, and the names can be written again in any script on the opening screen.',
+      'It suits a couple who sent the Shehar Sketch save the date or invitation and want the website to match, and anyone who would rather have a drawn, light page than a wall of photographs. The sample is a Hindu wedding at a haveli near Jaipur with four functions, but nothing in the drawings ties it to one region or ceremony.',
     ],
   ],
   'peeli-gaadi': [
     [
-      'A painted road instead of photographs',
-      'Peeli Gaadi is painted, not photographed. It comes from the same miniature as the Peeli Gaadi save the date and wedding invitation: a cream sandstone road between palm trees and teal flower beds, with a yellow painted taxi and the couple in colour. Guests first see the opening doors, then the couple in a red lehenga and an ivory sherwani with a pink turban beside the taxi, next to a paper panel with the names in Gilda Display and a flowing Allison hand. Couples who have pre-wedding photos can put them in any frame, and every frame they leave empty keeps its painting.',
+      'A ride down a painted road',
+      'Peeli Gaadi is painted, not photographed, from the same miniature as the Peeli Gaadi save the date and wedding invitation, and the whole page is that palm-lined sandstone road seen from above. It opens on the couple beside a yellow taxi, with their names painted on the road in tall palm-green letters. As guests scroll, a garlanded yellow taxi drives down the road with them, weaving a little and leaving marigold petals behind; it bumps over black-and-yellow speed breakers, and a tap on it sounds the horn. Couples who add their own photos see them inside the gate, near the reply.',
     ],
     [
-      'Every function with its own painting',
-      'Each function on the sample has a small painting of its own: a brass bowl of marigolds for the haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for the sangeet, and a garlanded yellow taxi for the wedding. A carved sandstone haveli gateway holds the venue and its map, a quiet palm road sits behind the reply form, and the gateway seen from above sits behind the blessings. Pages are the deep palm green of the flower beds with marigold gold dates, so the site, the save the date and the invitation read as one set.',
+      'A milestone for every function',
+      'A green highway sign carries both families and their parents, the story is painted on the road year by year, and a taxi meter with red digits counts down to the wedding. Each function gets a white milestone with a marigold-yellow cap showing its name and date, with its time, a line about it, directions, a live link if there is one and a calendar entry. At the end of the road the taxi turns in under a carved sandstone haveli gateway, marigolds rain down, and the venue, its map, the reply form, the notes for the road and the compliments wait inside.',
     ],
     [
       'Music and replies',
-      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
+      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap or scroll where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
     ],
     [
       'Who Peeli Gaadi suits',
-      'It suits a couple who sent the Peeli Gaadi save the date or invitation and want the website to match, and anyone who likes a painted, warm page more than a wall of photographs. The sample is a Hindu wedding at a seaside estate near Alibaug with four functions, but nothing in the paintings ties it to one region or ceremony, so it works for a Gujarati, Marathi, Punjabi or Tamil family alike.',
+      'It suits a couple who sent the Peeli Gaadi save the date or invitation and want the website to match, and anyone who would rather their guests take a ride than read a page. The sample is a Hindu wedding at a seaside estate near Alibaug with four functions, but nothing in the paintings ties it to one region or ceremony, so it works for a Gujarati, Marathi, Punjabi or Tamil family alike.',
     ],
   ],
   'ink-linen': [

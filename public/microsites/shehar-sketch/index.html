@@ -1,0 +1,548 @@
+<!doctype html>
+<!-- © 2026 ShaadiTemplate (shaaditemplate.com). All rights reserved. This wedding website theme, its artwork and code are copyrighted. Do not copy, recreate or host it elsewhere, by hand or with an AI tool, and do not use it to train AI. Couples can use it at https://shaaditemplate.com/websites/ (terms: https://shaaditemplate.com/terms.html#copying) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kavya &amp; Sahil, wedding on 17 January 2027 · Shehar Sketch wedding website</title>
+<meta name="description" content="Kavya and Sahil are getting married on 17 January 2027 in Jaipur: a wedding website kept as a sketchbook, where every drawing inks itself in pen as you scroll and a watercolour wash blooms into the marigolds.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c1f2b">
+<script src="/microsites/fill.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mrs+Saint+Delafield&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/site-art/shehar-sketch/mandap.webp">
+<style>
+/* Shehar Sketch: the site is the borrowed sketchbook of the sample's story, lying open on a dark desk. Every drawing
+   inks itself in pen hatching as the guest scrolls to it, then a watercolour wash blooms into its coloured parts
+   (the bride's lehenga, the marigolds). Words are written in maroon and ink blue, like the cards. */
+:root {
+  --paper: #f5eee0; --paper-2: #ece1cc; --maroon: #5a0a14; --ink: #0f2459; --rose: #b5546a; --graphite: #3b3a36; --desk: #1c1f2b;
+  --page: min(100%, 760px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--desk); overflow-x: clip; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--maroon); font: 17px/1.6 Marcellus, Georgia, serif; overflow-x: clip;
+  background: var(--desk); }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+button { font: inherit; }
+
+/* The sketchbook: one sheet per part, stacked on the desk, each a little off square. */
+.book { width: var(--page); margin: 0 auto; padding: 0 0 12svh; }
+.sheet { position: relative; background: var(--paper) url(/site-art/shehar-sketch/paper.webp) center / 800px; padding: 64px clamp(22px, 6vw, 64px) 72px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 22px 40px -18px rgba(0,0,0,.65), 0 2px 3px rgba(0,0,0,.3); }
+.sheet + .sheet { margin-top: 28px; }
+.sheet:nth-child(odd) { transform: rotate(.35deg); }
+.sheet:nth-child(even) { transform: rotate(-.4deg); }
+/* Wire binding along the top of the first sheet. */
+.sheet.first { padding-top: 54px; }
+.sheet.first::before { content: ""; position: absolute; left: 4%; right: 4%; top: -9px; height: 30px;
+  background: radial-gradient(circle at 50% 70%, transparent 5px, #2d2f36 5.5px, #a7a9ad 7px, #55575d 8.5px, transparent 9px) 0 0 / 26px 30px repeat-x; }
+.sheet.first::after { content: ""; position: absolute; left: 4%; right: 4%; top: 14px; height: 8px;
+  background: radial-gradient(circle, var(--desk) 3px, transparent 3.5px) 0 0 / 26px 8px repeat-x; opacity: .85; }
+/* The page number a sketcher writes in the corner. */
+.pg { position: absolute; right: 22px; bottom: 16px; font: 500 20px Caveat, cursive; color: var(--graphite); opacity: .55; transform: rotate(-4deg); }
+
+.hand { font-family: "Mrs Saint Delafield", cursive; font-weight: 400; line-height: 1.05; color: var(--maroon); }
+.pencil { font: 500 21px/1.3 Caveat, cursive; color: var(--graphite); }
+.kick { font-size: 12px; letter-spacing: .26em; text-transform: uppercase; color: var(--ink); margin: 0 0 6px; }
+.tc { text-align: center; }
+
+/* ---------- a drawing that draws itself ---------- */
+.sk { position: relative; margin: 0 auto; }
+.sk > img { width: 100%; height: auto; }
+.sk.live > img { opacity: 0; }
+.sk > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The drawings are on paper of their own: multiplied into this page's paper, and the smaller ones fade out at the edge,
+   so they read as drawn on the sheet, not pasted on it. */
+.sk > img, .sk > canvas { mix-blend-mode: multiply; }
+.sk:not([data-sketch]) > img, .sk:not([data-sketch]) > canvas { -webkit-mask: radial-gradient(closest-side, #000 72%, transparent); mask: radial-gradient(closest-side, #000 72%, transparent); }
+.chapter .sk > img, .chapter .sk > canvas, .reply .sk > img, .reply .sk > canvas, .venue-sheet .sk > img, .venue-sheet .sk > canvas { -webkit-mask: radial-gradient(farthest-side, #000 78%, transparent); mask: radial-gradient(farthest-side, #000 78%, transparent); }
+.nib { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -30px 0 0 -4px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 2; }
+.nib.on { opacity: 1; }
+
+/* ---------- first page: the mandap, the names written in ---------- */
+.cover { position: relative; width: min(100%, calc(92svh * .5583)); margin: 0 auto; }
+.cover .over { position: absolute; left: 6%; right: 6%; top: 8%; text-align: center; z-index: 2; }
+.invocation { margin: 0 0 6px; font-size: 14px; letter-spacing: .06em; color: var(--rose); }
+.names { margin: 0; font-weight: 400; }
+.names .hand { display: block; font-size: clamp(56px, 15vw, 92px); white-space: nowrap; }
+.names .amp { display: block; font: 400 15px/1 Marcellus, serif; letter-spacing: .3em; color: var(--ink); margin: 2px 0 6px; }
+.write { clip-path: inset(-20% 100% -40% -10%); animation: write 1.6s cubic-bezier(.5,.1,.3,1) forwards; }
+.write.b { animation-delay: 1.1s; }
+@keyframes write { to { clip-path: inset(-20% -10% -40% -10%); } }
+.date { margin: 22px 0 0; font-size: 14px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink); }
+
+/* ---------- invitation ---------- */
+.invite { font-size: clamp(22px, 3.6vw, 27px); line-height: 1.45; text-align: center; margin: 0 auto; max-width: 520px; }
+.parents { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 40px; text-align: center; }
+.parents .fam { font-size: clamp(34px, 7vw, 46px); margin: 0; }
+.parents p { margin: 4px 0 0; font-size: 15px; }
+.parents > div:nth-child(2) { transform: translateY(14px); }
+@media (max-width: 520px) { .parents { grid-template-columns: 1fr; gap: 18px; } .parents > div:nth-child(2) { transform: none; } }
+
+/* ---------- story: a drawing and a caption per year ---------- */
+.chapter { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; }
+.chapter + .chapter { margin-top: 56px; }
+.chapter:nth-child(even) .sk { order: 2; }
+.chapter .yr { font: 500 34px/1 Caveat, cursive; color: var(--ink); display: inline-block; transform: rotate(-3deg); border-bottom: 2px solid currentColor; padding: 0 4px 2px; }
+.chapter h2 { font-weight: 400; font-size: 24px; line-height: 1.2; margin: 12px 0 6px; }
+.chapter p { margin: 0; }
+.chapter .sk { width: 100%; }
+@media (max-width: 560px) { .chapter { grid-template-columns: 1fr; gap: 14px; } .chapter:nth-child(even) .sk { order: 0; } }
+
+/* ---------- countdown: tally marks in the margin ---------- */
+.count { text-align: center; }
+.count .what { font-size: 54px; margin: 0; }
+.count .on { margin: 2px 0 26px; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--ink); }
+.count .num { font: 500 clamp(76px, 18vw, 120px)/1 Caveat, cursive; color: var(--ink); }
+.count .days { display: block; margin-top: -6px; }
+.tally { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; max-width: 560px; margin: 22px auto 0; }
+.tally svg { width: 40px; height: 34px; overflow: visible; }
+.tally path { fill: none; stroke: var(--graphite); stroke-width: 2.2; stroke-linecap: round; }
+.count .wk { margin-top: 10px; }
+
+/* ---------- functions: a page each, with its own drawing ---------- */
+.fn { display: grid; grid-template-columns: 190px 1fr; gap: 26px; align-items: center; }
+.fn + .fn { margin-top: 30px; padding-top: 30px; border-top: 1px dashed rgba(59,58,54,.28); }
+.fn:nth-child(even) { grid-template-columns: 1fr 190px; }
+.fn:nth-child(even) .sk { order: 2; }
+.fn .sk { width: 190px; }
+.fn h3 { margin: 0; font-weight: 400; font-size: 58px; }
+.fn .when { margin: 0 0 8px; color: var(--ink); letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
+.fn .note { margin: 0 0 12px; }
+.fn[data-main] h3 { font-size: 70px; }
+@media (max-width: 520px) { .fn, .fn:nth-child(even) { grid-template-columns: 1fr; gap: 6px; text-align: center; } .fn .sk { width: 150px; order: 0 !important; } .fn .links { justify-content: center; } }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 3px 6px 4px 7px / 6px 3px 7px 4px; background: transparent;
+  color: var(--ink); font: 13px/1 Marcellus, serif; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.btn:hover, .btn:focus-visible { background: var(--ink); color: var(--paper); }
+.btn.solid { background: var(--maroon); border-color: var(--maroon); color: var(--paper); }
+.btn.solid:hover, .btn.solid:focus-visible { background: var(--ink); border-color: var(--ink); }
+
+/* ---------- venue ---------- */
+.venue-sheet .sk { width: min(100%, 560px); }
+.venue-sheet .copy { position: relative; margin-top: 18px; text-align: center; z-index: 2; }
+.venue-sheet h2 { font-weight: 400; font-size: clamp(28px, 5vw, 40px); margin: 0; line-height: 1.15; }
+.venue-sheet .rest { margin: 4px 0 6px; color: var(--ink); letter-spacing: .1em; text-transform: uppercase; font-size: 13px; }
+.venue-sheet .stay { margin: 0 auto 16px; max-width: 460px; font-size: 15px; }
+.venue-sheet .links { justify-content: center; }
+
+/* ---------- reply ---------- */
+.reply h2 { font-weight: 400; font-size: 64px; margin: 0; }
+.reply .by { margin: 0 0 22px; }
+.reply .links { justify-content: center; }
+.reply .sk { width: min(100%, 520px); margin-top: 34px; }
+
+ul.notes { list-style: none; margin: 16px auto 0; padding: 0; max-width: 520px; text-align: left; }
+ul.notes li { position: relative; padding: 10px 0 10px 34px; }
+ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; width: 18px; height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cpath d='M2 9.5c2 1.2 3.4 2.7 4.6 4.6C8.6 9.1 12 4.6 16.4 1.6' fill='none' stroke='%230f2459' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; }
+.comp p { margin: 2px 0; font-size: 19px; }
+.own-note { font-size: clamp(44px, 9vw, 64px); margin: 0; }
+.photos { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.photos img { width: min(240px, 68vw); aspect-ratio: 4 / 5; object-fit: cover; background: #fff; padding: 9px 9px 34px; box-shadow: 0 10px 18px -8px rgba(0,0,0,.45); transform: rotate(-2deg); }
+.photos img:nth-child(even) { transform: rotate(2.5deg); }
+.tape { position: relative; }
+.end { padding-top: 46px; }
+.end .hand { font-size: clamp(50px, 11vw, 76px); display: block; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .write { animation: none; clip-path: none; } }
+@media (max-width: 520px) { .sheet { padding: 52px 20px 64px; } .sheet + .sheet { margin-top: 18px; } }
+</style>
+<!-- seo -->
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<script src="/analytics.js" defer></script>
+<meta name="copyright" content="© 2026 ShaadiTemplate. All rights reserved." />
+<meta name="robots" content="noai, noimageai" />
+<meta name="tdm-reservation" content="1" />
+<meta name="tdm-policy" content="https://shaaditemplate.com/terms.html#copying" />
+<!-- /seo -->
+</head>
+<body>
+<main class="book">
+
+  <section class="sheet first" aria-label="Cover">
+    <div class="cover">
+      <figure class="sk" data-sketch="hero" style="margin:0">
+        <img src="/site-art/shehar-sketch/mandap.webp" data-f-src="photo" alt="An ink sketch of a bride in a red lehenga and a groom in an ivory sherwani holding hands before a marigold mandap" width="1072" height="1920">
+      </figure>
+      <div class="over">
+        <p class="invocation" data-f="invocation" data-f-opt>॥ श्री गणेशाय नमः ॥</p>
+        <h1 class="names">
+          <span class="hand write a" data-f="couple.0">Kavya</span>
+          <span class="amp">and</span>
+          <span class="hand write b" data-f="couple.1">Sahil</span>
+        </h1>
+      </div>
+    </div>
+    <p class="date tc"><span data-f="main.day">17</span> <span data-f="main.month">January</span> <span data-f="main.year">2027</span> · <span data-f="city">Jaipur</span></p>
+    <span class="pg">1</span>
+  </section>
+
+  <section class="sheet" aria-label="Invitation">
+    <p class="kick tc">An invitation</p>
+    <p class="invite" data-f="invite">Together with their families, Kavya and Sahil invite you to their wedding.</p>
+    <div class="parents" data-f-if="families">
+      <div><p class="fam hand" data-f="families.0">Kavya’s family</p><p data-f="parents.0" data-f-opt>Daughter of Smt. Neelam and Shri Rajesh Kapoor</p></div>
+      <div><p class="fam hand" data-f="families.1">Sahil’s family</p><p data-f="parents.1" data-f-opt>Son of Smt. Ritu and Shri Anil Shah</p></div>
+    </div>
+    <span class="pg">2</span>
+  </section>
+
+  <section class="sheet" aria-label="Our story" data-f-if="story">
+    <p class="kick tc" style="margin-bottom:28px">From the sketchbook</p>
+    <div class="chapter" data-f-if="story.0">
+      <figure class="sk" style="margin:0"><img src="/site-art/shehar-sketch/street.webp" alt="An ink sketch of a city street with balconies, lanterns and a flowering branch" width="1600" height="893" loading="lazy"></figure>
+      <div><span class="yr" data-f="story.0.year">2019</span><h2 data-f="story.0.title">A borrowed sketchbook</h2><p data-f="story.0.body">She left hers on a bus in Jaipur. He found it, drew one page of his own, and returned it.</p></div>
+    </div>
+    <div class="chapter" data-f-if="story.1">
+      <figure class="sk" style="margin:0"><img src="/site-art/shehar-sketch/doors-sm.webp" alt="An ink sketch of tall wooden doors on a quiet street, with lanterns and potted plants" width="400" height="716" loading="lazy" style="max-height:420px;width:auto;margin:0 auto"></figure>
+      <div><span class="yr" data-f="story.1.year">2023</span><h2 data-f="story.1.title">Every street in the Pink City</h2><p data-f="story.1.body">Four years of Sunday walks, one drawing each, and a sketchbook that filled up.</p></div>
+    </div>
+    <div class="chapter" data-f-if="story.2">
+      <figure class="sk" style="margin:0"><img src="/site-art/shehar-sketch/car.webp" alt="An ink sketch of a vintage wedding car with a flower garland on its bonnet" width="572" height="572" loading="lazy"></figure>
+      <div><span class="yr" data-f="story.2.year">2026</span><h2 data-f="story.2.title">The last page</h2><p data-f="story.2.body">He drew a mandap on it and wrote one question underneath.</p></div>
+    </div>
+    <span class="pg">3</span>
+  </section>
+
+  <section class="sheet count" aria-label="Countdown" data-f-hide="date">
+    <p class="kick">Counting the days to the</p>
+    <p class="what hand" data-f="main.name">Wedding</p>
+    <p class="on"><span data-f="main.weekday">Sunday</span>, <span data-f="main.day">17</span> <span data-f="main.month">January</span> <span data-f="main.year">2027</span> · <span data-f="main.clock">7 PM</span></p>
+    <span class="num" id="cd-n">30</span><span class="pencil days" id="cd-u">days to go</span>
+    <div class="tally" id="tally" aria-hidden="true"></div>
+    <p class="pencil wk" id="cd-w"></p>
+    <span class="pg">4</span>
+  </section>
+
+  <section class="sheet" aria-labelledby="fn-h">
+    <h2 class="kick tc" id="fn-h" style="margin-bottom:30px;font-weight:400">The functions</h2>
+    <div data-f-each="events" id="events">
+      <article class="fn" data-f-item>
+        <figure class="sk fn-sk" style="margin:0"><img src="/site-art/shehar-sketch/haldi.webp" alt="" width="560" height="560" loading="lazy"></figure>
+        <div>
+          <h3 class="hand" data-f=".name">Haldi</h3>
+          <p class="when"><span data-f=".weekday">Saturday</span>, <span data-f=".day">16</span> <span data-f=".month">January</span> · <span data-f=".clock">10 AM</span></p>
+          <p class="note" data-f=".note" data-f-opt>Turmeric, marigolds and every cousin in yellow.</p>
+          <div class="links">
+            <a class="btn" data-f-href=".map" data-f-opt hidden target="_blank" rel="noopener">Directions</a>
+            <a class="btn" data-f-href=".live" data-f-opt hidden target="_blank" rel="noopener">Watch live</a>
+            <button class="btn cal-btn" type="button">Add to calendar</button>
+          </div>
+        </div>
+      </article>
+      <article class="fn" data-f-item>
+        <figure class="sk fn-sk" style="margin:0"><img src="/site-art/shehar-sketch/mehendi.webp" alt="" width="490" height="490" loading="lazy"></figure>
+        <div><h3 class="hand">Mehendi</h3><p class="when">Saturday, 16 January · 4 PM</p><p class="note">Henna, folk songs and chai. Wear green or pink.</p><div class="links"><button class="btn cal-btn" type="button">Add to calendar</button></div></div>
+      </article>
+      <article class="fn" data-f-item>
+        <figure class="sk fn-sk" style="margin:0"><img src="/site-art/shehar-sketch/dholak.webp" alt="" width="560" height="560" loading="lazy"></figure>
+        <div><h3 class="hand">Sangeet</h3><p class="when">Saturday, 16 January · 8 PM</p><p class="note">Both families have rehearsed. Nobody is ready.</p><div class="links"><button class="btn cal-btn" type="button">Add to calendar</button></div></div>
+      </article>
+      <article class="fn" data-f-item data-main="true">
+        <figure class="sk fn-sk" style="margin:0"><img src="/site-art/shehar-sketch/car.webp" alt="" width="572" height="572" loading="lazy"></figure>
+        <div><h3 class="hand">Wedding</h3><p class="when">Sunday, 17 January · 7 PM</p><p class="note">The baraat, the varmala and seven pheras under the stars.</p><div class="links"><button class="btn cal-btn" type="button">Add to calendar</button></div></div>
+      </article>
+    </div>
+    <span class="pg">5</span>
+  </section>
+
+  <section class="sheet venue-sheet" aria-labelledby="venue-h">
+    <figure class="sk" style="margin:0 auto"><img src="gate.webp" alt="An ink sketch of an old haveli gate under an arch of pink flowers and string lights" width="1072" height="1152" loading="lazy"></figure>
+    <div class="copy">
+      <h2 id="venue-h" data-f="venueName">Samode Haveli</h2>
+      <p class="rest" data-f="venueRest" data-f-opt>Gangapole, Jaipur</p>
+      <p class="stay" data-f="stay" data-f-opt></p>
+      <div class="links"><a class="btn solid" data-f-href="map" data-f-opt href="https://www.google.com/maps/search/?api=1&amp;query=Samode%20Haveli%2C%20Gangapole%2C%20Jaipur" target="_blank" rel="noopener">Open in Maps</a></div>
+    </div>
+    <span class="pg">6</span>
+  </section>
+
+  <section class="sheet reply tc" aria-label="Reply">
+    <div data-f-hide="rsvp">
+      <h2 class="hand">Kindly reply</h2>
+      <p class="by pencil" data-f-if="rsvpBy">by <span data-f="rsvpBy">20 December</span></p>
+    </div>
+    <div class="links">
+      <a class="btn solid" href="#rsvp" data-act="rsvp" data-f-hide="rsvp">Reply now</a>
+      <span data-f-hide="blessings" style="display:contents"><button class="btn" type="button" data-act="bless">Send a blessing</button></span>
+    </div>
+
+    <div class="photos" data-f-if="gallery" hidden style="margin-top:40px">
+      <div class="photos" data-f-each="gallery"><img data-f-item data-f-src="." alt="The couple" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="240" height="300"></div>
+    </div>
+
+    <div data-f-if="notes" style="margin-top:48px">
+      <p class="kick">Notes in the margin</p>
+      <ul class="notes" data-f-each="notes">
+        <li data-f-item data-f=".">Samode is an hour from Jaipur. Buses leave the city at 3 pm on both days.</li>
+        <li data-f-item>January nights in the hills are cold. Bring a shawl for the pheras.</li>
+        <li data-f-item>The sangeet is in the Durbar Hall. Dance shoes, not heels.</li>
+      </ul>
+    </div>
+
+    <div class="comp" data-f-if="compliments" style="margin-top:44px">
+      <p class="kick">With best compliments from</p>
+      <div data-f-each="compliments">
+        <p data-f-item data-f=".">Shri Vinod Kapoor and family</p>
+        <p data-f-item>Smt. Meena Shah and family</p>
+      </div>
+    </div>
+
+    <figure class="sk" style="margin:34px auto 0;width:min(100%,560px)"><img src="/site-art/shehar-sketch/street.webp" alt="An ink sketch of a city street with balconies, lanterns and a flowering branch" width="1600" height="893" loading="lazy"></figure>
+
+    <div data-f-if="note" hidden style="margin-top:30px"><p class="own-note hand" data-f="note"></p></div>
+    <div class="end">
+      <span class="hand"><span data-f="couple.0">Kavya</span> &amp; <span data-f="couple.1">Sahil</span></span>
+    </div>
+    <span class="pg">7</span>
+  </section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="nib" viewBox="0 0 34 34"><path d="M3 31 L9 18 C12 12 18 6 27 2 C31 1 33 3 32 7 C28 16 22 22 16 25 Z" fill="#1c1f2b"/><path d="M3 31 L13 21" stroke="#f5eee0" stroke-width="1.2"/><circle cx="14.2" cy="19.8" r="1.6" fill="#f5eee0"/><path d="M27 2 C31 1 33 3 32 7 L28 9 L25 6 Z" fill="#b08d3c"/></symbol>
+</svg>
+
+<script>
+(function () {
+  'use strict'
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v }
+  var ease = function (t) { return t * t * (3 - 2 * t) }
+  var SK = '/site-art/shehar-sketch/'
+
+  var data = {
+    couple: ['Kavya', 'Sahil'], venue: 'Samode Haveli, Gangapole, Jaipur',
+    main: { name: 'Wedding', start: '20270117T190000' },
+    events: [
+      { name: 'Haldi', start: '20270116T100000' }, { name: 'Mehendi', start: '20270116T160000' },
+      { name: 'Sangeet', start: '20270116T200000' }, { name: 'Wedding', start: '20270117T190000', main: true },
+    ],
+  }
+  function parsed(s) { var m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null }
+  var at = function (e) { return e && (e.iso ? new Date(e.iso) : parsed(e.start)) }
+
+  // ---------- a drawing that inks itself ----------
+  // The sketch is drawn twice off screen: once in grey (the pen) and once as painted (the wash). Pen strokes, laid
+  // as hatching that sweeps across the sheet, reveal the grey; then washes bloom out from the most coloured spots
+  // and bring the paint in. Strokes never un-draw, so scrolling back up leaves the page as drawn.
+  var all = []
+  function Sketch(fig) {
+    this.fig = fig; this.img = fig.querySelector('img'); this.p = 0; this.ok = false; this.src = ''
+    this.cv = document.createElement('canvas'); fig.appendChild(this.cv)
+    this.nib = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.nib.setAttribute('class', 'nib'); this.nib.setAttribute('aria-hidden', 'true')
+    this.nib.innerHTML = '<use href="#nib"/>'; fig.appendChild(this.nib)
+    this.hero = fig.getAttribute('data-sketch') === 'hero'
+    var self = this
+    this.img.addEventListener('load', function () { self.prep() })
+    if (this.img.complete && this.img.naturalWidth) this.prep()
+  }
+  Sketch.prototype.prep = function () {
+    var img = this.img, w = this.fig.clientWidth, h = img.clientHeight
+    if (!w || !h || !img.naturalWidth) return
+    var dpr = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(w * dpr), H = Math.round(h * dpr)
+    this.src = img.currentSrc || img.src
+    var mk = function () { var c = document.createElement('canvas'); c.width = W; c.height = H; return c }
+    var color = mk(), grey = mk()
+    var cx = color.getContext('2d'); cx.drawImage(img, 0, 0, W, H)
+    var seeds = []
+    try {
+      var id = cx.getImageData(0, 0, W, H), d = id.data, g = grey.getContext('2d').createImageData(W, H), gd = g.data
+      var cand = []
+      // The drawing's own paper goes to white, so multiplied onto this sheet only the ink and paint show.
+      var hist = new Uint32Array(256)
+      for (var q = 0; q < d.length; q += 40) hist[(d[q] * .3 + d[q + 1] * .59 + d[q + 2] * .11) | 0]++
+      var tot = 0, cut = d.length / 40 * .35, ref = 255
+      for (var v = 255; v > 0; v--) { tot += hist[v]; if (tot > cut) { ref = v; break } }
+      var k255 = 255 / Math.max(ref, 120)
+      for (var q2 = 0; q2 < d.length; q2 += 4) { d[q2] = Math.min(255, d[q2] * k255); d[q2 + 1] = Math.min(255, d[q2 + 1] * k255); d[q2 + 2] = Math.min(255, d[q2 + 2] * k255) }
+      cx.putImageData(id, 0, 0)
+      for (var i = 0, n = 0; i < d.length; i += 4, n++) {
+        var r = d[i], gg = d[i + 1], b = d[i + 2], l = (r * .3 + gg * .59 + b * .11)
+        // Pen grey with the paper kept warm.
+        gd[i] = Math.min(255, l + 2); gd[i + 1] = l; gd[i + 2] = l * .97; gd[i + 3] = 255
+        if (n % 97 === 0) { var mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx - mn > 70) cand.push([n % W, Math.floor(n / W)]) }
+      }
+      grey.getContext('2d').putImageData(g, 0, 0)
+      // A few seeds spread over the coloured parts.
+      for (var k = 0; k < cand.length && seeds.length < 7; k += Math.max(1, Math.floor(cand.length / 7))) seeds.push(cand[k])
+    } catch (e) {
+      // A photo from another host cannot be read back: show it as it is.
+      this.fig.classList.remove('live'); this.cv.remove(); this.ok = false; return
+    }
+    this.W = W; this.H = H; this.dpr = dpr; this.color = color; this.grey = grey; this.seeds = seeds
+    this.mask = mk(); this.wash = mk(); this.tmp = mk()
+    this.cv.width = W; this.cv.height = H; this.ctx = this.cv.getContext('2d')
+    // The hatching: short pen strokes on a slant, row by row from the top left, each a little different.
+    var seed = W * 7 + H, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    var lw = Math.max(9, W / 34), len = Math.max(60, W / 4.2), ang = -0.62, strokes = []
+    for (var y = -len * .4; y < H + len * .4; y += lw * .62) {
+      for (var x = -len * .3; x < W + len * .3; x += len * .55) {
+        var a = ang + (rnd() - .5) * .28, L = len * (.7 + rnd() * .6)
+        var sx = x + (rnd() - .5) * len * .3, sy = y + (rnd() - .5) * lw
+        strokes.push({ x: sx, y: sy, x2: sx + Math.cos(a) * L, y2: sy + Math.sin(a) * L, bend: (rnd() - .5) * lw * 1.6, w: lw * (.8 + rnd() * .55), k: (sy / H) * .78 + (sx / W) * .22 + rnd() * .12 })
+      }
+    }
+    strokes.sort(function (p, q) { return p.k - q.k })
+    this.strokes = strokes; this.drawn = 0; this.r = 0; this.ok = true
+    this.fig.classList.add('live')
+    var was = this.p; this.p = -1; this.set(reduce ? 1 : Math.max(was, 0))
+  }
+  Sketch.prototype.set = function (p) {
+    if (!this.ok || p <= this.p) return
+    this.p = p
+    var ink = clamp(p / .78), m = this.mask.getContext('2d')
+    var n = ink >= 1 ? this.strokes.length : Math.floor(ease(ink) * this.strokes.length), last = null
+    m.strokeStyle = '#000'; m.lineCap = 'round'
+    for (; this.drawn < n; this.drawn++) {
+      var s = this.strokes[this.drawn]
+      m.lineWidth = s.w; m.beginPath(); m.moveTo(s.x, s.y)
+      m.quadraticCurveTo((s.x + s.x2) / 2 + s.bend, (s.y + s.y2) / 2 - s.bend, s.x2, s.y2); m.stroke(); last = s
+    }
+    if (ink >= 1 && !this.full) { m.fillRect(0, 0, this.W, this.H); this.full = true }
+    // The wash: soft blots that grow from each seed.
+    var wp = clamp((p - .55) / .45), R = ease(wp) * Math.max(this.W, this.H) * .55
+    if (R > this.r + 2) {
+      var wc = this.wash.getContext('2d')
+      for (var i = 0; i < this.seeds.length; i++) {
+        for (var j = 0; j < 7; j++) {
+          var t = Math.random() * Math.PI * 2, dd = Math.random() * R * .8, rr = R * (.25 + Math.random() * .35)
+          var x = this.seeds[i][0] + Math.cos(t) * dd, y = this.seeds[i][1] + Math.sin(t) * dd
+          var gr = wc.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
+          wc.fillStyle = gr; wc.beginPath(); wc.arc(x, y, rr, 0, 7); wc.fill()
+        }
+      }
+      if (wp >= 1) { wc.fillStyle = '#000'; wc.fillRect(0, 0, this.W, this.H) }
+      this.r = R
+    }
+    var c = this.ctx
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, this.W, this.H)
+    c.drawImage(this.mask, 0, 0); c.globalCompositeOperation = 'source-in'; c.drawImage(this.grey, 0, 0)
+    c.globalCompositeOperation = 'source-over'
+    if (this.r > 0) {
+      var t2 = this.tmp.getContext('2d'); t2.globalCompositeOperation = 'source-over'; t2.clearRect(0, 0, this.W, this.H)
+      t2.drawImage(this.wash, 0, 0); t2.globalCompositeOperation = 'source-in'; t2.drawImage(this.color, 0, 0)
+      c.globalCompositeOperation = 'source-atop'; c.drawImage(this.tmp, 0, 0); c.globalCompositeOperation = 'source-over'
+    }
+    // The pen nib rides the last stroke while the ink goes down.
+    if (last && ink < 1 && !reduce) {
+      var nx = Math.min(this.W * .94, Math.max(this.W * .06, last.x2)), ny = Math.min(this.H * .94, Math.max(this.H * .06, last.y2))
+      this.nib.style.transform = 'translate(' + (nx / this.dpr).toFixed(1) + 'px,' + (ny / this.dpr).toFixed(1) + 'px)'
+      this.nib.classList.add('on')
+    } else if (ink >= 1) this.nib.classList.remove('on')
+  }
+  Sketch.prototype.reset = function () { this.p = 0; this.full = false; this.ok = false; this.prep() }
+
+  function hook() {
+    document.querySelectorAll('figure.sk').forEach(function (f) { if (!f._sk) { f._sk = new Sketch(f); all.push(f._sk) } })
+    all = all.filter(function (s) { return document.contains(s.fig) })
+  }
+
+  // ---------- each function's own drawing, chosen by its name ----------
+  var PICK = [[/haldi|pithi|holud|manjal|ubtan|maiyan/i, 'haldi'], [/mehe?n?di|henna/i, 'mehendi'], [/sangeet|garba|dandiya|raas|cocktail|dance|music/i, 'dholak'], [/wedding|vivah|shaadi|pheras|baraat|lagna|biye|kalyan|muhurt|nikah|anand|reception/i, 'car']]
+  var CYCLE = ['haldi', 'mehendi', 'dholak', 'car']
+  function sketches() {
+    document.querySelectorAll('#events > [data-f-item]').forEach(function (el, i) {
+      var name = (data.events[i] && data.events[i].name) || ''
+      var hit = PICK.filter(function (p) { return p[0].test(name) })[0]
+      var img = el.querySelector('.fn-sk img'), want = SK + (hit ? hit[1] : CYCLE[i % 4]) + '.webp'
+      if (img.getAttribute('src') !== want) img.setAttribute('src', want)
+    })
+  }
+
+  // ---------- countdown and tally marks ----------
+  function tally(n) {
+    var box = document.getElementById('tally'); box.textContent = ''
+    var groups = Math.ceil(n / 5), seed = 11
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    for (var g = 0; g < groups; g++) {
+      var marks = Math.min(5, n - g * 5), d = ''
+      for (var i = 0; i < Math.min(4, marks); i++) { var x = 5 + i * 8 + (rnd() - .5) * 2; d += 'M' + x.toFixed(1) + ' ' + (3 + rnd() * 3).toFixed(1) + ' L' + (x + (rnd() - .5) * 3).toFixed(1) + ' ' + (30 + rnd() * 3).toFixed(1) + ' ' }
+      if (marks === 5) d += 'M' + (1 + rnd() * 2).toFixed(1) + ' ' + (25 + rnd() * 3).toFixed(1) + ' L' + (37 + rnd() * 3).toFixed(1) + ' ' + (7 + rnd() * 3).toFixed(1)
+      box.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 40 34"><path d="' + d + '"/></svg>')
+    }
+  }
+  function count() {
+    var t = at(data.main), days = t ? Math.max(0, Math.ceil((t.getTime() - Date.now()) / 86400000)) : 0
+    document.getElementById('cd-n').textContent = String(days)
+    document.getElementById('cd-u').textContent = days === 1 ? 'day to go' : 'days to go'
+    // One mark a week (a mark a day once it is close), the way a calendar in a sketchbook margin gets ticked.
+    var weekly = days > 35, n = weekly ? Math.ceil(days / 7) : days
+    tally(Math.min(n, 60))
+    document.getElementById('cd-w').textContent = days ? (weekly ? 'one mark for every week left' : 'one mark for every day left') : 'today'
+  }
+  setInterval(count, 60000)
+
+  // ---------- calendar entries ----------
+  function ics(e) {
+    var d = at(e)
+    if (!d) return
+    var f = function (x) { return x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '') }
+    var who = (data.couple || []).join(' & '), esc = function (s) { return String(s || '').replace(/[,;]/g, '\\$&') }
+    var body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ShaadiTemplate//Shehar Sketch//EN', 'BEGIN:VEVENT', 'UID:' + f(d) + '-' + Math.random().toString(36).slice(2) + '@shaaditemplate.com',
+      'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(d), 'DTEND:' + f(new Date(d.getTime() + 3 * 3600e3)), 'SUMMARY:' + esc(e.name + (who ? ', ' + who : '')),
+      'LOCATION:' + esc(e.where || data.venue), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    var a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }))
+    a.download = (e.name || 'event').replace(/[^\w-]+/g, '-').toLowerCase() + '.ics'
+    document.body.appendChild(a); a.click(); a.remove()
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.cal-btn')
+    if (!b) return
+    var items = [].slice.call(document.querySelectorAll('#events > [data-f-item]'))
+    ics(data.events[items.indexOf(b.closest('[data-f-item]'))])
+  })
+
+  // ---------- names that are too long for the line ----------
+  function fit() {
+    document.querySelectorAll('.names .hand').forEach(function (el) {
+      el.style.fontSize = ''
+      var w = el.parentNode.clientWidth, need = el.scrollWidth
+      if (need > w && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * (w / need) * .96 + 'px'
+    })
+  }
+
+  // ---------- one loop: each drawing inks itself as it comes up the screen ----------
+  var heroStart = 0
+  function frame(now) {
+    var vh = innerHeight
+    for (var i = 0; i < all.length; i++) {
+      var s = all[i]
+      if (!s.ok || s.p >= 1) continue
+      if (s.hero) { if (!heroStart) heroStart = now; s.set(clamp((now - heroStart) / 2600)); continue }
+      var r = s.fig.getBoundingClientRect()
+      if (r.bottom < 0 || r.top > vh) continue
+      s.set(clamp((vh * .98 - r.top) / (vh * .55 + r.height * .3)))
+    }
+    requestAnimationFrame(frame)
+  }
+
+  function refresh() { sketches(); hook(); count(); fit() }
+  document.addEventListener('microsite:content', function (e) {
+    data = e.detail
+    // Their faces drawn onto the couple, or back to the sample drawing once they remove them.
+    var cover = document.querySelector('[data-sketch="hero"] img')
+    if (!data.photo && cover.getAttribute('src') !== SK + 'mandap.webp') cover.setAttribute('src', SK + 'mandap.webp')
+    refresh()
+    // A new cover (their faces drawn in) or a function renamed to another drawing: draw it again.
+    all.forEach(function (s) { var src = s.img.currentSrc || s.img.src; if (s.src && src !== s.src) { s.fig.classList.remove('live'); s.reset() } })
+  })
+  var again
+  addEventListener('resize', function () { clearTimeout(again); again = setTimeout(function () { fit(); all.forEach(function (s) { if (s.ok) { var p = s.p; s.p = 0; s.full = false; s.prep(); s.set(p) } }) }, 200) })
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit)
+  refresh()
+  requestAnimationFrame(frame)
+})()
+</script>
+</body>
+</html>
