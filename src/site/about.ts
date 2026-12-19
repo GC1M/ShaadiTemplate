@@ -292,6 +292,24 @@ export const DESIGN_ABOUT: Record<string, Sections> = {
       'Noor Mahal is meant for Muslim families planning a nikah and walima, especially in Lucknow and Awadh, Hyderabad or Bhopal, where the arches and emerald feel at home. Amiri was drawn for Arabic and Urdu, so Urdu names sit properly beside the English ones. The dark page suits an evening walima in a hotel ballroom, and the sample’s notes show how to mention separate seating and the hour dinner is served. Noor Mahal is free, and the site stays up until 5 days after the walima or whichever function comes last.',
     ],
   ],
+  'peeli-gaadi': [
+    [
+      'A painted road instead of photographs',
+      'Peeli Gaadi is painted, not photographed. It comes from the same miniature as the Peeli Gaadi save the date and wedding invitation: a cream sandstone road between palm trees and teal flower beds, with a yellow painted taxi and the couple in colour. Guests first see the opening doors, then the couple in a red lehenga and an ivory sherwani with a pink turban beside the taxi, next to a paper panel with the names in Gilda Display and a flowing Allison hand. Couples who have pre-wedding photos can put them in any frame, and every frame they leave empty keeps its painting.',
+    ],
+    [
+      'Every function with its own painting',
+      'Each function on the sample has a small painting of its own: a brass bowl of marigolds for the haldi, a mehendi cone beside a hennaed hand, a dholak and dandiya sticks for the sangeet, and a garlanded yellow taxi for the wedding. A carved sandstone haveli gateway holds the venue and its map, a quiet palm road sits behind the reply form, and the gateway seen from above sits behind the blessings. Pages are the deep palm green of the flower beds with marigold gold dates, so the site, the save the date and the invitation read as one set.',
+    ],
+    [
+      'Music and replies',
+      'The sample plays a part of In Lamhon Ke Daaman Mein, which starts on its own as the site opens, or on the guest’s first tap where the phone keeps pages silent. A couple can pick a sitar or flute instrumental instead, or any YouTube song with the seconds to loop. Guests reply on the site with their name, side, the functions they will attend and how many are coming, and the couple reads every reply from their edit link.',
+    ],
+    [
+      'Who Peeli Gaadi suits',
+      'It suits a couple who sent the Peeli Gaadi save the date or invitation and want the website to match, and anyone who likes a painted, warm page more than a wall of photographs. The sample is a Hindu wedding at a seaside estate near Alibaug with four functions, but nothing in the paintings ties it to one region or ceremony, so it works for a Gujarati, Marathi, Punjabi or Tamil family alike.',
+    ],
+  ],
   'ink-linen': [
     [
       'Nothing between guests and the photos',

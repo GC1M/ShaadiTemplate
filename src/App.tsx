@@ -497,6 +497,7 @@ const avgOpens = (e: EventType) => {
 const hasPaid = (e: EventType) => TEMPLATES.some((t) => t.event === e && t.id in PAID)
 const EVENT_TABS = [...EVENT_IDS].sort((a, b) => Number(hasPaid(b)) - Number(hasPaid(a)) || avgOpens(b) - avgOpens(a))
 
+// The 18 Dec Peeli Gaadi wedding invitation (paid, the save the date's matching invite) has no opens yet, so it closes the paid group.
 // The two 11 Dec mehndi cards (mehendi-mehfil paid, dancing-couple-mehndi free and featured) have no opens yet, so they close their groups.
 // Gallery order: paid designs first (PAID), then featured designs, then the rest, each group by OPENS (to 9 Dec 2026 report),
 // most opened first; ties keep the older order. Re-rank whenever a new report lands or a template is featured or unfeatured
@@ -506,7 +507,7 @@ const ORDER = [
   'gulabi-haveli-save-the-date', 'raj-mahel-kankotri', 'missing-puzzle-save-the-date', 'garden-terrace-mehndi',
   'we-are-next-save-the-date', 'tic-tac-toe-save-the-date', 'power-couple-save-the-date', 'meet-the-couple-save-the-date',
   'two-cities-save-the-date', 'lake-palace-save-the-date', 'phoolon-ki-haldi-invitation', 'marigold-haldi-invitation',
-  'meadow-haldi-invitation', 'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'mehendi-mehfil', 'two-cities-line-art-save-the-date', 'two-cities-diagonal-save-the-date', 'safar-save-the-date',
+  'meadow-haldi-invitation', 'archway-haldi-invitation', 'yellow-lawn-haldi-invitation', 'mehendi-mehfil', 'two-cities-line-art-save-the-date', 'two-cities-diagonal-save-the-date', 'peeli-gaadi-wedding', 'safar-save-the-date',
   'soneri-jharokha-kankotri', 'kamal-jhoola-save-the-date', 'lal-lehenga-save-the-date', 'kamal-saath-chandla',
   'meadow-vows-engagement', 'neel-sagar-chandla', 'rose-arch-engagement', 'rani-damask-mehndi', 'marigold-arch-mehndi',
   'emerald-damask-mehndi', 'rose-lantern-haldi', 'haldi-kunku-thali', 'haldi-kunku-nimantran', 'rose-lantern-mehndi',

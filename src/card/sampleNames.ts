@@ -64,4 +64,5 @@ export const SAMPLE_NAMES: Record<string, Partial<Record<Lang, string[]>>> = {
   'mehendi-mehfil': { en: ['Sanjana'], hi: ['संजना'], mr: ['संजना'], gu: ['સંજના'], pa: ['ਸੰਜਨਾ'], ta: ['சஞ்சனா'] },
   'garden-terrace-mehndi': { en: ['Maanvita', 'Darsh'], hi: ['मानविता', 'दर्श'], mr: ['मानविता', 'दर्श'], gu: ['માનવિતા', 'દર્શ'], pa: ['ਮਾਨਵਿਤਾ', 'ਦਰਸ਼'], ta: ['மான்விதா', 'தர்ஷ்'] },
   'peeli-gaadi-save-the-date': { en: ['Tanmay', 'Sejal'], hi: ['तन्मय', 'सेजल'], mr: ['तन्मय', 'सेजल'], gu: ['તન્મય', 'સેજલ'], pa: ['ਤਨਮਯ', 'ਸੇਜਲ'], ta: ['தன்மய்', 'சேஜல்'] },
+  'peeli-gaadi-wedding': { en: ['Tanmay', 'Sejal'], hi: ['तन्मय', 'सेजल'], mr: ['तन्मय', 'सेजल'], gu: ['તન્મય', 'સેજલ'], pa: ['ਤਨਮਯ', 'ਸੇਜਲ'], ta: ['தன்மய்', 'சேஜல்'] },
 }

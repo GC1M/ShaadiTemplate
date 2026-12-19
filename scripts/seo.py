@@ -118,7 +118,13 @@ def website_images():
             share_image(PUBLIC / 'og' / f'websites-{look}.jpg', name, [PUBLIC / themed.group(1)])
             themed_looks[f'websites-{look}'] = f'{SITE}/og/websites-{look}.jpg'
             continue
-        hero = re.search(r"photos: \{ hero: SHOTS\.(\w+)", block).group(1)
+        hero = re.search(r"photos: \{ hero: SHOTS\.(\w+)", block)
+        if not hero:  # drawn art instead of a Commons photo (Shehar Sketch): its opening screen beside the name
+            cover = re.search(r"^    cover: '/(site-art/[\w-]+/cover\.webp)'", block, re.M).group(1)
+            share_image(PUBLIC / 'og' / f'websites-{look}.jpg', name, [PUBLIC / cover])
+            themed_looks[f'websites-{look}'] = f'{SITE}/og/websites-{look}.jpg'
+            continue
+        hero = hero.group(1)
         path, width, _alt, by, licence, *pos = [a.strip().strip("'") for a in re.findall(r"\s*('[^']*'|[^,]+)", shots[hero])]
         looks.append((look, name, kind, path, int(width), by, licence, (pos or ['center'])[0]))
     out = dict(themed_looks)
@@ -230,7 +236,7 @@ def structured(path, page, url, title, desc, image, cards):
              'inLanguage': ['en', 'hi', 'mr', 'gu', 'pa', 'ta'], 'image': image, 'publisher': ORG,
              'featureList': ['Invitations for Save the Date, Engagement (Ring Ceremony), Haldi, Mehendi, Sangeet, Wedding, Reception and Baby Shower (Simant)', 'English, Hindi, Marathi, Gujarati, Punjabi and Tamil',
                              'Phonetic typing in Indian scripts', '1080x1920 image for WhatsApp', '5x7 inch print-ready PDF', 'Free wedding website with RSVP', 'No login',
-                             'No forced watermark: the small shaaditemplate.com line on the card can be switched off',
+                             'The small shaaditemplate.com line can be removed for ₹9 per design in India and its neighbours',
                              'A separate RSVP link for each function, so guests see and reply to only the functions they are invited to']},
         ]
     if rel in ('templates/index.html', 'guides/index.html'):
