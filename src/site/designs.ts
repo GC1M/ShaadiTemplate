@@ -300,48 +300,6 @@ export const LOOKS: Look[] = [
     },
   },
   {
-    id: 'neel-kamal',
-    name: 'Neel Kamal',
-    blurb: 'Indigo night and lamp gold by the Ganga, with a tap-to-reveal date and a timeline.',
-    tradition: 'Banarasi wedding · Varanasi',
-    tour: 'Indigo night with lamp gold and a pale periwinkle, set in Marcellus with a Great Vibes script, for a Banarasi wedding by the Ganga. The page stays dark like the ghats after sunset: the evening aarti at Assi Ghat opens it, boats gathered at Dashashwamedh Ghat hold the venue and the RSVP, and diyas on a balcony ledge sit behind the blessings. Om Namah Shivaya heads the invitation, the names are written again in Devanagari, and the notes cover boats to the aarti and dressing for the ghats.',
-    layout: 'veil',
-    theme: { bg: '#141a33', raised: '#1d2546', accent: '#e2b04a', text: '#f2ecdf', soft: '#a9b6e0', display: '"Marcellus", Georgia, serif', script: GREAT_VIBES },
-    storyStyle: 'carousel',
-    cards: 'timeline',
-    dateReveal: true,
-    closing: 'garden',
-    demo: {
-      invocation: '॥ ॐ नमः शिवाय ॥',
-      couple: ['Tara', 'Shaurya'],
-      nativeNames: 'तारा संग शौर्य',
-      families: ['Tara’s family', 'Shaurya’s family'],
-      parents: ['Daughter of Smt. Archana and Shri Alok Tripathi, granddaughter of Smt. Shanti and Late Shri Kailash Tripathi', 'Son of Smt. Meenu and Shri Vineet Mishra, grandson of Smt. Kamla and Shri Gopal Mishra'],
-      compliments: ['Shri Ashok Tripathi and family', 'Smt. Rekha Pandey and family', 'Shri Manoj Mishra and family'],
-      note: 'Varanasi is where both our families began. We cannot think of a better place to begin ours, with all of you on the ghats.',
-      notes: ['Boats to the evening aarti leave the hotel jetty at 6 pm.', 'The lanes are narrow; e-rickshaws wait at the main gate.', 'Please dress modestly for the aarti on the ghats.'],
-      city: 'Varanasi',
-      venue: 'BrijRama Palace, Darbhanga Ghat, Varanasi',
-      invite: 'By the grace of Mahadev and with the blessings of our elders, we invite you to our wedding on the ghats of Kashi.',
-      rsvpBy: '15 October',
-      music: song('kalank'),
-      story: [
-        { year: '2016', title: 'Same Train Every Diwali', body: 'Delhi to Varanasi, the same coach, four Diwalis in a row before either of them said hello.', photo: SHOTS.silhouette },
-        { year: '2019', title: 'Kachori At Dawn', body: 'Their first date was breakfast at five in the morning in a lane only he knew.', photo: SHOTS.sunsetTree },
-        { year: '2023', title: 'Two Cities One Plan', body: 'Mumbai and Bengaluru, a shared calendar and a countdown to every long weekend.', photo: SHOTS.embrace },
-        { year: '2026', title: 'On The Ganga', body: 'He asked on a boat at sunrise. The boatman clapped first.', photo: SHOTS.ring },
-      ],
-      mainEvent: 3,
-      events: [
-        { name: 'Tilak', date: '2027-11-19', time: '11:00', where: '11 am, in the courtyard', note: 'The bride’s family welcomes the groom.', photo: SHOTS.marigold },
-        { name: 'Haldi', date: '2027-11-20', time: '10:00', where: '10 am, on the terrace', note: 'Turmeric and laughter above the river.', photo: SHOTS.rangoli },
-        { name: 'Ganga Aarti', date: '2027-11-20', time: '18:00', where: '6 pm, by boat', note: 'We watch the evening aarti together from the water.', photo: SHOTS.aarti },
-        { name: 'Vivaah', date: '2027-11-21', time: '19:00', where: '7 pm, on the ghat', note: 'Pheras by the river, then dinner on the terrace.', photo: SHOTS.diyas },
-      ],
-      photos: { hero: SHOTS.aarti, venue: SHOTS.ghatBoats, rsvp: SHOTS.ghatBoats, bless: SHOTS.diyaLedge, finale: SHOTS.ghatBoats, gallery: [SHOTS.diyaLedge, SHOTS.rangoli] },
-    },
-  },
-  {
     id: 'kailash-vivah',
     name: 'Kailash Vivah',
     blurb: 'Maroon and gold on cream, with carved doors and a tap-to-reveal date.',
@@ -974,38 +932,6 @@ export const LOOKS: Look[] = [
         shloka: "सर्वे भवन्तु सुखिनः । सर्वे सन्तु निरामयाः ॥",
       },
       photos: { hero: SHOTS.diyas, venue: SHOTS.diyaLedge, rsvp: SHOTS.diyas, bless: SHOTS.marigold, gallery: [] },
-    },
-  },
-  {
-    id: 'pichola',
-    name: 'Pichola Nights',
-    blurb: 'Kohl and zari gold over the lake at night, for a palace wedding.',
-    tradition: 'Palace wedding · Udaipur',
-    tour: 'Kohl black and zari gold with a soft rose, set entirely in Cormorant Garamond, for a palace wedding on Lake Pichola in Udaipur. The Lake Palace lit up at night opens the site and returns at the venue, so the dark page reads like the lake itself. A couple embracing on a tree-lined road sits behind the RSVP and diyas along a ledge behind the blessings. It suits an evening wedding with a short, simple invitation, and the notes show how to mention airport cars, boats and a shawl by the lake.',
-    layout: 'veil',
-    theme: { bg: '#1e1519', raised: '#2a1f24', accent: '#c9a15b', text: '#f3ece3', soft: '#d7a79e', display: CORMORANT, script: CORMORANT },
-    demo: {
-      couple: ['Ananya', 'Arjun'],
-      nativeNames: 'अनन्या संग अर्जुन',
-      families: ['Ananya’s family', 'Arjun’s family'],
-      parents: ['Daughter of Smt. Rekha and Shri Vivek Mehta', 'Son of Smt. Anjali and Shri Rajiv Kapoor'],
-      notes: ['Udaipur airport is 40 minutes away; cars will be waiting for every flight on the 20th.', 'The pheras are outdoors by the lake. Bring a shawl for the evening.', 'Boats to the palace leave from the City Palace jetty every 20 minutes.'],
-      city: 'Udaipur',
-      venue: 'The Leela Palace, Lake Pichola, Udaipur',
-      invite: 'With the blessings of our families, we would love you to be with us in Udaipur as we marry.',
-      rsvpBy: '1 October',
-      music: song('lamhon-2'),
-      story: [
-        { year: '2016', title: 'A borrowed umbrella', body: 'First week of college in Pune, the monsoon came early, and Arjun had the only umbrella at the bus stop. Ananya kept it for a month.', photo: SHOTS.silhouette },
-        { year: '2019', title: 'Bengaluru to Delhi', body: 'Two jobs, two cities, and three years of video calls that started with “have you eaten?”', photo: SHOTS.sunsetTree },
-        { year: '2025', title: 'The question, on Lake Pichola', body: 'A boat, a sunset and a ring that nearly went overboard. She said yes before he finished asking.', photo: SHOTS.ring },
-      ],
-      events: [
-        { name: 'Mehendi', date: '2027-11-20', time: '16:00', where: '4 pm until late, on the lake lawns', note: 'Floor seating and a lot of henna. Wear something you can sit cross-legged in.', photo: SHOTS.henna },
-        { name: 'Haldi', date: '2027-11-21', time: '10:00', where: '10 am, in the courtyard', note: 'You will be painted yellow. Wear white you don’t mind losing.', photo: SHOTS.marigold },
-        { name: 'Pheras', date: '2027-11-21', time: '15:30', where: '3:30 pm, by the water', note: 'Seven rounds of the fire as the sun goes down, then dinner on the lawns.', photo: SHOTS.diyas },
-      ],
-      photos: { hero: SHOTS.lakePalace, venue: SHOTS.lakePalace, rsvp: SHOTS.embrace, bless: SHOTS.diyaLedge, gallery: [SHOTS.twirl, SHOTS.embrace, SHOTS.ring, SHOTS.diyaLedge] },
     },
   },
   {
@@ -1716,7 +1642,7 @@ export function designTour(d: Design) {
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 // Website designs that cost ₹49 (DESIGN_PRICE in src/price.ts); the Worker's PAID_SITES is the same list.
-export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi', 'udaan-goa', 'baraat-drive', 'telugu-muhurtham', 'nikah-noor', 'mandap-vivah', 'goan-chapel', 'anand-karaj', 'shubho-biye', 'lagna-marathi', 'padharo-rajwada', 'sagai-ring', 'jodi-quiz']
 export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).
