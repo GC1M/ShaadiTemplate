@@ -14,6 +14,7 @@ Needs Playwright for Python and Google Chrome.
 
 import base64
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -100,11 +101,13 @@ MEASURE = """async ({ folder, near }) => {
   const v = document.createElement('video')
   v.muted = true
   v.src = base + '1.mp4'
-  await new Promise((r) => (v.onloadeddata = r))
+  // A page with no video (a still): only the still and the print art are measured.
+  const still = !(await fetch(v.src, { method: 'HEAD' }).then((r) => r.ok && r.headers.get('content-type').startsWith('video')))
+  if (!still) await new Promise((r) => (v.onloadeddata = r))
   const k = v.videoWidth / 540
   const frame = cv(v.videoWidth, v.videoHeight)
   let last = out.still.map((p) => p.slice(0, 3).map((n) => n * k))
-  const frames = Math.round(v.duration * 30)
+  const frames = still ? 0 : Math.round(v.duration * 30)
   for (let n = 0; n < frames; n++) {
     v.currentTime = (n + 0.5) / 30
     await new Promise((r) => (v.onseeked = r))
@@ -124,10 +127,11 @@ MEASURE = """async ({ folder, near }) => {
     })
     if (!was || now[0] !== was[1] || now[1] !== was[2]) out.track.push([out.track.length ? n : 0, ...now])
   }
+  out.still_only = still
   out.marks = []
   out.sample = []
   for (const mine of boxes) {
-    for (let b = 2; b < 5; b++) mine[b] ??= mine[2]
+    if (!still) for (let b = 2; b < 5; b++) mine[b] ??= mine[2]
     const row = cv(W * mine.length, H * 2)
     for (const [b, m] of mine.entries()) {
       const [px, mask] = await box(m)
@@ -145,10 +149,11 @@ def main(folder, *near):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel='chrome')  # the installed Google Chrome
         page = browser.new_page()
-        page.goto('http://localhost:5173/')
+        page.goto(os.environ.get('FACES_URL', 'http://localhost:5173/'))
         got = page.evaluate(MEASURE, {'folder': folder, 'near': [[float(n) for n in a.split(',')] for a in near]})
         browser.close()
     print('expressions by frame (bride, groom):', got['looks'])
+    only = got['still_only']
     art = ROOT / 'public/templates' / folder
     for i, jpg in enumerate(got['sample']):
         (art / f'face-{i}.jpg').write_bytes(base64.b64decode(jpg))
@@ -157,6 +162,7 @@ def main(folder, *near):
     fade = re.search(r'fade: (\[[^\]]*\])', ts.read_text()).group(1) if ts.exists() else '[150, 520]'
     row = lambda r: json.dumps(r, separators=(',', ':'))
     track = '\n'.join(f'  {row(t)},' for t in got['track'])
+    video = '' if only else f'  video: {{ fps: 30, fade: {fade}, track: [\n{track}\n  ] }},\n'
     ts.write_text(f"""import type {{ Faces }} from '../designs'
 
 // The sample couple's faces in this design, measured by scripts/faces.py with MediaPipe's face landmarker (the same
@@ -171,10 +177,7 @@ export const faces: Faces = {{
   marks: at('faces.json'),
   still: {row(got['still'])},
   print: {row(got['print'])},
-  video: {{ fps: 30, fade: {fade}, track: [
-{track}
-  ] }},
-}}
+{video}}}
 """)
     print(f"{len(got['track'])} track entries")
 
