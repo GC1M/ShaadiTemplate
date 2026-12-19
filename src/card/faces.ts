@@ -717,10 +717,93 @@ async function locate(photo: HTMLCanvasElement) {
   return null
 }
 
+// Clears every patch of the mask much smaller than the biggest (background specks the segmenter kept), so they do not
+// get a sticker edge of their own or widen the crop. Two people standing apart are both kept.
+function dropSpecks(d: ImageData) {
+  const { width: w, height: h, data } = d
+  const label = new Int32Array(w * h)
+  const stack = new Int32Array(w * h)
+  const sizes = [0]
+  for (let p = 0; p < w * h; p++) {
+    if (label[p] || data[p * 4 + 3] < 10) continue
+    const id = sizes.length
+    let [top, n] = [0, 0]
+    stack[top++] = p
+    label[p] = id
+    while (top) {
+      const q = stack[--top]
+      n++
+      const [x, y] = [q % w, Math.floor(q / w)]
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const [nx, ny] = [x + dx, y + dy]
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+          const r = ny * w + nx
+          if (!label[r] && data[r * 4 + 3] >= 10) {
+            label[r] = id
+            stack[top++] = r
+          }
+        }
+    }
+    sizes.push(n)
+  }
+  let big = 0
+  for (const v of sizes) if (v > big) big = v
+  for (let p = 0; p < w * h; p++) if (label[p] && sizes[label[p]] < big * 0.05) data[p * 4 + 3] = 0
+}
+
+// A die-cut sticker edge round a cut-out, as the Tic Tac Toe samples have it: a thick white band hugging the person and
+// a thin, soft dusty-rose line outside it, both following their outline (and closing straight across where the photo
+// cut them off), with even room on every side so neither is clipped. Widths are the samples' own, as a share of the
+// cut-out's longer side. Drawn on canvas (no CSS filter), so Safari and every export show it alike.
+function dieCut(cut: HTMLCanvasElement) {
+  const S = Math.max(cut.width, cut.height)
+  const white = Math.max(3, Math.round(S * 0.016))
+  const line = Math.max(2, Math.round(S * 0.011))
+  const pad = white + line + Math.max(2, Math.round(S * 0.008))
+  const out = canvas(cut.width + 2 * pad, cut.height + 2 * pad)
+  // The cut-out grown by r all round (stamped round two circles), smoothed (drawn small and back) and its edge pulled
+  // tight again, so stray hairs round off instead of poking out as spikes; filled with one colour.
+  const band = (r: number, color: string, soft: number) => {
+    const b = canvas(out.width, out.height)
+    const bc = b.getContext('2d')!
+    for (const rr of [r, r / 2]) {
+      const n = Math.ceil((2 * Math.PI * rr) / 1.5)
+      for (let i = 0; i < n; i++) bc.drawImage(cut, pad + Math.cos((2 * Math.PI * i) / n) * rr, pad + Math.sin((2 * Math.PI * i) / n) * rr)
+    }
+    bc.drawImage(cut, pad, pad)
+    const f = Math.max(2, Math.round(r / 3))
+    const small = canvas(Math.ceil(b.width / f), Math.ceil(b.height / f))
+    const sc = small.getContext('2d')!
+    sc.imageSmoothingQuality = 'high'
+    sc.drawImage(b, 0, 0, small.width, small.height)
+    bc.clearRect(0, 0, b.width, b.height)
+    bc.imageSmoothingQuality = 'high'
+    bc.drawImage(small, 0, 0, b.width, b.height)
+    const d = bc.getImageData(0, 0, b.width, b.height)
+    for (let i = 3; i < d.data.length; i += 4) {
+      const t = Math.min(1, Math.max(0, (d.data[i] / 255 - 0.5 + soft) / (2 * soft)))
+      d.data[i] = Math.round(t * t * (3 - 2 * t) * 255)
+    }
+    bc.putImageData(d, 0, 0)
+    bc.globalCompositeOperation = 'source-in'
+    bc.fillStyle = color
+    bc.fillRect(0, 0, b.width, b.height)
+    return b
+  }
+  const oc = out.getContext('2d')!
+  oc.drawImage(band(white + line, '#b9706b', 0.3), 0, 0)
+  oc.drawImage(band(white, '#ffffff', 0.12), 0, 0)
+  oc.drawImage(cut, pad, pad)
+  return out
+}
+
 // The people in a photo cut out of it (a sticker photo): a transparent image of the photo's people, cropped to them, at
 // most `max` px on its longer side. Runs in the browser with the same selfie segmenter as the faces, so the photo
-// never leaves the phone. Throws 'no-person' when it finds nobody.
-export async function cutOut(file: Blob, max = 720) {
+// never leaves the phone. Throws 'no-person' when it finds nobody. die: also clear the specks the segmenter left in the
+// background, soften the cut a little and paint a die-cut sticker edge round them (dieCut), as the design's own samples
+// have it (Tic Tac Toe), so the card shows it the same in the editor, the PDF, the image and the video.
+export async function cutOut(file: Blob, max = 720, die = false) {
   const img = await openPhoto(file, 1600)
   const mask = await hairOf(img, 'body')
   // The mask stretched over the photo, its soft edge pulled tight so the cut-out has a clean line.
@@ -729,20 +812,20 @@ export async function cutOut(file: Blob, max = 720) {
   mc.imageSmoothingQuality = 'high'
   mc.drawImage(mask, 0, 0, m.width, m.height)
   const d = mc.getImageData(0, 0, m.width, m.height)
+  for (let i = 3; i < d.data.length; i += 4) {
+    const t = Math.min(1, Math.max(0, (d.data[i] / 255 - 0.4) / 0.2))
+    d.data[i] = Math.round(t * t * (3 - 2 * t) * 255)
+  }
+  if (die) dropSpecks(d)
   let [x0, y0, x1, y1, n] = [m.width, m.height, 0, 0, 0]
-  for (let i = 0; i < d.data.length; i += 4) {
-    const t = Math.min(1, Math.max(0, (d.data[i + 3] / 255 - 0.4) / 0.2))
-    const a = t * t * (3 - 2 * t)
-    d.data[i + 3] = Math.round(a * 255)
-    if (a > 0.5) {
-      const p = i / 4
-      const [x, y] = [p % m.width, Math.floor(p / m.width)]
-      if (x < x0) x0 = x
-      if (x > x1) x1 = x
-      if (y < y0) y0 = y
-      if (y > y1) y1 = y
-      n++
-    }
+  for (let p = 0; p < m.width * m.height; p++) {
+    if (d.data[p * 4 + 3] <= 127) continue
+    const [x, y] = [p % m.width, Math.floor(p / m.width)]
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+    n++
   }
   if (n < m.width * m.height * 0.02) throw new Error('no-person')
   mc.putImageData(d, 0, 0)
@@ -750,11 +833,20 @@ export async function cutOut(file: Blob, max = 720) {
   const cc = c.getContext('2d')!
   cc.drawImage(img, 0, 0)
   cc.globalCompositeOperation = 'destination-in'
-  cc.drawImage(m, 0, 0)
+  if (die) {
+    // A slightly feathered edge (the mask drawn at half size and back), so hair does not cut out jagged.
+    const half = canvas(Math.ceil(m.width / 2), Math.ceil(m.height / 2))
+    const hc = half.getContext('2d')!
+    hc.imageSmoothingQuality = 'high'
+    hc.drawImage(m, 0, 0, half.width, half.height)
+    cc.imageSmoothingQuality = 'high'
+    cc.drawImage(half, 0, 0, m.width, m.height)
+  } else cc.drawImage(m, 0, 0)
   const [w, h] = [x1 - x0 + 1, y1 - y0 + 1]
   const k = Math.min(1, max / Math.max(w, h))
-  const out = canvas(Math.round(w * k), Math.round(h * k))
-  out.getContext('2d')!.drawImage(c, x0, y0, w, h, 0, 0, out.width, out.height)
+  const cut = canvas(Math.round(w * k), Math.round(h * k))
+  cut.getContext('2d')!.drawImage(c, x0, y0, w, h, 0, 0, cut.width, cut.height)
+  const out = die ? dieCut(cut) : cut
   const webp = out.toDataURL('image/webp', 0.85)
   if (webp.startsWith('data:image/webp')) return webp
   // Safari cannot encode WebP: a PNG with alpha is large, so keep it small enough for a saved draft.

@@ -18,7 +18,7 @@ const BRIDE = 100
 const GROOM = 101
 const TOGETHER = 102
 const BEHIND = 103
-const sticker = (file: string, key: number, label: string, box: Box, at?: [number, number?]) => ({ box, src: src(file), key, label, at })
+const sticker = (file: string, key: number, label: string, box: Box, at?: [number, number?]) => ({ box, src: src(file), key, label, at, die: true })
 // Where each sticker sits and when it pops onto the board, in story px and seconds into the video.
 const board = [
   sticker('bride.webp', BRIDE, 'Bride', [91, 226, 86, 197], [3.03, 9.3]),
