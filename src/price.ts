@@ -147,13 +147,16 @@ export const cardPrice = (k: PaidKind) => {
   return price(`₹${inr}`, `$${usd}`)
 }
 
-// A matching set: one painted look across a save the date, a wedding invitation and a wedding website. Each piece is
-// still bought on its own at its own price (no set discount); the set only shows families the other pieces. site is a
+// A matching set: one painted look across a save the date, a wedding invitation and a wedding website. Each piece can be
+// bought on its own at its own price, or all three together for SET_PRICE (rupees only, worker kind "set", src/setPay.ts). site is a
 // website design id (src/site/designs.ts), cover its opening picture.
 export const SETS = [
   { id: 'shehar-sketch', name: 'Shehar Sketch', cards: ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'], site: 'shehar-sketch', cover: '/site-art/shehar-sketch/cover.webp' },
   { id: 'peeli-gaadi', name: 'Peeli Gaadi', cards: ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'], site: 'peeli-gaadi', cover: '/site-art/peeli-gaadi/cover.webp' },
 ] as const
+export const SET_PRICE = 199 // keep equal to the Worker's FULL_PAISE.set
+// What the three pieces cost apart less SET_PRICE (video + invitation + website at their full prices), in rupees.
+export const setSaving = (set: (typeof SETS)[number]) => set.cards.reduce((n, id) => n + cardValue(PAID[id]), 0) + 199 - SET_PRICE
 export const setOf = (templateId: string) => SETS.find((s) => (s.cards as readonly string[]).includes(templateId))
 
 // Where each paid design keeps the couple's names: the cover, or [page, section] boxes (the same in every language, see

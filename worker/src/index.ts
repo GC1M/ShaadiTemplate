@@ -576,7 +576,7 @@ const FINISHING = 'The couple are still finishing this wedding website. Please c
 // made before PAID_SITES_FROM keeps its design free.
 // ponytail: grandfathered by when the site was made, so a site made before then could switch to a paid design free; those
 // sites are all gone a few days after their weddings, so this closes itself.
-const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
+const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
 const THEME_PAISE = 19900
 const PAID_SITES_FROM = Date.parse('2026-12-19T00:00:00+05:30')
 const themed = (look: unknown, created: number) => PAID_SITES.includes(String(look)) && created >= PAID_SITES_FROM
@@ -787,8 +787,14 @@ async function checkPremium(req: Request, env: Env, slug: string) {
 // paid just after (due() uses the link's created_at).
 const OFFER_ENDS = Date.parse('2026-12-09T00:00:00+05:30') // midnight IST; keep in sync with src/price.ts
 // mark: a free design's ₹9 to remove the small "shaaditemplate.com" mark (src/price.ts MARK_PRICE); no code, ending or bundle goes with it.
-const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900 }
-const FULL_PAISE: Record<string, number> = { static: 3900, video: 7900, mark: 900 }
+// set: a matching set (SETS in src/price.ts, SET_CARDS below) bought together: its save the date video, its wedding invitation and its
+// paid website with Premium, for SET_PRICE (src/price.ts, rupees only). No code, mark discount or bundle goes with it.
+const OFFER_PAISE: Record<string, number> = { static: 900, video: 1900, mark: 900, set: 19900 }
+const FULL_PAISE: Record<string, number> = { static: 3900, video: 7900, mark: 900, set: 19900 }
+const SET_CARDS: Record<string, [string, string]> = {
+  'shehar-sketch': ['shehar-sketch-save-the-date', 'shehar-sketch-wedding'],
+  'peeli-gaadi': ['peeli-gaadi-save-the-date', 'peeli-gaadi-wedding'],
+}
 const CARD_PAISE = (kind: string, at = Date.now()) => (at < OFFER_ENDS ? OFFER_PAISE : FULL_PAISE)[kind]
 // A video that keeps the small "shaaditemplate.com" mark on every frame (link note credit "1") costs CREDIT_PAISE less (src/price.ts CREDIT_OFF).
 const CREDIT_PAISE = 900
@@ -800,7 +806,8 @@ const due = (kind: string, createdAt?: number, credit = false, bundle = false) =
 const cardNote = (b: any) => {
   const template = typeof b?.template === 'string' && /^[a-z0-9-]{1,60}$/.test(b.template) ? b.template : ''
   const kind = typeof b?.kind === 'string' && Object.hasOwn(OFFER_PAISE, b.kind) ? b.kind : ''
-  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
+  if (kind === 'set' && !Object.hasOwn(SET_CARDS, template)) fail(400, 'Choose a set to buy.')
+  return template && kind ? { template, kind, ...(kind === 'video' && b?.credit === true && { credit: '1' }), ...(kind !== 'mark' && kind !== 'set' && b?.bundle === true && { bundle: '1' }) } : fail(400, 'Choose a card to download.')
 }
 // A friend's code (FR-XXXX-XXXX, referral) takes 10% off one paid download, rounded to whole rupees (₹8 off ₹79, ₹4
 // off ₹39, ₹7 off ₹70 with the mark). The discount is written into
@@ -842,7 +849,7 @@ async function cardDiscount(req: Request, env: Env) {
   const note = cardNote(b)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
   oneOffer(code || 'code', note) // a code is being asked about, so the mark discount can't be on too
-  if (note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
+  if (note.kind === 'mark' || note.kind === 'set') fail(400, 'Codes do not apply to removing the mark or to a set.')
   const base = due(note.kind, undefined, false)
   const { off, by } = await codeOff(req, env, code, base)
   return json({ off: off / 100, pay: (base - off) / 100, ...(by && { by }) })
@@ -853,7 +860,7 @@ async function payCard(req: Request, env: Env) {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) fail(503, 'Payments by card and UPI are not set up yet.')
   await callGuard(req, env, 'pay', 100)
   const code = typeof b?.code === 'string' ? b.code.trim().toUpperCase() : ''
-  if (code && note.kind === 'mark') fail(400, 'Codes do not apply to removing the mark.')
+  if (code && (note.kind === 'mark' || note.kind === 'set')) fail(400, 'Codes do not apply to removing the mark or to a set.')
   const base = due(note.kind, undefined, !!note.credit, !!note.bundle)
   oneOffer(code, note)
   const { off, share } = code ? await codeOff(req, env, code, base) : { off: 0, share: undefined }
@@ -883,7 +890,7 @@ async function payCard(req: Request, env: Env) {
     body: JSON.stringify({
       amount,
       currency: 'INR',
-      description: `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
+      description: note.kind === 'set' ? `Set ${note.template}` : `${note.kind === 'video' ? 'Video' : 'Card'} download ${note.template}`,
       reference_id: receipt,
       notes,
       callback_url: `${back}/`,
@@ -1010,18 +1017,18 @@ async function checkCard(req: Request, env: Env) {
     if (!r?.ok) return fail(502, 'Could not check the payment just now. Please try again in a minute.')
     for (const p of (await r.json<{ items?: { id: string }[] }>()).items ?? []) {
       const v = await verifyCard(env, p.id, note)
-      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }), ...(v.bundle && { bundle: v.bundle }) })
+      if (v) return json({ paid: true, pay: p.id, ...(v.credit && { credit: true }), ...(v.bundle && { bundle: v.bundle }), ...(v.set && { set: v.set }) })
     }
     return json({ paid: false })
   }
   const v = await verifyCard(env, b.id, note, typeof b.sig === 'string' ? b.sig : undefined)
-  return json({ paid: !!v, ...(v && v.credit && { credit: true }), ...(v && v.bundle && { bundle: v.bundle }) })
+  return json({ paid: !!v, ...(v && v.credit && { credit: true }), ...(v && v.bundle && { bundle: v.bundle }), ...(v && v.set && { set: v.set }) })
 }
 // Is this payment (pay_, from Standard Checkout) or Payment Link (plink_, started before Checkout) paid in full for this
 // design and kind? Asks Razorpay, which is the only source of truth. A Checkout payment first needs its signature
 // (HMAC-SHA256 of "order|payment" with the key secret) when the browser has just paid and sends it; later rechecks
 // by payment id alone only ask Razorpay. A friend's code on it is used up here, once the payment is confirmed.
-async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string }> {
+async function verifyCard(env: Env, id: string, note: { template: string; kind: string }, sig?: string): Promise<false | { credit: boolean; bundle?: string; set?: { cards: { template: string; kind: string; code: string }[]; site: string } }> {
   type Notes = { template?: string; kind?: string; ref?: string; creator?: string; share?: string; disc?: string; credit?: string; bundle?: string }
   type Pay = { status: string; amount: number; amount_refunded?: number; currency: string; order_id?: string; email?: string }
   const gone = (r: Response | null) => r?.status === 400 || r?.status === 404 // Razorpay has no such id (a made-up one)
@@ -1101,7 +1108,29 @@ async function verifyCard(env: Env, id: string, note: { template: string; kind: 
     if (bundle && made.meta.changes && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
       await mail(env, email, 'Your Premium wedding website code', `Thank you for your card. Your one-time Premium code for your wedding website is ${bundle}.\n\nOpen the website editor at ${env.SITE_URL}/websites/, publish your site, and enter the code in its Premium section. It works for one site, once.`).catch((e) => console.error(`bundle mail ${id}: ${e}`))
   }
-  return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }) }
+  // A set's unlocks, made once per payment (a recheck or another browser gets the same ones): an ST- code already used for
+  // each of its two cards, and a PR- code for the website that also opens its paid design. Mailed when first made.
+  let set: { cards: { template: string; kind: string; code: string }[]; site: string } | undefined
+  if (paid && note.kind === 'set' && Object.hasOwn(SET_CARDS, note.template)) {
+    const at = Date.now()
+    const have = await env.DB.prepare('SELECT 1 AS n FROM card_coupons WHERE pay = ?').bind(id).first()
+    if (!have) {
+      const [video, card] = SET_CARDS[note.template]
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, video, 'video', id),
+        env.DB.prepare('INSERT INTO card_coupons (code, made, used, template, kind, pay) VALUES (?, ?, ?, ?, ?, ?)').bind(newCode('ST'), at, at, card, 'static', id),
+        env.DB.prepare('INSERT OR IGNORE INTO premium_codes (code, pay, made, site) VALUES (?, ?, ?, 1)').bind(newCode('PR'), id, at),
+      ])
+    }
+    const cs = (await env.DB.prepare('SELECT code, template, kind FROM card_coupons WHERE pay = ?').bind(id).all<{ code: string; template: string; kind: string }>()).results
+    const site = (await env.DB.prepare('SELECT code FROM premium_codes WHERE pay = ?').bind(id).first<{ code: string }>())?.code
+    if (cs.length && site) {
+      set = { cards: cs, site }
+      if (!have && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+        await mail(env, email, 'Your matching set codes', `Thank you. Your set is paid. Open each card in the editor on this phone or computer and it is unlocked. If you open it somewhere else, use these one-time codes (Have a code? in the download step): ${cs.map((c) => `${c.template} ${c.code}`).join(', ')}.\n\nYour wedding website code is ${site}. Open ${env.SITE_URL}/websites/, publish your site and enter it in its Premium section. It works for one site, once.`).catch((e) => console.error(`set mail ${id}: ${e}`))
+    }
+  }
+  return paid && { credit: notes?.credit === '1', ...(bundle && { bundle }), ...(set && { set }) }
 }
 
 // A bundle's PR- code, redeemed in the site editor's Premium section: the first use switches that site to Premium, any
@@ -1110,9 +1139,11 @@ const PCODE = /^PR-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/
 async function redeemPremium(req: Request, env: Env, slug: string) {
   const s = await owner(req, env, slug)
   if (s.premium) return json({ premium: true })
-  if (themed(JSON.parse(s.data).look, s.created)) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const code = str((await body(req))?.code, 20).trim().toUpperCase()
   const right = await guessGuard(req, env, 'code')
+  // A set's website code (site = 1) also opens a paid design; a bundle code is for a free design only.
+  const set = PCODE.test(code) ? await env.DB.prepare('SELECT site FROM premium_codes WHERE code = ?').bind(code).first<{ site: number }>() : null
+  if (themed(JSON.parse(s.data).look, s.created) && !set?.site) fail(400, 'This code is for Premium on a free design. This design is paid on its own.')
   const r = PCODE.test(code) ? await env.DB.prepare('UPDATE premium_codes SET used = ?, slug = ? WHERE code = ? AND used IS NULL').bind(Date.now(), slug, code).run() : null
   if (r?.meta.changes !== 1) {
     const c = PCODE.test(code) ? await env.DB.prepare('SELECT used FROM premium_codes WHERE code = ?').bind(code).first<{ used: number | null }>() : null

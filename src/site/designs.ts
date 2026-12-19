@@ -1375,7 +1375,7 @@ export function designTour(d: Design) {
   return `${d.tour ? `${d.tour} ` : ''}${open}, then ${hero}. Inside: ${and(parts)}.${d.music ? " The couple's song starts as the site opens." : ''}`
 }
 // Website designs that cost ₹199 (THEME_PRICE in src/price.ts), Premium included; the Worker's PAID_SITES is the same list.
-export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch']
+export const PAID_SITES = ['aangan', 'mahal', 'rajwada', 'shehar-sketch', 'peeli-gaadi']
 export const designTitle = (d: { id: string; name: string; tradition: string }) => `${d.name}: ${PAID_SITES.includes(d.id) ? '' : 'Free '}${designKind(d).replace(/\b[a-z]/g, (c) => c.toUpperCase())} Website`
 export const designByPath = (path: string) => DESIGNS.find((d) => d.id === path.split('/')[2])
 // Go to another page of the app without loading it again (App.tsx listens for popstate).

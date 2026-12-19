@@ -38,7 +38,8 @@ import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { cardPrice, keepFriendCode, PAID, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { cardPrice, keepFriendCode, PAID, RUPEES, SET_PRICE, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { paySet, resumeSet } from './setPay'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
 const Showcase = lazy(() => import('./site/Websites').then((m) => ({ default: m.Showcase })))
@@ -547,6 +548,19 @@ const withFreeEveryRow = (ts: Template[]) => {
 // own. Shown on the All tab with no filter set, so it never replaces the filters' labels. Sets sit side by side (two
 // columns from the small breakpoint), so a second set fits next to the first.
 function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: string }) {
+  // Which set is being paid for, which is bought in this browser, and why a payment did not finish.
+  const [busy, setBusy] = useState('')
+  const [bought, setBought] = useState<string[]>([])
+  const [error, setError] = useState('')
+  useEffect(() => void (RUPEES && resumeSet().then((ok) => ok && setBought(SETS.map((s) => s.id)))), [])
+  const buy = (id: string) => {
+    setBusy(id)
+    setError('')
+    paySet(id)
+      .then(() => setBought((b) => [...b, id]))
+      .catch((e: Error) => e.message && setError(e.message))
+      .finally(() => setBusy(''))
+  }
   return (
     <div className="mt-10 grid gap-5 sm:grid-cols-2">
       {SETS.map((set) => {
@@ -557,7 +571,7 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
           <section key={set.id} aria-label={`${set.name} set`} className="min-w-0 rounded-sm border border-zari/40 bg-white/50 p-4 sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-wine/70">Matching set</p>
             <h3 className="font-display text-2xl leading-snug">{set.name}</h3>
-            <p className="mt-1 max-w-[46ch] text-sm text-ink/65">One look for the whole wedding. Buy only the pieces you need, each at its own price.</p>
+            <p className="mt-1 max-w-[46ch] text-sm text-ink/65">{RUPEES ? 'One look for the whole wedding. Buy the pieces you need, or all three together and save.' : 'One look for the whole wedding. Buy only the pieces you need, each at its own price.'}</p>
             <div className="mt-4 flex gap-3 sm:gap-5">
               {cards.map((t) => (
                 <a key={t.id} href={`templates/${t.id}.html`} onClick={(e) => (e.metaKey || e.ctrlKey || e.shiftKey || e.button ? undefined : (e.preventDefault(), track('set_open', { set: set.id, piece: t.id }), onOpen(t)))} className={tile}>
@@ -575,9 +589,24 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
                 <span className="text-xs text-ink/60">{THEME_PRICE} with Premium</span>
               </a>
             </div>
+            {RUPEES && (
+              <div className="mt-4 border-t border-zari/40 pt-4">
+                {bought.includes(set.id) ? (
+                  <p className="text-sm text-ink/80">Your set is paid. Open each card above and it is unlocked; your website code is ready in the website editor's Premium box.</p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button type="button" disabled={!!busy} onClick={() => buy(set.id)} className="min-h-11 rounded-sm bg-wine px-5 text-sm font-medium text-white disabled:opacity-60">
+                      {busy === set.id ? 'Opening payment...' : `Buy the set · ₹${SET_PRICE}`}
+                    </button>
+                    <span className="text-sm text-ink/70">Save the date video, wedding invitation and website with Premium. Save ₹{setSaving(set)}.</span>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         )
       })}
+      {error && <p role="alert" className="text-sm text-wine sm:col-span-2">{error}</p>}
     </div>
   )
 }
