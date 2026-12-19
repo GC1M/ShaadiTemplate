@@ -145,7 +145,7 @@ export function Music({ music }: { music?: string }) {
   return track ? <TrackPlayer key={track.id} t={track} /> : clip ? <ClipPill key={music} {...clip} /> : null
 }
 
-const pill = 'fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full bg-black/75 py-2 pl-3 pr-4 text-[13px] text-white shadow-lg backdrop-blur pointer-coarse:min-h-11'
+const pill = 'fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full bg-black/75 text-[13px] text-white shadow-lg backdrop-blur pointer-coarse:min-h-11'
 
 function TrackPlayer({ t }: { t: Track }) {
   const audio = useRef<HTMLAudioElement>(null)
@@ -179,19 +179,11 @@ function TrackPlayer({ t }: { t: Track }) {
     else a.pause()
   }
   return (
-    <div data-music className={pill}>
+    <div data-music className={`${pill} p-2`}>
       <audio ref={audio} src={t.src} loop preload="none" onPlay={() => (setOn(true), playing())} onPause={() => setOn(false)} />
-      <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Pause the music' : 'Play the music'} className="grid size-7 place-items-center rounded-full bg-white/15">
-        {on ? '❚❚' : '♪'}
+      <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Pause the music' : 'Play the music'} className="grid size-7 place-items-center rounded-full">
+        {on ? '❚❚' : '▶'}
       </button>
-      <span className="leading-tight">
-        {t.name}
-        {t.file && (
-          <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(t.file)}`} target="_blank" rel="noreferrer" className="block text-[11px] text-white/70 underline underline-offset-2">
-            {t.by}, {t.licence}
-          </a>
-        )}
-      </span>
     </div>
   )
 }
@@ -252,8 +244,8 @@ function ClipPill({ id, start, end }: { id: string; start: number; end?: number 
   return (
     <>
       <div ref={box} aria-hidden className="pointer-events-none fixed bottom-0 left-0 -z-10 size-[200px] opacity-0" />
-      <button type="button" data-music onClick={() => (on ? player.current?.pauseVideo?.() : play())} aria-pressed={on} className={pill}>
-        <span aria-hidden>{on ? '❚❚' : '♪'}</span> {on ? 'Pause our song' : 'Play our song'}
+      <button type="button" data-music onClick={() => (on ? player.current?.pauseVideo?.() : play())} aria-pressed={on} className={`${pill} py-2 pl-3 pr-4`}>
+        <span aria-hidden>{on ? '❚❚' : '▶'}</span> {on ? 'Pause our song' : 'Play our song'}
       </button>
     </>
   )
