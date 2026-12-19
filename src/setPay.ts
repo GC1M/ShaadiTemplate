@@ -33,7 +33,7 @@ const mine = (set: string, id: string, v: NonNullable<Done['set']>, value: numbe
 }
 const confirm = async (set: string, id: string, sig?: string) => {
   let v: Done | undefined
-  for (let i = 0; i < 3 && !v?.paid; i++) {
+  for (let i = 0; i < 6 && !v?.paid; i++) {
     if (i) await new Promise((d) => setTimeout(d, 1500 * i))
     v = await api<Done>('cards/paid', { method: 'POST', body: { id, ...(sig && { sig }), template: set, kind: 'set' } }).catch(() => undefined)
   }
