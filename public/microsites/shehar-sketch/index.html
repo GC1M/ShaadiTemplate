@@ -343,9 +343,11 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
     this.nib.innerHTML = '<use href="#nib"/>'; fig.appendChild(this.nib)
     this.hero = fig.getAttribute('data-sketch') === 'hero'
     var self = this
-    this.img.addEventListener('load', function () { self.prep() })
-    if (this.img.complete && this.img.naturalWidth) this.prep()
+    this.img.addEventListener('load', function () { if (self.near()) self.prep() })
+    if (this.img.complete && this.img.naturalWidth && this.near()) this.prep()
   }
+  // Six screen-sized canvases a drawing: only built once it is within a screen of view (frame() calls prep then).
+  Sketch.prototype.near = function () { var r = this.fig.getBoundingClientRect(); return this.hero || (r.top < innerHeight * 2 && r.bottom > -innerHeight) }
   Sketch.prototype.prep = function () {
     var img = this.img, w = this.fig.clientWidth, h = img.clientHeight
     if (!w || !h || !img.naturalWidth) return
@@ -377,7 +379,7 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
       for (var k = 0; k < cand.length && seeds.length < 7; k += Math.max(1, Math.floor(cand.length / 7))) seeds.push(cand[k])
     } catch (e) {
       // A photo from another host cannot be read back: show it as it is.
-      this.fig.classList.remove('live'); this.cv.remove(); this.ok = false; return
+      this.fig.classList.remove('live'); this.cv.remove(); this.ok = false; this.dead = true; return
     }
     this.W = W; this.H = H; this.dpr = dpr; this.color = color; this.grey = grey; this.seeds = seeds
     this.mask = mk(); this.wash = mk(); this.tmp = mk()
@@ -439,6 +441,8 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
       this.nib.style.transform = 'translate(' + (nx / this.dpr).toFixed(1) + 'px,' + (ny / this.dpr).toFixed(1) + 'px)'
       this.nib.classList.add('on')
     } else if (ink >= 1) this.nib.classList.remove('on')
+    // Drawn for good: only the finished canvas is kept.
+    if (p >= 1) this.color = this.grey = this.mask = this.wash = this.tmp = null
   }
   Sketch.prototype.reset = function () { this.p = 0; this.full = false; this.ok = false; this.prep() }
 
@@ -473,6 +477,8 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
   }
   function count() {
     var t = at(data.main), days = t ? Math.max(0, Math.ceil((t.getTime() - Date.now()) / 86400000)) : 0
+    // After the wedding there is nothing left to count: the page goes.
+    document.getElementById('tally').closest('.count').hidden = !!t && t.getTime() + 86400000 < Date.now()
     document.getElementById('cd-n').textContent = String(days)
     document.getElementById('cd-u').textContent = days === 1 ? 'day to go' : 'days to go'
     // One mark a week (a mark a day once it is close), the way a calendar in a sketchbook margin gets ticked.
@@ -507,6 +513,8 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
   function fit() {
     document.querySelectorAll('.names .hand').forEach(function (el) {
       el.style.fontSize = ''
+      var k = (((data.style || {}).size) || 100) / 100
+      if (k !== 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * k + 'px'
       var w = el.parentNode.clientWidth, need = el.scrollWidth
       if (need > w && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * (w / need) * .96 + 'px'
     })
@@ -518,7 +526,8 @@ ul.notes li::before { content: ""; position: absolute; left: 4px; top: 16px; wid
     var vh = innerHeight
     for (var i = 0; i < all.length; i++) {
       var s = all[i]
-      if (!s.ok || s.p >= 1) continue
+      if (!s.ok) { if (!s.dead && s.img.complete && s.img.naturalWidth && s.near()) s.prep(); continue }
+      if (s.p >= 1) continue
       if (s.hero) { if (!heroStart) heroStart = now; s.set(clamp((now - heroStart) / 2600)); continue }
       var r = s.fig.getBoundingClientRect()
       if (r.bottom < 0 || r.top > vh) continue

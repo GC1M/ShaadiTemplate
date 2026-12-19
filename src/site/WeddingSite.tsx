@@ -6,6 +6,11 @@ import { track } from '../analytics'
 import { api, API } from './api'
 import { Music, youTubeId } from './music'
 import { Backdrop, Blessings, Shagun, GuestPhotos, PageSwitch, PhotoCredits, RsvpForm, SeeAlso, downloadIcs, jump, reducedMotion, useLenis, useTitle } from './shared'
+// Peeli Gaadi's and Shehar Sketch's hands for the React panes over their pages (RSVP, blessings): the card app loads
+// them in App.tsx, which a couple's site never loads.
+import '@fontsource/allison/400.css'
+import '@fontsource/gilda-display/400.css'
+import '@fontsource/mrs-saint-delafield/400.css'
 import './organza.css'
 import './site.css'
 

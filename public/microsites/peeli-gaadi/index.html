@@ -434,7 +434,7 @@ button { font: inherit; }
   // ---------- painted letters: each one sits a little off its neighbours, like a brush on a road ----------
   function brush(el) {
     var t = el.textContent
-    if (el.getAttribute('data-brushed') === t) return
+    if (el.getAttribute('data-brushed') === t && el.querySelector('.ch')) return
     el.textContent = ''
     var seed = 0
     for (var i = 0; i < t.length; i++) seed = (seed * 31 + t.charCodeAt(i)) % 9973
@@ -450,10 +450,12 @@ button { font: inherit; }
     el.setAttribute('data-brushed', t)
     el.setAttribute('aria-label', t)
   }
-  // Long names shrink to fit the road.
+  // Long names shrink to fit the road, from the couple's own text size (fill.js restyle).
+  var size = 1
   function fit() {
     document.querySelectorAll('.names .paint').forEach(function (el) {
       el.style.fontSize = ''
+      if (size !== 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * size + 'px'
       var w = el.parentNode.getBoundingClientRect().width, need = el.scrollWidth
       if (need > w && w > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * (w / need) * .97 + 'px'
     })
@@ -487,6 +489,8 @@ button { font: inherit; }
   var cd = ['d', 'h', 'm', 's'].map(function (k) { return document.getElementById('cd-' + k) })
   function tick() {
     var t = at(data.main), left = t ? Math.max(0, t.getTime() - Date.now()) : 0
+    // After the wedding there is nothing left to count: the meter goes.
+    cd[0].closest('.meter-wrap').hidden = !!t && t.getTime() + 86400000 < Date.now()
     var s = Math.floor(left / 1000), v = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]
     cd.forEach(function (el, i) { var x = String(v[i]); el.textContent = i ? ('0' + x).slice(-2) : ('00' + x).slice(-3) })
   }
@@ -573,7 +577,7 @@ button { font: inherit; }
       taxi.style.visibility = inP <= 0 || outP >= 1 ? 'hidden' : 'visible'
       // The petals reach exactly to the back of the taxi.
       var shown = Math.max(0, carY - L.top + L.carH * .15)
-      trail.style.clipPath = 'inset(0 0 ' + Math.max(0, trail.clientHeight - shown) + 'px 0)'
+      trail.style.clipPath = 'inset(0 0 ' + Math.max(0, trail.getBoundingClientRect().height - shown) + 'px 0)'
       // Speed breakers: a bump as the front wheels cross one.
       var nose = carY + L.carH * .8
       if (!reduce && prevCarY !== null) L.breakers.forEach(function (b) {
@@ -625,7 +629,7 @@ button { font: inherit; }
   function watch() { document.querySelectorAll('.rise:not(.in)').forEach(function (el) { io ? io.observe(el) : el.classList.add('in') }) }
 
   function refresh() { paintAll(); watch(); layout() }
-  document.addEventListener('microsite:content', function (e) { data = e.detail; tick(); refresh() })
+  document.addEventListener('microsite:content', function (e) { data = e.detail; size = ((data.style || {}).size || 100) / 100; tick(); refresh() })
   var again
   addEventListener('resize', function () { clearTimeout(again); again = setTimeout(function () { fit(); layout() }, 120) })
   addEventListener('load', layout)
