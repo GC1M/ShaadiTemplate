@@ -97,6 +97,7 @@ h2 em{color:var(--gold);font-weight:400}
 .pin::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(23,6,15,.6),transparent 26%,transparent 56%,rgba(23,6,15,.82))}
 .l-head{position:absolute;z-index:2;top:calc(1.4rem + env(safe-area-inset-top));left:0;right:0;display:grid;justify-items:center;gap:.4rem;text-align:center;pointer-events:none;text-shadow:0 2px 20px rgba(0,0,0,.7)}
 .l-head h2{font-size:clamp(1.7rem,4.2vw,2.8rem)}
+@media (max-width:700px){.l-head::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1.4rem - env(safe-area-inset-top));height:calc(7.6rem + env(safe-area-inset-top));background:linear-gradient(rgba(23,6,15,.9),rgba(23,6,15,.78) 62%,rgba(23,6,15,0))}}
 .l-head .mr{font-size:1.1rem;color:var(--gold2)}
 .l-panel{position:absolute;z-index:2;left:max(1.25rem,calc(50% - 540px));right:1.25rem;bottom:calc(2rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:1.4rem;align-items:end;max-width:640px;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.75)}
 .l-ring{width:76px;height:76px;position:relative}

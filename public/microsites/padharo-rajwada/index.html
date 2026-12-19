@@ -141,6 +141,15 @@ h2 em{font-style:normal;color:var(--saffron)}
 .cp-msg{font:italic 500 clamp(1.15rem,2.6vw,1.45rem)/1.4 var(--it);color:var(--cream);min-height:2.1em;margin-top:.9rem}
 .cp-actions{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center}
 .cp-actions .btn{color:var(--turmeric)}.cp-actions .btn.solid{color:var(--ink)}
+.cp-how{margin:1.4rem auto 0;max-width:680px;padding:1.2rem 1.4rem;border-radius:18px;background:rgba(242,182,50,.14);border:2px solid var(--turmeric);color:var(--cream);text-align:left}
+.cp-how h3{font:400 1.7rem/1.1 var(--serif);color:var(--turmeric);margin-bottom:.4rem}
+.cp-how p{font:500 1.125rem/1.5 var(--sans)}
+.cp-step{display:inline-block;margin-top:1.2rem;padding:.5em 1.1em;border-radius:999px;background:var(--turmeric);color:var(--ink);font:700 1.125rem/1.2 var(--sans)}
+.cp-pulse{z-index:2;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.8em 1.4em;border-radius:999px;background:rgba(18,10,12,.82);color:var(--turmeric);border:2px solid var(--turmeric);font:700 1.25rem/1.2 var(--sans);pointer-events:none;animation:cpPulse 1.3s ease-in-out infinite;white-space:nowrap}
+.cp-pulse[hidden]{display:none}
+@keyframes cpPulse{0%,100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 0 rgba(242,182,50,.6)}50%{transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 16px rgba(242,182,50,0)}}
+@media (prefers-reduced-motion:reduce){.cp-pulse{animation:none}}
+.cp-actions .btn{font-size:1.125rem;min-height:48px}
 .cp-card{width:min(420px,100%);margin-top:1.6rem;padding:2.2rem 1.4rem 1.4rem;border-radius:140px 140px 14px 14px;text-align:center;display:grid;gap:.4rem;justify-items:center;color:#2c0f08;
   background:radial-gradient(120% 90% at 50% 100%,#ffcf86,#f08a24 60%,#a24a14);box-shadow:0 24px 40px -18px #000,inset 0 0 0 3px rgba(226,184,138,.9),inset 0 12px 26px rgba(0,0,0,.35);animation:cpIn .6s cubic-bezier(.2,.7,.2,1)}
 .cp-card[hidden]{display:none}
@@ -307,7 +316,9 @@ footer{padding:2rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
     <p class="eyebrow">A game of chaupar</p>
     <h2>Throw the <em>cowries</em></h2>
     <p class="lede">Tap the board. Six cowries tumble, and a brass token hops to the next celebration.</p>
-    <div class="cp-board" id="cpBoard"><canvas id="cpCanvas" role="button" tabindex="0" aria-label="A chaupar board. Tap it to throw the cowries and move the token to the next event."></canvas></div>
+    <div class="cp-how"><h3>How to play</h3><p>Tap the board or the button to throw the cowries. The brass piece moves to the next event. Tap again for the next one.</p></div>
+    <span class="cp-step" id="cpStep"></span>
+    <div class="cp-board" id="cpBoard"><span class="cp-pulse" id="cpPulse">Tap to throw</span><canvas id="cpCanvas" role="button" tabindex="0" aria-label="A chaupar board. Tap it to throw the cowries and move the token to the next event."></canvas></div>
     <p class="cp-msg" id="cpMsg" aria-live="polite">Tap the board to throw the cowries</p>
     <div class="cp-actions"><button class="btn solid" id="cpThrow">Throw the cowries</button><a class="btn" href="#events" id="cpAll">Show all events</a></div>
     <div class="cp-card" id="cpCard" hidden></div>
@@ -627,6 +638,8 @@ let cpReset = () => {};
 {
   const sec = $('chaupar'), msg = $('cpMsg'), card = $('cpCard'), btn = $('cpThrow'), board = $('cpBoard');
   let cp = null, building = false, near = false;
+  const step = (k) => { const n = C.events.length; $('cpStep').textContent = k >= 0 ? `Event ${k + 1} of ${n}` : `Event 1 of ${n} is next`; };
+  step(-1);
   const clatter = () => { try { const a = audio(), t = a.currentTime; for (let i = 0; i < 12; i++) { const o = a.createOscillator(), v = a.createGain(), s = t + i * 0.045 + Math.random() * 0.03; o.type = 'square'; o.frequency.value = 900 + Math.random() * 1600; v.gain.setValueAtTime(0.025, s); v.gain.exponentialRampToValueAtTime(0.0001, s + 0.04); o.connect(v).connect(a.destination); o.start(s); o.stop(s + 0.05); } } catch {} };
   const tick = () => { try { const a = audio(), o = a.createOscillator(), v = a.createGain(), t = a.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.06); v.gain.setValueAtTime(0.09, t); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); o.connect(v).connect(a.destination); o.start(t); o.stop(t + 0.1); } catch {} };
   const show = (i) => { card.innerHTML = inner(C.events[i], i, true); card.hidden = false; };
@@ -638,7 +651,8 @@ let cpReset = () => {};
   $('cpAll').addEventListener('click', (ev) => { ev.preventDefault(); $('events').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); setTimeout(() => $('openAll').click(), reduced ? 0 : 700); });
   const play = async () => {
     if (!cp || cp.busy) return;
-    if (cp.at + 1 >= C.events.length) { cp.reset(); card.hidden = true; }
+    if (cp.at + 1 >= C.events.length) { cp.reset(); card.hidden = true; step(-1); }
+    $('cpPulse').hidden = true;
     btn.disabled = true; card.hidden = true;
     await cp.advance();
     btn.disabled = false;
@@ -656,7 +670,7 @@ let cpReset = () => {};
         n,
         onThrow(up) { clatter(); buzz([12, 40, 12]); msg.textContent = `${up} of the six cowries lie mouth up. Count ${up} squares.`; },
         onHop() { tick(); },
-        onLand(k) { const e = C.events[k]; if (!e) return; bell(300 + k * 55, 0.14); buzz(20); msg.textContent = `Stop ${k + 1} of ${C.events.length}: ${e.name}`; show(k); openJh(k); btn.textContent = k + 1 < C.events.length ? 'Throw again' : 'Play again'; },
+        onLand(k) { const e = C.events[k]; if (!e) return; bell(300 + k * 55, 0.14); buzz(20); msg.textContent = `Stop ${k + 1} of ${C.events.length}: ${e.name}`; step(k); show(k); openJh(k); btn.textContent = k + 1 < C.events.length ? 'Throw again' : 'Play again'; },
       });
     } catch (x) { console.warn('3D viewer unavailable', x); }
     building = false;
@@ -665,6 +679,7 @@ let cpReset = () => {};
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) build(); cp?.setActive(near); }, { rootMargin: '120% 0px' }).observe(sec);
   cpReset = () => {
     sec.hidden = !C.events.length;
+    step(cp && cp.stops === C.events.length ? cp.at : -1);
     if (cp && cp.stops !== C.events.length) { card.hidden = true; msg.textContent = 'Tap the board to throw the cowries'; btn.textContent = 'Throw the cowries'; build(); }
     else if (cp?.at >= 0 && C.events[cp.at]) show(cp.at);
   };

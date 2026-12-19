@@ -203,7 +203,7 @@ export async function gate(canvas, { onProgress, guest = '' } = {}) {
     if (!active) { prev = now; return; }
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now; const tm = (now - t0) / 1000;
     const aspect = fitAll(r, cam, canvas, post), portrait = layout(aspect);
-    const d = Math.max(6.9, 3.7 / (2 * Math.tan((16 * Math.PI) / 180) * aspect)), intro = 1 - (1 - Math.min(1, tm / 2.2)) ** 3;
+    const d = Math.max(6.9, (portrait ? 4.9 : 3.7) / (2 * Math.tan((16 * Math.PI) / 180) * aspect)), intro = 1 - (1 - Math.min(1, tm / 2.2)) ** 3;
     const lift = state === 'idle' ? 0 : smooth(clamp((tearT - 0.55) / 1.2));
     camTo(cam, { localToWorld: (v) => v }, new THREE.Vector3(pointer.x * 0.9, d * 0.86 * (1.15 - intro * 0.15) - lift * 2.2, d * 0.5 + (1 - intro) * 0.8 - lift * 0.6), new THREE.Vector3(pointer.x * 0.3, 0, (portrait ? 0 : 0.2) - pointer.y * 0.3));
     if (state === 'tearing') {

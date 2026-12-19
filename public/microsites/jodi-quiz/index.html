@@ -94,7 +94,17 @@ h2 em{color:var(--mari);font-style:italic}
 .qgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:start;margin-top:2.6rem;text-align:left}
 @media (max-width:860px){.qgrid{grid-template-columns:1fr}}
 .qcard{position:relative;background:#fff;border-radius:22px;padding:clamp(1.3rem,3vw,2rem);box-shadow:0 30px 60px -30px rgba(80,40,10,.4),0 0 0 1px rgba(80,40,10,.08)}
-.qmeta{display:flex;align-items:center;justify-content:space-between;gap:1rem;font:700 .68rem/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--chili)}
+.qmeta{display:flex;align-items:center;justify-content:space-between;gap:1rem;font:700 1.125rem/1.2 var(--sans);letter-spacing:.06em;color:var(--chili)}
+.qmeta span{white-space:nowrap}
+.howto{margin:1.6rem auto 0;max-width:640px;padding:1.4rem 1.5rem;border-radius:22px;background:#fff6dd;border:2px solid #e6b957;text-align:left;color:var(--esp);box-shadow:0 14px 30px -18px rgba(80,40,10,.45)}
+.howto h3{font:700 clamp(1.5rem,5vw,1.9rem)/1.15 var(--serif);margin-bottom:.5rem}
+.howto p{font:500 1.125rem/1.5 var(--sans)}
+.howto.done{display:none}
+.tapcue{display:block;margin-top:1rem;font:700 1.125rem/1.2 var(--sans);color:var(--chili);animation:cue 1.2s ease-in-out infinite}
+.tapcue[hidden]{display:none}
+@keyframes cue{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tapcue{animation:none}}
+@media (max-width:860px){.qwrap .opt{font-size:1.125rem}}
 .bar{flex:1;height:6px;border-radius:9px;background:#f0e1c7;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--mari);transition:width .6s}
 .q{font:600 clamp(1.4rem,3.4vw,1.95rem)/1.2 var(--serif);margin:1.1rem 0 1.2rem}
 .opts{display:grid;gap:.7rem}
@@ -277,12 +287,14 @@ footer{padding:3rem 0 calc(6rem + env(safe-area-inset-bottom));text-align:center
     <p class="eyebrow">Warm-up for the wedding</p>
     <h2 id="quizTitle">How well do you <em>know the couple?</em></h2>
     <p class="lede" style="font-size:1.1rem"><span id="qCount">Six questions.</span> One tap each. A polaroid gets pinned for every answer, and you get a Jodi score to share.</p>
+    <div class="howto" id="howto"><h3>How to play</h3><p id="howBody"></p></div>
   </div>
   <div class="wrap qgrid">
     <div class="qwrap">
       <div class="qcard" id="qcard" aria-live="polite">
         <div class="qmeta"><span id="qnum">Question 1 of 6</span><div class="bar"><i id="qbar"></i></div></div>
         <h3 class="q" id="qtext"></h3>
+        <span class="tapcue" id="tapCue">Tap an answer</span>
         <div class="opts" id="opts"></div>
         <div class="reveal" id="reveal" hidden><strong id="rtag"></strong><p id="rstory"></p></div>
         <div class="nextrow"><button class="btn solid" id="nextBtn" hidden>Next question</button></div>
@@ -550,7 +562,7 @@ const burst = () => {
 };
 const show = () => {
   const q = Q[qi]; if (!q) return; answered = false;
-  $('qnum').textContent = `Question ${qi + 1} of ${Q.length}`; $('qbar').style.width = `${(qi / Q.length) * 100}%`;
+  $('qnum').textContent = `Question ${qi + 1} of ${Q.length}`; $('qbar').style.width = `${(qi / Q.length) * 100}%`; $('tapCue').hidden = qi > 0; $('howto').classList.toggle('done', qi > 0);
   $('qtext').textContent = q.q; reveal.hidden = true; nextBtn.hidden = true;
   order = q.wrong.slice(); rightAt = POS[q.n] % (order.length + 1); order.splice(rightAt, 0, q.right);
   opts.replaceChildren(...order.map((t, n) => { const b = document.createElement('button'); b.className = 'opt'; b.dataset.n = n; b.append(Object.assign(document.createElement('b'), { textContent: 'ABCD'[n] }), t); return b; }));
@@ -560,6 +572,7 @@ function resetQuiz() {
   qi = 0; score = 0; $('result').hidden = true; qcard.hidden = false;
   $('quiz').hidden = !Q.length;
   $('qCount').textContent = Q.length === 1 ? 'One question.' : `${NUM[Q.length]} questions.`;
+  $('howBody').textContent = `${Q.length === 1 ? '1 question' : `${Q.length} questions`} about ${C.names.join(' and ')}. Tap the answer you think is right. You see the real story after each one. Share your score at the end.`;
   pins.replaceChildren(...Q.map((_, n) => { const d = document.createElement('div'); d.className = 'slot'; d.id = 'slot' + n; d.append(Object.assign(document.createElement('span'), { textContent: n + 1 })); return d; }));
   $('boardNote').textContent = 'Tap an answer to pin your first polaroid';
   show();
@@ -572,7 +585,7 @@ const pin = async (n, right) => {
   $('boardNote').textContent = n < Q.length - 1 ? (right ? 'Pinned. You knew that one' : 'Pinned. You will learn') : 'All pinned. Here is your result';
 };
 opts.addEventListener('click', (e) => {
-  const b = e.target.closest('.opt'); if (!b || answered) return; answered = true;
+  const b = e.target.closest('.opt'); if (!b || answered) return; answered = true; $('tapCue').hidden = true; $('howto').classList.add('done');
   const q = Q[qi], pickN = +b.dataset.n, right = pickN === rightAt; if (right) score++;
   [...opts.children].forEach((o, n) => { o.disabled = true; o.classList.toggle('ok', n === rightAt); o.classList.toggle('no', n === pickN && !right); o.classList.toggle('dim', n !== rightAt && n !== pickN); });
   $('rtag').textContent = right ? 'Correct' : 'Not quite'; $('rtag').className = right ? 'ok' : 'no'; $('rstory').textContent = q.story; $('rstory').hidden = !q.story; reveal.hidden = false;

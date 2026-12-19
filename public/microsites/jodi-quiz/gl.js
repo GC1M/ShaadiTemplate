@@ -79,10 +79,14 @@ export async function hero(canvas, { onProgress, onFlash, names, caption = '', c
   }
 
   // steam
-  const steamTex = softDisc([[0, 'rgba(255,244,226,.55)'], [0.5, 'rgba(255,244,226,.2)'], [1, 'rgba(255,244,226,0)']]);
+  const steamTex = (() => { // a thin S-shaped curl, blurred; drawn once
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); x.filter = 'blur(2.5px)'; x.lineCap = 'round';
+    for (const [w, a] of [[7, 0.18], [3, 0.5]]) { x.strokeStyle = `rgba(255,246,232,${a})`; x.lineWidth = w; x.beginPath(); for (let y = 250; y >= 6; y -= 4) { const k = 1 - y / 256, px = 32 + Math.sin(k * 7) * (4 + k * 14); y === 250 ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
   const puffs = [];
-  cups.forEach((g) => { for (let i = 0; i < (MOBILE ? 9 : 16); i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0 })); s.userData = { g, life: rnd(0, 3.4), max: rnd(2.8, 3.8), ph: rnd(0, TAU), dx: rnd(-0.01, 0.01) }; scene.add(s); puffs.push(s);
+  cups.forEach((g) => { for (let i = 0; i < (MOBILE ? 3 : 5); i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0 })); s.userData = { g, life: i * 0.9, max: rnd(3.2, 4.2), ph: rnd(0, TAU), dx: rnd(-0.03, 0.03) }; scene.add(s); puffs.push(s);
   } });
 
   // the camera: lens faces the viewer, slightly turned
@@ -147,8 +151,8 @@ export async function hero(canvas, { onProgress, onFlash, names, caption = '', c
     // steam
     for (const s of puffs) {
       const u = s.userData; u.life += dt; if (u.life > u.max) { u.life = 0; u.max = rnd(2.8, 3.8); u.ph = rnd(0, TAU); u.dx = rnd(-0.01, 0.01); }
-      const k = u.life / u.max; s.position.copy(u.g.position); s.position.y = 0.09 + k * 0.3; s.position.x += u.dx + Math.sin(u.ph + t * 0.8 + k * 3) * 0.02 * k; s.position.z += Math.cos(u.ph + t * 0.6 + k * 2) * 0.012 * k;
-      s.scale.setScalar(0.04 + k * 0.13); s.material.opacity = Math.sin(Math.PI * k) ** 1.5 * 0.8;
+      const k = u.life / u.max; s.position.copy(u.g.position); s.position.y = 0.1 + k * 0.1; s.position.x += u.dx + Math.sin(u.ph + t * 0.7 + k * 3) * 0.012 * k; s.position.z += Math.cos(u.ph + t * 0.6 + k * 2) * 0.006 * k;
+      s.scale.set(0.04, 0.16, 1); s.material.rotation = Math.sin(u.ph + t * 0.5) * 0.12; s.material.opacity = Math.sin(Math.PI * k) ** 1.5 * 0.3;
     }
 
     // the polaroid: slide out of the camera, tip toward the viewer, then develop
