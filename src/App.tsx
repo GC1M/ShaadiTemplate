@@ -38,7 +38,7 @@ import Reviews, { reviewsOnce } from './Reviews'
 import { API } from './site/api'
 import { takeDraft } from './draftLink'
 import { OfferBanner } from './OfferBanner'
-import { cardPrice, cardValue, keepFriendCode, PAID, RUPEES, SET_PRICE, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
+import { cardPrice, keepFriendCode, PAID, RUPEES, SET_PRICE, setSaving, SETS, teamUnlock, THEME_PRICE, unlocked } from './price'
 import { paySet, resumeSet } from './setPay'
 
 // The wedding websites row is drawn by the website pages' own code, fetched once the page is up.
@@ -590,41 +590,22 @@ function SetRow({ onOpen, names }: { onOpen: (t: Template) => void; names: strin
               </a>
             </div>
             {RUPEES && (
-              <div className="mt-5 overflow-hidden rounded-sm bg-wine text-paper">
+              <div className="mt-4 rounded-sm bg-wine px-3.5 py-3 text-paper sm:px-4">
                 {bought.includes(set.id) ? (
-                  <p className="p-4 text-sm leading-relaxed sm:p-5">Your set is paid. Open each card above and it is unlocked. Your website code is waiting in the Premium box of the website editor.</p>
+                  <p className="text-sm leading-relaxed">Your set is paid. Open each card above and it is unlocked. Your website code is waiting in the Premium box of the website editor.</p>
                 ) : (
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-end justify-between gap-3">
-                      <div>
-                        <p className="text-sm text-paper/75">All three, with Premium on the website</p>
-                        <p className="font-display text-4xl leading-none sm:text-5xl">₹{SET_PRICE}</p>
-                      </div>
-                      <p className="rounded-sm bg-zari px-2.5 py-1 text-sm font-medium text-wine-deep">Save ₹{setSaving(set)}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+                    <div className="min-w-0">
+                      <p className="flex items-baseline gap-2 leading-none">
+                        <span className="font-display text-[26px]">₹{SET_PRICE}</span>
+                        <s className="text-sm text-paper/55">₹{SET_PRICE + setSaving(set)}</s>
+                        <span className="text-sm font-medium text-zari-light">Save ₹{setSaving(set)}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-paper/70">All three, website with Premium</p>
                     </div>
-                    {/* Same scale: the three pieces bought one by one against the set. Labels sit on the bars, so no legend. */}
-                    <div className="mt-4 space-y-2 text-xs" role="img" aria-label={`Bought one by one: ₹${SET_PRICE + setSaving(set)}. As a set: ₹${SET_PRICE}.`}>
-                      <div className="flex items-center gap-2">
-                        <span className="w-16 shrink-0 text-paper/70">One by one</span>
-                        <div className="flex h-5 flex-1 gap-px overflow-hidden rounded-[2px]">
-                          {[...set.cards.map((id) => cardValue(PAID[id])), 199].map((v, k) => (
-                            <span key={k} style={{ flexGrow: v }} className={`${['bg-paper/55', 'bg-paper/40', 'bg-paper/25'][k]} min-w-0`} />
-                          ))}
-                        </div>
-                        <span className="w-9 shrink-0 text-right tabular-nums text-paper/70">₹{SET_PRICE + setSaving(set)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-16 shrink-0 font-medium">The set</span>
-                        <div className="flex h-5 flex-1">
-                          <span style={{ width: `${(SET_PRICE / (SET_PRICE + setSaving(set))) * 100}%` }} className="rounded-[2px] bg-zari" />
-                        </div>
-                        <span className="w-9 shrink-0 text-right font-medium tabular-nums">₹{SET_PRICE}</span>
-                      </div>
-                    </div>
-                    <button type="button" disabled={!!busy} onClick={() => buy(set.id)} className="zari-button mt-4 min-h-12 w-full rounded-sm px-5 text-base font-medium text-wine-deep disabled:opacity-60">
-                      {busy === set.id ? 'Opening payment...' : `Pay ₹${SET_PRICE} by UPI or card`}
+                    <button type="button" disabled={!!busy} onClick={() => buy(set.id)} className="zari-button min-h-11 w-full rounded-sm px-5 text-sm font-medium text-wine-deep disabled:opacity-60 sm:w-auto">
+                      {busy === set.id ? 'Opening payment...' : 'Buy the set'}
                     </button>
-                    <p className="mt-2 text-center text-xs text-paper/65">One payment. Unlocks the video and the card here, and gives you your website code.</p>
                   </div>
                 )}
               </div>
