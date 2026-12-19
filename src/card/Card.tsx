@@ -574,7 +574,7 @@ export function CardPage({ invite, page, animate, credit }: { invite: Invite; pa
         const outline = `drop-shadow(${edge}px 0 0 #fff) drop-shadow(-${edge}px 0 0 #fff) drop-shadow(0 ${edge}px 0 #fff) drop-shadow(0 -${edge}px 0 #fff) drop-shadow(0 ${k}px ${3 * k}px rgba(0,0,0,0.3))`
         return (
           <div key={`st${i}`} data-sticker={i} data-at={v.at?.join(',')} className="absolute" style={{ left: v.box[0] * k, top: v.box[1] * k - crop, width: v.box[2] * k, height: v.box[3] * k, visibility: ends ? 'hidden' : undefined, boxSizing: 'border-box', ...frame }}>
-            <img src={fit.src ?? v.src} alt="" className="size-full" style={fit.cut ? { objectFit: 'contain', objectPosition: '50% 100%', filter: outline } : fit.src ? { objectFit: 'cover', ...photoStyle(fit) } : undefined} />
+            <img src={fit.src ?? v.src} alt="" className="size-full" style={fit.cut ? { objectFit: 'contain', objectPosition: '50% 100%', ...(fit.edge ? { transform: `scale(${fit.zoom})`, transformOrigin: '50% 100%' } : { filter: outline }) } : fit.src ? { objectFit: 'cover', ...photoStyle(fit) } : undefined} />
           </div>
         )
       })}
