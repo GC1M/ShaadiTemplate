@@ -2,6 +2,7 @@ import type { Section } from '../types'
 import type { Design } from './designs'
 import type { Template } from '../templates'
 import trSheharSketchWedding from './tr/shehar-sketch-wedding'
+import { faces as sheharWeddingFaces } from './faces/shehar-sketch-wedding'
 
 // Shehar Sketch wedding invitation: the wedding card of the Shehar Sketch set, drawn in the same ink-sketch style
 // as the Shehar Sketch save the date (cream paper, black ink, a pink monogram wreath, the couple in colour). Three
@@ -24,6 +25,9 @@ const page = (n: number, story: [number, number], print: [number, number], more:
   ...more,
 })
 
+// The sample couple's drawn faces, drawn again over the family's own photos in the card's ink-and-wash style (ink).
+const faces = { ...sheharWeddingFaces, ink: true }
+
 export const designs: Design[] = [
   {
     id: 'shehar-sketch-wedding',
@@ -35,7 +39,7 @@ export const designs: Design[] = [
     Top: () => null,
     Bottom: () => null,
     pages: [
-      page(1, [175, 606], [140, 484], { lead: { box: [240, 92, 52, 60] } }, { lead: { box: [242, 52, 50, 56] } }),
+      page(1, [175, 606], [140, 484], { lead: { box: [240, 92, 52, 60] }, faces }, { lead: { box: [242, 52, 50, 56] } }),
       page(2, [215, 290], [200, 216]),
       page(3, [90, 530], [60, 406]),
     ],
