@@ -1489,6 +1489,13 @@ function clean(raw: any, ownPhoto: (src: string) => boolean, saved = new Set<str
       const xs = arr(c.dress, 12, (x) => ({ event: str(x?.event, 60), look: str(x?.look, 160), colors: arr(x?.colors, 6, (h) => (/^#[0-9a-f]{6}$/i.test(String(h)) ? String(h) : '')).filter(Boolean) })).filter((x) => x.event && x.look)
       return xs.length ? xs.map((x) => ({ ...x, colors: x.colors.length ? x.colors : undefined })) : undefined
     })(),
+    // A themed design's own words (src/site/boxes.ts LINES: a quiz, chat bubbles, an "honest version"), by box name.
+    // Plain text only: the page puts them in with textContent.
+    lines: (() => {
+      const o = c.lines && typeof c.lines === 'object' && !Array.isArray(c.lines) ? c.lines : {}
+      const xs = Object.entries(o).filter(([k]) => /^[a-z][a-zA-Z0-9]{0,23}$/.test(k)).slice(0, 60).map(([k, v]) => [k, str(v, 1200)])
+      return xs.length ? Object.fromEntries(xs) : undefined
+    })(),
     rsvpContact: (() => {
       const names = arr(c.rsvpContact?.names, 6, (x) => str(x, 60)).filter(Boolean)
       const phones = arr(c.rsvpContact?.phones, 4, (x) => str(x, 20)).filter((x) => /^\+?[\d ()-]{7,20}$/.test(x))
